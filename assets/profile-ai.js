@@ -11,7 +11,9 @@
   const button = (label, kind = "primary", type = "button") => { const node = el("button", `ds-btn-${kind}`, label); node.type = type; return node; };
   const ROLES = [["band", "I play in a band"], ["dj", "DJ"], ["solo", "Solo artist"], ["producer", "Producer"], ["fan", "Music fan"], ["promoter", "Promoter"], ["record-shop", "Record shop"], ["venue", "Venue"], ["crew", "Stage or production crew"]];
   const SPARKLE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8zM18 13l1 2.8 2.8 1.2-2.8 1-1 3-1-3-2.8-1 2.8-1.2z"/></svg>';
-  let state = null, sheet = null, pushed = false, lastDraft = null, download = [];
+  // What Sigmund says when a screen opens in his panel; any other screen is announced by its own title.
+  const HIS_LINES = { "A few quick questions": "Tell me a little and I'll write your profile on the page.", "Pay for Write it with AI": "This part is yours. Tap Pay when you're ready and I'll carry on when you're back." };
+  let state = null, sheet = null, pushed = false, lastDraft = null, download = [], listening = false;
   // Owner 2026-11-30: "I paid 2 times and still it comes back to an empty profile" / "Should only need to pay 1 time".
   // After Stripe the app said nothing while the unlock was on its way, and offered to charge again. Now it says the
   // payment arrived, keeps looking, and for 30 minutes after a payment never opens the pay screen a second time.
@@ -76,21 +78,23 @@
   // ---------- the sheet ----------
   function openSheet(screen) {
     if (!state?.available) return;
+    const builds = window.danzstakSigmundBuilds, his = Boolean(builds?.can(state));
+    if (sheet && Boolean(sheet.sigmund) !== his && !sheet.open) { sheet.remove(); sheet = null; }
     if (!sheet) {
-      sheet = el("dialog", "epk-ai-sheet profile-ai-sheet"); sheet.setAttribute("aria-labelledby", "profileAiTitle");
+      sheet = his ? builds.sheet("epk-ai-sheet profile-ai-sheet") : el("dialog", "epk-ai-sheet profile-ai-sheet"); sheet.setAttribute("aria-labelledby", "profileAiTitle");
       const head = el("div", "epk-ai-head"), title = el("h2", "", "Write it with AI"); title.id = "profileAiTitle";
       const close = button("", "icon"); close.className = "ds-btn-icon epk-ai-close"; close.setAttribute("aria-label", t("Close"));
       close.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L12 13.4l-6.3 6.3-1.4-1.4L10.6 12 4.3 5.7l1.4-1.4L12 10.6l6.3-6.3z"/></svg>';
       close.addEventListener("click", () => closeSheet(false));
       head.append(title, close); sheet.append(head, el("div", "epk-ai-body"));
       sheet.addEventListener("cancel", event => { event.preventDefault(); closeSheet(false); });
-      document.body.append(sheet);
-      window.addEventListener("popstate", () => { if (sheet.open) closeSheet(true); });
+      if (!his) document.body.append(sheet);
+      if (!listening) { listening = true; for (const type of ["popstate", "danzstak:sigmund-closed"]) window.addEventListener(type, () => { if (sheet?.open) closeSheet(true); }); }
     }
     if (!sheet.open) {
       sheet.showModal();
-      // Device Back closes the sheet and stays on Edit profile.
-      try { history.pushState({ profileAiSheet: true }, ""); pushed = true; } catch { pushed = false; }
+      // Device Back closes the sheet and stays on Edit profile. (His panel has its own Back step.)
+      if (!his) try { history.pushState({ profileAiSheet: true }, ""); pushed = true; } catch { pushed = false; }
     }
     ({ start: screenStart, pay: screenPay, ask: screenAsk, result: screenResult })[screen]?.();
   }
@@ -106,6 +110,7 @@
   function body(titleText, ...nodes) {
     const box = sheet.querySelector(".epk-ai-body"); box.replaceChildren();
     sheet.querySelector("#profileAiTitle").textContent = t(titleText);
+    if (sheet.sigmund && titleText) window.danzstakSigmundBuilds.say(HIS_LINES[titleText] || titleText);
     box.append(...nodes.filter(Boolean)); box.scrollTop = 0;
   }
   const note = (value, className = "epk-ai-note") => el("p", className, value);
@@ -193,13 +198,33 @@
       if (res.status === 402) { state.owned = false; renderRow(); return screenStart(); }
       if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); if (Number.isInteger(res.data.draftsLeftToday)) { state.draftsLeftToday = res.data.draftsLeftToday; state.nextDraftAt = res.data.nextDraftAt || state.nextDraftAt; left.textContent = leftText(); } return; }
       lastDraft = res.data.draft; state.draftsLeftToday = res.data.draftsLeftToday; state.nextDraftAt = res.data.nextDraftAt || "";
+      if (sheet?.sigmund && res.data.plan) { void sigmundWrites(res.data.plan); return; }
       screenResult();
     });
     if (download.length && !imported) bring.hidden = false;
     body("A few quick questions", form);
-    role.focus();
+    role.focus({ preventScroll: Boolean(sheet.sigmund) });
   }
 
+  // Sigmund writes the draft into the editor himself; then the @username ideas wait in his panel for the member's tap.
+  async function sigmundWrites(plan) {
+    sheet.close();
+    const result = await window.danzstakSigmundBuilds.work(plan);
+    if (!result) { sheet.showModal(); screenResult(); return; }
+    if (result.stopped || !document.querySelector(".sigmund-work")) return;
+    filled = true;
+    const d = lastDraft, box = el("div", "epk-ai-form"), chips = el("div", "epk-ai-chips");
+    for (const handle of d.handles || []) {
+      const chip = button(`@${handle}`, "tonal"); chip.setAttribute("aria-pressed", "false");
+      chip.addEventListener("click", () => { putHandle(handle); chips.querySelectorAll("button").forEach(node => node.setAttribute("aria-pressed", String(node === chip))); });
+      chips.append(chip);
+    }
+    if (chips.children.length) box.append(note("@username ideas"), chips);
+    if (Array.isArray(d.picked) && d.picked.length) { box.append(note("Picked from your Facebook download")); const ul = el("ul"); for (const item of d.picked) ul.append(Object.assign(el("li"), { textContent: item })); box.append(ul); }
+    if (download.length && !imported) { const go = button("Bring in my posts and photos", "tonal"); go.addEventListener("click", () => openImport(go)); box.append(go); }
+    box.append(note(state.disclaimer, "epk-ai-disclaimer"));
+    sheet.showModal(); body("", box);
+  }
   function screenResult() {
     const d = lastDraft, list = el("dl", "profile-ai-draft");
     for (const [label, value] of [["Bio", d.bio], ["Location", d.location], ["Work", d.work], ["Website", d.website]]) if (value) list.append(el("dt", "", label), Object.assign(el("dd"), { textContent: value }));
@@ -239,13 +264,17 @@
   }
   window.addEventListener("danzstak:profile-saved", () => { if (imported) location.reload(); });
 
+  function putHandle(handle) {
+    const form = panel(), input = form?.elements.handle; if (!input) return;
+    input.value = handle; input.dispatchEvent(new Event("input", { bubbles: true })); form.querySelector(".profile-username")?.setAttribute("open", "");
+  }
   // Fill the editor; the member reviews and saves (never auto-saved).
   function fill(d, handle) {
     const form = panel(); if (!form) return;
     filled = true;
     const set = (name, value) => { if (value && form.elements[name]) { form.elements[name].value = value; form.elements[name].dispatchEvent(new Event("input", { bubbles: true })); } };
     set("bio", d.bio); set("location", d.location); set("work", d.work); set("website", d.website);
-    if (handle) { set("handle", handle); form.querySelector(".profile-username")?.setAttribute("open", ""); }
+    if (handle) putHandle(handle);
     form.elements.bio?.closest("details")?.setAttribute("open", "");
     const status = document.getElementById("profileAiStatus");
     if (status) {
@@ -271,12 +300,29 @@
       try { history.replaceState(history.state, "", location.pathname); } catch {}
       rememberPaid(true);
       // Say so at once: open Edit profile with the line under the row, then open the questions the moment it unlocks.
-      document.querySelector('button[data-icon="edit"]')?.click();
-      await new Promise(done => setTimeout(done, 300));
+      await openEditor();
       mountRow(); renderRow(); say(UNLOCKING);
       if (await waitForUnlock()) { say(""); renderRow(); openSheet("ask"); } else { renderRow(); say(STILL_UNLOCKING); }
     }
   }
+  // Opens Edit profile once the profile itself is here: opened sooner, its boxes would be empty and a Save could blank the name.
+  async function openEditor() {
+    for (let tries = 0; tries < 40 && (!panel() || panel().hidden); tries++) {
+      const edit = document.querySelector('button[data-icon="edit"]:not([hidden])');
+      if (edit && window.danzstakCurrentProfile?.cloudProfile) edit.click();
+      if (tries === 12 && /[?&](id|member|user|u)=/.test(location.search)) return; // someone else's profile has no Edit
+      await new Promise(done => setTimeout(done, 250));
+    }
+  }
+  // "You drive": open Edit profile, then the questions (or the price, until it's bought).
+  async function drive() {
+    await openEditor();
+    // Someone else's profile: go to your own.
+    if (!panel() || panel().hidden) { if (/[?&](id|member|user|u)=/.test(location.search)) location.assign("/profile.html?sigmund=drive"); return; }
+    mountRow(); if (!state && !await loadState()) return;
+    renderRow(); if (state.available) await rowTapped();
+  }
+  window.danzstakSigmundBuilds?.offer("profile", () => { void drive(); });
   window.danzstakProfileAi = { fill };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true }); else start();
 })();

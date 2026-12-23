@@ -12,7 +12,9 @@
   const button = (label, kind = "primary", type = "button") => { const node = el("button", `ds-btn-${kind}`, label); node.type = type; return node; };
   const SPARKLE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8zM18 13l1 2.8 2.8 1.2-2.8 1-1 3-1-3-2.8-1 2.8-1.2z"/></svg>';
   const KINDS = [["records", "Records"], ["merch", "Band merch"], ["crafts", "Crafts"], ["gear", "Gear"], ["art", "Art and prints"], ["other", "Something else"]];
-  let state = null, sheet = null, pushed = false;
+  // What Sigmund says when a screen opens in his panel; any other screen is announced by its own title.
+  const HIS_LINES = { "A few quick questions": "Tell me what you sell and I'll write your shop on the page.", "Draft this listing with AI": "Show me the item and I'll write it on the page. The price stays yours.", "Pay for the AI shop": "This part is yours. Tap Pay when you're ready and I'll carry on when you're back." };
+  let state = null, sheet = null, pushed = false, listening = false;
 
   async function call(path, options = {}) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 40000);
@@ -52,18 +54,20 @@
   // ---------- the sheet ----------
   function openSheet(screen) {
     if (!state?.available) return;
+    const builds = window.danzstakSigmundBuilds, his = Boolean(builds?.can(state));
+    if (sheet && Boolean(sheet.sigmund) !== his && !sheet.open) { sheet.remove(); sheet = null; }
     if (!sheet) {
-      sheet = el("dialog", "epk-ai-sheet shop-ai-sheet"); sheet.setAttribute("aria-labelledby", "shopAiTitle");
+      sheet = his ? builds.sheet("epk-ai-sheet shop-ai-sheet") : el("dialog", "epk-ai-sheet shop-ai-sheet"); sheet.setAttribute("aria-labelledby", "shopAiTitle");
       const head = el("div", "epk-ai-head"), title = el("h2", "", "Draft it with AI"); title.id = "shopAiTitle";
       const close = button("", "icon"); close.className = "ds-btn-icon epk-ai-close"; close.setAttribute("aria-label", t("Close"));
       close.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L12 13.4l-6.3 6.3-1.4-1.4L10.6 12 4.3 5.7l1.4-1.4L12 10.6l6.3-6.3z"/></svg>';
       close.addEventListener("click", () => closeSheet(false));
       head.append(title, close); sheet.append(head, el("div", "epk-ai-body"));
       sheet.addEventListener("cancel", event => { event.preventDefault(); closeSheet(false); });
-      document.body.append(sheet);
-      window.addEventListener("popstate", () => { if (sheet.open) closeSheet(true); });
+      if (!his) document.body.append(sheet);
+      if (!listening) { listening = true; for (const type of ["popstate", "danzstak:sigmund-closed"]) window.addEventListener(type, () => { if (sheet?.open) closeSheet(true); }); }
     }
-    if (!sheet.open) { sheet.showModal(); try { history.pushState({ shopAiSheet: true }, ""); pushed = true; } catch { pushed = false; } }
+    if (!sheet.open) { sheet.showModal(); if (!his) try { history.pushState({ shopAiSheet: true }, ""); pushed = true; } catch { pushed = false; } }
     ({ start: screenStart, pay: screenPay, setup: screenSetup, listing: screenListing })[screen]?.();
   }
   function closeSheet(fromHistory) {
@@ -75,6 +79,7 @@
   function body(titleText, ...nodes) {
     const box = sheet.querySelector(".epk-ai-body"); box.replaceChildren();
     sheet.querySelector("#shopAiTitle").textContent = t(titleText);
+    if (sheet.sigmund) window.danzstakSigmundBuilds.say(HIS_LINES[titleText] || titleText);
     box.append(...nodes.filter(Boolean)); box.scrollTop = 0;
   }
   const note = (value, className = "epk-ai-note") => el("p", className, value);
@@ -124,6 +129,7 @@
       go.disabled = false;
       if (res.status === 402) return screenStart();
       if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); return; }
+      if (await sigmundWrites(res.data.plan)) return;
       const d = res.data.draft, list = el("dl", "profile-ai-draft");
       list.append(el("dt", "", "Shop name"), Object.assign(el("dd"), { textContent: d.name }), el("dt", "", "About your shop"), Object.assign(el("dd"), { textContent: d.about }));
       const use = button("Use this"), again = button("Redraft", "text");
@@ -133,7 +139,15 @@
       use.focus();
     });
     body("A few quick questions", form);
-    kind.focus();
+    kind.focus({ preventScroll: Boolean(sheet.sigmund) });
+  }
+
+  // Sigmund writes the draft into the form himself. False: he can't, so the draft shows with "Use this" as before.
+  async function sigmundWrites(plan) {
+    if (!sheet?.sigmund) return false;
+    sheet.close();
+    if (await window.danzstakSigmundBuilds.work(plan)) return true;
+    sheet.showModal(); return false;
   }
 
   // A listing from a photo (picked on the phone, or the listing's own image link) and notes.
@@ -164,12 +178,12 @@
       if (res.status === 402) { state.listingsLeft = 0; render(); return screenStart(); }
       if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); return; }
       state.listingsLeft = res.data.listingsLeft; render();
-      const d = res.data.draft, list = el("dl", "profile-ai-draft");
+      const d = res.data.draft, list = el("dl", "profile-ai-draft"), condition = d.condition && d.condition !== "Not sure" ? `${t("Condition")}: ${t(d.condition)}.\n\n` : "";
+      if (await sigmundWrites((res.data.plan || []).map(step => step.field === "productDescription" ? { ...step, text: condition + step.text } : step))) return;
       for (const [label, value] of [["Title", d.title], ["Condition", t(d.condition)], ["Description", d.description]]) list.append(el("dt", "", label), Object.assign(el("dd"), { textContent: value }));
       const use = button("Use this"), again = button("Draft another", "text");
       again.addEventListener("click", screenListing);
       use.addEventListener("click", () => {
-        const condition = d.condition && d.condition !== "Not sure" ? `${t("Condition")}: ${t(d.condition)}.\n\n` : "";
         fill({ productTitle: d.title, productDescription: condition + d.description }, "shopAiListingStatus");
         closeSheet(false); byId("productPrice")?.focus();
       });
@@ -204,6 +218,8 @@
     const mount = () => { row("shopAiSetup", byId("shopForm"), "setup"); row("shopAiListing", byId("productForm"), "listing"); render(); };
     mount();
     if (!await load()) return;
+    // "You drive": the item when its form is open, else the shop itself.
+    if (state.available) window.danzstakSigmundBuilds?.offer("shop", () => { const screen = byId("productScreen"), item = Boolean(screen && !screen.hidden); byId(item ? "shopAiListing" : "shopAiSetup")?.click(); });
     const params = new URLSearchParams(location.search);
     if (params.get("ai-shop") === "paid") {
       // Back from Stripe: wait for the webhook, then start with the shop setup.

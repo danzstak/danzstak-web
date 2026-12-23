@@ -37,7 +37,7 @@
   const NOTE_KEY = forId => `danzstak-news-note${forId ? "-" + forId : ""}`;
   const keep = (forId, value) => { try { if (value) sessionStorage.setItem(NOTE_KEY(forId), value); else sessionStorage.removeItem(NOTE_KEY(forId)); } catch { /* fine without it */ } };
   const kept = forId => { try { return sessionStorage.getItem(NOTE_KEY(forId)) || ""; } catch { return ""; } };
-  function sigmundBox(ai, forId, fill) {
+  function sigmundBox(ai, forId, fill, boxes) {
     const box = el("div", "ds-fan-news-ai");
     const open = el("button", "ds-fan-join-quiet ds-fan-news-ai-open", t("Let Sigmund write it")); open.type = "button";
     const face = el("img", "ds-fan-news-ai-face"); Object.assign(face, { src: "/assets/sigmund-face.jpg", alt: "", width: 28, height: 28, decoding: "async" });
@@ -51,7 +51,7 @@
       const status = el("p", "ds-fan-join-status"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
       const left = el("p", "ds-fan-join-note");
       const go = el("button", "ds-fan-join-go"); go.type = "button";
-      const panel = el("div", "ds-fan-news-ai-panel");
+      const panel = el("div", "ds-fan-news-ai-panel"), builds = window.danzstakSigmundBuilds, his = builds?.can(ai) ? builds.sheet("ds-fan-news-ai-sheet") : null;
       let earlier = null, checked = false, checks = 0;
       const usesLine = () => { left.textContent = ai.usesLeft > 0 ? t(ai.usesLeft === 1 ? "1 of 3 versions left for now. Each opens again 24 hours after it was used." : "{count} of 3 versions left for now. Each opens again 24 hours after it was used.", { count: ai.usesLeft }) : (ai.nextAt ? t("The next version opens {when}.", { when: when(ai.nextAt) }) : ""); };
       const draw = () => {
@@ -98,8 +98,16 @@
           const made = await api("/fans/newsletter/ai", { method: "POST", body: JSON.stringify({ note: note.value.trim(), language: language(), ...(forId ? { for: forId } : {}), ...(earlier ? { earlier } : {}) }) });
           earlier = made.draft;
           ai = { ...ai, open: true, paid: ai.open || ai.free ? ai.paid : Math.max(0, ai.paid - 1), drafts: ai.drafts + 1, usesLeft: made.usesLeft, nextAt: made.nextAt };
-          fill(made.draft);
-          draw();
+          // He writes it into the boxes himself; words already there stay, with his version beside them.
+          if (his?.open) {
+            document.querySelectorAll('[data-sigmund-zone="news"]').forEach(zone => zone.removeAttribute("data-sigmund-zone"));
+            document.querySelectorAll('[name="newsSubject"], [name="newsText"]').forEach(node => node.removeAttribute("name"));
+            boxes.zone.dataset.sigmundZone = "news"; boxes.subject.name = "newsSubject"; boxes.text.name = "newsText";
+            his.close();
+            const done = await builds.work(made.plan);
+            if (!done) fill(made.draft);
+            draw(); if (document.querySelector(".sigmund-work")) his.showModal();
+          } else { fill(made.draft); draw(); }
           status.textContent = t("Sigmund wrote this. Read every word and change anything before you send."); status.dataset.tone = "ok";
         } catch (error) {
           if (error.status === 402) { ai = { ...ai, open: false, paid: 0 }; draw(); }
@@ -108,9 +116,11 @@
         }
       });
       draw();
-      open.replaceWith(panel);
-      note.focus();
+      if (his) { his.append(panel); his.showModal(); builds.say("What's new? Tell me and I'll write your newsletter."); }
+      else open.replaceWith(panel);
+      note.focus({ preventScroll: Boolean(his) });
     });
+    window.danzstakSigmundBuilds?.offer("newsletter", () => open.click());
     return box;
   }
 
@@ -249,6 +259,7 @@
     // No fans yet: the writer still opens so the newsletter is ready (and can be tested) when they join.
     if (!news.fans) part.append(el("p", "ds-fan-news-last", t("No fans on your list yet. Write your first newsletter now and send yourself a test; you can send it when fans join.")));
     const open = el("button", "ds-fan-join-go", !news.fans ? t("Write a newsletter") : forId && news.act ? t("Write to {act}'s fans", { act: news.act }) : t("Write to your fans")); open.type = "button";
+    if (!forId && window.danzstakSigmundBuilds?.driving() && /newsletters/.test(location.pathname)) setTimeout(() => open.click(), 0); // "you drive"
     open.prepend(window.danzstakIcon?.("mail", { size: "sm" }) || "");
     part.append(open);
     open.addEventListener("click", () => {
@@ -554,7 +565,8 @@
       drawMine();
       const later = !news.fans ? el("p", "ds-fan-join-note", t("Send it when fans join. Your draft stays on this phone.")) : null;
       const media = el("div", "ds-fan-news-media"); media.append(picturesLabel, pictures, addPicture, pictureInput, tracksLabel, trackRows, addTrack, videoLabel, video, buttonLabel, buttonWords, buttonLinkLabel, buttonLink);
-      form.append(templatesTitle, templates, mineTitle, mine, subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note, looksTitle, looks, media, saveOpen, saveBox, ...(news.fans ? [mixChoice] : []), row, ...(later ? [later] : []), status);
+      const boxes = el("div", "ds-fan-news-boxes"); boxes.append(subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note);
+      form.append(templatesTitle, templates, mineTitle, mine, boxes, looksTitle, looks, media, saveOpen, saveBox, ...(news.fans ? [mixChoice] : []), row, ...(later ? [later] : []), status);
       const kept = readDraft(forId);
       if (kept) {
         subject.value = String(kept.subject || "").slice(0, SUBJECT_MAX); text.value = String(kept.text || "").slice(0, TEXT_MAX); counter.textContent = `${text.value.length} / ${TEXT_MAX}`;
@@ -567,7 +579,7 @@
       if (news.ai?.available) form.prepend(sigmundBox(news.ai, forId, draft => {
         subject.value = draft.subject; text.value = draft.text; remember();
         counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; if (armed) disarm();
-      }));
+      }, { zone: boxes, subject, text }));
       const words = () => ({ look, subject: subject.value.trim(), text: text.value.trim(), preheader: preheader.value.trim(), images: images.map(({ key, caption }) => ({ key, caption: String(caption || "").trim() })), tracks: tracks.map(({ title, url }) => ({ title: String(title || "").trim(), url: String(url || "").trim() })).filter(track => track.title || track.url), ...(video.value.trim() ? { video: { url: video.value.trim() } } : {}), ...(buttonWords.value.trim() || buttonLink.value.trim() ? { button: { label: buttonWords.value.trim(), url: buttonLink.value.trim() } } : {}), language: language(), ...target });
       const check = () => {
         const w = words(); delete status.dataset.tone;

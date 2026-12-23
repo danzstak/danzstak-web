@@ -7,7 +7,7 @@
 .sigmund-work *{box-sizing:border-box}
 .sigmund-work-head{display:flex;flex:none;align-items:center;gap:10px;padding:6px 6px 6px 12px;background:#121418;color:#f5f5f2}
 .sigmund-work-head strong{flex:1 1 auto;font-size:17px;font-weight:900;color:#f5f5f2}
-.sigmund-work-head .sigmund-face{width:36px;height:36px}
+.sigmund-work-head .sigmund-face{width:36px;height:36px;border-radius:50%;object-fit:cover}
 .sigmund-work button{font:700 15px/1.2 Archivo,system-ui,sans-serif;min-width:44px;min-height:44px;margin:0;cursor:pointer}
 .sigmund-work button:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 .sigmund-work .sigmund-work-close{padding:0;border:0;border-radius:50%;background:transparent;color:#f5f5f2;font-size:26px;line-height:1}
@@ -31,3 +31,12 @@ html.sigmund-working [data-sigmund-zone],html.sigmund-working [data-sigmund-zone
 @media(min-width:900px){.sigmund-work{inset:0 0 0 auto;width:360px;height:100dvh;max-height:100dvh;border-top:0;border-left:3px solid #ff5a1f;border-radius:0}html.sigmund-working body{padding-right:360px}html.sigmund-working body.profile-editing .edit-profile-panel:not([hidden]){right:360px;padding:0 max(16px,calc((100vw - 1000px)/2)) 0}html.sigmund-working #productScreen{right:360px}}
 @media(prefers-reduced-motion:no-preference){.sigmund-work{animation:sigmund-work-in .22s ease-out}}
 @keyframes sigmund-work-in{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+/* The AI flows' own questions, shown in his panel instead of their sheet (sigmund-builds.js). */
+.sigmund-work .sigmund-sheet{display:block;width:auto;max-width:none;height:auto;max-height:none;margin:12px 0 0;border-radius:0;background:transparent;color:var(--sig-ink);box-shadow:none;overflow:visible}
+.sigmund-work .sigmund-sheet .epk-ai-head{display:none}
+.sigmund-work .sigmund-sheet .epk-ai-body{max-height:none;padding:0;overflow:visible}
+.sigmund-work .sigmund-sheet .epk-ai-actions{background:linear-gradient(transparent,var(--sig-canvas) 30%)}
+.sigmund-work .sigmund-sheet :is(.epk-ai-note,.epk-ai-pick-copy small,.epk-ai-snippet,.epk-ai-total small){color:var(--sig-muted)}
+.sigmund-work .ds-fan-news-ai-panel{padding:0;border:0}
+.sigmund-work .ds-fan-news-ai-panel :is(.ds-fan-join-label,.ds-fan-join-status,.ds-fan-news-ai-price){color:var(--sig-ink)}
+.sigmund-work .ds-fan-news-ai-panel .ds-fan-join-note:not(.ds-fan-news-ai-price){color:var(--sig-muted)}

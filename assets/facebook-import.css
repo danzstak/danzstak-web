@@ -4,3 +4,4 @@
 .facebook-import-hint{margin:6px 0 0;font-size:13px;line-height:1.4;color:#4a5565}
 
 .facebook-import-bulk{display:grid;gap:8px;margin:14px 0}.facebook-import-bulk label{align-items:center;min-height:44px;cursor:pointer}.facebook-import-why{margin:0;font-size:14px;line-height:1.45;color:#9a3412}.dark-mode .facebook-import-why{color:#fdba74}
+.facebook-import-dialog input[type="checkbox"]{accent-color:#15803d}
