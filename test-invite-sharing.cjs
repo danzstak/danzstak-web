@@ -22,12 +22,12 @@ assert.doesNotMatch(script, /contacts|addressBook|getUserMedia|phoneNumber|recip
 assert.match(style, /min-height:48px/, "invite choices must remain comfortable touch targets");
 assert.match(style, /@media\(max-width:560px\)/, "the dialog must have a phone-first layout");
 
-for (const [page, expected] of [[feed, "assets/invite-sharing.js?v=1"], [messages, "assets/invite-sharing.js?v=1"]]) {
+for (const [page, expected] of [[feed, "assets/invite-sharing.js?v=2"], [messages, "assets/invite-sharing.js?v=2"]]) {
   assert.ok(page.includes(expected), "Friends and SYNC must load the shared invite behavior");
   assert.ok(page.includes("assets/invite-sharing.css?v=2"), "Friends and SYNC must load shared invite styling");
 }
 assert.match(messages, /data-invite-friend[^>]+aria-label="Invite a friend"/, "SYNC must expose an accessible invite action");
-assert.match(worker, /danzstak-shell-v1417/);
+assert.match(worker, /danzstak-shell-v1418/);
 assert.match(worker, /assets\/invite-sharing\.js/);
 assert.match(worker, /assets\/invite-sharing\.css/);
 

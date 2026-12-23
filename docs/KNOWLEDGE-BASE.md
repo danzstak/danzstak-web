@@ -144,7 +144,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 
 | Fact | Value | Since |
 | --- | --- | --- |
-| What DanzStak is called in public | **A digital clubhouse**, never "a social network" (owner 23 Dec 2026, on the opening story: "take out social network its a digital clubhouse") | 2026-12-23 |
+| What DanzStak is called in public | **A digital clubhouse**, never "a social network" (owner 23 Dec 2026, on the opening story: "take out social network its a digital clubhouse", then "booking and press": in one line, **the digital clubhouse for booking and press**) | 2026-12-23 |
 | Doors open | Thursday 24 December 2026 (Christmas Eve) | 2026-12-11 (owner: "launch date coming christmas eve"; was Wed 23 Dec) |
 | Sign-up limit | 250 accounts, anyone with the link, then a waitlist; started 29 Nov (was 25, invite-only) | 2026-11-29 |
 | Grade needed | A in every category; doors never open below A | 2026-11-19 |

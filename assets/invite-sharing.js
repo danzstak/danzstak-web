@@ -2,7 +2,7 @@
 
 (() => {
   const JOIN_URL = "https://danzstak.com/";
-  const DEFAULT_MESSAGE = "Hey! Come join me on DanzStak. It’s an independent social network where we can chat, call, share things, and make plans together.";
+  const DEFAULT_MESSAGE = "Hey! Come join me on DanzStak. It’s an independent digital clubhouse where we can chat, call, share things, and make plans together.";
   let dialog;
   let opener;
 
