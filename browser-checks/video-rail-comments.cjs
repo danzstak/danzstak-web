@@ -273,7 +273,11 @@ async function commentsRound(page, label, scope, data, shots) {
       await run.page.waitForTimeout(300);
       const tile = await run.page.locator(".reels-rail .reel-card").first().boundingBox();
       await run.page.touchscreen.tap(tile.x + tile.width / 2, tile.y + tile.height / 2);
-      await run.page.waitForSelector(".reels-rail.roll-fullscreen .ds-ma-rail", { timeout: 5000 });
+      // Failed once in CI on 23 Dec 2026 with nothing to go on: say what the tap did.
+      await run.page.waitForSelector(".reels-rail.roll-fullscreen .ds-ma-rail", { timeout: 5000 }).catch(async error => {
+        const seen = await run.page.evaluate(([x, y]) => ({ full: Boolean(document.querySelector(".roll-fullscreen")), cards: document.querySelectorAll(".reel-card").length, hosts: document.querySelectorAll(".reel-card.ds-ma-host").length, actions: typeof window.danzstakMediaActions, viewer: Boolean(document.querySelector(".ds-media-viewer")), at: document.elementFromPoint(x, y)?.className, url: location.href }), [tile.x + tile.width / 2, tile.y + tile.height / 2]);
+        throw new Error(`${label}: no rail after the tap. ${JSON.stringify({ tile, seen, errors: run.errors })} ${error.message.split("\n")[0]}`);
+      });
       await run.page.waitForFunction(() => document.querySelector(".reels-rail .ds-ma-like .ds-ma-count")?.textContent === "3", null, { timeout: 5000 });
       await run.page.waitForTimeout(600);
       await run.page.waitForSelector(".reels-rail.roll-fullscreen .ds-ma-follow:not([hidden])", { timeout: 5000 });
