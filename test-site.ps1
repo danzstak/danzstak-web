@@ -420,7 +420,7 @@ if (-not $profileEditorJs.Contains('purpose: "profile"') -or $profileEditorJs.Co
   Add-Failure 'Profile media must use permanent uploads and retain files after ambiguous save failures'
 }
 $pushNotificationsJs = Get-Content -LiteralPath (Join-Path $root 'assets\push-notifications.js') -Raw -Encoding utf8
-foreach ($pushPromptControl in @('Never miss a DanzStak call', 'setTimeout(showPermissionPrompt, 12000)', 'danzstak_push_prompt_dismissed', 'new URLSearchParams(location.search).get("embedded")')) {
+foreach ($pushPromptControl in @('Get all DanzStak alerts', 'setTimeout(showPermissionPrompt, 12000)', 'danzstak_push_prompt_dismissed', 'new URLSearchParams(location.search).get("embedded")')) {
   if (-not $pushNotificationsJs.Contains($pushPromptControl)) { Add-Failure "Push alerts: permission prompt behavior is missing: $pushPromptControl" }
 }
 foreach ($pushPromptPage in @('feed.html', 'profile.html', 'messages.html')) {
