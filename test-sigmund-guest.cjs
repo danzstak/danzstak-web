@@ -39,6 +39,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   assert.doesNotMatch(page, /<script>|style="|social network/i); assert.doesNotMatch(js, /social network|innerHTML/i);
   for (const key of new Set([...page.matchAll(/data-so="(\w+)"/g)].map(m => m[1]))) assert.equal((js.slice(0, js.indexOf("const language")).match(new RegExp(`\\b${key}: "`, "g")) || []).length, 4, `${key} in four languages`);
   const en = js.slice(js.indexOf("const EN"), js.indexOf("const WORDS")); for (const [, key, text] of page.matchAll(/data-so="(\w+)">([^<]+)</g)) assert.ok(en.includes(`"${text}"`), `the page and its script say the same: ${key}`);
+  assert.match(page, /og:image" content="https:\/\/danzstak\.com\/assets\/danzstak-sigmund-card\.jpg/); assert.match(page, /so-face" src="\/assets\/sigmund-face\.jpg/, "his face, not the logo"); assert.ok(fs.statSync("assets/danzstak-sigmund-card.jpg").size < 300000);
   assert.match(fs.readFileSync("sitemap.xml", "utf8"), /danzstak\.com\/sigmund\.html/);
   console.log("Sigmund's open page: visitors asked and roasted within limits, members' share kept, nothing kept, four languages.");
 })().catch(error => { console.error(error); process.exit(1); });
