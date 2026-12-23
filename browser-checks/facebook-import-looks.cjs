@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const baseUrl = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8188").replace(/\/$/, "");
+const baseUrl = String(process.env.DANZSTAK_BASE_URL || process.env.DANZSTAK_LOCAL_URL || "http://127.0.0.1:8132").replace(/\/$/, "");
 const output = path.resolve("docs/screenshots/facebook-import"), me = "11111111-1111-4111-8111-111111111111";
 const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" }, body: JSON.stringify(body) });
 const at = day => Date.parse(`${day}T12:00:00Z`) / 1000;
