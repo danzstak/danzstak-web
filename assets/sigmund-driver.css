@@ -1,0 +1,33 @@
+/* Sigmund works the page (spec 66): docked over the lower part of a phone, beside the page on a computer. The page stays
+   in reach the whole time, so nothing here dims or blocks it. Colours follow sigmund.css. */
+.sigmund-work{
+  --sig-ink:#16191f;--sig-muted:#5b6472;--sig-line:#e3e6eb;--sig-surface:#fff;--sig-canvas:#f4f4f2;
+  box-sizing:border-box;position:fixed;inset:auto 0 0 0;z-index:2147483000;display:flex;flex-direction:column;width:100%;max-width:100%;height:auto;max-height:44dvh;margin:0;padding:0 0 env(safe-area-inset-bottom,0px);border:0;border-top:3px solid #ff5a1f;border-radius:16px 16px 0 0;background:var(--sig-canvas);color:var(--sig-ink);font:400 15px/1.45 Archivo,system-ui,sans-serif;box-shadow:0 -8px 28px rgba(10,10,12,.28);overflow:hidden;
+}
+.sigmund-work *{box-sizing:border-box}
+.sigmund-work-head{display:flex;flex:none;align-items:center;gap:10px;padding:6px 6px 6px 12px;background:#121418;color:#f5f5f2}
+.sigmund-work-head strong{flex:1 1 auto;font-size:17px;font-weight:900;color:#f5f5f2}
+.sigmund-work-head .sigmund-face{width:36px;height:36px}
+.sigmund-work button{font:700 15px/1.2 Archivo,system-ui,sans-serif;min-width:44px;min-height:44px;margin:0;cursor:pointer}
+.sigmund-work button:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.sigmund-work .sigmund-work-close{padding:0;border:0;border-radius:50%;background:transparent;color:#f5f5f2;font-size:26px;line-height:1}
+.sigmund-work-body{flex:1 1 auto;min-height:0;padding:12px;overflow-y:auto;overscroll-behavior:contain}
+.sigmund-work-now{min-height:22px;margin:0;font-size:16px;font-weight:700;overflow-wrap:anywhere;color:var(--sig-ink)}
+.sigmund-work-offers{display:grid;gap:10px;margin:12px 0 0;padding:0;list-style:none}
+.sigmund-work-offers[hidden]{display:none}
+.sigmund-work-offers li{padding:10px 12px;border:1px solid var(--sig-line);border-radius:12px;background:var(--sig-surface)}
+.sigmund-work-left{margin:0;font-size:13px;color:var(--sig-muted)}
+.sigmund-work-mine{margin:6px 0 8px;color:var(--sig-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.sigmund-work .sigmund-work-use{padding:0 16px;border:1px solid var(--sig-ink);border-radius:999px;background:transparent;color:var(--sig-ink)}
+.sigmund-work-foot{display:grid;flex:none;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px 10px;border-top:1px solid var(--sig-line);background:var(--sig-surface)}
+.sigmund-work .sigmund-work-stop{border:0;border-radius:999px;background:#b42318;color:#fff}
+.sigmund-work .sigmund-work-undo{border:1px solid var(--sig-ink);border-radius:999px;background:transparent;color:var(--sig-ink)}
+.sigmund-work .sigmund-work-foot button:disabled{border:1px solid var(--sig-line);background:transparent;color:var(--sig-muted);cursor:default}
+.sigmund-on{outline:3px solid #ff5a1f!important;outline-offset:3px;border-radius:8px}
+html.sigmund-working{scroll-padding-top:84px}
+html.sigmund-working [data-sigmund-zone],html.sigmund-working [data-sigmund-zone] label,html.sigmund-working [data-sigmund-zone] .ds-field{scroll-margin-top:84px}
+@media(prefers-color-scheme:dark){.sigmund-work{--sig-ink:#f2f2ef;--sig-muted:#a9b0bb;--sig-line:#2a2d33;--sig-surface:#1c1d21;--sig-canvas:#121316}}
+@media(max-width:899px){html.sigmund-working body{padding-bottom:var(--sigmund-work-height,44dvh)}html.sigmund-working body.profile-editing .edit-profile-panel:not([hidden]),html.sigmund-working #productScreen{bottom:var(--sigmund-work-height,44dvh)}}
+@media(min-width:900px){.sigmund-work{inset:0 0 0 auto;width:360px;height:100dvh;max-height:100dvh;border-top:0;border-left:3px solid #ff5a1f;border-radius:0}html.sigmund-working body{padding-right:360px}html.sigmund-working body.profile-editing .edit-profile-panel:not([hidden]){right:360px;padding:0 max(16px,calc((100vw - 1000px)/2)) 0}html.sigmund-working #productScreen{right:360px}}
+@media(prefers-reduced-motion:no-preference){.sigmund-work{animation:sigmund-work-in .22s ease-out}}
+@keyframes sigmund-work-in{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}

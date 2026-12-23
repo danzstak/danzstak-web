@@ -6,7 +6,7 @@ const js = fs.readFileSync("assets/profile-editor.js", "utf8"), css = fs.readFil
 const markup = js.slice(js.indexOf("panel.innerHTML ="), js.indexOf("actions.insertAdjacentElement(\"afterend\", panel);"));
 // Top bar: Back, title, Save.
 assert.match(markup, /class="edit-screen-bar"><button type="button" class="ds-btn-icon edit-screen-back" data-edit-back/);
-assert.match(markup, /<h2 tabindex="-1">' \+ profileEditorWords\.edit \+ '<\/h2><button type="submit" class="ds-btn-text edit-screen-save">/);
+assert.match(markup, /<h2 tabindex="-1">' \+ profileEditorWords\.edit \+ '<\/h2><button type="submit" class="ds-btn-text edit-screen-save" data-sigmund-member="save">/);
 // No explanation lines, no Moving Day box (Pivot lives in Menu).
 assert.doesNotMatch(markup, /nameHelp|edit-note|profileEditorWords\.note/, "no explanatory sub-lines");
 assert.doesNotMatch(markup, /Moving Day|profile-import|profilePivotButton/, "no Moving Day box");

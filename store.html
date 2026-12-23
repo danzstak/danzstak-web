@@ -55,6 +55,8 @@
 <script src="assets/account-paused.js?v=1" defer></script>
 <link rel="stylesheet" href="assets/sigmund.css?v=8">
 <script src="assets/sigmund.js?v=23" defer></script>
+<link rel="stylesheet" href="assets/sigmund-driver.css?v=1">
+<script src="assets/sigmund-driver.js?v=1" defer></script>
 <script src="assets/rampify-conversions.js?v=1" defer></script>
 <script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
 </head>
@@ -108,11 +110,11 @@
         <p id="shopPhotosHint" class="ds-status">Name and save your shop first, then add photos from your phone.</p>
       </section>
       <form id="shopForm" class="shop-form ds-fields" novalidate>
-        <div class="ds-field"><input id="shopName" class="ds-field__input" maxlength="60" required placeholder=" " autocomplete="off"><label class="ds-field__label" for="shopName">Shop name</label><p id="shopNameError" class="ds-field__error" aria-live="polite"></p></div>
-        <div class="ds-field"><textarea id="shopDescription" class="ds-field__input" maxlength="500" rows="3" placeholder=" "></textarea><label class="ds-field__label" for="shopDescription">About your shop</label></div>
+        <div class="ds-field" data-sigmund-zone="shop"><input id="shopName" class="ds-field__input" maxlength="60" required placeholder=" " autocomplete="off"><label class="ds-field__label" for="shopName">Shop name</label><p id="shopNameError" class="ds-field__error" aria-live="polite"></p></div>
+        <div class="ds-field" data-sigmund-zone="about"><textarea id="shopDescription" class="ds-field__input" maxlength="500" rows="3" placeholder=" "></textarea><label class="ds-field__label" for="shopDescription">About your shop</label></div>
         <input id="shopStatus" type="hidden" value="draft">
         <button id="shopStatusPick" type="button" class="ds-pick"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#lock"></use></svg><span class="ds-pick__label">Who can see it?</span><span id="shopStatusValue" class="ds-pick__value">Private draft</span><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#chevron-right"></use></svg></button>
-        <button type="submit" class="ds-btn ds-btn--go ds-btn--block">Save shop</button>
+        <button type="submit" data-sigmund-member="saveShop" class="ds-btn ds-btn--go ds-btn--block">Save shop</button>
       </form>
       <div id="productManager" class="shop-dash__products" hidden>
         <div class="ds-section-head"><h2 id="productsTitle" class="ds-section__title">Products</h2><button id="addProduct" type="button" class="ds-btn ds-btn--go"><svg class="ds-icon ds-icon--sm" aria-hidden="true"><use href="assets/icons.svg#plus"></use></svg><span>Add a product</span></button></div>
@@ -150,9 +152,9 @@
               <input id="productPhotoInput" type="file" data-trim-screenshots accept="image/jpeg,image/png,image/webp,image/gif" hidden>
             </div>
             <div class="ds-fields">
-              <div class="ds-field"><input id="productTitle" class="ds-field__input" maxlength="120" required placeholder=" " autocomplete="off"><label class="ds-field__label" for="productTitle">Product name</label><p id="productTitleError" class="ds-field__error" aria-live="polite"></p></div>
-              <div class="ds-field"><textarea id="productDescription" class="ds-field__input" maxlength="2000" rows="4" placeholder=" "></textarea><label class="ds-field__label" for="productDescription">Description</label></div>
-              <div class="product-numbers">
+              <div class="ds-field" data-sigmund-zone="item"><input id="productTitle" class="ds-field__input" maxlength="120" required placeholder=" " autocomplete="off"><label class="ds-field__label" for="productTitle">Product name</label><p id="productTitleError" class="ds-field__error" aria-live="polite"></p></div>
+              <div class="ds-field" data-sigmund-zone="description"><textarea id="productDescription" class="ds-field__input" maxlength="2000" rows="4" placeholder=" "></textarea><label class="ds-field__label" for="productDescription">Description</label></div>
+              <div class="product-numbers" data-sigmund-zone="price">
                 <div class="ds-field"><input id="productPrice" class="ds-field__input" inputmode="decimal" required placeholder=" " autocomplete="off"><label class="ds-field__label" for="productPrice">Price (USD)</label></div>
                 <div class="ds-field"><input id="productShipping" class="ds-field__input" inputmode="decimal" value="0.00" required placeholder=" " autocomplete="off"><label class="ds-field__label" for="productShipping">Shipping (USD)</label></div>
                 <div class="ds-field"><input id="productInventory" class="ds-field__input" type="number" inputmode="numeric" min="0" max="99999" step="1" required placeholder=" "><label class="ds-field__label" for="productInventory">Stock</label></div>
@@ -168,7 +170,7 @@
         </div>
         <footer class="ds-form-screen__foot">
           <p id="productScreenStatus" class="ds-form-screen__status" role="status"></p>
-          <button id="saveProduct" type="submit" form="productForm" class="ds-btn ds-btn--go ds-btn--block">Save product</button>
+          <button id="saveProduct" data-sigmund-member="saveProduct" type="submit" form="productForm" class="ds-btn ds-btn--go ds-btn--block">Save product</button>
         </footer>
       </div>
     </div>
