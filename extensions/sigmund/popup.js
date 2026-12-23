@@ -14,7 +14,7 @@
   main.append(el("h1", "", list.event || list.venue), el("p", "", t("Sign in to {portal} yourself, then tap anything here to copy it. Check it all before you submit.", { portal: society?.portalName || t("your society's portal") })));
   if (society && !society.enabled) main.append(el("p", "small", t("Filling the form for you is off until the portal's terms allow it.")));
   if (society) main.append(link(t("Open {portal}", { portal: society.portalName }), society.portal));
-  const show = el("div", "facts"); for (const value of [list.date, list.venue, list.city, list.performer]) if (value) show.append(copy(value)); main.append(show);
+  const show = el("div", "facts"); for (const value of [list.date, list.time, list.venue, list.address, list.city, list.performer]) if (value) show.append(copy(value)); main.append(show);
   const tracks = el("ol"); for (const track of list.tracks) { const row = el("li"); for (const value of [track.title, track.artist, track.writers, track.spotify]) if (value) row.append(copy(value)); tracks.append(row); } main.append(tracks);
   const forget = el("button", "quiet", t("Forget this list")); forget.type = "button"; forget.addEventListener("click", async () => { await chrome.storage.session.remove("list"); location.reload(); }); main.append(forget);
 })();

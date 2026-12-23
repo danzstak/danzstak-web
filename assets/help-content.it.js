@@ -37,6 +37,7 @@
         "Puoi incollare una lista, scegliere un file di testo o CSV, o copiare una lista passata.",
         "Per una serata nei Paesi Bassi, DanzStak suggerisce BumaStemra. Accedi al tuo account MijnBumaStemra e invii lì la lista. DanzStak non la invia per te.",
         "Non devi essere membro di BumaStemra. Serve un account MijnBumaStemra gratuito, che non ti rende membro. I diritti vanno agli autori dei brani suonati, e DanzStak non può promettere un pagamento.",
+        "Per una serata negli Stati Uniti, DanzStak suggerisce BMI. BMI Live è solo per gli autori BMI che hanno suonato alla serata, e inserisci tu i dati. Se sei con ASCAP, SESAC o un'altra società, segnalala lì.",
         "Il giorno dopo una serata nel tuo calendario, DanzStak te lo ricorda una volta, e un'altra il terzo giorno se la lista manca. Puoi disattivarlo in fondo a Liste brani."
       ] },
       { id: "newsletter", q: "Come funzionano le newsletter?", a: [

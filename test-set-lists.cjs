@@ -104,6 +104,12 @@ const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, 
   assert.deepEqual([show.D3, show.D11, show.B18, show.C18, show.D18, show.E18, show.G18], ["DJ Vera", 1, 46375, undefined, "Paradiso", "Amsterdam", "A"]);
   assert.equal(core.layOut(night, { ...night18, event: "ADE" }).C18, "ADE"); for (const mine of ["D5", "D6", "D7", "D8", "D9", "D10"]) assert.equal(show[mine], undefined);
   assert.deepEqual([songs.C3, songs.C4, songs.B5, songs.C5, songs.B6, songs.C6, songs.B7, songs.C7], ["A", "DJ Vera", "Titel", "Rechthebbenden", "One", "A. Writer", "Two", undefined], "an artist is never written as a rights holder");
+  // BMI: US shows, songwriters only, BMI's own published dates, nothing to upload.
+  const bmi = core.SOCIETIES.bmi, us = core.layOut(bmi.excel.sheets[0], { ...night18, time: "21:30", address: "1 Test St" });
+  assert.equal(core.societyFor("US"), bmi); assert.equal(bmi.accepts.nonMembers, false); assert.deepEqual(bmi.methods, ["manual"]);
+  assert.deepEqual(["2026-04-01", "2026-09-30", "2026-10-01", "2027-03-31", "2025-01-01", ""].map(date => core.lastDay(bmi, date)), ["2026-12-21", "2027-03-31", "2027-06-30", "2027-09-30", "", ""]); assert.equal(core.lastDay(buma, "2026-12-19"), "");
+  assert.deepEqual([us.B1, us.B2, us.B3, us.B5, us.A9, us.B9, us.C9, us.A10, us.B10, us.C10, us.D11, us.B11], ["DJ Vera", 46375, "21:30", "1 Test St", "Composition performed", "Composer/Author", "BMI Work #", "One", "A. Writer", undefined, "Y", undefined]);
+  assert.deepEqual(["21:30", "24:00", "9pm", undefined].map(time => m.cleanList({ ...list, time }).list.time), ["21:30", "", "", ""]); assert.equal(m.cleanList({ ...list, society: "bmi" }).list.society, "bmi"); assert.deepEqual(m.SOCIETY_IDS, Object.keys(core.SOCIETIES)); assert.equal(require("./extensions/sigmund/adapters.js").bmi.enabled, false);
   // The exporter: any mapping, several sheets; a title that looks like a formula stays text.
   const mapping = { file: "x", sheets: [{ name: "Speellijst", cells: { B2: "event", C2: { text: "fixed" } }, columns: { B: ["Titel", "title"], AA: ["Show", "event"] }, headerRow: 4 }, { name: "Two", columns: { A: ["", "position"] }, firstRow: 3 }] };
   const files = fflate.unzipSync(core.toXlsx({ ...list, tracks: [{ title: "=HYPERLINK(1)", artist: "A & <b>" }, { title: "Two" }] }, mapping, fflate)), sheet = fflate.strFromU8(files["xl/worksheets/sheet1.xml"]);

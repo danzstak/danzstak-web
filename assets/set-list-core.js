@@ -12,8 +12,18 @@
       checkedAt: "2026-12-22",
       // The same tabs, cells and headings as the sheet BumaStemra publishes (below), without its logo.
       excel: null, excelSource: "https://bumastemra.nl/app/uploads/2023/03/Buma-opgave-live-uitvoeringen.xlsx"
+    },
+    // BMI Live: BMI's own songwriters report shows they performed in the US. ASCAP, SESAC and GMR writers use their own society.
+    bmi: {
+      id: "bmi", name: "BMI", portalName: "BMI Live", portalSection: "", country: "US",
+      portal: "https://www.bmi.com/special/bmi_live", about: "https://www.bmi.com/faq/category/bmi_live",
+      accepts: { members: true, nonMembers: false }, methods: ["manual"], ask: ["time", "address"],
+      // The last submission day BMI's own table gives for each quarter of shows. A quarter that isn't here shows no date.
+      deadline: { "2026-Q2": "2026-12-21", "2026-Q3": "2027-03-31", "2026-Q4": "2027-06-30", "2027-Q1": "2027-09-30" }, deadlineSource: "https://www.bmi.com/special/bmi_live",
+      checkedAt: "2026-12-22", excel: null
     }
   };
+  const lastDay = (society, date) => /^\d{4}-\d{2}/.test(date || "") ? society?.deadline?.[`${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`] || "" : "";
   // Read from that sheet on 22 Dec 2026: the show on "Speellijst Nederland", row 18; the works on "Repertoire A", from row 6.
   // The member's own name, address, email, phone and member number are left empty for them: DanzStak doesn't ask for those.
   const label = text => ({ text }), ABOUT = ["Naam uitvoerend artiest", "Speelperiode", "Ingevuld door", "Adres", "Postcode & plaats", "E-mail", "Telefoon", "Buma / Stemra relatienummer", "Aantal optredens"];
@@ -29,6 +39,13 @@
     works("A", { headerRow: 5, columns: { B: ["Titel", "title"], C: ["Rechthebbenden", "writers"] } }), works("B"), works("C"), works("D"),
     showSheet("Speellijst Buitenland", "Buma rapportage live-uitvoeringen Buitenland", ["Datum", "Naam festival", "Locatie", "Plaats", "Land", "Ontvangen uitkoopsom / gage (ex BTW)", "Repertoire A - B - C - D ", "Contractant", "E-mailadres contractant", "Extra info (optie)"])
   ] };
+  // To copy into BMI Live, which takes no file: the performance BMI asks for, then the works under the headings of the
+  // performance form BMI publishes. The work number is the member's to add.
+  SOCIETIES.bmi.excel = { file: "BMI-Live", sheets: [{
+    name: "BMI Live", widths: [44, 44, 18, 34],
+    cells: { A1: label("Artist"), B1: "performer", A2: label("Performance date"), B2: { date: "date" }, A3: label("Start time"), B3: "time", A4: label("Venue name"), B4: "venue", A5: label("Address"), B5: "address", A6: label("City"), B6: "city", A7: label("Country"), B7: "country" },
+    headerRow: 9, table: { row: 9, from: "A", to: "D" }, columns: { A: ["Composition performed", "title"], B: ["Composer/Author", "writers"], C: ["BMI Work #", "work"], D: ["Artist (for a cover)", "artist"] }
+  }] };
   // DanzStak's own layout, to read and copy from. It is not BumaStemra's file, and the page says so.
   const PLAIN = { file: "track-list", sheets: [{
     name: "Track list",
@@ -114,5 +131,5 @@
     const bytes = new Uint8Array(buffer), kind = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "utf-8";
     return new TextDecoder(kind).decode(bytes);
   }
-  return { SOCIETIES, PLAIN, societyFor, missingWriters, layOut, toXlsx, fileName, readTracks, decode };
+  return { SOCIETIES, PLAIN, societyFor, lastDay, missingWriters, layOut, toXlsx, fileName, readTracks, decode };
 });

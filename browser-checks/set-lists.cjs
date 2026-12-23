@@ -61,6 +61,13 @@ const WORDS = JSON.parse(fs.readFileSync(`${__dirname}/../assets/set-lists.js`, 
       // A show in Germany: no society suggested, the list can still be downloaded.
       await page.locator("#setBack").click(); await page.locator(".set-row--open", { hasText: "Tresor" }).click(); await button(t("Reopen")).click(); await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Society"), exact: true }).waitFor();
       assert.doesNotMatch(await page.locator("main").innerText(), /Buma/); assert.equal(await button(t("Download Excel")).count(), 1);
+      // A show in the United States: BMI, with the start time and address it asks for, and no promise to non-members.
+      const us = { society: "BMI", portal: "BMI Live" }, time = page.getByLabel(t("Start time"), { exact: true });
+      await button(t("Edit")).click(); await page.getByLabel(t("City"), { exact: true }).waitFor(); assert.equal(await time.isVisible(), false); await page.locator(".set-field select").selectOption("US"); await time.fill("21:30"); await page.getByLabel(t("Venue address"), { exact: true }).fill("1 Test St, San Francisco, CA"); await looks("edit-us");
+      await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Submit to {society}", us) }).waitFor(); const bmiList = sent.findLast(entry => entry.op === "save").list; assert.deepEqual([bmiList.society, bmiList.time], ["bmi", "21:30"]);
+      await button(t("No")).click(); await page.getByText(t("You can't submit in {portal} without being a {society} songwriter. Report the show to your own society instead.", us)).waitFor(); await page.getByText(t("BMI doesn't say whether DJ sets count. BMI Live is for songwriters performing. Ask BMI before you submit.")).waitFor(); await looks("review-us");
+      assert.equal(await page.getByRole("link", { name: t("Open {portal}", us) }).getAttribute("href"), core.SOCIETIES.bmi.portal); assert.doesNotMatch(await page.locator("main").innerText(), /Buma/);
+      const [usFile] = await Promise.all([page.waitForEvent("download"), button(t("Download Excel")).click()]); assert.match(usFile.suggestedFilename(), /^BMI-Live-2026-11-01-Tresor\.xlsx$/);
       assert.deepEqual(errors, []); await context.close();
     }
 
