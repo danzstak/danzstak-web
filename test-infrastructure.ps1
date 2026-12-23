@@ -219,7 +219,7 @@ foreach ($activityPushControl in @(
   'StreamViewType: NEW_AND_OLD_IMAGES',
   'FunctionResponseTypes: [ReportBatchItemFailures]',
   'item?.status?.S!==''pending''',
-  'userSettings.activityAlerts?.BOOL!==true',
+  'userSettings.activityAlerts?.BOOL===false',
   'userSettings.mutedPosts?.SS?.includes(postId)',
   'noticeMatches=notice?.postId?.S===postId&&notice?.actorEmail?.S===actorEmail',
   'activityPostVisible(post.Item,recipientEmail)',
@@ -233,8 +233,9 @@ foreach ($activityPushControl in @(
 )) {
   if (-not $template.Contains($activityPushControl)) { throw "Durable privacy-safe activity push control is missing: $activityPushControl" }
 }
-if ($template.Contains("activityAlerts:item.activityAlerts?.BOOL!==false")) {
-  throw 'Activity phone alerts must remain off until a member explicitly opts in.'
+# Owner 23 Dec 2026 ("notifications should push to users"): on for every phone whose owner allowed notifications, until switched off.
+if (-not $template.Contains("activityAlerts:item.activityAlerts?.BOOL!==false")) {
+  throw 'Phone alerts are on unless the member switched them off, and the setting must say so.'
 }
 foreach ($outboxWriteControl in @(
   'const activityPushOutboxTable = process.env.ACTIVITY_PUSH_OUTBOX_TABLE || ""',
@@ -250,7 +251,7 @@ foreach ($removedActivityControl in @('commentsById.get(comment.parentCommentId?
   if (-not $authApi.Contains($removedActivityControl)) { throw "Removed activity can leave a stale notification eligible for push: $removedActivityControl" }
 }
 $feedEnhancements = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'assets\feed-enhancements.js') -Raw -Encoding utf8
-foreach ($activityPreferenceControl in @('activityAlertsCheckbox.checked = false', 'data.activityAlerts === true', 'activityAlerts: activityAlertsCheckbox.checked', 'Activity on my posts')) {
+foreach ($activityPreferenceControl in @('activityAlertsCheckbox.checked = true', 'data.activityAlerts !== false', 'activityAlerts: activityAlertsCheckbox.checked', 'Posts, orders, tickets and gifts')) {
   if (-not $feedEnhancements.Contains($activityPreferenceControl)) { throw "Activity phone-alert consent control is missing: $activityPreferenceControl" }
 }
 foreach ($copyrightControl in @('body.rightsCertified!==true', 'body.originalContentCertified!==true')) {
