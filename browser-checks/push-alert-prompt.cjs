@@ -42,7 +42,7 @@ function fixture(pathname) {
         document.querySelector(".push-alert-prompt")?.remove();
         const prompt = document.createElement("aside");
         prompt.className = "push-alert-prompt";
-        prompt.innerHTML = '<div><strong>Never miss a DanzStak call</strong><span>Receive call and message notifications while DanzStak is in the background.</span></div><button class="primary">Enable alerts</button><button class="push-alert-dismiss">Not now</button>';
+        prompt.innerHTML = '<div><strong>Todos los avisos de DanzStak</strong><span>Llamadas, mensajes, ventas, entradas, regalos y actividad, incluso con DanzStak cerrado.</span></div><button class="primary">Activar</button><button class="push-alert-dismiss">Not now</button>';
         document.body.appendChild(prompt);
       });
       const result = await page.evaluate(() => {

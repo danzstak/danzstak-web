@@ -26,3 +26,4 @@ Disallow: /notifications.html
 Disallow: /booking-selections.html
 
 Sitemap: https://danzstak.com/sitemap.xml
+Sitemap: https://danzstak.com/signal/sitemap.xml

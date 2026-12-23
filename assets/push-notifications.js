@@ -150,31 +150,31 @@
     prompt.setAttribute('role', 'status');
     const copy = document.createElement('div');
     const title = document.createElement('strong');
-    title.textContent = 'Never miss a DanzStak call';
+    title.textContent = t('Get all DanzStak alerts');
     const detail = document.createElement('span');
-    detail.textContent = 'Receive call and message notifications while DanzStak is in the background. Sound follows your device settings.';
+    detail.textContent = t('Calls, messages, sales, tickets, gifts and activity, even while DanzStak is closed. Turn any of them off in Settings.');
     copy.append(title, detail);
     const action = document.createElement('button');
     action.type = 'button';
     action.className = 'primary';
-    action.textContent = current === 'incomplete' ? 'Finish setup' : 'Enable alerts';
+    action.textContent = t(current === 'incomplete' ? 'Finish setup' : 'Turn on');
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
     dismiss.className = 'push-alert-dismiss';
-    dismiss.textContent = 'Not now';
+    dismiss.textContent = t('Not now');
     dismiss.addEventListener('click', () => {
       try { sessionStorage.setItem('danzstak_push_prompt_dismissed', '1'); } catch (_) {}
       prompt.remove();
     });
     action.addEventListener('click', async () => {
       action.disabled = true;
-      action.textContent = 'Enabling...';
+      action.textContent = t('Turning on…');
       try {
         await enable();
         prompt.remove();
       } catch (error) {
-        detail.textContent = error.message;
-        action.textContent = 'Try again';
+        detail.textContent = t(error.message);
+        action.textContent = t('Try again');
         action.disabled = false;
       }
     });
