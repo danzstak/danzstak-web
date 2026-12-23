@@ -259,7 +259,13 @@
   }
 
   async function loadState() {
-    const { status: code, data } = await call("/sigmund", { timeout: 8000 });
+    // A busy second is not "not available": ask twice more before saying so.
+    let { status: code, data } = await call("/sigmund", { timeout: 8000 });
+    for (const wait of [700, 2000]) {
+      if (code !== 429 && code < 500) break;
+      await new Promise(done => setTimeout(done, wait));
+      ({ status: code, data } = await call("/sigmund", { timeout: 8000 }));
+    }
     if (code === 401) state = { signedOut: true };
     else if (code === 200) {
       state = data;

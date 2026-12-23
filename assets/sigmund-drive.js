@@ -15,11 +15,18 @@
   const PHRASE = "(?:you drive|you can drive|you take the wheel|take the wheel|guida tu|guidi tu|tu conduis|conduis|prends le volant|a toi de conduire|conduce tu|tu conduces|maneja tu|toma el volante)";
   const REST = "(?: (?:sigmund|please|per favore|s il te plait|por favor|for me|and|then|e|et|y|build|make|write|do|on|with|construis|fais|ecris|costruisci|fai|scrivi|crea|haz|escribe|me|my|the|a|an|this|new|il|lo|la|le|el|mio|mia|mon|ma|mi|un|una|une|nuevo|nueva|nuovo|nuova|nouveau|nouvelle|page|profile|bio|profilo|profil|perfil|epk|press|kit|presskit|shop|store|listing|item|negozio|boutique|tienda|newsletters?))*";
   const ASK = new RegExp(`^${LEAD}${PHRASE}${REST}$`);
+  // Or asked for by name (owner 23 Dec 2026, on his phone: "Can you make my profile" got "I can't"). "How do I make my profile?"
+  // stays a question: the ask is him doing it, and the product has to be named.
+  const CAN = "(?:(?:can|could|will|would) (?:you|u) |i (?:want|need) you to |puoi |potresti |peux tu |tu peux |pourrais tu |puedes |podrias )?";
+  const MAKE = "(?:make|build|create|write|do|set up|fai|fammi|crea|creami|creare|fare|scrivi|scrivere|costruisci|fais|fais moi|faire|cree|cree moi|creer|ecris|ecrire|haz|hazme|hacer|creame|crear|escribe|escribir)";
+  const MAKE_ASK = new RegExp(`^${LEAD}${CAN}${LEAD}${MAKE}${REST}$`);
   const plain = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9?]+/g, " ").trim();
   const named = text => Object.keys(PRODUCTS).find(name => PRODUCTS[name].said.test(text)) || "";
   // null: a question for Ask Sigmund. { product }: what to build, "" when he has to ask.
   function read(message, { waiting = false } = {}) {
     const text = plain(message);
+    const asked = text.replace(/ ?\?+$/, "");
+    if (text.length <= 90 && MAKE_ASK.test(asked) && named(asked)) return { product: named(asked) };
     if (!text || text.length > 90 || text.includes("?")) return null;
     if (ASK.test(text)) return { product: named(text) || Object.keys(PRODUCTS).find(name => PRODUCTS[name].page.test(location.pathname)) || "" };
     // His "What should I build?" is answered with the name alone.

@@ -86,7 +86,7 @@ aws apigatewayv2 update-stage `
   --region $ApiRegion `
   --api-id $ApiId `
   --stage-name '$default' `
-  --default-route-settings ThrottlingBurstLimit=40,ThrottlingRateLimit=20,DetailedMetricsEnabled=true | Out-Null
+  --default-route-settings ThrottlingBurstLimit=500,ThrottlingRateLimit=250,DetailedMetricsEnabled=true | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "API throttling and metrics configuration failed." }
 
 Write-Host "Configuring the canonical DanzStak domain redirect..."

@@ -3,6 +3,8 @@
  "measured": "2026-12-13",
  "run": "https://github.com/danzstak/danzstak-web/actions/runs/49147030972",
  "seconds": {
+  "sigmund-readable.cjs": 50,
+  "mix-load-gently.cjs": 25,
   "ad-places.cjs": 99,
   "booking-buy-credits.cjs": 14,
   "booking-unlock-group.cjs": 20,

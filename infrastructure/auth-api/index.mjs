@@ -3605,15 +3605,33 @@ async function checkSession(event) {
 }
 
 // RESOLVE THE CURRENT ACCOUNT WITHOUT EXPOSING TOKENS TO THE BROWSER
+// The sign-in service answers only so many of these a second for the whole site, and one page asks for the same member many times:
+// an answer is kept five minutes, and a "too many requests" is asked again twice.
+const accountEmails = new Map();
 async function accountForSub(userId) {
-  const result = await cognito.send(new ListUsersCommand({
+  const known = accountEmails.get(userId);
+  if (known && known.until > Date.now()) return known.email;
+  const ask = () => cognito.send(new ListUsersCommand({
     UserPoolId: userPoolId,
     Filter: `sub = "${String(userId).replace(/["\\]/g, "")}"`,
     Limit: 1
   }));
+  let result;
+  for (let turn = 0; ; turn++) {
+    try { result = await ask(); break; }
+    catch (error) {
+      if (error?.name !== "TooManyRequestsException" || turn === 2) throw error;
+      await new Promise(done => setTimeout(done, 200 * (turn + 1) + Math.random() * 300));
+    }
+  }
   const account = result.Users?.[0];
   const email = account?.Attributes?.find(attribute => attribute.Name === "email")?.Value;
-  return typeof email === "string" ? email.trim().toLowerCase() : "";
+  const found = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (found) {
+    if (accountEmails.size >= 500) accountEmails.clear();
+    accountEmails.set(userId, { email: found, until: Date.now() + 300000 });
+  }
+  return found;
 }
 
 // READ POSTS WITH SERVER-SIDE AUDIENCE ENFORCEMENT
