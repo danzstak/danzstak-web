@@ -2,6 +2,7 @@
  "about": "Seconds each browser check took in the browser-call-media jobs of review.yml on main (Windows runner, Edge). test-review-workflow.cjs adds them up per job: each job must stay under 25 of its 30 minutes. A check not listed here counts as 60 seconds. Refresh from a newer main run when the numbers drift.",
  "measured": "2026-12-13",
  "run": "https://github.com/danzstak/danzstak-web/actions/runs/49147030972",
+ "added": "signal-pdf, sync-press-replies and guide-player: 2026-12-23, https://github.com/danzstak/danzstak-web/actions/runs/51408660189",
  "seconds": {
   "ad-places.cjs": 99,
   "booking-buy-credits.cjs": 14,
@@ -58,6 +59,7 @@
   "foreground-call-ringtone.cjs": 8,
   "friends-columns.cjs": 4,
   "friends-everyone-shuffle.cjs": 3,
+  "guide-player.cjs": 21,
   "help-page.cjs": 12,
   "language-sweep.cjs": 373,
   "marketplace-ticketing.cjs": 17,
@@ -95,6 +97,7 @@
   "sigmund.cjs": 37,
   "signal-advent.cjs": 4,
   "signal-magazine.cjs": 57,
+  "signal-pdf.cjs": 8,
   "signup-waitlist.cjs": 15,
   "sync-attach.cjs": 16,
   "sync-back-to-mix.cjs": 28,
@@ -104,6 +107,7 @@
   "sync-gestures-calm.cjs": 7,
   "sync-missed-call.cjs": 6,
   "sync-one-window.cjs": 91,
+  "sync-press-replies.cjs": 7,
   "sync-thread-style.cjs": 3,
   "uk-page.cjs": 13,
   "video-crop.cjs": 3
