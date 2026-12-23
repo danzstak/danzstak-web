@@ -42,7 +42,7 @@
     es: { title: "Sigmund", stop: "Parar", undo: "Deshacer todo", close: "Cerrar", start: "Mira cómo se llena la página. Puedes pararme cuando quieras.", stopped: "Parado. Lo que he rellenado sigue aquí y no está guardado.", undone: "Todo ha vuelto a estar como antes de empezar.", done: "Listo. Léelo todo. Nada se guarda hasta que lo guardes tú.", left: "He dejado lo que escribiste: {field}", use: "Usar la mía", used: "Mi versión está puesta: {field}", offers: "Mis versiones, si las quieres", refused: "No he podido hacerlo. No ha cambiado nada.", wait: "Te toca." }
   };
   const words = () => WORDS[String(document.documentElement.lang || "").slice(0, 2).toLowerCase()] || EN;
-  const translate = value => window.danzstakTranslate?.(value) || value;
+  const translate = value => window.danzstakSigmundBuilds?.line(value) || window.danzstakTranslate?.(value) || value;
   const still = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   const el = (tag, className, value) => { const node = document.createElement(tag); if (className) node.className = className; if (value) node.textContent = value; return node; };
 
@@ -80,7 +80,8 @@
     const body = el("div", "sigmund-work-body"), offers = el("ul", "sigmund-work-offers"), slot = el("div", "sigmund-work-slot"); offers.hidden = true;
     body.append(now, slot, offers);
     const foot = el("div", "sigmund-work-foot"), halt = el("button", "sigmund-work-stop", w.stop), undo = el("button", "sigmund-work-undo", w.undo);
-    halt.type = "button"; undo.type = "button"; halt.addEventListener("click", stop); undo.addEventListener("click", undoAll);
+    // Still asking, nothing begun: Stop closes him.
+    halt.type = "button"; undo.type = "button"; halt.addEventListener("click", () => { if (job) stop(); else shut(false); }); undo.disabled = true; undo.addEventListener("click", undoAll);
     foot.append(halt, undo); panel.append(head, body, foot);
   }
   function openPanel() {
@@ -97,6 +98,7 @@
   function shut(fromHistory) {
     if (!panel) return;
     stop(); sized?.disconnect(); panel.remove(); panel = null; job = null;
+    window.dispatchEvent(new CustomEvent("danzstak:sigmund-closed"));
     document.documentElement.classList.remove("sigmund-working");
     if (!fromHistory && pushed) { pushed = false; window.history.back(); }
     pushed = false;
@@ -224,7 +226,7 @@
     await pause(current, 500 * current.pace);
     for (const step of plan) { if (current.stopped) break; await DO[step.do](current, step); }
     current.running = false;
-    if (job === current) { buttons(); if (!current.stopped) tell(words().done); }
+    if (job === current) { buttons(); if (!current.stopped && plan.at(-1).do !== "say") tell(words().done); } // his own last line stays when the plan ends on one
     const result = { ok: !current.stopped, stopped: current.stopped, undone: current.undone, refused: current.refused, filled: current.filled, offered: current.offers.size };
     window.dispatchEvent(new CustomEvent("danzstak:sigmund-built", { detail: result })); // counts only, never the words
     return result;
@@ -246,6 +248,7 @@
       current.before.clear(); current.offers.clear();
       const list = panel?.querySelector(".sigmund-work-offers"); if (list) { list.replaceChildren(); list.hidden = true; }
       buttons(); tell(words().undone);
+      window.dispatchEvent(new CustomEvent("danzstak:sigmund-undone"));
     };
     // The action he was in the middle of lets go first (its last step runs before this one).
     setTimeout(back, 0);

@@ -31,7 +31,7 @@ const SUMMARY = {
     photos: counted([null, null, null, null, null, null, 2, 3, 1, 4, 1, 2, 3, 6]),
     videos: counted([null, null, null, null, null, null, 0, 1, 0, 1, 0, 0, 1, 2]),
     dailies: counted(none), roll: counted(none), epks: counted(none), smsSent: counted(none), smsFailed: counted(none), reports: counted(none),
-    visitsLanding: counted([null, null, null, null, null, null, 40, 52, 38, 61, 47, 55, 49, 72]), visitsUk: counted(none)
+    visitsLanding: counted([null, null, null, null, null, null, 40, 52, 38, 61, 47, 55, 49, 72]), buildsStarted: counted([null, null, null, null, null, null, null, null, null, null, null, null, 2, 5]), buildsFinished: counted([null, null, null, null, null, null, null, null, null, null, null, null, 2, 4]), visitsUk: counted(none)
   },
   active: { today: 14, busiestDayThisWeek: 17, series: [null, null, null, null, null, null, 9, 11, 8, 17, 10, 12, 13, 14] },
   sources: { signup: { week: { shop: 2, direct: 1 }, month: { shop: 5, tiktok: 3, direct: 4 } }, waitlist: { week: {}, month: { "xmas-card": 2, other: 1 } } },
@@ -224,7 +224,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForSelector(".ops-health .ops-chip", { timeout: 15000 });
         await page.evaluate(() => document.fonts?.ready);
         assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
-        assert.equal(await page.locator(".ops-section").count(), 12, "Our assets, Tight database, Press releases, Campaign results, Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
+        assert.equal(await page.locator(".ops-section").count(), 13, "Our assets, Tight database, Press releases, Campaign results, Doors, Visitors, Sigmund's builds, Where people come from, People, Content, SYNC, Money, Reports");
         // GROWTH part 3: sign-ups and waitlist joins by source, most first, 7 and 30 days, inside the screen.
         const sources = await page.evaluate(() => {
           const rows = [...document.querySelectorAll(".ops-sources__table tbody tr")].map(row => [...row.children].map(cell => cell.textContent.trim()));

@@ -94,3 +94,4 @@
 .ds-fan-news-mix-words span { opacity: .78; }
 .ds-fan-news-mixline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ds-fan-news-mixtoggle { min-height: 44px; }
+.ds-fan-news-boxes { display: contents; }
