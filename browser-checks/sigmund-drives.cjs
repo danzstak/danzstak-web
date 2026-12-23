@@ -35,6 +35,8 @@ async function shot(page, name) {
     catch (error) { if (attempt >= 3) throw error; await page.waitForTimeout(300); }
   }
 }
+// The count goes to the server in the background, a moment after the words show: wait for it, then compare.
+const counted = async (state, expected) => { for (let n = 0; n < 50 && state.builds.length < expected.length; n++) await new Promise(done => setTimeout(done, 100)); assert.deepEqual(state.builds, expected); };
 const line = page => page.locator(".sigmund-work-now");
 const says = (page, words, label) => page.waitForFunction(source => new RegExp(source).test(document.querySelector(".sigmund-work-now")?.textContent || ""), words.source, { timeout: 20000 }).catch(async () => { throw new Error(`${label}: he should say ${words}, he says "${await line(page).textContent({ timeout: 500 }).catch(() => "nothing: no panel")}"`); });
 
@@ -96,7 +98,7 @@ const says = (page, words, label) => page.waitForFunction(source => new RegExp(s
       await tap(page.locator(".sigmund-work .epk-ai-chips button"), `${label} @username`);
       assert.equal(await page.evaluate(() => document.querySelector(".edit-profile-panel").elements.handle.value), "nightshiftdrums");
       if (snap) await shot(page, `6-profile-done-${lang}-${width}`);
-      assert.deepEqual(state.saves, [], `${label}: he saved nothing`); assert.equal(state.asked, 0, `${label}: no question used`); assert.deepEqual(state.builds, ["started", "finished"]);
+      assert.deepEqual(state.saves, [], `${label}: he saved nothing`); assert.equal(state.asked, 0, `${label}: no question used`); await counted(state, ["started", "finished"]);
       const save = page.locator('.edit-profile-panel .edit-actions button[type="submit"]'); await save.scrollIntoViewIfNeeded();
       assert.ok(await save.evaluate(node => { const r = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), `${label}: Save is the member's to tap`);
       await ok(page, state, label); await ctx.close();
@@ -125,7 +127,7 @@ const says = (page, words, label) => page.waitForFunction(source => new RegExp(s
       if (snap) await shot(page, `8-epk-built-${lang}-${width}`);
       await tap(page.locator(".sigmund-work-undo"), `${label} Undo all`); await says(page, w.undone, label);
       assert.equal(await page.locator("#shortBio").inputValue(), ""); assert.equal(await page.locator(".epk-ai-mark").count(), 0, `${label}: no marks after Undo all`);
-      assert.deepEqual(state.builds, ["started", "finished", "undone"]); assert.deepEqual(state.saves, []); await ok(page, state, label); await ctx.close();
+      await counted(state, ["started", "finished", "undone"]); assert.deepEqual(state.saves, []); await ok(page, state, label); await ctx.close();
     }
     // 4. Typed where there's nothing to build: he asks which, and opens it on its own page.
     {
