@@ -341,6 +341,19 @@ export function rssFeed(stories, now = new Date()) {
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Signal by DanzStak</title><link>${SIGNAL_SITE}/signal.html</link><atom:link href="${SIGNAL_API}/signal/rss" rel="self" type="application/rss+xml"/><description>News from independent artists on DanzStak: releases, tours, videos and scene news.</description><language>en</language><lastBuildDate>${now.toUTCString()}</lastBuildDate>${items}</channel></rss>`;
 }
 
+// The news sitemap Google News reads (owner 23 Dec 2026: "Need more of this", "Google news"): danzstak.com/signal/sitemap.xml,
+// which the /signal/<id> address already brings here, so it needs no route of its own. The front page and every live story;
+// a story of the last two days also carries Google's news tags (older ones must not). A story taken down is gone at once.
+export const SITEMAP_MAX = 1000;
+export function newsSitemap(stories, now = new Date()) {
+  const fresh = now.getTime() - 2 * 86400000, urls = stories.slice(0, SITEMAP_MAX - 1).map(story => {
+    const news = Date.parse(story.createdAt) > fresh ? `<news:news><news:publication><news:name>The Signal by DanzStak</news:name><news:language>${xml(story.language || "en")}</news:language></news:publication><news:publication_date>${xml(story.createdAt)}</news:publication_date><news:title>${xml(story.headline)}</news:title></news:news>` : "";
+    return `<url><loc>${xml(story.url)}</loc><lastmod>${xml(story.updatedAt || story.createdAt)}</lastmod>${news}</url>`;
+  }).join("");
+  const last = stories[0]?.createdAt;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"><url><loc>${SIGNAL_SITE}/signal</loc>${last ? `<lastmod>${xml(last)}</lastmod>` : ""}</url>${urls}</urlset>`;
+}
+
 // deps:
 //   db, commands { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand }, tableName
 //   translate({ text, from, to }) → the text in `to` (Amazon Translate); none: every reader sees the original
@@ -605,6 +618,7 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   async function share(event, path) {
     const issue = path.match(/^\/share\/signal\/issue\/(\d{1,4})$/);
     if (issue) { const language = readerLanguage(event); return issuePage(await issueView(Number(issue[1]), language), language); }
+    if (path === "/share/signal/sitemap.xml") return { statusCode: 200, headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" }, body: newsSitemap(await latest(SITEMAP_MAX), new Date(clock())) };
     const match = path.match(/^\/share\/signal\/([^/]+)(?:\/(photo|logo|avatar))?$/);
     if (!match) return plain(404);
     const item = await getStory(match[1]);

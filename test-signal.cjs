@@ -151,6 +151,17 @@ const fs = require("node:fs");
   assert.equal((rss.body.match(/<item>/g) || []).length, 5);
   assert.ok(rss.body.includes("<dc:creator>Eroticon &lt;b&gt;</dc:creator>"), "escaped");
   // A browser opening the feed goes to the front page (owner: "Never land on raw code"); readers still get the feed.
+  // Google News' sitemap, at danzstak.com/signal/sitemap.xml through the article address (no route of its own).
+  const map = await call("GET", "/share/signal/sitemap.xml");
+  assert.equal(map.statusCode, 200); assert.match(map.headers["content-type"], /application\/xml/);
+  assert.equal((map.body.match(/<url>/g) || []).length, 6, "the front page and the five live stories");
+  assert.ok(map.body.includes("<loc>https://danzstak.com/signal</loc>") && !map.body.includes("api.danzstak.com"), "danzstak.com's own addresses");
+  const noon = new Date("2026-12-23T12:00:00Z"), line = (id, createdAt, headline = "New LP & tour") => ({ id, url: `https://danzstak.com/signal/${id}`, createdAt, headline, language: "it" });
+  const two = S.newsSitemap([line("new", "2026-12-22T12:00:00.000Z", "Loud <b> & proud"), line("old", "2026-12-20T12:00:00.000Z")], noon);
+  assert.equal((two.match(/<news:news>/g) || []).length, 1, "only the last two days carry Google's news tags");
+  assert.ok(two.includes("<news:name>The Signal by DanzStak</news:name><news:language>it</news:language>") && two.includes("<news:title>Loud &lt;b&gt; &amp; proud</news:title>"), "named, in its language, escaped");
+  assert.ok(two.includes("<loc>https://danzstak.com/signal/old</loc>"), "older stories stay listed");
+  assert.match(S.newsSitemap([], noon), /<url><loc>https:\/\/danzstak.com\/signal<\/loc><\/url><\/urlset>$/);
   const visit = await signal.handle({ headers: { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", accept: "text/html,application/xml;q=0.9" } }, "GET", "/signal/rss");
   assert.equal(visit.statusCode, 302); assert.equal(visit.headers.location, "https://danzstak.com/signal.html");
   const reader = await signal.handle({ headers: { accept: "application/rss+xml, application/xml, text/html;q=0.5", "user-agent": "Feedly/1.0" } }, "GET", "/signal/rss");

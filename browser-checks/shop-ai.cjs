@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
-const baseUrl = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8188").replace(/\/$/, "");
+const baseUrl = String(process.env.DANZSTAK_BASE_URL || process.env.DANZSTAK_LOCAL_URL || "http://127.0.0.1:8132").replace(/\/$/, "");
 const output = path.resolve("docs/screenshots/shop-ai");
 const widths = (process.env.WIDTHS || "320,360,390,430,1366").split(",").map(Number);
 const json = body => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
