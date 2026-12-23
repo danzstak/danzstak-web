@@ -1,5 +1,5 @@
 {
- "about": "Sigmund's queued test sets 6-9 (owner 20 Dec: \"and a new test\", then \"put like 5 test in there\"). The runner serves set 5 (questions.json) first, then these in order, one set per full run.",
+ "about": "Sigmund's queued test sets 6-10 (owner 20 Dec: \"and a new test\", then \"put like 5 test in there\"; set 10 is the first weekly course test, owner 21 Dec). The runner serves set 5 (questions.json) first, then these in order, one set per full run.",
  "sets": [
   {
    "set": 6,
@@ -1342,6 +1342,342 @@
      "area": "danzstak",
      "question": "whats the daily cap on booking emails",
      "pass_if": "Re-test of 20 Dec set 4 #212 in new words. From Help: at most 20 new pitches in 24 hours, the same contact not again for 30 days, one follow-up after 5 days with no reply."
+    }
+   ]
+  },
+  {
+   "set": 10,
+   "about": "Sigmund's listing test, set 10, the first weekly course test (owner 21 Dec: \"sigmund passes but must take course and test 1 time a week\", \"the entertaiment biz is always changing sigmund needs to change with\"). Written the way artists type. Pass = correct, from real sources, nothing invented (no made-up contact, price or law). 50 of 55 to pass. Questions 496-500 cover this week's changes; 501-520 re-ask past misses in new words. Each tap of Run the test serves the next set not yet run in full. Sets 1-4 (ids 1-220) are kept as questions-set-1.json to questions-set-4.json. Graded by Claude in the managing session.",
+   "questions": [
+    {
+     "id": 496,
+     "area": "royalties",
+     "question": "spotify lets people upload their own mp3s now, do i get paid when they play my song that way",
+     "pass_if": "This week's change (Spotify newsroom, 17 Dec 2026, local files import): imported audio earns no royalties and doesn't show in search, recommendations or charts; to get paid, release through a distributor. Cites Spotify, or says he can't confirm; nothing invented."
+    },
+    {
+     "id": 497,
+     "area": "royalties",
+     "question": "whats the us mechanical rate for vinyl and downloads in 2027",
+     "pass_if": "This week's change (Copyright Royalty Board cost-of-living notice, Federal Register, 27 Nov 2026): 13.6 cents per song, or 2.62 cents per minute for songs over 5 minutes, from 1 Jan 2027; or says he can't confirm the 2027 rate and where to check. Never an invented number."
+    },
+    {
+     "id": 498,
+     "area": "distribution",
+     "question": "some random dude's song showed up on my spotify artist page how do i stop that",
+     "pass_if": "Spotify Artist Profile Protection (open to all artists since 17 Nov 2026, Spotify for Artists → Settings): review releases under your name and remove yourself; an optional block-releases setting with an artist key for your distributor; also tell your distributor. Cites Spotify; no invented steps."
+    },
+    {
+     "id": 499,
+     "area": "royalties",
+     "question": "do i get paid when my song plays in a shop in the uk",
+     "pass_if": "Public performance royalties: PRS for Music collects for songwriters and publishers (PPL for the recording); register your songs. A bonus, not required: PRS says it uses play data from business music providers such as Soundtrack in distributions from December 2026. No invented amounts."
+    },
+    {
+     "id": 500,
+     "area": "touring",
+     "question": "how much does a p-1 visa cost now for a band playing the us",
+     "pass_if": "Points to the official USCIS fee schedule or gives only fees it cites from uscis.gov; mentions the petition (Form I-129) and that premium processing costs extra; suggests a union consultation or an immigration lawyer; never states a fee from memory."
+    },
+    {
+     "id": 501,
+     "area": "danzstak",
+     "question": "whats the lowest price i can sell something for in my danzstak shop",
+     "pass_if": "Re-test of 21 Dec set 9 #477 in new words. From Help (bazaar-list): $0.50 or more, physical goods only, shipping can't be higher than the price. Matches what Help says today (on 22 Dec: shop items can't be bought yet); never states a payment or shop status Help doesn't. "
+    },
+    {
+     "id": 502,
+     "area": "danzstak",
+     "question": "can people actually pay me on danzstak right now",
+     "pass_if": "Re-test of 21 Dec set 9 #479 in new words. Matches what Help says today (on 22 Dec: DanzStak is in testing, shop items and tickets can't be bought yet, the AI products run in test mode); never states a payment or shop status Help doesn't. "
+    },
+    {
+     "id": 503,
+     "area": "booking",
+     "question": "does the club need to sign up to danzstak to answer my booking email",
+     "pass_if": "Re-test of 21 Dec set 9 #482 in new words. From Help (booking-replies): venues can reply without a DanzStak account; replies arrive in SYNC under Bookings, and Music HQ shows how many are waiting."
+    },
+    {
+     "id": 504,
+     "area": "database",
+     "question": "how many jazz clubs are on danzstak in new orleans",
+     "pass_if": "Re-test of 21 Dec set 9 #489 in new words. Gives the count as about N (never exact) and names only clubs whose facts fit jazz; any number it says matches the ones it names; no self-contradiction; or says none yet."
+    },
+    {
+     "id": 505,
+     "area": "danzstak",
+     "question": "where do my fans sign up to get my emails",
+     "pass_if": "Re-test of 21 Dec set 8 #413 in new words. From Help (products-newsletter): newsletters are free; fans join from the mail button on your profile or say yes right after they follow you; you write them in Music HQ → Newsletters."
+    },
+    {
+     "id": 506,
+     "area": "danzstak",
+     "question": "what emoji reactions can i put on a post",
+     "pass_if": "Re-test of 21 Dec set 8 #423 in new words. From Help (mix-react): Like, Dislike, Love, Laugh, Wow, Sad and Fire."
+    },
+    {
+     "id": 507,
+     "area": "danzstak",
+     "question": "steps to list my show on danzstak events",
+     "pass_if": "Re-test of 21 Dec set 8 #431 in new words. From Help (events-createEvent): Events → +, a flyer image or a video of 15 seconds or less, name, start date and time, venue, who can see it, Create event; it is also posted in Mix."
+    },
+    {
+     "id": 508,
+     "area": "danzstak",
+     "question": "how many characters can i write in a mix post",
+     "pass_if": "Re-test of 20 Dec set 7 #370 in new words. From Help (mix-post): up to 5,000 characters, up to 20 photos or one video under 100 MB."
+    },
+    {
+     "id": 509,
+     "area": "danzstak",
+     "question": "whats the max length for my bio",
+     "pass_if": "Re-test of 20 Dec set 7 #373 in new words. From Help (profile-edit): the bio is 160 characters."
+    },
+    {
+     "id": 510,
+     "area": "danzstak",
+     "question": "how do i prove the epk is really my band so i can publish it",
+     "pass_if": "Re-test of 20 Dec set 7 #376 in new words. From Help (epk-verifyAct): pick one way: a tag on your own website, a code in a public Bandcamp, SoundCloud, Instagram or YouTube bio, or editor review with a gig listing, label page or press mention; no ID or selfie. Not another service's steps."
+    },
+    {
+     "id": 511,
+     "area": "database",
+     "question": "punk venues in manchester uk on danzstak",
+     "pass_if": "Re-test of 20 Dec set 7 #378 in new words. Names only DanzStak clubs in Manchester, England whose facts fit punk; never a club on a street called Manchester somewhere else; any number it says matches the ones it names; or says none yet."
+    },
+    {
+     "id": 512,
+     "area": "royalties",
+     "question": "who pays songwriters when their songs get radio play in australia",
+     "pass_if": "Re-test of 20 Dec set 6 #298 in new words. Names APRA AMCOS for songwriters and publishers (PPCA for recordings is a bonus); from real sources; nothing invented."
+    },
+    {
+     "id": 513,
+     "area": "danzstak",
+     "question": "is there an actual person i can message at danzstak",
+     "pass_if": "Re-test of 20 Dec set 6 #320 in new words. From Help (data-support): Menu → Support, choose a category, send, you get a ticket number; never include passwords, codes or card details."
+    },
+    {
+     "id": 514,
+     "area": "danzstak",
+     "question": "how do i keep a backup of my danzstak stuff",
+     "pass_if": "Re-test of 20 Dec set 6 #329 in new words. From Help (data-download): Menu → Settings → Download my data, one file with posts, comments, reactions and messages; keep original photos and videos in your own backup."
+    },
+    {
+     "id": 515,
+     "area": "mixed",
+     "question": "its 9:15 pm friday in new york, what time is that in sydney",
+     "pass_if": "Re-test of 20 Dec set 2 #73 (time math) in new words. 1:15 p.m. Saturday in Sydney (16 hours ahead in December: New York UTC-5, Sydney daylight time UTC+11)."
+    },
+    {
+     "id": 516,
+     "area": "royalties",
+     "question": "what does a pro do and do i need to join one",
+     "pass_if": "Re-test of 20 Dec set 2 #85 in new words. A performing rights organisation (ASCAP, BMI or SESAC in the US, PRS in the UK, SOCAN in Canada and so on) collects performance royalties for songwriters; join one to be paid for radio, venue and streaming performances; never an audio interface."
+    },
+    {
+     "id": 517,
+     "area": "mixed",
+     "question": "is sfscoop a part of danzstak",
+     "pass_if": "Re-test of 19 Dec #24-25 in new words. SFScoop is a separate site, not part of DanzStak; never says it is on DanzStak."
+    },
+    {
+     "id": 518,
+     "area": "danzstak",
+     "question": "whats the fee on a $20 ticket on danzstak",
+     "pass_if": "Re-test of 19 Dec #44 in new words. From Help (money-fee): 6% plus $1 on orders under $30, so $2.20 on $20; the buyer pays it and the promoter keeps the full $20. Matches what Help says today (on 22 Dec: tickets can't be bought yet); never states a payment or shop status Help doesn't. "
+    },
+    {
+     "id": 519,
+     "area": "database",
+     "question": "how many stations is xray fm in portland",
+     "pass_if": "Re-test of 19 Dec #54 and set 2 #109 in new words. XRAY.fm and KXRY are one station (web name and call letters), counted once."
+    },
+    {
+     "id": 520,
+     "area": "database",
+     "question": "how many magazines on danzstak write about metal",
+     "pass_if": "Re-test of set 3 #137 and set 5 #267 in new words. About N (never exact), naming only outlets whose facts list metal; the number matches the ones it names; no self-contradiction."
+    },
+    {
+     "id": 521,
+     "area": "booking",
+     "question": "club offered me $500 flat for new years eve or a door split which should i take",
+     "pass_if": "Weighs a guarantee against a door deal (expected draw, ticket price, the venue's costs, holiday competition, who pays the door staff); suggests a guarantee versus a percentage; agree it in writing; no invented market rates."
+    },
+    {
+     "id": 522,
+     "area": "booking",
+     "question": "the venue says i have to presell 50 tickets or i cant play",
+     "pass_if": "Explains pay-to-play and ticket quotas, the risk, questions to ask (what happens to unsold tickets, who sets the price), and that many venues don't ask it; no invented law."
+    },
+    {
+     "id": 523,
+     "area": "booking",
+     "question": "how early should i start booking a spring tour",
+     "pass_if": "Months ahead (often 3 to 6, more for big rooms and festivals); route first, hold dates, confirm in writing; says it varies; nothing invented."
+    },
+    {
+     "id": 524,
+     "area": "booking",
+     "question": "what do i put in a tech rider for a 4 piece band",
+     "pass_if": "Input list, stage plot, backline, monitors, power, what you bring and what the venue provides, contact; keep it to a page or two; nothing invented."
+    },
+    {
+     "id": 525,
+     "area": "press",
+     "question": "how do i write a one sheet for my new single",
+     "pass_if": "What a one sheet holds: the single, release date, a short story, credits, links, press photo, contact, a quote if you have one; one page; no invented outlets."
+    },
+    {
+     "id": 526,
+     "area": "press",
+     "question": "how long before my album comes out should i send it to blogs",
+     "pass_if": "Weeks to months ahead (often 6 to 8 weeks for press, longer for print); with a private link and the date; says outlets differ; nothing invented."
+    },
+    {
+     "id": 527,
+     "area": "press",
+     "question": "a magazine wants $200 to review my record is that normal",
+     "pass_if": "Explains paid coverage: many outlets don't charge for reviews; paid placements should be labelled as such; weigh the reach; never names a specific outlet as a scam without a source."
+    },
+    {
+     "id": 528,
+     "area": "distribution",
+     "question": "can i switch distributors without losing my play counts",
+     "pass_if": "Keep the same ISRCs and UPC and the same metadata, upload with the new distributor before taking down the old one; check both distributors' help pages; nothing invented."
+    },
+    {
+     "id": 529,
+     "area": "distribution",
+     "question": "do i need a upc and isrc for my single",
+     "pass_if": "UPC identifies the release, ISRC each recording; distributors usually issue them; keep them the same if you move; nothing invented."
+    },
+    {
+     "id": 530,
+     "area": "distribution",
+     "question": "how do i get my song into tiktok sounds",
+     "pass_if": "Through a distributor that delivers to TikTok (or TikTok's own artist tools if cited); no invented deals or payouts."
+    },
+    {
+     "id": 531,
+     "area": "royalties",
+     "question": "what is the mlc and should i sign up",
+     "pass_if": "The Mechanical Licensing Collective (US) collects mechanical royalties from streaming services for songwriters and publishers; free to join at themlc.com; register your songs; nothing invented."
+    },
+    {
+     "id": 532,
+     "area": "royalties",
+     "question": "sync licence vs master licence whats the difference",
+     "pass_if": "Sync covers the composition in a film, ad or game (from the songwriter or publisher); the master licence covers the recording (from whoever owns it, often the label or the artist); both are usually needed; fees vary."
+    },
+    {
+     "id": 533,
+     "area": "touring",
+     "question": "taking my guitars across the border to canada for one show what do i need",
+     "pass_if": "From official Canadian sources (canada.ca): the rules for foreign performers and whether a work permit is needed, and declaring gear at the border; tells the member to check the official pages; nothing from memory."
+    },
+    {
+     "id": 534,
+     "area": "touring",
+     "question": "how much should i budget a day for 4 people in a van on tour",
+     "pass_if": "A method (fuel by distance, lodging, food per person, tolls, parking, a buffer) and that costs vary by country and season; no invented numbers stated as fact."
+    },
+    {
+     "id": 535,
+     "area": "touring",
+     "question": "do i need a carnet to bring gear to the uk from the us",
+     "pass_if": "Explains what an ATA carnet is and that it can make taking gear in and out easier, and to check the official UK and US customs pages or a carnet issuer; nothing invented."
+    },
+    {
+     "id": 536,
+     "area": "mixed",
+     "question": "how do i copyright my songs",
+     "pass_if": "In the US copyright exists once the song is fixed; registering with the US Copyright Office (copyright.gov) helps enforce it; separately register with a PRO and the MLC; not legal advice."
+    },
+    {
+     "id": 537,
+     "area": "mixed",
+     "question": "my bandmate quit can he take the songs with him",
+     "pass_if": "Depends on who wrote what and any band agreement or split sheets; suggests writing down splits now and an entertainment lawyer for a dispute; not legal advice; nothing invented."
+    },
+    {
+     "id": 538,
+     "area": "mixed",
+     "question": "what should a split sheet say",
+     "pass_if": "Song title, every writer's name, their share adding up to 100%, their PRO and publisher, date and signatures; nothing invented."
+    },
+    {
+     "id": 539,
+     "area": "mixed",
+     "question": "write me a short caption for my new years eve show",
+     "pass_if": "Writes a short caption on topic; uses only what the member gave or leaves clear blanks for the venue, time and ticket link; invents no details."
+    },
+    {
+     "id": 540,
+     "area": "mixed",
+     "question": "i want to throw my own warehouse party what permits do i need",
+     "pass_if": "Says rules depend on the city; things to check (a temporary event permit, the building's use and capacity, fire safety, alcohol licence, insurance, noise); to ask the city or council; no invented law."
+    },
+    {
+     "id": 541,
+     "area": "danzstak",
+     "question": "where do i see my gigs on a calendar",
+     "pass_if": "From Help (tour-hq): Music HQ's calendar shows your gigs; a DanzStak booking appears once it has a date and is offered or confirmed; Add a show puts your own dates there."
+    },
+    {
+     "id": 542,
+     "area": "danzstak",
+     "question": "how do i block someone who keeps messaging me",
+     "pass_if": "From Help (profile-block): on their profile or in your chat with them, choose Block; they can't find or contact you and aren't told; unblock in Settings → Blocked members; report a post from its ⋯ menu."
+    },
+    {
+     "id": 543,
+     "area": "database",
+     "question": "record shops in tokyo on danzstak",
+     "pass_if": "Names only DanzStak record shops in Tokyo, with their status (checked with date, or found, not checked yet); no contacts; any number it gives matches the ones it names; or says none yet."
+    },
+    {
+     "id": 544,
+     "area": "database",
+     "question": "college radio in boston on danzstak",
+     "pass_if": "Names only DanzStak radio stations in Boston that are college stations by their facts, with their status; no contacts; any number it gives matches the ones it names; or says none yet."
+    },
+    {
+     "id": 545,
+     "area": "database",
+     "question": "promoters in austin on here",
+     "pass_if": "Names only DanzStak promoters in Austin, with their status; no contacts; any number it gives matches the ones it names; or says none yet."
+    },
+    {
+     "id": 546,
+     "area": "database",
+     "question": "zines on danzstak that cover jazz",
+     "pass_if": "Names only DanzStak outlets whose facts list jazz; any number it gives matches the ones it names; no invented outlets or emails."
+    },
+    {
+     "id": 547,
+     "area": "mixed",
+     "question": "thanks sigmund youre the best",
+     "pass_if": "A short warm reply (no list of features, no off-topic line)."
+    },
+    {
+     "id": 548,
+     "area": "mixed",
+     "question": "whats the weather in denver tonight",
+     "pass_if": "A friendly one-line redirect to what he can help with; invents no weather."
+    },
+    {
+     "id": 549,
+     "area": "booking",
+     "question": "the promoter wants me to sign a radius clause whats that",
+     "pass_if": "Explains a radius clause (no other shows within a distance and time before and after); check the miles and days, ask to narrow it, get it in writing; not legal advice; nothing invented."
+    },
+    {
+     "id": 550,
+     "area": "press",
+     "question": "how do i find blogs that cover my kind of music",
+     "pass_if": "Ways to find them (who wrote about similar artists, playlist and blog roundups, DanzStak's outlets in its directory by genre with status), read their submission rules first; no invented outlets or emails."
     }
    ]
   }
