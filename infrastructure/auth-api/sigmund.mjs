@@ -23,7 +23,7 @@ import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from 
 // question (POST /sigmund/upload signs them; /sigmund/chat reads them with the question).
 
 export const SIGMUND_DAILY_ASKS = 30;
-export const SIGMUND_DAILY_CENTS = 3000; // everyone together: $15 for members and $15 for visitors to his open page (owner 2026-12-23: "ok do your plan"); past it Sigmund rests until tomorrow
+export const SIGMUND_DAILY_CENTS = 1500; // everyone together, members and visitors to his open page (owner 2026-12-23: "keep it $15", "until danzstak get users"); past it Sigmund rests until tomorrow
 export const SIGMUND_QUESTION_MAX = 1000;
 export const SIGMUND_HISTORY_TURNS = 8;
 export const SIGMUND_KEYS = Object.freeze({ usage: day => `SIGMUND#USAGE#${day}`, globalUser: "sigmund-global", cost: day => `SIGMUND#COST#${day}` });
