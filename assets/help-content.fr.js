@@ -37,6 +37,7 @@
         "Tu peux coller une liste, choisir un fichier texte ou CSV, ou copier une ancienne liste.",
         "Pour une date aux Pays-Bas, DanzStak propose BumaStemra. Tu te connectes à ton propre compte MijnBumaStemra et tu y déposes la liste. DanzStak ne la dépose pas pour toi.",
         "Pas besoin d'être membre de BumaStemra. Il faut un compte MijnBumaStemra gratuit, qui ne fait pas de toi un membre. Les droits vont aux auteurs des œuvres jouées, et DanzStak ne peut pas promettre de paiement.",
+        "Pour une date aux États-Unis, DanzStak propose BMI. BMI Live est réservé aux auteurs BMI qui ont joué ce soir-là, et tu saisis toi-même la date. Avec ASCAP, SESAC ou une autre société, déclare-la chez elle.",
         "Le lendemain d'une date de ton calendrier, DanzStak te le rappelle une fois, puis une autre le troisième jour s'il n'y a pas de liste. Tu peux le désactiver en bas de Listes de titres."
       ] },
       { id: "newsletter", q: "Comment fonctionnent les newsletters ?", a: [

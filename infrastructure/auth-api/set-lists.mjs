@@ -18,7 +18,7 @@ export const LIST_PREFIX = "SETLIST#", SKIP_PREFIX = "SETLISTSKIP#", PREFS_KEY =
 export const DUE_PARTITION = "set-list-due", STATE_KEY = { userId: S("set-list-state"), tourId: S("scan") };
 export const WORKSPACE_KEY = "booking-workspace-v1";
 export const STATUSES = ["draft", "ready", "exported", "submitted"];
-export const SOCIETY_IDS = ["bumastemra"];
+export const SOCIETY_IDS = ["bumastemra", "bmi"];
 export const LIMITS = { tracks: 200, lists: 500, bytes: 200000, gigDays: 90 };
 export const NOTICE_TYPE = "set_list";
 export const ACTS = ["dj", "band", "live"];
@@ -51,7 +51,7 @@ export function cleanList(input) {
   }
   const country = text(input.country, 2).toUpperCase();
   return { list: {
-    event: text(input.event, 160), date: day(input.date), venue: text(input.venue, 160), address: text(input.address, 300), city: text(input.city, 120),
+    event: text(input.event, 160), date: day(input.date), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) ? input.time : "", venue: text(input.venue, 160), address: text(input.address, 300), city: text(input.city, 120),
     country: /^[A-Z]{2}$/.test(country) ? country : "", performer: text(input.performer, 160), act: ACTS.includes(input.act) ? input.act : "dj",
     gig: gigKeyOf(input.gig), society: SOCIETY_IDS.includes(input.society) ? input.society : "", tracks
   } };

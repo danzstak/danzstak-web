@@ -6,7 +6,8 @@
 // permission on any society's site.
 (root => {
   const adapters = {
-    bumastemra: { name: "BumaStemra", portalName: "MijnBumaStemra", portal: "https://mijn.bumastemra.nl", enabled: false, termsReadOn: "", formSeenOn: "", show: {}, row: "", track: {}, addRow: "" }
+    bumastemra: { name: "BumaStemra", portalName: "MijnBumaStemra", portal: "https://mijn.bumastemra.nl", enabled: false, termsReadOn: "", formSeenOn: "", show: {}, row: "", track: {}, addRow: "" },
+    bmi: { name: "BMI", portalName: "BMI Live", portal: "https://www.bmi.com/special/bmi_live", enabled: false, termsReadOn: "", formSeenOn: "", show: {}, row: "", track: {}, addRow: "" }
   };
   if (typeof module === "object" && module.exports) module.exports = adapters; else root.sigmundAdapters = adapters;
 })(typeof self === "undefined" ? this : self);
