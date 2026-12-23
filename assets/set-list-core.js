@@ -10,16 +10,30 @@
       // Deadlines are shown only inside the member's own account ("Kalender"); no public date exists, so none is shown.
       deadline: null, deadlineSource: "https://bumastemra.nl/faq/waar-vind-ik-de-deadline-informatie/",
       checkedAt: "2026-12-22",
-      // BumaStemra's own Excel file: its columns are not on the public page. Stays null until the template from inside the
-      // portal is here; then fill in a mapping of the same shape as PLAIN below, and the page offers it by itself.
-      excel: null
+      // The same tabs, cells and headings as the sheet BumaStemra publishes (below), without its logo.
+      excel: null, excelSource: "https://bumastemra.nl/app/uploads/2023/03/Buma-opgave-live-uitvoeringen.xlsx"
     }
   };
+  // Read from that sheet on 22 Dec 2026: the show on "Speellijst Nederland", row 18; the works on "Repertoire A", from row 6.
+  // The member's own name, address, email, phone and member number are left empty for them: DanzStak doesn't ask for those.
+  const label = text => ({ text }), ABOUT = ["Naam uitvoerend artiest", "Speelperiode", "Ingevuld door", "Adres", "Postcode & plaats", "E-mail", "Telefoon", "Buma / Stemra relatienummer", "Aantal optredens"];
+  const across = (first, row, headings) => Object.fromEntries(headings.map((heading, index) => [String.fromCharCode(first.charCodeAt(0) + index) + row, label(heading)]));
+  const showSheet = (name, title, headings, cells = {}) => ({
+    name, widths: [4, 13, 30, 32, 24, 24, 24, 24, 26, 26, 24], table: { row: 17, from: "B", to: String.fromCharCode(65 + headings.length) },
+    cells: { D1: label(title), ...Object.fromEntries(ABOUT.map((text, index) => [`C${index + 3}`, label(text)])), B15: label("Rapportage uitvoeringen / optredens:"), ...across("B", 17, headings), ...cells }
+  });
+  const works = (code, more = {}) => ({ name: `Repertoire ${code}`, widths: [4, 44, 52], cells: { B3: label("Setlist code:"), C3: { value: code }, B4: label("Naam uitvoerend artiest"), ...(more.columns ? { C4: "performer" } : { ...across("B", 5, ["Titel", "Rechthebbenden"]) }) }, table: { row: 5, from: "B", to: "C" }, ...more });
+  SOCIETIES.bumastemra.excel = { file: "BumaStemra", sheets: [
+    showSheet("Speellijst Nederland", "Buma rapportage live-uitvoeringen Nederland", ["Datum", "Naam festival", "Locatie", "Plaats", "Ontvangen uitkoopsom / gage (ex BTW)", "Repertoire A - B - C - D ", "Contractant", "E-mailadres contractant", "Extra info (optie)"],
+      { D3: "performer", D4: { date: "date" }, D11: { value: 1 }, B18: { date: "date" }, C18: list => list.event === list.venue ? "" : list.event, D18: "venue", E18: "city", G18: { value: "A" } }),
+    works("A", { headerRow: 5, columns: { B: ["Titel", "title"], C: ["Rechthebbenden", "writers"] } }), works("B"), works("C"), works("D"),
+    showSheet("Speellijst Buitenland", "Buma rapportage live-uitvoeringen Buitenland", ["Datum", "Naam festival", "Locatie", "Plaats", "Land", "Ontvangen uitkoopsom / gage (ex BTW)", "Repertoire A - B - C - D ", "Contractant", "E-mailadres contractant", "Extra info (optie)"])
+  ] };
   // DanzStak's own layout, to read and copy from. It is not BumaStemra's file, and the page says so.
   const PLAIN = { file: "track-list", sheets: [{
     name: "Track list",
     cells: { A1: { text: "Event" }, B1: "event", A2: { text: "Date" }, B2: "date", A3: { text: "Venue" }, B3: "venue", A4: { text: "City" }, B4: "city", A5: { text: "Country" }, B5: "country", A6: { text: "Performer" }, B6: "performer" },
-    headerRow: 8, columns: { A: ["No.", "position"], B: ["Title", "title"], C: ["Artist", "artist"], D: ["Writers", "writers"], E: ["Spotify", "spotify"] }
+    headerRow: 8, table: { row: 8, from: "A", to: "E" }, columns: { A: ["No.", "position"], B: ["Title", "title"], C: ["Artist", "artist"], D: ["Writers", "writers"], E: ["Spotify", "spotify"] }
   }] };
 
   // Suggest a society only for a show in its own country.
@@ -28,10 +42,11 @@
 
   const xml = value => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const columnNumber = letters => [...letters].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0);
-  // A mapping (which field goes in which cell or column) → rows of { "B7": value }.
+  const dayNumber = value => { const at = Date.parse(`${value}T00:00:00Z`); return Number.isFinite(at) ? at / 86400000 + 25569 : ""; };
+  // A mapping (which field goes in which cell or column) → cells of { "B7": value }. A date is written as a real Excel date.
   function layOut(sheet, list) {
     const cells = {}, put = (at, value) => { if (value !== "" && value !== undefined && value !== null) cells[at] = value; };
-    const pick = (spec, source) => typeof spec === "string" ? source[spec] : spec?.text ?? "";
+    const pick = (spec, source) => typeof spec === "function" ? spec(source) : typeof spec === "string" ? source[spec] : spec?.date ? dayNumber(source[spec.date]) : spec?.value ?? spec?.text ?? "";
     for (const [at, spec] of Object.entries(sheet.cells || {})) put(at, pick(spec, list));
     if (sheet.columns) {
       if (sheet.headerRow) for (const [column, [heading]] of Object.entries(sheet.columns)) put(column + sheet.headerRow, heading);
@@ -40,22 +55,33 @@
     }
     return cells;
   }
-  function sheetXml(cells) {
-    const rows = new Map();
-    for (const [at, value] of Object.entries(cells)) { const [, column, row] = /^([A-Z]{1,3})(\d+)$/.exec(at); if (!rows.has(+row)) rows.set(+row, []); rows.get(+row).push([column, value]); }
+  // Looks: 1 a label, 2 a table's heading, 3 a table's cell, 4 a date in a table, 5 a date.
+  function sheetXml(cells, sheet) {
+    const rows = new Map(), table = sheet.table, add = (column, row, value) => { if (!rows.has(row)) rows.set(row, new Map()); rows.get(row).set(column, value); };
+    for (const [at, value] of Object.entries(cells)) { const [, column, row] = /^([A-Z]{1,3})(\d+)$/.exec(at); add(column, +row, value); }
+    if (table) {
+      const last = Math.max(table.row + 1, ...rows.keys());
+      for (let row = table.row; row <= last; row += 1) for (let n = columnNumber(table.from); n <= columnNumber(table.to); n += 1) { const column = String.fromCharCode(64 + n); if (!rows.get(row)?.has(column)) add(column, row, ""); }
+    }
+    const look = (column, row) => { const spec = sheet.cells?.[column + row], date = Boolean(spec?.date); return table && row >= table.row ? row === table.row ? 2 : date ? 4 : 3 : date ? 5 : spec?.text ? 1 : 0; };
     // Text is written as text (inlineStr), never as a formula, whatever it starts with.
-    const body = [...rows].sort((a, b) => a[0] - b[0]).map(([row, list]) => `<row r="${row}">${list.sort((a, b) => columnNumber(a[0]) - columnNumber(b[0])).map(([column, value]) => typeof value === "number" ? `<c r="${column}${row}"><v>${value}</v></c>` : `<c r="${column}${row}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`).join("")}</row>`).join("");
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="12" customWidth="1"/><col min="2" max="6" width="34" customWidth="1"/></cols><sheetData>${body}</sheetData></worksheet>`;
+    const cell = (column, row, value) => { const head = `<c r="${column}${row}"${look(column, row) ? ` s="${look(column, row)}"` : ""}`; return value === "" ? `${head}/>` : typeof value === "number" ? `${head}><v>${value}</v></c>` : `${head} t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`; };
+    const body = [...rows].sort((a, b) => a[0] - b[0]).map(([row, list]) => `<row r="${row}">${[...list].sort((a, b) => columnNumber(a[0]) - columnNumber(b[0])).map(([column, value]) => cell(column, row, value)).join("")}</row>`).join("");
+    const widths = (sheet.widths || [12, 34, 34, 34, 34]).map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("");
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${widths}</cols><sheetData>${body}</sheetData></worksheet>`;
   }
+  const line = side => `<${side} style="thin"><color rgb="FFB5B5B0"/></${side}>`;
+  const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDEA"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${["left", "right", "top", "bottom"].map(line).join("")}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="14" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left"/></xf></cellXfs></styleSheet>`;
   // The .xlsx itself (a zip of XML), made on this device. `fflate` is the zip library the page already carries.
   function toXlsx(list, mapping, fflate) {
     const text = value => fflate.strToU8(value), files = {}, sheets = mapping.sheets;
-    sheets.forEach((sheet, index) => { files[`xl/worksheets/sheet${index + 1}.xml`] = text(sheetXml(layOut(sheet, list))); });
+    sheets.forEach((sheet, index) => { files[`xl/worksheets/sheet${index + 1}.xml`] = text(sheetXml(layOut(sheet, list), sheet)); });
     const each = make => sheets.map((sheet, index) => make(sheet, index + 1)).join("");
-    files["[Content_Types].xml"] = text(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${each((sheet, n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}</Types>`);
+    files["[Content_Types].xml"] = text(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${each((sheet, n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}</Types>`);
     files["_rels/.rels"] = text(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
     files["xl/workbook.xml"] = text(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${each((sheet, n) => `<sheet name="${xml(sheet.name)}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`);
-    files["xl/_rels/workbook.xml.rels"] = text(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${each((sheet, n) => `<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n}.xml"/>`)}</Relationships>`);
+    files["xl/_rels/workbook.xml.rels"] = text(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${each((sheet, n) => `<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n}.xml"/>`)}<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+    files["xl/styles.xml"] = text(STYLES);
     return fflate.zipSync(files);
   }
   const fileName = (list, mapping) => `${[mapping.file, list.date, list.venue].filter(Boolean).join(" ").normalize("NFKD").replace(/[^\p{L}\p{N}. -]+/gu, "").trim().replace(/\s+/g, "-").slice(0, 100)}.xlsx`;

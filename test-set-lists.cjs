@@ -95,11 +95,19 @@ const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, 
   const buma = core.SOCIETIES.bumastemra;
   assert.equal(core.societyFor("NL"), buma); assert.equal(core.societyFor("DE"), null); assert.equal(core.societyFor(""), null);
   assert.deepEqual(buma.accepts, { members: true, nonMembers: true }); assert.deepEqual(buma.methods, ["manual", "excel"]);
-  assert.equal(buma.deadline, null); assert.equal(buma.excel, null, "BumaStemra's own columns wait for the template from the portal");
+  assert.equal(buma.deadline, null); assert.match(buma.excelSource, /^https:\/\/bumastemra\.nl\//);
+  // The download has the tables of BumaStemra's published sheet: same tabs, same cells, same headings, the works in their own table.
+  const [night, setA] = buma.excel.sheets, night18 = { event: "Paradiso", venue: "Paradiso", city: "Amsterdam", date: "2026-12-19", performer: "DJ Vera", tracks: [{ title: "One", artist: "X", writers: "A. Writer" }, { title: "Two", artist: "Y", writers: "" }] };
+  assert.deepEqual(buma.excel.sheets.map(sheet => sheet.name), ["Speellijst Nederland", "Repertoire A", "Repertoire B", "Repertoire C", "Repertoire D", "Speellijst Buitenland"]);
+  const show = core.layOut(night, night18), songs = core.layOut(setA, night18);
+  assert.deepEqual([..."BCDEFGHIJ"].map(column => show[`${column}17`]), ["Datum", "Naam festival", "Locatie", "Plaats", "Ontvangen uitkoopsom / gage (ex BTW)", "Repertoire A - B - C - D ", "Contractant", "E-mailadres contractant", "Extra info (optie)"]);
+  assert.deepEqual([show.D3, show.D11, show.B18, show.C18, show.D18, show.E18, show.G18], ["DJ Vera", 1, 46375, undefined, "Paradiso", "Amsterdam", "A"]);
+  assert.equal(core.layOut(night, { ...night18, event: "ADE" }).C18, "ADE"); for (const mine of ["D5", "D6", "D7", "D8", "D9", "D10"]) assert.equal(show[mine], undefined);
+  assert.deepEqual([songs.C3, songs.C4, songs.B5, songs.C5, songs.B6, songs.C6, songs.B7, songs.C7], ["A", "DJ Vera", "Titel", "Rechthebbenden", "One", "A. Writer", "Two", undefined], "an artist is never written as a rights holder");
   // The exporter: any mapping, several sheets; a title that looks like a formula stays text.
   const mapping = { file: "x", sheets: [{ name: "Speellijst", cells: { B2: "event", C2: { text: "fixed" } }, columns: { B: ["Titel", "title"], AA: ["Show", "event"] }, headerRow: 4 }, { name: "Two", columns: { A: ["", "position"] }, firstRow: 3 }] };
   const files = fflate.unzipSync(core.toXlsx({ ...list, tracks: [{ title: "=HYPERLINK(1)", artist: "A & <b>" }, { title: "Two" }] }, mapping, fflate)), sheet = fflate.strFromU8(files["xl/worksheets/sheet1.xml"]);
-  assert.match(sheet, /<c r="B5" t="inlineStr"><is><t xml:space="preserve">=HYPERLINK\(1\)</); assert.doesNotMatch(sheet, /<f>/); assert.match(sheet, /<c r="AA6"/); assert.match(fflate.strFromU8(files["xl/worksheets/sheet2.xml"]), /<c r="A4"><v>2<\/v>/);
+  assert.match(sheet, /<c r="B5"(?: s="\d")? t="inlineStr"><is><t xml:space="preserve">=HYPERLINK\(1\)</); assert.doesNotMatch(sheet, /<f>/); assert.match(sheet, /<c r="AA6"/); assert.match(fflate.strFromU8(files["xl/worksheets/sheet2.xml"]), /<c r="A4"><v>2<\/v>/);
   assert.match(fflate.strFromU8(fflate.unzipSync(core.toXlsx(list, core.PLAIN, fflate))["xl/worksheets/sheet1.xml"]), /Another Act/);
   // Reading a list: plain lines, timestamps, tables, UTF-16.
   assert.deepEqual(core.readTracks("1. A - B\n[00:05:10] C – D\nonly a title").map(track => [track.artist, track.title]), [["A", "B"], ["C", "D"], ["", "only a title"]]);
