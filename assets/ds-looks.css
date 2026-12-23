@@ -92,6 +92,9 @@
 :root[data-look="afterhours"] :is(.edit-profile-panel,dialog):not(.ds):not(#ds-look){
   color-scheme:light;--ds-canvas:#F4F4F2;--ds-surface:#FFFFFF;--ds-surface-subtle:#F6F8FB;--ds-ink:#172033;--ds-ink-soft:#344054;--ds-muted:#5B6472;
   --ds-hairline:#D9E1EB;--ds-border:#D9E1EB;--ds-accent-soft:#FFF0E7;color:var(--ds-ink);
+  /* These copies were worked out on the page, so they are white too until said again here (his Facebook import, same day:
+     "Works but colors are off": white words on pale buttons). */
+  --ui-ink:var(--ds-ink);--ui-border:var(--ds-border);--ui-muted:var(--ds-surface-subtle);
 }
 :root[data-look]:not([data-look="backstage"]) .profile-showcase-add .profile-shop-preview-label strong,:root[data-look]:not([data-look="backstage"]) .profile-empty-wall{color:var(--ds-ink-soft)}
 :root[data-look="afterhours"] .profile-showcase-shop{color:#FFB08A}
