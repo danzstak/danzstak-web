@@ -90,6 +90,19 @@ Collect 20 real track lists. Put one Dutch club night through BumaStemra's Excel
 
 **Gate:** 99% of automatic matches right on a hand-checked sample; 50 lists marked filed; a returning DJ done in under five minutes.
 
+## Built: My songs (22 Dec 2026)
+
+Owner 22 Dec, with BMI Live's Add Setlist screen: "when you add a set list to bmi live this is how it looks your tracks come up", "These are tracks I have registered with bmi", "I have 70+tracks in there".
+
+- BMI Live's Add Setlist page: a required setlist name; a **Catalog** tab listing the songwriter's registered titles with a tick box each, a search and "Show recently performed titles first"; a **Covers** tab; Cancel and Review. Titles are in capitals without marks (DON T).
+- Track lists → **My songs**: saved once, by choosing BMI's catalog CSV (Works Catalog → Reports → Export All to CSV; headings TitleNumber, Title, WtrPubIndicator, Participant…) or by pasting titles. The file is read on the member's device. Kept: title, work number, writers. Never kept: shares, publishers, IPI numbers.
+- In a list, My songs opens a picker: most played first, search, tap, add. The act's name goes in as the artist.
+- For a US show with songs saved, the page gives BMI's order: setlist name to copy; Catalog titles to tick, A to Z; the act's own tracks that aren't in My songs; Covers. The Excel gets the work numbers.
+- "Baby Don't Stop" and "BABY DON T STOP" match (`songKey`: marks, accents, spaces and case ignored). A remix is another title.
+- One row per member (`SETLISTSONGS`), 2,000 songs at most; in Download my data, and erased with the account.
+- Form filling (owner 22 Dec: "Need to have a browser extension to make sure all this stuff gets filled out", "I have like 20 or more tracks to add"): BMI's Online Services terms bar "robots, scrapers, framing mechanisms or similar devices", with no exception named. The extension's BMI filling stays off until BMI agrees in writing. BMI's royalty manual says a registration from a publisher is enough for the writer too, so a member with a publishing administrator may not need to register each song with BMI.
+- Not seen yet: the Covers tab's own fields, and the page for the date and venue.
+
 ## Step 2: SETLIST-REMINDER
 
 - A daily job finds shows dated yesterday that are Confirmed or Played, from The Stage and from members' own shows. Holds and offers are skipped.
@@ -114,6 +127,8 @@ Tests: two runs send one message; no message for Hold, Offer or a future date; "
 **Gate:** a 25-track list filed in under three minutes with no wrong work picked.
 
 ## Later
+
+- Owner 22 Dec 2026: "If Sigmund could submit tracks to the aggregators like tunecore and submit [the tracks] for royalties would be perfect". Not built. It needs each company's own agreement or API (no form filling against its terms, no member passwords). First step: one song sheet (title, writers, shares, ISRC, work number) that every form can be filled from.
 
 - Track claims by producers, and optional direct tips ("Setlist Share"). A pledge is not money held: producers get 30 days to claim, then the DJ pays once, only for those who are ready. Still open with the owner.
 - "Send" for each society that signs an agreement, and a US pilot with BMI or ASCAP.

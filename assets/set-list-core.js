@@ -127,9 +127,41 @@
       return cut ? { artist: clean.slice(0, cut.index).trim(), title: clean.slice(cut.index + cut[0].length).trim(), writers: "", spotify: "" } : { title: clean, artist: "", writers: "", spotify: "" };
     }).slice(0, max);
   }
+  // ---- My songs: the member's own registered titles, saved once (owner 2026-12-22: "I have 70+tracks in there") ----
+  // "Don't Stop", "DON T STOP" and "dont-stop" are one song: societies write titles without marks.
+  const songKey = title => String(title || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  // BMI's catalog export has one row per writer and publisher. Only the title, work number and writers are read: the
+  // shares, publishers and IPI numbers in the file are never kept. Anything else is a plain list, one title per line.
+  const clean = value => String(value || "").replace(/\s+/g, " ").trim();
+  function readSongs(source, max = 2000) {
+    const lines = String(source || "").replace(/^\ufeff/, "").split(/\r\n|\r|\n/).filter(line => line.trim()), songs = new Map();
+    const add = (id, title, work = "", writer = "") => { if (!title || !songKey(title)) return; if (!songs.has(id)) { if (songs.size >= max) return; songs.set(id, { title: title.slice(0, 200), work, writers: [] }); } const song = songs.get(id); if (writer && !song.writers.includes(writer)) song.writers.push(writer); };
+    for (const [index, line] of lines.slice(0, 5).entries()) for (const mark of [",", ";", "\t"]) {
+      const heads = splitRow(line, mark).map(head => head.toLowerCase().replace(/[^a-z]/g, "")), at = name => heads.indexOf(name), title = at("title");
+      if (title < 0 || heads.length < 2) continue;
+      const work = at("titlenumber"), role = at("wtrpubindicator"), who = role < 0 ? heads.findIndex(head => /^(composer|writer|songwriter)s?$/.test(head)) : at("participant");
+      for (const row of lines.slice(index + 1)) { const cells = splitRow(row, mark), cell = n => n < 0 ? "" : clean(cells[n]), number = /^\d{1,15}$/.test(cell(work)) ? cell(work) : ""; add(number || songKey(cell(title)), cell(title), number, role < 0 || cell(role).toUpperCase() === "W" ? cell(who).replace(/ (MR|MRS|MS|MISS|DR)$/i, "") : ""); }
+      return [...songs.values()].map(song => ({ ...song, writers: song.writers.join(", ").slice(0, 300) }));
+    }
+    // Copied from the society's page: its heading and the word next to each title go.
+    for (const line of lines) { const title = clean(line).replace(/\s+(registered|pending)$/i, ""); if (!/^(title( status)?|status|registered|pending)$/i.test(title)) add(songKey(title), title); }
+    return [...songs.values()].map(song => ({ ...song, writers: "" }));
+  }
+  // BMI Live's own order: the songs to tick under Catalog, A to Z as BMI writes them; then Covers. A track by the act
+  // itself that isn't among the saved songs is set apart, because it may not be registered yet.
+  function sortForPortal(list, songs) {
+    const known = new Map((songs || []).map(song => [songKey(song.title), song])), act = songKey(list.performer), out = { catalog: [], covers: [], unlisted: [] }, seen = new Set();
+    for (const track of list.tracks || []) {
+      const key = songKey(track.title), song = known.get(key);
+      if (song) { if (!seen.has(key)) out.catalog.push({ ...track, title: song.title, writers: track.writers || song.writers, work: song.work }); seen.add(key); }
+      else out[act && songKey(track.artist) === act ? "unlisted" : "covers"].push(track);
+    }
+    out.catalog.sort((a, b) => a.title.localeCompare(b.title, "en"));
+    return out;
+  }
   function decode(buffer) {
     const bytes = new Uint8Array(buffer), kind = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "utf-8";
     return new TextDecoder(kind).decode(bytes);
   }
-  return { SOCIETIES, PLAIN, societyFor, lastDay, missingWriters, layOut, toXlsx, fileName, readTracks, decode };
+  return { SOCIETIES, PLAIN, societyFor, lastDay, missingWriters, layOut, toXlsx, fileName, readTracks, songKey, readSongs, sortForPortal, decode };
 });

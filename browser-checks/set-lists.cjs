@@ -14,21 +14,22 @@ const WORDS = JSON.parse(fs.readFileSync(`${__dirname}/../assets/set-lists.js`, 
       const t = (text, values = {}) => String(WORDS[lang]?.[text] || text).replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all), soc = { society: "BumaStemra", portal: "MijnBumaStemra", section: "Live" };
       const context = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: scheme, hasTouch: width < 600, serviceWorkers: "block", acceptDownloads: true }), page = await context.newPage(), errors = [], sent = []; page.on("pageerror", error => errors.push(error.message)); page.on("dialog", dialog => dialog.accept());
       await context.addInitScript(code => localStorage.setItem("danzstak_language", code), lang);
-      let lists = [old], turn = 0;
+      let lists = [old], songs = [], turn = 0;
       await page.route("https://api.danzstak.com/**", async route => {
         const headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" }, request = route.request();
         const reply = body => route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
-        if (request.method() !== "POST") return reply({ lists, gigs: lists.some(list => list.gig === gig.gig) ? [] : [gig], reminders: true, performer: "DJ Test" });
+        if (request.method() !== "POST") return reply({ lists, gigs: lists.some(list => list.gig === gig.gig) ? [] : [gig], reminders: true, performer: "DJ Test", songs });
         const data = request.postDataJSON(); sent.push(data); turn += 1;
         if (data.op === "save") { const list = { ...data.list, id: data.id || "sl_0000000000000002", status: "draft", revision: `r${turn}`, updatedAt: "" }; lists = [list, ...lists.filter(item => item.id !== list.id)]; return reply({ list }); }
         if (data.op === "status") { const list = { ...lists.find(item => item.id === data.id), status: data.status, revision: `r${turn}`, ...(data.status === "submitted" ? { submittedAt: "2026-12-20T12:00:00Z" } : {}) }; lists = [list, ...lists.filter(item => item.id !== list.id)]; return reply({ list }); }
+        if (data.op === "songs") { const before = songs.length; songs = data.clear ? [] : data.remove ? songs.filter(song => song.title !== data.remove.title) : [...songs, ...data.add.filter(song => !songs.some(have => have.title === song.title))].sort((a, b) => a.title.localeCompare(b.title)); return reply({ songs, added: Math.max(0, songs.length - before) }); }
         return reply({ reminders: data.on });
       });
       const button = name => page.getByRole("button", { name, exact: true });
       const looks = async where => {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where}: nothing is cut at ${width}px`);
         const small = await page.locator(".set-lists button, .set-lists a, .set-lists input:not([type=file]):not([type=checkbox]), .set-lists select, .ds-appbar a").evaluateAll(nodes => nodes.filter(node => node.offsetParent && node.getBoundingClientRect().height < 44).map(node => node.textContent || node.type)); assert.deepEqual(small, [], `${where}: 44px targets at ${width}px`);
-        const tiny = await page.locator(".set-lists input:not([type=checkbox]), .set-lists select, .set-lists textarea").evaluateAll(nodes => nodes.filter(node => parseFloat(getComputedStyle(node).fontSize) < 16).length); assert.equal(tiny, 0, `${where}: a phone doesn't zoom into a field`);
+        const tiny = await page.locator(".set-lists input:not([type=checkbox]):not([type=file]), .set-lists select, .set-lists textarea").evaluateAll(nodes => nodes.filter(node => parseFloat(getComputedStyle(node).fontSize) < 16).length); assert.equal(tiny, 0, `${where}: a phone doesn't zoom into a field`);
         if (width === 390 || width === 360) await page.screenshot({ path: `docs/screenshots/set-lists-${where}-${width}.png`, fullPage: true });
       };
       // The reminder's link opens that gig's list with the show filled in.
@@ -70,6 +71,16 @@ const WORDS = JSON.parse(fs.readFileSync(`${__dirname}/../assets/set-lists.js`, 
       const [usFile] = await Promise.all([page.waitForEvent("download"), button(t("Download Excel")).click()]); assert.match(usFile.suggestedFilename(), /^BMI-Live-2026-11-01-Tresor\.xlsx$/);
       // The file is read to its end before the window closes: Edge can stop when a window closes under a download.
       const usSheet = fflate.strFromU8(fflate.unzipSync(new Uint8Array(fs.readFileSync(await usFile.path())))["xl/worksheets/sheet1.xml"]); assert.match(usSheet, /BMI Work #/); assert.match(usSheet, /21:30/); await page.locator(".set-pill--exported").waitFor();
+      // My songs: BMI's catalog file (made-up songs, its columns) saved once, then picked for a show and put in BMI's order.
+      await page.locator("#setBack").click(); await page.locator(".set-row--open", { hasText: t("My songs") }).click(); await page.getByRole("heading", { name: t("My songs"), exact: true }).waitFor();
+      const rowsOf = Array.from({ length: 74 }, (_, n) => `${1000 + n},${n ? `SONG NUMBER ${String(n).padStart(2, "0")}` : "DON T WAIT FOR THE LAST TRAIN HOME"},W," ",ROSSI ANA MS,100.00,009,"BMI     ",01/01/2025,WORKS REGISTRATION,T${n}`), catalog = `TitleNumber,Title,WtrPubIndicator,PubType,Participant,Share,IPNameNumber,CurrentAffliation,RegistrationDate,RegistrationOrigin,ISWCNumber\r\n${rowsOf.join("\r\n")}\r\n`;
+      await page.locator(".set-file input").setInputFiles({ name: "CatalogExport.csv", mimeType: "text/csv", buffer: Buffer.from(catalog) }); await page.getByRole("heading", { name: t("{count} songs", { count: 74 }) }).waitFor(); assert.deepEqual(Object.keys(sent.at(-1).add[0]).sort(), ["title", "work", "writers"]);
+      await page.getByText(t("Showing {shown} of {count}. Type to find the rest.", { shown: 60, count: 74 })).waitFor(); await page.getByLabel(t("Find a song"), { exact: true }).fill("don't wait"); assert.equal(await page.locator(".set-songs li").count(), 1); await page.getByLabel(t("Find a song"), { exact: true }).fill(""); await looks("songs");
+      await page.locator("#setBack").click(); await page.locator(".set-row--open", { hasText: "Tresor" }).click(); await button(t("Edit")).click(); await page.getByLabel(t("City"), { exact: true }).waitFor();
+      await button(t("My songs")).click(); assert.equal(await page.locator(".set-picker + .set-actions .ds-btn--go").isDisabled(), true);
+      await button("SONG NUMBER 07").click(); await page.getByLabel(t("Find a song"), { exact: true }).fill("dont wait"); const pick = button("DON T WAIT FOR THE LAST TRAIN HOME"); await pick.click(); assert.equal(await pick.getAttribute("aria-pressed"), "true"); await looks("pick");
+      await button(t("Add {count} songs", { count: 2 })).click(); assert.equal(await page.locator(".set-track").count(), 4); await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Catalog: tick these") }).waitFor();
+      assert.deepEqual(await page.locator(".set-ticks").first().locator("strong").allInnerTexts(), ["DON T WAIT FOR THE LAST TRAIN HOME", "SONG NUMBER 07"]); assert.deepEqual(await page.locator(".set-ticks").last().locator("strong").allInnerTexts(), ["Song One", "Song Two"]); assert.equal(await page.locator(".set-works").count(), 0); await button(t("Copy")).waitFor(); await looks("order");
       assert.deepEqual(errors, []); await context.close();
     }
 

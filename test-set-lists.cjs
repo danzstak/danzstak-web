@@ -120,6 +120,20 @@ const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, 
   assert.deepEqual(core.readTracks('Title,Artist,Composer\n"One, two",X,Y')[0], { title: "One, two", artist: "X", writers: "Y", spotify: "" });
   assert.equal(core.readTracks("7 Seconds")[0].title, "7 Seconds"); assert.equal(core.decode(Buffer.from("\ufeffA - B", "utf16le")), "A - B");
 
+  // My songs. A made-up catalog in the columns of BMI's own export: one row per writer and publisher.
+  const csv = 'TitleNumber,Title,WtrPubIndicator,PubType,Participant,Share,IPNameNumber,CurrentAffliation,RegistrationDate,RegistrationOrigin,ISWCNumber\r\n111,DON T WAIT,P,O,SOME PUBLISHER,100.00,00999,"BMI     ",01/01/2025,WORKS REGISTRATION,T1\r\n111,DON T WAIT,W," ",ROSSI ANA MS,50.00,00998,"BMI     ",01/01/2025,WORKS REGISTRATION,T1\r\n111,DON T WAIT,W," ",DOE JO,50.00,00997,"BMI     ",01/01/2025,WORKS REGISTRATION,T1\r\n222,ANTHEM,W," ",DOE JO,100.00,00997,"BMI     ",01/01/2025,WORKS REGISTRATION,T2\r\n';
+  const mine = core.readSongs(csv); assert.deepEqual(mine, [{ title: "DON T WAIT", work: "111", writers: "ROSSI ANA, DOE JO" }, { title: "ANTHEM", work: "222", writers: "DOE JO" }]); assert.doesNotMatch(JSON.stringify(mine), /PUBLISHER|0099|50\.00/, "shares, publishers and IPI numbers are left in the file");
+  assert.deepEqual(core.readSongs("TITLE STATUS\nANTHEM\tRegistered\nDON T WAIT Registered\nRegistered\nanthem\n").map(song => song.title), ["ANTHEM", "DON T WAIT"], "copied off the page");
+  for (const title of ["Don't Wait", "DON T WAIT", "Señorita No. 5", "Ночь"]) assert.equal(m.songKey(title), core.songKey(title)); assert.equal(core.songKey("Don’t Wait"), core.songKey("DON T WAIT")); assert.notEqual(core.songKey("Anthem"), core.songKey("Anthem Remix")); assert.ok(core.songKey("Ночь"));
+  const order = core.sortForPortal({ performer: "The Act", tracks: [{ title: "Don't Wait", artist: "The Act", writers: "" }, { title: "Cover", artist: "Other" }, { title: "Anthem", artist: "The Act", writers: "" }, { title: "Brand New", artist: "the act" }, { title: "Anthem", artist: "The Act" }] }, mine);
+  assert.deepEqual([order.catalog.map(track => track.title + track.work), order.covers.map(track => track.title), order.unlisted.map(track => track.title)], [["ANTHEM222", "DON T WAIT111"], ["Cover"], ["Brand New"]]);
+  who = band; assert.deepEqual((await ask()).songs, []);
+  let kept = await ask({ op: "songs", add: [{ title: "Don't Wait" }, { title: "  " }, null] }); assert.deepEqual([kept.added, kept.songs.length], [1, 1]);
+  kept = await ask({ op: "songs", add: mine }); assert.equal(kept.added, 1); assert.deepEqual(kept.songs, [mine[1], mine[0]].map(({ title, work, writers }) => ({ title, work, writers })), "a title saved by hand takes its number from the file");
+  assert.equal((await ask({ op: "songs", add: mine })).added, 0, "the same file twice adds nothing"); assert.equal((await ask()).songs.length, 2); assert.ok(!(await ask()).lists.some(entry => entry.songs), "songs never show as a list");
+  who = dj; assert.deepEqual((await ask()).songs, [], "each member's own"); who = band;
+  assert.equal((await ask({ op: "songs", remove: { title: "ANTHEM", work: "222" } })).songs.length, 1); assert.equal((await ask({ op: "songs" })).code, 400); assert.equal((await ask({ op: "songs", add: Array(2001).fill({ title: "a" }) })).code, 400); assert.deepEqual((await ask({ op: "songs", clear: true })).songs, []); who = dj;
+
   // The page: every word in it/fr/es; the plain words the owner asked for; no logo, no promise.
   const page = read("assets/set-lists.js"), words = JSON.parse(page.match(/WORDS = (\{.*\});/)[1]);
   for (const [, key] of page.matchAll(/\bt\("((?:[^"\\]|\\.)+)"/g)) for (const code of ["it", "fr", "es"]) assert.ok(words[code][key], `${code}: ${key}`);
