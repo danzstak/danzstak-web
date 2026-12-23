@@ -82,6 +82,14 @@ export const MAX_NEW_PITCHES_PER_24_HOURS = 20;
 export const BOOKING_CONTACT_COOLDOWN_SECONDS = 30 * 24 * 60 * 60;
 const WEBHOOK_TYPES = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired", "charge.refunded", "charge.dispute.created"]);
 export const MEMBER_REFUND_POLICY = "member_request";
+// The Stripe account sends every payment to all its webhooks. Bazaar and ticket orders are settled by the marketplace webhook,
+// so here they are answered 200 (Stripe retries anything else and can switch the webhook off). The names are the ones that
+// shop-orders.mjs and ticket-orders.mjs save; a ticket's charge carries its event instead of a kind.
+const ORDER_ID = /^[a-f0-9-]{36}$/i;
+function marketplaceOrder(metadata) {
+  if (!metadata || metadata.product || !ORDER_ID.test(metadata.danzstak_order || "")) return false;
+  return metadata.danzstak_kind ? ["event_tickets", "shop_order"].includes(metadata.danzstak_kind) : ORDER_ID.test(metadata.danzstak_event || "");
+}
 const securityHeaders = { "content-type": "application/json", "cache-control": "no-store", "strict-transport-security": "max-age=63072000; includeSubDomains; preload", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "no-referrer" };
 
 function response(statusCode, data, headers = {}) { return { statusCode, headers: { ...securityHeaders, ...headers }, body: JSON.stringify(data) }; }
@@ -1067,7 +1075,10 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (notification.type === "charge.refunded") {
       if (!/^ch_[a-zA-Z0-9]+$/.test(supplied?.id || "") || !/^pi_[a-zA-Z0-9]+$/.test(supplied?.payment_intent || "") || supplied.currency !== "usd") return response(400, { error: "Invalid Stripe refund event." });
       const sessions = await stripe(`/checkout/sessions?payment_intent=${encodeURIComponent(supplied.payment_intent)}&limit=2&expand%5B%5D=data.line_items`);
-      const found = Array.isArray(sessions.data) && sessions.data.length === 1 ? sessions.data[0] : null, session = found ? await withCardCredit(found) : null;
+      const found = Array.isArray(sessions.data) && sessions.data.length === 1 ? sessions.data[0] : null;
+      // The checkout says whose payment it is; the charge decides only when Stripe has no checkout for it.
+      if (marketplaceOrder(found ? found.metadata : Array.isArray(sessions.data) && !sessions.data.length ? supplied.metadata : null)) return response(200, { received: true, ignored: true });
+      const session = found ? await withCardCredit(found) : null;
       const verified = session ? await loadVerifiedKnownSession(session, expectedLive) : null;
       // A charge only ever holds the card part; the credit part is never refunded (owner 2026-12-10).
       if (!verified || verified.session.payment_status !== "paid" || verified.session.status !== "complete" || Number(supplied.amount) !== Number(verified.session.cashTotal ?? verified.session.amount_total) || !Number.isInteger(Number(supplied.amount_refunded)) || Number(supplied.amount_refunded) < 1 || Number(supplied.amount_refunded) > Number(supplied.amount)) return response(409, { error: "No matching refundable DANZSTAK purchase." });
@@ -1083,6 +1094,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (!/^cs_(?:test|live)_[a-zA-Z0-9]+$/.test(supplied?.id || "")) return response(400, { error: "Invalid Stripe event." });
     const fetched = await stripe(`/checkout/sessions/${encodeURIComponent(supplied.id)}?expand%5B%5D=line_items`);
     if (fetched.id !== supplied.id) return response(409, { error: "No matching Tour Manager checkout." });
+    if (fetched.livemode === expectedLive && marketplaceOrder(fetched.metadata)) return response(200, { received: true, ignored: true });
     const session = await withCardCredit(fetched);
     if (!session) return response(409, { error: "No matching Tour Manager checkout." });
     const verified = await loadVerifiedKnownSession(session, expectedLive);
