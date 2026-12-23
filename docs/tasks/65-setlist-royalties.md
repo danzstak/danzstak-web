@@ -102,6 +102,8 @@ Owner 22 Dec, with BMI Live's Add Setlist screen: "when you add a set list to bm
 - One row per member (`SETLISTSONGS`), 2,000 songs at most; in Download my data, and erased with the account.
 - Form filling (owner 22 Dec: "Need to have a browser extension to make sure all this stuff gets filled out", "I have like 20 or more tracks to add"): BMI's Online Services terms bar "robots, scrapers, framing mechanisms or similar devices", with no exception named. The extension's BMI filling stays off until BMI agrees in writing. BMI's royalty manual says a registration from a publisher is enough for the writer too, so a member with a publishing administrator may not need to register each song with BMI.
 - Not seen yet: the Covers tab's own fields.
+- BMI's own FAQ, from the owner's screens of 22 Dec: only band members who are BMI members are paid through BMI Live; shows can be entered for the two quarters before the current one; the rate changes every quarter. Not eligible: livestreams, weddings and birthday parties, religious services, teaching at schools, most cruise ships, state and county fairs, private house concerts, street shows without a permit, live classical, public domain, live radio and TV, the big theme parks. The page says the ones a club act could meet.
+- Owner 22 Dec: "artsit might be only able to select their own tracks but thats ok", most acts here play their own music. Catalog comes first; Covers stays for the rest.
 
 ## Built: upload and the new look (22 Dec 2026)
 
