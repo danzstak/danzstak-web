@@ -7,6 +7,8 @@
 (root => {
   const adapters = {
     bumastemra: { name: "BumaStemra", portalName: "MijnBumaStemra", portal: "https://mijn.bumastemra.nl", enabled: false, termsReadOn: "", formSeenOn: "", show: {}, row: "", track: {}, addRow: "" },
+    // Terms read 22 Dec 2026 (bmi.com/legal/entry/terms_of_use_for_bmi_online_services, updated 19 Oct 2026): section 3 bars
+    // "robots, scrapers, framing mechanisms or similar devices". Stays off until BMI says yes in writing.
     bmi: { name: "BMI", portalName: "BMI Live", portal: "https://www.bmi.com/special/bmi_live", enabled: false, termsReadOn: "", formSeenOn: "", show: {}, row: "", track: {}, addRow: "" }
   };
   if (typeof module === "object" && module.exports) module.exports = adapters; else root.sigmundAdapters = adapters;

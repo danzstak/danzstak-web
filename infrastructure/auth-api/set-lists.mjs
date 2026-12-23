@@ -2,7 +2,7 @@
 // royalties feature"; "Not upload the audio but a track list"; "Free"). Plan: docs/tasks/65-setlist-royalties.md.
 //
 //   GET  /set-lists   the member's own lists, and the gigs of the last 90 days that still need one
-//   POST /set-lists   { op: "save" | "status" | "delete" | "skip" | "reminders" }  (a copied list is saved as a new one)
+//   POST /set-lists   { op: "save" | "status" | "delete" | "skip" | "reminders" | "songs" }  (a copied list is saved as a new one)
 //
 // One row per list in the member's own tours partition (SETLIST#<id>), so Delete my account erases it with the rest.
 // DanzStak files nothing: "submitted" is only ever the member's own word. No audio, no society login, no fee.
@@ -14,17 +14,19 @@ import { createHash } from "node:crypto";
 
 const S = value => ({ S: String(value) }), N = value => ({ N: String(value) });
 const MEMBER = /^[A-Za-z0-9-]{8,128}$/, LIST_ID = /^sl_[a-f0-9]{16}$/, DAY = /^\d{4}-\d{2}-\d{2}$/, HOUR = 3600000;
-export const LIST_PREFIX = "SETLIST#", SKIP_PREFIX = "SETLISTSKIP#", PREFS_KEY = "SETLISTPREFS";
+export const LIST_PREFIX = "SETLIST#", SKIP_PREFIX = "SETLISTSKIP#", PREFS_KEY = "SETLISTPREFS", SONGS_KEY = "SETLISTSONGS";
 export const DUE_PARTITION = "set-list-due", STATE_KEY = { userId: S("set-list-state"), tourId: S("scan") };
 export const WORKSPACE_KEY = "booking-workspace-v1";
 export const STATUSES = ["draft", "ready", "exported", "submitted"];
 export const SOCIETY_IDS = ["bumastemra", "bmi"];
-export const LIMITS = { tracks: 200, lists: 500, bytes: 200000, gigDays: 90 };
+export const LIMITS = { tracks: 200, lists: 500, bytes: 200000, gigDays: 90, songs: 2000, songBytes: 380000 };
+export const TRACK_NOTES = { mix: 120, label: 120, bpm: 8, key: 12, length: 10, played: 20 };
 export const NOTICE_TYPE = "set_list";
 export const ACTS = ["dj", "band", "live"];
 
 const text = (value, max) => typeof value === "string" ? value.normalize("NFC").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
 const day = value => typeof value === "string" && DAY.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value ? value : "";
+const clockTime = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : "";
 const gigKeyOf = value => typeof value === "string" && /^(venue|own):.{1,400}\|\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
 export const gigHash = key => createHash("sha256").update(String(key)).digest("hex").slice(0, 24);
 
@@ -47,14 +49,34 @@ export function cleanList(input) {
     const link = text(track.spotify, 300), spotify = spotifyLink(link);
     if (link && !spotify) return { error: "The Spotify link must be a track link from open.spotify.com." };
     const row = { title: text(track.title, 200), artist: text(track.artist, 200), writers: text(track.writers, 300), spotify };
+    // What the DJ's software said about it, when it said so. Shown to the member; no society gets it.
+    for (const [field, most] of Object.entries(TRACK_NOTES)) { const value = text(track[field], most); if (value) row[field] = value; }
     if (row.title || row.artist || row.writers || row.spotify) tracks.push(row);
   }
   const country = text(input.country, 2).toUpperCase();
   return { list: {
-    event: text(input.event, 160), date: day(input.date), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) ? input.time : "", venue: text(input.venue, 160), address: text(input.address, 300), city: text(input.city, 120),
+    event: text(input.event, 160), date: day(input.date), time: clockTime(input.time), endTime: clockTime(input.endTime), venue: text(input.venue, 160), address: text(input.address, 300), city: text(input.city, 120),
     country: /^[A-Z]{2}$/.test(country) ? country : "", performer: text(input.performer, 160), act: ACTS.includes(input.act) ? input.act : "dj",
     gig: gigKeyOf(input.gig), society: SOCIETY_IDS.includes(input.society) ? input.society : "", tracks
   } };
+}
+
+// My songs: the member's own titles, saved once in one row (title, the society's work number, writers; nothing else).
+// The same rule as set-list-core.js: marks and spaces don't make another song.
+export const songKey = title => String(title || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^\p{L}\p{N}]+/gu, "");
+export function mergeSongs(have, more) {
+  const songs = have.map(song => ({ ...song })), byWork = new Map(), byKey = new Map(); let added = 0;
+  const index = song => { if (song.work) byWork.set(song.work, song); byKey.set(songKey(song.title), song); };
+  songs.forEach(index);
+  for (const entry of more) {
+    const song = { title: text(entry?.title, 200), work: /^\d{1,15}$/.test(entry?.work) ? entry.work : "", writers: text(entry?.writers, 300) }, key = songKey(song.title);
+    if (!key) continue;
+    const twin = byKey.get(key), same = (song.work && byWork.get(song.work)) || (twin && (!twin.work || !song.work) ? twin : null);
+    // A title saved by hand gains its number and writers when the society's file arrives.
+    if (same) { if (song.work) Object.assign(same, song, { writers: song.writers || same.writers }); else same.writers ||= song.writers; index(same); }
+    else { songs.push(song); index(song); added += 1; }
+  }
+  return { songs: songs.sort((a, b) => a.title.localeCompare(b.title, "en")), added };
 }
 
 // What a list still needs before it can be Ready. Writers are asked for, never required: the member may not know them.
@@ -168,6 +190,23 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
     const item = await get(userId, WORKSPACE_KEY);
     try { return item?.plan?.S ? JSON.parse(item.plan.S) : {}; } catch { return {}; }
   }
+  const songsIn = item => { try { const songs = JSON.parse(item.plan.S).songs; return Array.isArray(songs) ? songs : []; } catch { return []; } };
+  async function changeSongs(userId, data) {
+    const item = await get(userId, SONGS_KEY), have = songsIn(item); let songs = have, added = 0;
+    if (data.clear === true) songs = [];
+    else if (Array.isArray(data.add) && data.add.length <= LIMITS.songs) ({ songs, added } = mergeSongs(have, data.add));
+    else if (data.remove && typeof data.remove === "object") songs = have.filter(song => song.title !== data.remove.title || song.work !== (data.remove.work || ""));
+    else return { status: 400, error: "Those songs couldn't be read." };
+    const plan = JSON.stringify({ songs });
+    if (songs.length > LIMITS.songs || Buffer.byteLength(plan, "utf8") > LIMITS.songBytes) return { status: 400, error: "You can keep up to 2,000 songs here." };
+    try {
+      await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...key(userId, SONGS_KEY), name: S("My songs"), plan: S(plan), revision: S(newId(16)), updatedAt: S(iso()) }, ...(item ? { ConditionExpression: "revision = :r", ExpressionAttributeValues: { ":r": S(item.revision?.S || "") } } : { ConditionExpression: "attribute_not_exists(tourId)" }) }));
+    } catch (error) {
+      if (error?.name === "ConditionalCheckFailedException") return { status: 409, error: "Your songs changed on another device. Reload, then try again." };
+      throw error;
+    }
+    return { songs, added };
+  }
   async function overview(userId) {
     const [lists, skips, workspace, reminders] = await Promise.all([listsOf(userId), skipped(userId), workspaceOf(userId), remindersOn(userId)]);
     const have = new Set(lists.map(list => list.gig).filter(Boolean)), now = today(), from = new Date(clock() - LIMITS.gigDays * 24 * HOUR).toISOString().slice(0, 10);
@@ -196,6 +235,7 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
       await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...key(userId, PREFS_KEY), name: S("Track list reminders"), remindersOff: { BOOL: !data.on }, updatedAt: S(iso()) } }));
       return { reminders: data.on };
     }
+    if (op === "songs") return await changeSongs(userId, data);
     if (op === "skip") {
       const gig = gigKeyOf(data.gig);
       if (!gig) return { status: 400, error: "That gig wasn't found." };
@@ -240,7 +280,7 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
     const userId = await authenticate(event);
     if (!userId || !MEMBER.test(userId)) return reply(401, { error: "Authentication required." });
-    if (method === "GET") return reply(200, await overview(userId));
+    if (method === "GET") return reply(200, { ...await overview(userId), songs: songsIn(await get(userId, SONGS_KEY)) });
     if (method !== "POST") return reply(405, { error: "Method not allowed" });
     let data; try { data = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || ""); } catch { return reply(400, { error: "That track list couldn't be read." }); }
     const { status, error, ...result } = await change(userId, data);

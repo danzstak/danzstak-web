@@ -17,13 +17,18 @@
     bmi: {
       id: "bmi", name: "BMI", portalName: "BMI Live", portalSection: "", country: "US",
       portal: "https://www.bmi.com/special/bmi_live", about: "https://www.bmi.com/faq/category/bmi_live",
-      accepts: { members: true, nonMembers: false }, methods: ["manual"], ask: ["time", "address"],
-      // The last submission day BMI's own table gives for each quarter of shows. A quarter that isn't here shows no date.
-      deadline: { "2026-Q2": "2026-12-21", "2026-Q3": "2027-03-31", "2026-Q4": "2027-06-30", "2027-Q1": "2027-09-30" }, deadlineSource: "https://www.bmi.com/special/bmi_live",
+      accepts: { members: true, nonMembers: false }, methods: ["manual"], ask: ["time", "endTime", "address"],
+      // BMI's own payment schedule ("Payment Schedule and Quick Tips", seen signed in on 22 Dec 2026): shows between two dates,
+      // entered by a day, paid in a month. The rounds overlap, so most shows get two chances.
+      rounds: [
+        { from: "2026-04-01", to: "2026-09-30", by: "2026-12-21", paid: "2027-02" }, { from: "2026-07-01", to: "2026-12-31", by: "2027-03-31", paid: "2027-05" },
+        { from: "2026-10-01", to: "2027-03-31", by: "2027-06-30", paid: "2027-08" }
+      ], deadlineSource: "https://www.bmi.com/special/bmi_live",
       checkedAt: "2026-12-22", excel: null
     }
   };
-  const lastDay = (society, date) => /^\d{4}-\d{2}/.test(date || "") ? society?.deadline?.[`${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`] || "" : "";
+  // The rounds a show falls in, soonest first. A date the society hasn't published gets none.
+  const roundsFor = (society, date) => (society?.rounds || []).filter(round => date && date >= round.from && date <= round.to).sort((a, b) => a.by.localeCompare(b.by));
   // Read from that sheet on 22 Dec 2026: the show on "Speellijst Nederland", row 18; the works on "Repertoire A", from row 6.
   // The member's own name, address, email, phone and member number are left empty for them: DanzStak doesn't ask for those.
   const label = text => ({ text }), ABOUT = ["Naam uitvoerend artiest", "Speelperiode", "Ingevuld door", "Adres", "Postcode & plaats", "E-mail", "Telefoon", "Buma / Stemra relatienummer", "Aantal optredens"];
@@ -43,8 +48,8 @@
   // performance form BMI publishes. The work number is the member's to add.
   SOCIETIES.bmi.excel = { file: "BMI-Live", sheets: [{
     name: "BMI Live", widths: [44, 44, 18, 34],
-    cells: { A1: label("Artist"), B1: "performer", A2: label("Performance date"), B2: { date: "date" }, A3: label("Start time"), B3: "time", A4: label("Venue name"), B4: "venue", A5: label("Address"), B5: "address", A6: label("City"), B6: "city", A7: label("Country"), B7: "country" },
-    headerRow: 9, table: { row: 9, from: "A", to: "D" }, columns: { A: ["Composition performed", "title"], B: ["Composer/Author", "writers"], C: ["BMI Work #", "work"], D: ["Artist (for a cover)", "artist"] }
+    cells: { A1: label("Artist"), B1: "performer", A2: label("Performance date"), B2: { date: "date" }, A3: label("Start time"), B3: "time", A4: label("End time"), B4: "endTime", A5: label("Venue name"), B5: "venue", A6: label("Address"), B6: "address", A7: label("City"), B7: "city", A8: label("Country"), B8: "country" },
+    headerRow: 10, table: { row: 10, from: "A", to: "D" }, columns: { A: ["Composition performed", "title"], B: ["Composer/Author", "writers"], C: ["BMI Work #", "work"], D: ["Artist (for a cover)", "artist"] }
   }] };
   // DanzStak's own layout, to read and copy from. It is not BumaStemra's file, and the page says so.
   const PLAIN = { file: "track-list", sheets: [{
@@ -103,9 +108,6 @@
   }
   const fileName = (list, mapping) => `${[mapping.file, list.date, list.venue].filter(Boolean).join(" ").normalize("NFKD").replace(/[^\p{L}\p{N}. -]+/gu, "").trim().replace(/\s+/g, "-").slice(0, 100)}.xlsx`;
 
-  // A pasted or uploaded list: "Artist - Title" lines, or a table with a heading row (rekordbox, Serato and others export
-  // these). A line it can't split keeps its words as the title, so nothing is lost and the member fixes it.
-  const HEADS = { title: /^(track )?(title|name|titel|titre|titolo|título)$/i, artist: /^(track )?(artist|artiest|artiste|artista|künstler)s?$/i, writers: /^(composer|writer|songwriter|componist|compositeur|compositore|compositor)s?(\(s\))?$/i };
   function splitRow(line, mark) {
     const out = [""]; let quoted = false;
     for (let i = 0; i < line.length; i += 1) {
@@ -115,21 +117,37 @@
     }
     return out.map(cell => cell.trim());
   }
-  function readTracks(source, max = 200) {
-    const lines = String(source || "").replace(/^\ufeff/, "").split(/\r\n|\r|\n/).map(line => line.replace(/\u0000/g, "")).filter(line => line.trim());
-    for (const [index, line] of lines.slice(0, 5).entries()) for (const mark of ["\t", ";", ","]) {
-      const heads = splitRow(line, mark), at = Object.fromEntries(Object.entries(HEADS).map(([field, test]) => [field, heads.findIndex(head => test.test(head))]));
-      if (at.title < 0 || at.artist < 0) continue;
-      return lines.slice(index + 1).map(row => { const cells = splitRow(row, mark), cell = field => at[field] < 0 ? "" : cells[at[field]] || ""; return { title: cell("title"), artist: cell("artist"), writers: cell("writers"), spotify: "" }; }).filter(track => track.title || track.artist).slice(0, max);
+  // ---- My songs: the member's own registered titles, saved once (owner 2026-12-22: "I have 70+tracks in there") ----
+  // "Don't Stop", "DON T STOP" and "dont-stop" are one song: societies write titles without marks.
+  const songKey = title => String(title || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  // BMI's catalog export has one row per writer and publisher. Only the title, work number and writers are read: the
+  // shares, publishers and IPI numbers in the file are never kept. Anything else is a plain list, one title per line.
+  const clean = value => String(value || "").replace(/\s+/g, " ").trim();
+  function readSongs(source, max = 2000) {
+    const lines = String(source || "").replace(/^\ufeff/, "").split(/\r\n|\r|\n/).filter(line => line.trim()), songs = new Map();
+    const add = (id, title, work = "", writer = "") => { if (!title || !songKey(title)) return; if (!songs.has(id)) { if (songs.size >= max) return; songs.set(id, { title: title.slice(0, 200), work, writers: [] }); } const song = songs.get(id); if (writer && !song.writers.includes(writer)) song.writers.push(writer); };
+    for (const [index, line] of lines.slice(0, 5).entries()) for (const mark of [",", ";", "\t"]) {
+      const heads = splitRow(line, mark).map(head => head.toLowerCase().replace(/[^a-z]/g, "")), at = name => heads.indexOf(name), title = at("title");
+      if (title < 0 || heads.length < 2) continue;
+      const work = at("titlenumber"), role = at("wtrpubindicator"), who = role < 0 ? heads.findIndex(head => /^(composer|writer|songwriter)s?$/.test(head)) : at("participant");
+      for (const row of lines.slice(index + 1)) { const cells = splitRow(row, mark), cell = n => n < 0 ? "" : clean(cells[n]), number = /^\d{1,15}$/.test(cell(work)) ? cell(work) : ""; add(number || songKey(cell(title)), cell(title), number, role < 0 || cell(role).toUpperCase() === "W" ? cell(who).replace(/ (MR|MRS|MS|MISS|DR)$/i, "") : ""); }
+      return [...songs.values()].map(song => ({ ...song, writers: song.writers.join(", ").slice(0, 300) }));
     }
-    return lines.filter(line => !/^#/.test(line.trim())).map(line => {
-      const clean = line.trim().replace(/^\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*[-–—]?\s*/, "").replace(/^\d{1,3}\s*[.)]\s+/, ""), cut = /\s+[-–—]\s+/.exec(clean);
-      return cut ? { artist: clean.slice(0, cut.index).trim(), title: clean.slice(cut.index + cut[0].length).trim(), writers: "", spotify: "" } : { title: clean, artist: "", writers: "", spotify: "" };
-    }).slice(0, max);
+    // Copied from the society's page: its heading and the word next to each title go.
+    for (const line of lines) { const title = clean(line).replace(/\s+(registered|pending)$/i, ""); if (!/^(title( status)?|status|registered|pending)$/i.test(title)) add(songKey(title), title); }
+    return [...songs.values()].map(song => ({ ...song, writers: "" }));
   }
-  function decode(buffer) {
-    const bytes = new Uint8Array(buffer), kind = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "utf-8";
-    return new TextDecoder(kind).decode(bytes);
+  // BMI Live's own order: the songs to tick under Catalog, A to Z as BMI writes them; then Covers. A track by the act
+  // itself that isn't among the saved songs is set apart, because it may not be registered yet.
+  function sortForPortal(list, songs) {
+    const known = new Map((songs || []).map(song => [songKey(song.title), song])), act = songKey(list.performer), out = { catalog: [], covers: [], unlisted: [] }, seen = new Set();
+    for (const track of list.tracks || []) {
+      const key = songKey(track.title), song = known.get(key);
+      if (song) { if (!seen.has(key)) out.catalog.push({ ...track, title: song.title, writers: track.writers || song.writers, work: song.work }); seen.add(key); }
+      else out[act && songKey(track.artist) === act ? "unlisted" : "covers"].push(track);
+    }
+    out.catalog.sort((a, b) => a.title.localeCompare(b.title, "en"));
+    return out;
   }
-  return { SOCIETIES, PLAIN, societyFor, lastDay, missingWriters, layOut, toXlsx, fileName, readTracks, decode };
+  return { SOCIETIES, PLAIN, societyFor, roundsFor, missingWriters, layOut, toXlsx, fileName, songKey, readSongs, sortForPortal };
 });

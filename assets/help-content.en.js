@@ -44,6 +44,8 @@
         "For a show in the Netherlands, DanzStak suggests BumaStemra. You sign in to your own MijnBumaStemra account and submit the list there. DanzStak doesn't submit it for you.",
         "You don't have to be a BumaStemra member. You need a free MijnBumaStemra account, and it does not make you a member. Royalties go to the writers of the works played, and DanzStak can't promise a payment.",
         "For a show in the United States, DanzStak suggests BMI. BMI Live is only for BMI songwriters who performed at the show, and you type the show in there yourself. With ASCAP, SESAC or another society, report it there.",
+        "Upload the list from your DJ software: rekordbox, Serato, Traktor, Engine DJ, VirtualDJ, djay or Mixxx (TXT, CSV, M3U, M3U8, NML, XML, JSON, HTML or PLS), or an Excel file (XLSX). The file is read on your device, and audio files are refused.",
+        "Save your own songs once under My songs. BMI songwriters can use the catalog file from their BMI account (Works Catalog, Reports, Export All to CSV). After a gig, tap the songs you played, and DanzStak puts them in the order BMI Live asks for. DanzStak never needs your BMI login.",
         "The day after a gig on your calendar, DanzStak reminds you once, and once more on day 3 if there is no list. You can turn this off at the bottom of Track lists."
       ] },
       { id: "newsletter", q: "How do newsletters work?", a: [

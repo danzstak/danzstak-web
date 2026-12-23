@@ -38,6 +38,8 @@
         "Para una fecha en los Países Bajos, DanzStak sugiere BumaStemra. Entras en tu propia cuenta de MijnBumaStemra y envías allí la lista. DanzStak no la envía por ti.",
         "No tienes que ser miembro de BumaStemra. Necesitas una cuenta gratuita de MijnBumaStemra, que no te convierte en miembro. Los derechos van a los autores de las obras tocadas, y DanzStak no puede prometer un pago.",
         "Para una fecha en Estados Unidos, DanzStak sugiere BMI. BMI Live es solo para autores de BMI que tocaron en el concierto, y tú introduces los datos allí. Con ASCAP, SESAC u otra sociedad, comunícalo allí.",
+        "Sube la lista de tu software de DJ: rekordbox, Serato, Traktor, Engine DJ, VirtualDJ, djay o Mixxx (TXT, CSV, M3U, M3U8, NML, XML, JSON, HTML o PLS), o un archivo Excel (XLSX). El archivo se lee en tu dispositivo y los archivos de audio se rechazan.",
+        "Guarda una vez tus canciones en Mis temas. Los autores de BMI pueden usar el archivo del catálogo de su cuenta de BMI (Works Catalog, Reports, Export All to CSV). Después de una fecha, toca los temas que tocaste y DanzStak los pone en el orden que pide BMI Live. DanzStak nunca necesita tu acceso a BMI.",
         "El día después de una fecha de tu calendario, DanzStak te lo recuerda una vez, y otra el tercer día si no hay lista. Puedes desactivarlo al final de Listas de temas."
       ] },
       { id: "newsletter", q: "¿Cómo funcionan las newsletters?", a: [
