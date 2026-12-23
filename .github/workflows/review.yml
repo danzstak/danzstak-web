@@ -280,6 +280,7 @@ jobs:
             '.\browser-checks\media-viewer.cjs'
             '.\browser-checks\dailies-strip-clean.cjs'
             '.\browser-checks\dailies-empty-clapper.cjs'
+            '.\browser-checks\facebook-import-looks.cjs'
             '.\browser-checks\dailies-feed-ux.cjs'
           )
       - name: Report the runner's network
