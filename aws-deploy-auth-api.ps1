@@ -544,6 +544,29 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Brave Search key policy could not be attached to the Auth API role." }
   } }
 
+  # Discogs (the AI EPK reads an act's vinyl history there; its API needs a key): Secrets Manager danzstak/discogs/token
+  # (JSON {"token": ...}, saved by the owner in CloudShell); this managed policy lets the Auth API read that one secret.
+  $discogsPolicyName = "DanzStakDiscogsKeyRead"
+  $discogsPolicyArn = "arn:aws:iam::$($identity.Account):policy/$discogsPolicyName"
+  $discogsPolicy = Join-Path $TempRoot "danzstak-discogs-key-policy.json"
+  @{
+    Version = "2012-10-17"
+    Statement = @(@{ Sid = "DiscogsKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/discogs/token-*" })
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $discogsPolicy -Encoding ascii
+  aws iam get-policy --policy-arn $discogsPolicyArn --output json 2>$null | Out-Null
+  $discogsPolicyExists = $LASTEXITCODE -eq 0
+  $global:LASTEXITCODE = 0
+  if (-not $discogsPolicyExists) { Invoke-Change "Create managed policy $discogsPolicyName (read danzstak/discogs/token)" {
+    aws iam create-policy --policy-name $discogsPolicyName --policy-document "file://$discogsPolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Discogs key policy could not be created." }
+  } }
+  $discogsAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
+  if ($discogsAttached -notcontains $discogsPolicyArn) { Invoke-Change "Attach $discogsPolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $discogsPolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Discogs key policy could not be attached to the Auth API role." }
+  } }
+
   # SIGMUND-ART (owner 18 Dec 2026: "Hugging Face schnell"): Sigmund's pictures come from FLUX.1-schnell through Hugging
   # Face Inference Providers. The token lives in Secrets Manager danzstak/huggingface/sigmund-art (JSON {"apiKey": ...},
   # saved by the owner in CloudShell); this managed policy lets the Auth API read that one secret.

@@ -119,7 +119,7 @@ function fakeDb() {
   const userId = "user_12345678", db = fakeDb(), streamingAsked = [];
   db.records.set(`${userId}|${ai.AI_EPK_KEYS.credits}`, { userId: { S: userId }, tourId: { S: ai.AI_EPK_KEYS.credits }, builds: { N: "1" } });
   const llm = { name: "fake", async complete(request) {
-    if (request.purpose === "extract") return { model: "claude-haiku-4-5", usage: { input: 1, output: 1 }, json: { facts: [] } };
+    if (request.purpose === "extract") return { model: "claude-haiku-4-5", usage: { input: 1, output: 1 }, json: { facts: ["First Record", "Second Record"].map(title => ({ kind: "release", title, sourceUrl: (request.user.match(/<page url="([^"]+)"/) || [])[1] || "" })) } };
     return { model: "claude-sonnet-5-5", usage: { input: 1, output: 1 }, json: { shortPitch: "Techno since 1988", shortBio: "Techno out of Seattle since 1988.", bio: "Vinyl first came in 1996.", bookingPitch: "p", checklist: [], look: "techno", factIds: [] } };
   } };
   const aiSvc = ai.createAiEpk({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search: null, fetchPage: async url => ({ ok: true, url, title: "x", text: "Eroticon techno.", pictures: [] }), fetchPicture: async () => null, fetchMixcloud: fetchJson, findStreaming: async options => { streamingAsked.push(options); return { releases: [{ site: "Deezer", kind: "release", title: "Latch-On", url: "https://www.deezer.com/album/1", picture: "https://e-cdns-images.dzcdn.net/images/cover/a/1000x1000.jpg" }] }; }, log: () => {} });

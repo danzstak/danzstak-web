@@ -96,7 +96,7 @@ function fakeDb() {
   const fetchPage = async url => { fetched.push(url); return /bandcamp/.test(url) ? { ok: true, url, title: "Eroticon", text: "Eroticon, techno since 1988." } : { ok: false, reason: "unreachable" }; };
   const writes = [];
   const llm = { name: "fake", async complete(request) {
-    if (request.purpose === "extract") return { model: "claude-haiku-4-5", usage: { input: 10, output: 10 }, json: { facts: [] } };
+    if (request.purpose === "extract") return { model: "claude-haiku-4-5", usage: { input: 10, output: 10 }, json: { facts: ["First Record", "Second Record"].map(title => ({ kind: "release", title, year: "", label: "", text: "", sourceUrl: (request.user.match(/<page url="([^"]+)"/) || [])[1] || "" })) } };
     writes.push(request);
     return { model: "claude-sonnet-5-5", usage: { input: 10, output: 10 }, json: { shortPitch: "Techno since 1988", shortBio: "Techno out of Seattle since 1988.", bio: "Vinyl first came in 1996 on Sleeping Dragon Records, cut in Berlin, and the sets moved from Seattle warehouses to clubs across Europe.", bookingPitch: "p", checklist: [], look: "techno", factIds: [] } };
   } };
