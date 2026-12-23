@@ -11,7 +11,7 @@
   if (window.danzstakSigmund) return;
   const API = "https://api.danzstak.com";
   const EN = {
-    driveWhich: "What should I build?", driveOn: "On it. Watch the page.", driveHint: "Type “you drive” and I build it: your profile, EPK, shop or newsletter.", driveNames: {"profile": "Profile", "epk": "EPK", "shop": "Shop", "newsletter": "Newsletter"},
+    driveWhich: "What should I build?", driveOn: "On it. Watch the page.", openIt: "Open it", driveHint: "Type “you drive” and I build it: your profile, EPK, shop or newsletter.", driveNames: {"profile": "Profile", "epk": "EPK", "shop": "Shop", "newsletter": "Newsletter"},
     ask: "Ask Sigmund", title: "Sigmund", role: "Your guide to doing it indie", close: "Close", send: "Send",
      note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources", onDanzStak: "On DanzStak", sure: { likely: "Likely, from what I know. Not checked against a source.", guess: "A guess. Check it before you rely on it." },
     kinds: { club: "Club", promoter: "Promoter", "record shop": "Record shop", radio: "Radio", press: "Press", epk: "EPK", shop: "For sale" },
@@ -23,7 +23,7 @@
   };
   const WORDS = {
     it: {
-      driveWhich: "Cosa costruisco?", driveOn: "Ci penso io. Guarda la pagina.", driveHint: "Scrivi “guida tu” e lo costruisco io: profilo, EPK, negozio o newsletter.", driveNames: {"profile": "Profilo", "epk": "EPK", "shop": "Negozio", "newsletter": "Newsletter"},
+      driveWhich: "Cosa costruisco?", driveOn: "Ci penso io. Guarda la pagina.", openIt: "Apri", driveHint: "Scrivi “guida tu” e lo costruisco io: profilo, EPK, negozio o newsletter.", driveNames: {"profile": "Profilo", "epk": "EPK", "shop": "Negozio", "newsletter": "Newsletter"},
       ask: "Chiedi a Sigmund", title: "Sigmund", role: "La tua guida per fare da indipendente", close: "Chiudi", send: "Invia",
        note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti", onDanzStak: "Su DanzStak", sure: { likely: "Probabile, da ciò che so. Non verificato con una fonte.", guess: "È un'ipotesi. Controllala prima di fidarti." },
       kinds: { club: "Locale", promoter: "Promoter", "record shop": "Negozio di dischi", radio: "Radio", press: "Stampa", epk: "EPK", shop: "In vendita" },
@@ -34,7 +34,7 @@
       attach: "Allega un file", remove: "Rimuovi", sending: "Invio dei file…", fileType: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", fileAudio: "Sigmund non accetta file musicali o video.", fileBig: "Il file è troppo grande. Fino a 4,5 MB e 10 pagine ciascuno.", fileMany: "Fino a 3 file per domanda.", fileFailed: "Il file non è partito. Riprova."
     },
     fr: {
-      driveWhich: "Je construis quoi ?", driveOn: "Je m'en occupe. Regarde la page.", driveHint: "Écris « tu conduis » et je le construis : ton profil, ton EPK, ta boutique ou ta newsletter.", driveNames: {"profile": "Profil", "epk": "EPK", "shop": "Boutique", "newsletter": "Newsletter"},
+      driveWhich: "Je construis quoi ?", driveOn: "Je m'en occupe. Regarde la page.", openIt: "Ouvrir", driveHint: "Écris « tu conduis » et je le construis : ton profil, ton EPK, ta boutique ou ta newsletter.", driveNames: {"profile": "Profil", "epk": "EPK", "shop": "Boutique", "newsletter": "Newsletter"},
       ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide pour tout faire en indé", close: "Fermer", send: "Envoyer",
        note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources", onDanzStak: "Sur DanzStak", sure: { likely: "Probable, d'après ce que je sais. Pas vérifié avec une source.", guess: "C'est une supposition. Vérifie avant de t'y fier." },
       kinds: { club: "Club", promoter: "Promoteur", "record shop": "Disquaire", radio: "Radio", press: "Presse", epk: "EPK", shop: "À vendre" },
@@ -45,7 +45,7 @@
       attach: "Joindre un fichier", remove: "Retirer", sending: "Envoi de tes fichiers…", fileType: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", fileAudio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", fileBig: "Ce fichier est trop lourd. Jusqu'à 4,5 Mo et 10 pages chacun.", fileMany: "Jusqu'à 3 fichiers par question.", fileFailed: "Ce fichier n'est pas parti. Réessaie."
     },
     es: {
-      driveWhich: "¿Qué construyo?", driveOn: "Voy yo. Mira la página.", driveHint: "Escribe “conduce tú” y lo construyo yo: tu perfil, EPK, tienda o newsletter.", driveNames: {"profile": "Perfil", "epk": "EPK", "shop": "Tienda", "newsletter": "Newsletter"},
+      driveWhich: "¿Qué construyo?", driveOn: "Voy yo. Mira la página.", openIt: "Abrir", driveHint: "Escribe “conduce tú” y lo construyo yo: tu perfil, EPK, tienda o newsletter.", driveNames: {"profile": "Perfil", "epk": "EPK", "shop": "Tienda", "newsletter": "Newsletter"},
       ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía para hacerlo independiente", close: "Cerrar", send: "Enviar",
        note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes", onDanzStak: "En DanzStak", sure: { likely: "Probable, por lo que sé. Sin comprobar con una fuente.", guess: "Es una suposición. Compruébalo antes de fiarte." },
       kinds: { club: "Sala", promoter: "Promotor", "record shop": "Tienda de discos", radio: "Radio", press: "Prensa", epk: "EPK", shop: "En venta" },
@@ -279,9 +279,12 @@
       for (const name of window.danzstakSigmundDrive.products) { const pick = el("button", "sigmund-drive-button", names[name]); pick.type = "button"; pick.addEventListener("click", () => driveNow(name)); row.append(pick); }
       item.append(row); list.scrollTop = list.scrollHeight; return;
     }
-    bubble("sigmund", names[product] ? `${names[product]}. ${words.driveOn || EN.driveOn}` : words.driveOn || EN.driveOn);
+    doNow(product, names[product] ? `${names[product]}. ${words.driveOn || EN.driveOn}` : words.driveOn || EN.driveOn);
+  }
+  function doNow(product, line, from = "") {
+    bubble("sigmund", line);
     // This panel's own Back step has to finish before his building panel opens with one.
-    let gone = false; const go = () => { if (gone) return; gone = true; window.danzstakSigmundDrive.go(product); };
+    let gone = false; const go = () => { if (gone) return; gone = true; window.danzstakSigmundDrive.go(product, from); };
     setTimeout(() => { window.addEventListener("popstate", () => setTimeout(go, 0), { once: true }); shut(false); setTimeout(go, 400); }, 500);
   }
   async function ask() {
@@ -310,9 +313,18 @@
       keys = sent.keys; picked = []; renderChips();
       thinking.querySelector(".sigmund-text").textContent = words.thinking;
     }
-    const { status: code, data } = await call("/sigmund/chat", { method: "POST", timeout: attached.length ? 90000 : 45000, body: JSON.stringify({ ...(keys.length ? { files: keys } : {}), question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
+    const { status: code, data } = await call("/sigmund/chat", { method: "POST", timeout: attached.length ? 90000 : 45000, body: JSON.stringify({ ...(keys.length ? { files: keys } : {}), ...(window.danzstakSigmundDrive ? { tasks: true } : {}), question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
     thinking.remove();
     busy = false; sendButton.disabled = false;
+    // He understood it as something to do (sigmund-do.mjs): he does it on the page, or opens the right screen.
+    if (code === 200 && data.task) {
+      history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer });
+      if (state) state.asksLeftToday = data.asksLeftToday;
+      if (data.task.act) { doNow(data.task.act, data.answer, data.task.from); return; }
+      const item = bubble("sigmund", data.answer), open = el("a", "sigmund-drive-button", words.openIt || EN.openIt); open.href = data.task.url; item.append(open); list.scrollTop = list.scrollHeight;
+      if (!input.disabled) input.focus();
+      return;
+    }
     if (code === 200 && data.answer) {
       history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, confidence: data.confidence || "", sources: data.sources || [], cards: data.cards || [] });
       bubble("sigmund", data.answer, data.sources, data.cards, data.confidence);

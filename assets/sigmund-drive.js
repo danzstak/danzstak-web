@@ -28,8 +28,14 @@
     // His "What should I build?" is answered with the name alone.
     return waiting && text.split(" ").length <= 3 && named(text) ? { product: named(text) } : null;
   }
-  function go(product) {
+  // from "facebook": his sort of the member's download starts on that product's own page (sigmund-sort.js).
+  function go(product, from = "") {
     if (product === "cleanup") { if (!/[?&](id|member|user|u)=/.test(location.search) && PRODUCTS.profile.page.test(location.pathname) && window.danzstakSigmundCleaner) void window.danzstakSigmundCleaner.open(); else location.assign("/profile.html?sigmund=cleanup"); return; }
+    if (product === "sort" || (from === "facebook" && ["profile", "epk", "shop"].includes(product))) {
+      const page = PRODUCTS[product] || PRODUCTS.profile;
+      if (page.page.test(location.pathname) && !/[?&](id|member|user|u)=/.test(location.search) && window.danzstakSigmundSorter) { void window.danzstakSigmundSorter.ready().then(on => on ? window.danzstakSigmundSorter.open() : location.assign(page.url)); return; }
+      location.assign(page.url.replace("sigmund=drive", "sigmund=sort")); return;
+    }
     const target = PRODUCTS[product]; if (!target) return;
     if (!window.danzstakSigmundBuilds?.drive(product)) location.assign(target.url);
   }

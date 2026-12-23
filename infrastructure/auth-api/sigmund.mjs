@@ -15,6 +15,7 @@ import { SIGMUND_HELP } from "./sigmund-help.mjs";
 import { isAdultResult, normalUrl } from "./ai-epk.mjs";
 import { cleanSiteAsk, SIGMUND_DATA_KINDS } from "./sigmund-data.mjs";
 import { dataKnowledge } from "./sigmund-data-map.mjs";
+import { cleanTask, FREE_TASKS_A_DAY, TASK_SYSTEM, withTask } from "./sigmund-do.mjs";
 import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from "./sigmund-docs.mjs";
 // Part 3 (owner 2026-12-08: "A dbase needs to be made so Sigmund does not forget"): with `memory` (sigmund-memory.mjs)
 // he keeps each member's chats and short notes about them, and remembers the pages and searches he read.
@@ -533,7 +534,15 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const room = await docs.take(userId, files.length, language);
       if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
     }
-    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files });
+    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, tasks: body.tasks === true && !files.length });
+    // Something to do, not a question: the day's questions stay as they were (sigmund-do.mjs), within a day's bounds.
+    if (out.data?.task) {
+      const did = await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), UpdateExpression: "ADD tasks :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" })).then(result => Number(result?.Attributes?.tasks?.N || 1), () => FREE_TASKS_A_DAY + 1);
+      if (did <= FREE_TASKS_A_DAY) await addAsk(userId, -1).catch(() => {});
+      out.data.asksLeftToday = Math.max(0, dailyAsks - await asksUsed(userId));
+      if (memory) await memory.save(userId, question, out.data.answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
+      return reply(event, 200, out.data);
+    }
     if (out.status !== 200) {
       await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
       if (files.length) await docs.giveBack(userId, files.length);
@@ -543,7 +552,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
-  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId) }) {
+  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), tasks = false }) {
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
     const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
     if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null } };
@@ -554,8 +563,10 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     try {
       const conversation = history.map(turn => `${turn.role === "sigmund" ? "Sigmund" : "Member"}: ${fence(turn.text)}`).join("\n");
       const attached = files.length ? `<attached>The member attached ${files.length} file${files.length === 1 ? "" : "s"} (a document, statement, contract or photo of a page) to this question.</attached>\n` : "";
-      const classify = await ai.complete({ purpose: "extract", system: CLASSIFY_SYSTEM, user: `${conversation ? `<conversation>\n${conversation}\n</conversation>\n` : ""}${attached}<question>\n${fence(question)}\n</question>`, schema: CLASSIFY_SCHEMA, maxTokens: 260 });
+      const classify = await ai.complete({ purpose: "extract", system: tasks ? `${CLASSIFY_SYSTEM} ${TASK_SYSTEM}` : CLASSIFY_SYSTEM, user: `${conversation ? `<conversation>\n${conversation}\n</conversation>\n` : ""}${attached}<question>\n${fence(question)}\n</question>`, schema: tasks ? withTask(CLASSIFY_SCHEMA) : CLASSIFY_SCHEMA, maxTokens: 260 });
       spent += costCents(classify);
+      const doing = tasks ? cleanTask(classify.json?.task, language) : null;
+      if (doing) { await addCost(spent).catch(() => {}); log("sigmund task", { task: doing.task.id, from: doing.task.from || "" }); return { status: 200, data: { ...doing, sources: [] } }; }
       const left = async () => userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null;
       const helpItems = withHelpAsks(language, question, withPlatforms(language, question, withNotOpenYet(language, question, withHelpPairs(language, withContactUnlock(language, question, searchHelp(language, `${question} ${history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""}`))))));
       // The asks matched by rule stay first; the sorter's picks by meaning come next (only for an on-topic question).
