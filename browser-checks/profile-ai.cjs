@@ -150,6 +150,19 @@ const geometry = (page, root) => page.evaluate(root => ({
         ]);
         await sheet.getByRole("button", { name: "Facebook download added ✓" }).waitFor({ timeout: 15000 });
         assert.equal(await sheet.locator("input[name=city]").inputValue(), "Oakland", `${label}: the city comes from the download`);
+        // Owner 2026-12-23 ("it's there but does not show. I did it 2 times"): the sheet says this writes words only and
+        // opens the import on the same files, with nothing to pick again.
+        const go = sheet.getByRole("button", { name: "Bring in my posts and photos" });
+        await go.scrollIntoViewIfNeeded();
+        assert.match(await sheet.locator(".profile-ai-bring").textContent(), /words only/, `${label}: says what the download did`);
+        if (snap) await shot(page, `7-bring-${width}`);
+        await go.click();
+        const importer = page.locator("dialog.facebook-import-dialog");
+        await importer.locator(".facebook-import-item").first().waitFor({ timeout: 15000 });
+        assert.match(await importer.textContent(), /New EP out, punk show tonight/, `${label}: the post is there to import`);
+        await importer.locator("[data-close]").first().click();
+        await importer.waitFor({ state: "hidden" });
+        assert.ok(await sheet.isVisible(), `${label}: closing the import comes back to the questions`);
         await sheet.getByRole("button", { name: "Draft it with AI" }).click();
         await sheet.locator(".profile-ai-draft").waitFor();
         const sent = state.bodies["/profile/ai/draft"];
