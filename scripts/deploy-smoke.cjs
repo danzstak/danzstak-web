@@ -93,6 +93,13 @@ const checks = [
     status: 200,
     body: (json, text) => /<h1>THE SIGNAL<\/h1>/.test(text) && !/<form/.test(text),
   },
+  // Google News' list of Signal stories; danzstak.com/signal/sitemap.xml shows this.
+  {
+    name: "Auth API (The Signal's news sitemap)",
+    path: "/share/signal/sitemap.xml",
+    status: 200,
+    body: (json, text) => text.startsWith("<?xml") && text.includes("<loc>https://danzstak.com/signal</loc>"),
+  },
   // The Sigmund connector at its own address (spec 64, section 11, step 1): mcp.danzstak.com reaches the same function,
   // and a plain visit gets our own 405 telling apps where to connect.
   {
