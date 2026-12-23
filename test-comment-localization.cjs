@@ -38,13 +38,8 @@ assert.match(timeLabel, /toLocaleString\(locale, \{ dateStyle: "medium", timeSty
 assert.match(html, /<script src="assets\/time-label\.js\?v=\d+"><\/script>/, "Mix must load the shared time label");
 assert.match(feed, /attributeFilter: \["lang"\]/, "comment translations must observe live language changes");
 assert.match(feed, /dataset\.replyName/, "member names must be preserved separately from translated interface copy");
-<<<<<<< HEAD
 assert.match(html, /assets\/i18n\.js\?v=462/);
 assert.match(html, /assets\/feed-enhancements\.js\?v=624/);
-=======
-assert.match(html, /assets\/i18n\.js\?v=461/);
-assert.match(html, /assets\/feed-enhancements\.js\?v=623/);
->>>>>>> origin/main
-assert.match(serviceWorker, /danzstak-shell-v1403/);
+assert.match(serviceWorker, /danzstak-shell-v1404/);
 
 console.log("Comment localization checks passed: all 15 languages cover composing, sorting, named replies, accessibility labels, and live language changes.");

@@ -30,5 +30,7 @@ const fs = require("node:fs");
     assert.ok(html.indexOf("assets/video-crop.js") > 0 && html.indexOf("assets/video-crop.js") < html.indexOf("assets/media-fit.js"), `${page} loads video-crop.js before media-fit.js`);
   }
   assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/assets\/video-crop\.js"/);
+  // Mix loads the bar finder before the script that uses it (22 Dec 2026: on some loads it came too late and nothing was trimmed).
+  { const mix = require("node:fs").readFileSync("feed.html", "utf8"); require("node:assert/strict").ok(mix.indexOf("assets/photo-trim.js") < mix.indexOf("assets/post-poster.js"), "photo-trim.js loads first"); }
   console.log("video crop tests passed");
 })().catch(error => { console.error(error); process.exit(1); });
