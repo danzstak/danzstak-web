@@ -1,6 +1,6 @@
 // Discogs research for the AI EPK (owner 2026-12-02: "look up the record companies and band members socials and find more
 // stuff and make a detailed epk", "if we charge the AI ones need to be really good"). Discogs' web pages refuse automated
-// reads; its public API answers without a key for artists, releases and labels. From the act's own Discogs artist page
+// reads; its API answers for artists, releases and labels, with a key (checked 23 Dec 2026: every call without one is 401). From the act's own Discogs artist page
 // (a link the artist ticked or typed): its profile, real name, other names, members (and each member's other bands),
 // the groups it belongs to, its own sites, and the labels it released on (each label's profile and a few of its other
 // artists). Everything becomes one plain-text page for the fact reader, sourced to the act's Discogs page.
@@ -29,15 +29,17 @@ export function discogsArtistId(value) {
 }
 const nameOf = value => clip(String(value || "").replace(/\s*\(\d+\)$/, ""), 120); // "Eroticon (2)" → "Eroticon"
 
-export function safeFetchDiscogs({ fetcher = fetch, resolver = lookup, timeoutMs = 6000, maxBytes = 900000 } = {}) {
+export function safeFetchDiscogs({ fetcher = fetch, resolver = lookup, timeoutMs = 6000, maxBytes = 900000, token = async () => "", log = () => {} } = {}) {
   return async function fetchJson(path) {
     const url = new URL(path, DISCOGS_API);
     if (url.origin !== DISCOGS_API) return null;
     const safe = await safePublicUrl(url.href, resolver).catch(() => null);
     if (!safe || safe.origin !== DISCOGS_API) return null;
+    const key = String(await token().catch(() => "") || "").trim();
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const response = await fetcher(url.href, { redirect: "error", signal: controller.signal, headers: { accept: "application/vnd.discogs.v2.plaintext+json", "user-agent": "DanzStakEPKBot/1.0 +https://danzstak.com" } });
+      const response = await fetcher(url.href, { redirect: "error", signal: controller.signal, headers: { accept: "application/vnd.discogs.v2.plaintext+json", "user-agent": "DanzStakEPKBot/1.0 +https://danzstak.com", ...(key ? { authorization: `Discogs token=${key}` } : {}) } });
+      if (!response.ok) log("discogs refused", { status: response.status, key: Boolean(key) });
       if (!response.ok || !/json/i.test(String(response.headers.get("content-type") || ""))) return null;
       const body = await response.text();
       return body.length > maxBytes ? null : JSON.parse(body);

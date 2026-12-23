@@ -49,7 +49,14 @@ export function ownsAiEpk(item) {
 
 export const AI_EPK_KEYS = Object.freeze({ draft: "AI_EPK#DRAFT", credits: "AI_EPK#CREDITS", active: "AI_EPK#ACTIVE", review: "AI_EPK#REVIEW", job: id => `AI_EPK#JOB#${id}` });
 export const AI_EPK_DISCLAIMER = "AI drafts can be wrong or out of date. DanzStak doesn't verify them. You must review every word, and you're responsible for what you publish or send. No guarantee of bookings or press. We never train AI on your content.";
-export const DEFAULT_BUDGET = Object.freeze({ maxCandidates: 8, maxConfirmed: 10, maxPages: 8, maxSearches: 6, maxLlmCalls: 6, maxInputTokens: 60000, maxOutputTokens: 9000, pageChars: 8000, pagesPerExtract: 3 });
+export const DEFAULT_BUDGET = Object.freeze({ maxCandidates: 8, maxConfirmed: 10, maxPages: 14, maxSearches: 6, maxLlmCalls: 26, maxInputTokens: 160000, maxOutputTokens: 45000, pageChars: 8000, recordChars: 2400, pagesPerExtract: 6, charsPerExtract: 15000 });
+// Owner 2026-12-23 ("its crap. its dont work i had to do it 5 or more time"): 19 real builds each wrote from three pages and
+// two releases. The 18 releases found on the streaming pages, the words on every record's own page and the pages the searches
+// turned up never reached the writer. They do now, and with too little to go on the build stops and gives the credit back.
+export const AI_EPK_THIN = 2;
+export const AI_EPK_THIN_ERROR = "We couldn't find enough about you to write a good EPK, so nothing was used up. Add links to your music, press or shows, or your Facebook download, and try again.";
+const PROOF_KINDS = new Set(["release", "show", "upcoming", "press", "achievement", "label", "member", "stat"]);
+export const isThin = (facts, currentText = "") => facts.filter(fact => PROOF_KINDS.has(fact.kind)).length < AI_EPK_THIN && String(currentText).trim().length < 400;
 // Rough list prices per million tokens, used only to log cost per build (no content is logged).
 const PRICE_PER_MTOK = { "claude-haiku-4-5": [1, 5], "us.anthropic.claude-haiku-4-5-20251001-v1:0": [1, 5], "us.anthropic.claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5], "claude-sonnet-5-5": [2, 10], "claude-sonnet-5": [2, 10] };
 const BRAVE_COST_CENTS = 0.5;
@@ -563,6 +570,7 @@ const EXTRACT_SYSTEM = [
 const WRITE_SYSTEM = [
   "You write press-kit copy for an independent music act on DanzStak, in the voice of its scene (punk, metal or electronic), plain and confident, no hype words.",
   "Use ONLY the artist's own input and the numbered facts given. Do not add any release, show, award, number or quote that is not in them. If something is unknown, leave it out.",
+  "Use everything the facts give you: the first release and the year it all started, the whole run of records, every label, room, festival and quote worth a booker's time. A kit that leaves out half of what is known fails the act.",
   "List in factIds every fact id you used. shortPitch: one line. shortBio: about 50 words. bio: about 250 words. bookingPitch: one paragraph to a venue booker.",
   "Record labels (owner 2026-12-03: \"When ai writes the bio make sure you mention some record labels they are on\"): when the facts name labels the act released on, the full bio names them (up to three, the main ones), and the short bio names the main one. Only labels in the facts or the artist's input, never a guess; a self-release is not a label.",
   "Make the full bio detailed and specific: the years and the first release, the labels (and who else is on them), the members and the other bands they play in, the rooms and festivals played, the press. Concrete names beat adjectives.",
@@ -696,8 +704,8 @@ export function polishWriting(writing) {
 const isRealDay = value => { if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false; const day = new Date(`${value}T12:00:00Z`); return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value; };
 export function validateFacts(raw, confirmed, budgetChars = 200) {
   const allowed = new Set(confirmed.map(normalUrl));
-  const out = [], seen = new Set();
-  for (const fact of Array.isArray(raw?.facts) ? raw.facts.slice(0, 120) : []) {
+  const out = [], seen = new Map();
+  for (const fact of Array.isArray(raw?.facts) ? raw.facts.slice(0, 400) : []) {
     if (!fact || !FACT_KINDS.includes(fact.kind)) continue;
     const sourceUrl = normalUrl(fact.sourceUrl);
     if (!sourceUrl || !allowed.has(sourceUrl)) continue; // only confirmed pages feed the draft
@@ -711,9 +719,10 @@ export function validateFacts(raw, confirmed, budgetChars = 200) {
     if (clean.kind === "press") {
       if (!clean.quote || !clean.outlet || words(clean.quote) > 25) continue;
     } else if (!clean.text && !clean.title) continue;
-    const key = `${clean.kind}|${(clean.title || clean.text || clean.quote).toLowerCase()}`;
-    if (seen.has(key)) continue;
-    seen.add(key); out.push(clean);
+    // One record found in two places is one fact: the second fills in the year, label or words the first lacked.
+    const named = clean.title || clean.text || clean.quote, key = `${clean.kind}|${clean.kind === "release" && norm(named) ? norm(named) : named.toLowerCase()}`, known = seen.get(key);
+    if (known) { for (const field of ["year", "label", "date", "city", "role", "outlet"]) if (!known[field] && clean[field]) known[field] = clean[field]; if (clean.kind === "release" && clean.text.length > known.text.length) known.text = clean.text; continue; }
+    seen.set(key, clean); out.push(clean);
   }
   return out.map((fact, index) => ({ id: `f${index + 1}`, ...fact }));
 }
@@ -730,6 +739,9 @@ export function validateWriting(raw, facts) {
   return polishWriting(out);
 }
 
+// Releases from the first to the newest; one with no year known comes last.
+const oldestFirst = facts => [...facts].sort((a, b) => (Number(a.year) || 9999) - (Number(b.year) || 9999));
+
 // Deterministic mapping into the EPK editor's fields. Links come only from confirmed pages and the artist's own input.
 export function buildDraft({ input, confirmed, facts, writing, videos = [], linked = [] }) {
   const kit = {}, sources = {}, aiFields = [];
@@ -743,7 +755,7 @@ export function buildDraft({ input, confirmed, facts, writing, videos = [], link
   add("shortPitch", writing.shortPitch, usedUrls);
   add("shortBio", writing.shortBio, usedUrls);
   add("bio", writing.bio, usedUrls);
-  const releases = byKind("release").slice(0, 20);
+  const releases = oldestFirst(byKind("release")).slice(0, 40);
   add("releases", releases.map(fact => [fact.title || fact.text, [fact.year, fact.label].filter(Boolean).join(", ")].filter(Boolean).join(" — ").slice(0, 300)), factUrls(releases));
   const shows = byKind("show").slice(0, 20);
   add("notableShows", shows.map(fact => (fact.text || fact.title).slice(0, 240)), factUrls(shows));
@@ -817,14 +829,14 @@ export function matchList(candidates) {
 // Before deciding, the AI opens the pages and reads them (owner 2026-12-03: "go and open those links and read the pages and
 // see if they go in the epk"): the links the act posted first, then the search results, within a fixed time so the screen never waits long.
 export const MATCH_READ_MAX = 18, MATCH_READ_MS = 7000, MATCH_READ_CHARS = 600, MATCH_READ_AT_ONCE = 6;
-export async function readForMatch(items, fetchPage, { max = MATCH_READ_MAX, ms = MATCH_READ_MS, atOnce = MATCH_READ_AT_ONCE } = {}) {
+export async function readForMatch(items, fetchPage, { max = MATCH_READ_MAX, ms = MATCH_READ_MS, atOnce = MATCH_READ_AT_ONCE, keep = false } = {}) {
   const queue = [...items.filter(item => item.social), ...items.filter(item => !item.social)].slice(0, max), deadline = Date.now() + ms;
   let next = 0, read = 0;
   const within = promise => { let timer; return Promise.race([promise, new Promise(resolve => { timer = setTimeout(() => resolve(null), Math.max(0, deadline - Date.now())); })]).finally(() => clearTimeout(timer)); };
   const worker = async () => {
     while (next < queue.length && Date.now() < deadline) {
       const item = queue[next++];
-      try { const page = await within(fetchPage(item.url)); if (page?.ok && page.text) { item.read = text(`${page.title ? `${page.title}. ` : ""}${page.text}`, MATCH_READ_CHARS); read += 1; } } catch { /* the title and snippet still count */ }
+      try { const page = await within(fetchPage(item.url)); if (page?.ok && page.text) { item.read = text(`${page.title ? `${page.title}. ` : ""}${page.text}`, MATCH_READ_CHARS); if (keep) item.page = { title: page.title || "", text: page.text }; read += 1; } } catch { /* the title and snippet still count */ }
     }
   };
   await Promise.all(Array.from({ length: Math.min(atOnce, queue.length) }, worker));
@@ -1030,6 +1042,14 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     return result.json;
   }
 
+  // One more page for the fact reader, once each, sourced to its own address.
+  function addPage(job, address, title, words, max) {
+    const url = normalUrl(address);
+    if (!url || !words || job.pages.some(page => page.url === url)) return;
+    job.pages.push({ url, title: title || "", text: String(words).slice(0, max) });
+    job.sources = [...new Set([...(job.sources || []), url])];
+  }
+
   // One bounded step per call. Returns the job (mutated).
   async function runStep(job) {
     if (job.status === "reading") {
@@ -1043,6 +1063,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       // Read up to two confirmed pages per step (each fetch times out at 6 s).
       for (let n = 0; n < 2 && job.pageIndex < job.confirmed.length; n++) {
         const url = job.confirmed[job.pageIndex++];
+        if (/(^|\.)discogs\.com$/i.test(hostOf(url))) continue; // read through Discogs' own API in the next stage
         const page = await fetchPage(url);
         job.usage.pages += 1;
         if (page.ok) for (const picture of Array.isArray(page.pictures) ? page.pictures : []) {
@@ -1066,7 +1087,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       job.recordIndex = (job.recordIndex || 0) + batch.length;
       if (batch.length) {
         const pages = await Promise.allSettled(batch.map(url => fetchPage(url)));
-        pages.forEach((result, index) => { const page = result.status === "fulfilled" ? result.value : null; job.usage.pages += 1; const kind = recordKind(batch[index]); if (page?.ok) { const picture = (page.pictures || [])[0]; /* a record page's own preview picture is its cover */ if (picture) addPicture({ ...picture, kind, title: picture.title || text(String(page.title || "").replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+|\s+by\s+).*$/i, ""), 120) }, batch[index]); } });
+        pages.forEach((result, index) => { const page = result.status === "fulfilled" ? result.value : null; job.usage.pages += 1; if (page?.ok && page.text) addPage(job, batch[index], page.title, page.text, budget.recordChars); const kind = recordKind(batch[index]); if (page?.ok) { const picture = (page.pictures || [])[0]; /* a record page's own preview picture is its cover */ if (picture) addPicture({ ...picture, kind, title: picture.title || text(String(page.title || "").replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+|\s+by\s+).*$/i, ""), 120) }, batch[index]); } });
         job.progress.push(`Looking at your records, tracks and mixes (${Math.min(job.recordIndex, job.records.length)} of ${job.records.length})…`);
         if (job.recordIndex < job.records.length) return job;
       }
@@ -1098,6 +1119,10 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
             if (!job.linked.some(item => normalUrl(item.url) === normalUrl(release.url))) { job.linked.push({ url: release.url, title: text(release.title, 140) }); added += 1; }
             if (release.picture) addPicture({ url: release.picture, kind: release.kind === "track" ? "artwork" : "jacket", title: release.title }, release.url);
           }
+          // Each record is a fact as it stands: nothing for the AI to miss.
+          const found = releases.filter(release => release.kind === "release" && normalUrl(release.url));
+          job.sources = [...new Set([...(job.sources || []), ...found.map(release => normalUrl(release.url))])];
+          job.facts = validateFacts({ facts: [...job.facts, ...found.map(release => ({ kind: "release", title: release.title, year: String(release.year || ""), label: release.label || "", text: release.format || "", sourceUrl: release.url }))] }, [...job.confirmed, ...job.sources]);
           if (added) job.progress.push(`Found ${added} releases on your streaming pages.`);
         } catch (error) { log("ai-epk streaming releases failed", { jobId: job.id, reason: error.message }); }
       }
@@ -1114,34 +1139,67 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
             job.linked = job.linked || [];
             for (const site of found.sites || []) if (!job.linked.some(item => normalUrl(item.url) === normalUrl(site))) job.linked.push({ url: site, title: "" });
             job.progress.push(`Read Discogs: ${[found.members?.length ? `${found.members.length} members` : "", found.labels?.length ? `${found.labels.length} labels` : "", found.aliases?.length ? `${found.aliases.length} other names` : ""].filter(Boolean).join(", ") || "the artist page"}.`);
-          }
+          } else if ([...job.confirmed, ...job.input.links].some(link => /discogs\.com/i.test(link))) { log("ai-epk discogs gave nothing", { jobId: job.id }); job.progress.push("Discogs didn't answer, so it isn't in this draft."); }
         } catch (error) { log("ai-epk discogs failed", { jobId: job.id, reason: error.message }); }
       }
       job.status = search ? "searching" : "extracting";
       return job;
     }
     if (job.status === "searching") {
-      // Extra searches scoped to the confirmed identity. New pages are only shown as "Also found — is this you?".
-      const base = [job.input.artistName, job.input.city].filter(Boolean).join(" ");
+      // Extra searches for this act; the AI then opens what they turn up and keeps the pages that are this act.
       const terms = buildStepQueries(job.input, ["review", "interview", "live", "festival", "release", "bandcamp"], budget.maxSearches);
       const known = new Set(job.confirmed.map(normalUrl));
       const results = await Promise.allSettled(terms.map(term => search.search(term, 5)));
       job.usage.searches += terms.length; job.usage.costCents += terms.length * BRAVE_COST_CENTS;
       for (const item of musicResults(results.flatMap(result => result.status === "fulfilled" ? result.value : []), job.input.artistName)) {
-        if (!known.has(item.url) && !job.alsoFound.some(found => found.url === item.url) && job.alsoFound.length < 10) job.alsoFound.push(item);
+        if (!known.has(item.url) && !job.alsoFound.some(found => found.url === item.url) && job.alsoFound.length < 14) job.alsoFound.push(item);
       }
-      job.progress.push(job.alsoFound.length ? `Also found ${job.alsoFound.length} pages — you can check them later.` : `Searched for ${base}.`);
-      job.status = "extracting";
+      job.progress.push(job.alsoFound.length ? `Found ${job.alsoFound.length} more pages. Checking which are you…` : `Searched for ${[job.input.artistName, job.input.city].filter(Boolean).join(" ")}.`);
+      job.status = job.alsoFound.length ? "matching" : "extracting";
+      return job;
+    }
+    if (job.status === "matching") {
+      job.status = "extracting"; // a failed check never stops the build: the pages stay under "Also found"
+      const items = job.alsoFound.filter(item => !isVideoLink(item.url) && !/(^|\.)discogs\.com$/i.test(hostOf(item.url))).map(item => ({ ...item }));
+      try {
+        await readForMatch(items, fetchPage, { keep: true });
+        const evidence = [job.facts.slice(0, 40).map(fact => `${fact.kind}: ${[fact.title, fact.text, fact.year, fact.label].filter(Boolean).join(", ")}`).join("\n"), job.confirmed.join("\n")].filter(Boolean).join("\n");
+        const answer = items.length ? await ask(job, { purpose: "extract", system: MATCH_SYSTEM, schema: MATCH_SCHEMA, maxTokens: 400, user: `Act: ${job.input.artistName}; home town: ${job.input.city || "unknown"}; genre: ${job.input.genre || "unknown"}; act type: ${job.input.actType}.\n\n<known_about_this_act>\n${evidence}\n</known_about_this_act>\n\n<pages>\n${matchList(items)}\n</pages>` }) : null;
+        const mine = [...new Set(Array.isArray(answer?.mine) ? answer.mine : [])].filter(n => Number.isInteger(n) && items[n]).map(n => items[n]);
+        for (const item of mine) {
+          if (item.page) addPage(job, item.url, item.page.title || item.title, item.page.text, budget.pageChars);
+          else if (item.snippet) addPage(job, item.url, item.title, item.snippet, 600); // a site that won't be read: what the search said
+          job.linked = job.linked || [];
+          if (job.linked.length < 60 && !job.linked.some(link => normalUrl(link.url) === normalUrl(item.url))) job.linked.push({ url: item.url, title: text(item.title, 140) });
+        }
+        const taken = new Set(mine.map(item => item.url));
+        job.alsoFound = job.alsoFound.filter(item => !taken.has(item.url));
+        if (mine.length) job.progress.push(`Added ${mine.length} more page${mine.length === 1 ? "" : "s"} about you.`);
+      } catch (error) { log("ai-epk page check failed", { jobId: job.id, reason: error.message }); }
       return job;
     }
     if (job.status === "extracting") {
-      const batch = job.pages.slice(job.extracted, job.extracted + budget.pagesPerExtract);
-      if (batch.length) {
-        const user = `Act: ${job.input.artistName}${job.input.city ? `, ${job.input.city}` : ""}${job.input.genre ? `, ${job.input.genre}` : ""}\n\n` + batch.map(page => `<page url="${page.url}">\n${page.text.replace(/<\/?page[^>]*>/gi, "")}\n</page>`).join("\n\n");
-        const raw = await ask(job, { purpose: "extract", system: EXTRACT_SYSTEM, user, schema: FACTS_SCHEMA, maxTokens: 3000 });
-        const fresh = validateFacts(raw, batch.map(page => page.url));
-        job.facts = validateFacts({ facts: [...job.facts, ...fresh] }, [...job.confirmed, ...(job.sources || [])]);
-        job.extracted += batch.length;
+      // Two groups of pages at a time, each small enough to answer well inside one call.
+      const groups = [];
+      for (let at = job.extracted; at < job.pages.length && groups.length < 2;) {
+        const group = []; let chars = 0;
+        while (at < job.pages.length && group.length < (job.extractMax || budget.pagesPerExtract) && (!group.length || chars + job.pages[at].text.length <= budget.charsPerExtract)) { chars += job.pages[at].text.length; group.push(job.pages[at++]); }
+        groups.push(group);
+      }
+      const act = `Act: ${job.input.artistName}${job.input.city ? `, ${job.input.city}` : ""}${job.input.genre ? `, ${job.input.genre}` : ""}\n\n`;
+      const answers = await Promise.allSettled(groups.map(group => ask(job, { purpose: "extract", system: EXTRACT_SYSTEM, user: act + group.map(page => `<page url="${page.url}">\n${page.text.replace(/<\/?page[^>]*>/gi, "")}\n</page>`).join("\n\n"), schema: FACTS_SCHEMA, maxTokens: 3000 })));
+      for (const [index, group] of groups.entries()) {
+        const answer = answers[index];
+        if (answer.status === "rejected") {
+          if (answer.reason?.budget && job.facts.length) { job.extracted = job.pages.length; break; } // write from what is known
+          // Too much in one go: the same pages again in smaller groups, then one page at a time.
+          if (group.length > 1 && !answer.reason?.budget) { job.extractMax = Math.max(1, Math.floor(group.length / 2)); break; }
+          throw answer.reason;
+        }
+        job.facts = validateFacts({ facts: [...job.facts, ...validateFacts(answer.value, group.map(page => page.url))] }, [...job.confirmed, ...(job.sources || [])]);
+        job.extracted += group.length;
+      }
+      if (groups.length) {
         const releases = job.facts.filter(fact => fact.kind === "release").length;
         job.progress.push(releases ? `Found ${releases} release${releases === 1 ? "" : "s"}…` : `Read ${job.extracted} of ${job.pages.length} pages…`);
       }
@@ -1149,8 +1207,9 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       return job;
     }
     if (job.status === "writing") {
+      if (isThin(job.facts, job.currentText)) { const error = new Error("Too few facts to write from."); error.thin = true; error.retryable = false; throw error; }
       job.progress.push("Writing your bio…");
-      const factLines = job.facts.filter(fact => fact.kind !== "contact").map(fact => `${fact.id} [${fact.kind}] ${[fact.title, fact.role, fact.text, fact.year, fact.label, fact.outlet, fact.date, fact.city].filter(Boolean).join(" | ")}`).join("\n");
+      const factLines = [...oldestFirst(job.facts.filter(fact => fact.kind === "release")), ...job.facts.filter(fact => !["contact", "release"].includes(fact.kind))].map(fact => `${fact.id} [${fact.kind}] ${[fact.title, fact.role, fact.text, fact.year, fact.label, fact.outlet, fact.date, fact.city].filter(Boolean).join(" | ")}`).join("\n");
       const current = job.kind === "redesign" && job.currentText ? `\n\n<current-epk>\n${job.currentText}\n</current-epk>\n(The current EPK text was written or approved by the artist; you may use its facts. Write a fresh version.)` : "";
       const labels = labelsFrom(job.facts);
       const user = `Artist input (written by the artist): name ${job.input.artistName}; act type ${job.input.actType}; city ${job.input.city || "unknown"}; genre ${job.input.genre || "unknown"}.\n\n<facts>\n${factLines || "(none found — write only from the artist input)"}\n</facts>${labels.length ? `\n\nRecord labels the act released on (name them in the bio): ${labels.slice(0, 5).join(", ")}` : ""}${current}`;
@@ -1199,7 +1258,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       job.failures = (job.failures || 0) + 1;
       if (error.budget || job.failures >= 3 || error.retryable === false) {
         job.status = "failed";
-        job.error = error.budget ? "This build hit its size limit before it finished. Your build credit is back — try again with fewer links." : "The AI build didn't finish. Your build credit is back — try again in a few minutes.";
+        job.error = error.thin ? AI_EPK_THIN_ERROR : error.budget ? "This build hit its size limit before it finished. Your build credit is back — try again with fewer links." : "The AI build didn't finish. Your build credit is back — try again in a few minutes.";
         await restoreCredit(userId, job);
       }
       log("ai-epk step failed", { userId, jobId: job.id, status: job.status, failures: job.failures, reason: error.message });

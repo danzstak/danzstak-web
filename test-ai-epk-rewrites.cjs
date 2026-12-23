@@ -72,7 +72,7 @@ function fakeDb() {
   const llm = { async complete(request) {
     calls.push(request);
     if (mode === "fail") throw new Error("provider down");
-    if (request.purpose === "extract") return { model: "claude-haiku-4-5", usage: { input: 500, output: 100 }, json: { facts: [{ kind: "release", text: "", title: "Signal Lost", year: "2024", label: "Hazard Records", outlet: "", date: "", quote: "", sourceUrl: LINK }] } };
+    if (request.purpose === "extract") return { model: "claude-haiku-4-5", usage: { input: 500, output: 100 }, json: { facts: [{ kind: "label", title: "Hazard Records", text: "Oakland punk label", sourceUrl: LINK }, { kind: "release", text: "", title: "Signal Lost", year: "2024", label: "Hazard Records", outlet: "", date: "", quote: "", sourceUrl: LINK }] } };
     if (request.schema === ai.REWRITE_SCHEMA) return { model: "claude-sonnet-5-5", usage: { input: 300, output: 80 }, json: { text: "Short and loud: Night Shift, Oakland punk. https://evil.example.com #punk" } };
     return { model: "claude-sonnet-5-5", usage: { input: 600, output: 400 }, json: { shortPitch: "Oakland punk.", shortBio: "Night Shift play Oakland punk.", bio: "Night Shift are an Oakland punk band with a record on Hazard Records.", bookingPitch: "Book us.", checklist: [], look: "punk", factIds: ["f1"] } };
   } };

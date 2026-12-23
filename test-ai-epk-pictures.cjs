@@ -129,7 +129,7 @@ function fakeDb() {
   const event = (method, path, body) => ({ requestContext: { http: { method } }, rawPath: path, headers: { origin }, body: body === undefined ? "" : JSON.stringify(body) });
   const parse = res => JSON.parse(res.body);
   const llm = { async complete(request) {
-    if (request.purpose === "extract") return { model: "m", usage: { input: 10, output: 10 }, json: { facts: [{ kind: "release", text: "", title: "Signal Lost", year: "2024", label: "Hazard Records", outlet: "", date: "", quote: "", sourceUrl: LINK }] } };
+    if (request.purpose === "extract") return { model: "m", usage: { input: 10, output: 10 }, json: { facts: [{ kind: "label", title: "Hazard Records", text: "Oakland punk label", sourceUrl: LINK }, { kind: "release", text: "", title: "Signal Lost", year: "2024", label: "Hazard Records", outlet: "", date: "", quote: "", sourceUrl: LINK }] } };
     return { model: "m", usage: { input: 10, output: 10 }, json: { shortPitch: "Oakland punk.", shortBio: "Night Shift play Oakland punk.", bio: "Night Shift are an Oakland punk band.", bookingPitch: "Book us.", checklist: [], look: "punk", factIds: ["f1"], heroImage: "https://images.example.com/stolen.jpg" } };
   } };
   const pictures = [{ url: "https://img.example.com/cover.jpg", kind: "jacket", title: "Signal Lost", pageUrl: LINK + "/album/signal-lost" }, { url: "https://img.example.com/page.jpg", kind: "photo", title: "", pageUrl: LINK }, { url: "http://img.example.com/plain.jpg", kind: "photo", title: "", pageUrl: LINK }, { url: "https://img.example.com/cover.jpg", kind: "photo", title: "again", pageUrl: LINK }, { url: "https://img.example.com/odd.jpg", kind: "banner", title: "x".repeat(300), pageUrl: LINK }];

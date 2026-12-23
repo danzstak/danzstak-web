@@ -399,6 +399,15 @@ async function braveSearchKey() {
   braveKeyCache = { value: String(value || "").trim(), at: Date.now() };
   return braveKeyCache.value;
 }
+// Discogs (the AI EPK's vinyl history): Discogs answers only with a key (checked 23 Dec 2026: every call without one is 401).
+// Secrets Manager danzstak/discogs/token (JSON {"token": ...}, through DanzStakDiscogsKeyRead), kept 10 minutes.
+let discogsKeyCache = { value: "", at: 0 };
+async function discogsToken() {
+  if (Date.now() - discogsKeyCache.at < 10 * 60 * 1000) return discogsKeyCache.value;
+  const value = await optionalAiSecret("danzstak/discogs/token", ["token", "apiKey", "key", "value"]);
+  discogsKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return discogsKeyCache.value;
+}
 let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null, aiLlmClient = null, hometownLook = null, sigmundSearch = null, sigmund = null;
 async function aiShopHandler() { await aiEpkHandler(); return aiShop; }
 async function aiProfileHandler() { await aiEpkHandler(); return aiProfile; }
@@ -615,7 +624,7 @@ function aiEpkHandler() {
       fetchPicture: safeFetchPicture(),
       fetchMixcloud: safeFetchMixcloud(),
       findStreaming: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })(),
-      discogs: (() => { const fetchJson = safeFetchDiscogs(); return options => researchDiscogs(fetchJson, options); })()
+      discogs: (() => { const fetchJson = safeFetchDiscogs({ token: discogsToken, log: (message, details) => console.warn(message, details) }); return options => researchDiscogs(fetchJson, options); })()
     });
   })();
   return aiEpkPromise;
