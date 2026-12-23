@@ -1625,7 +1625,7 @@ async function openProfileMoreSection(name = "") {
   tabMessage.dataset.profileMoreSection = name;
   details.hidden = true;
   tabMessage.hidden = false;
-  window.history?.replaceState?.(null, "", "#" + (name || "more").toLowerCase());
+  window.history?.replaceState?.(window.history.state, "", "#" + (name || "more").toLowerCase());
   if (!name) {
     tabMessage.replaceChildren(profileMoreNavigation());
     const note = document.createElement("p");
@@ -1649,7 +1649,7 @@ tabs.addEventListener("click", async event => {
   const name = tab.dataset.profileTab;
   const requestedMoreSection = name === "More" ? (tab.dataset.openSection || requestedProfileMoreSection()) : "";
   delete tab.dataset.openSection;
-  window.history?.replaceState?.(null, "", "#" + (requestedMoreSection || name).toLowerCase());
+  window.history?.replaceState?.(window.history.state, "", "#" + (requestedMoreSection || name).toLowerCase());
   tabMessage.dataset.profileMoreSection = "";
   details.hidden = name !== "About";
   tabMessage.hidden = name === "About";

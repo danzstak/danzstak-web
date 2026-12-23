@@ -23,7 +23,7 @@ assert.equal(requested('#shop'), 'More', 'shop links open the Shop tab');
 assert.equal(requested('#about'), 'About');
 assert.equal(requested('#profileMain'), 'Posts', 'non-tab anchors safely fall back to Posts');
 assert.equal(requested(''), 'Posts', 'fresh profiles retain the Posts default');
-assert.match(source, /history\?\.replaceState\?\.\(null, "", "#" \+ \(requestedMoreSection \|\| name\)\.toLowerCase\(\)\)/,
+assert.match(source, /history\?\.replaceState\?\.\(window\.history\.state, "", "#" \+ \(requestedMoreSection \|\| name\)\.toLowerCase\(\)\)/,
   'selecting a profile tab updates its bookmarkable URL');
 assert.doesNotMatch(source, /\["Featured", \.\.\./, 'Featured and Memories are removed from the profile (owner 2026-11-16)');
 assert.doesNotMatch(source, /nameEditHint/, 'no "tap your name" instruction exists');

@@ -43,6 +43,9 @@ async function tap(locator, label = "") {
 const shot = async (page, name) => { for (let tries = 1; ; tries++) try { await page.screenshot({ path: path.join(output, `${name}.png`), animations: "disabled", caret: "hide" }); return; } catch (error) { if (tries >= 3) throw error; await page.waitForTimeout(300); } };
 const says = (page, words, label) => page.waitForFunction(source => new RegExp(source).test(document.querySelector(".sigmund-work-now")?.textContent || ""), words.source, { timeout: 20000 }).catch(async () => { throw new Error(`${label}: he should say ${words}, says: ${await page.locator(".sigmund-work-now").textContent().catch(() => "no panel")}`); });
 
+// Every picture in his panel really shows.
+const drawn = (page, n, label) => page.waitForFunction(want => { const all = [...document.querySelectorAll(".sigmund-sort-pic")]; return all.length === want && all.every(img => img.complete && img.naturalWidth > 0); }, n, { timeout: 8000 }).catch(() => { throw new Error(`${label}: ${n} pictures should show`); });
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const channel = process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", browser = await chromium.launch(channel === "bundled" ? { headless: true } : { channel, headless: true });
@@ -80,6 +83,7 @@ const says = (page, words, label) => page.waitForFunction(source => new RegExp(s
     await says(page, w.where, label);
     assert.deepEqual(await Promise.all(["profile", "epk", "shop", "mix", "left"].map(count)), [4, 3, 2, 2, 1], `${label}: where each thing goes`);
     assert.equal(state.sent.includes(SECRET), false, `${label}: messages are never read`);
+    await drawn(page, 3, label);
     if (snap) await shot(page, `12-sort-${lang}-${width}`);
     // One tap out, one tap back, one tap to another place.
     await tap(group("mix"), label); await tap(row("Rehearsal tonight").locator('[data-to="left"]'), `${label} leave out`); assert.equal(await count("mix"), 1); assert.equal(await count("left"), 2);
@@ -98,7 +102,7 @@ const says = (page, words, label) => page.waitForFunction(source => new RegExp(s
     // The profile, then Save.
     await says(page, w.profile, label);
     assert.deepEqual(await page.evaluate(() => { const form = document.querySelector(".edit-profile-panel"); return ["name", "bio", "location"].map(name => form.elements[name].value); }), ["Night Shift", "Punk trio, loud since 1998", "Oakland, California"]);
-    assert.deepEqual(state.profiles, [], `${label}: he saved nothing`); assert.equal(await page.locator(".sigmund-sort-use button").count(), 1);
+    assert.deepEqual(state.profiles, [], `${label}: he saved nothing`); assert.equal(await page.locator(".sigmund-sort-use button").count(), 1); await drawn(page, 1, label);
     if (snap) await shot(page, `13-sort-profile-${lang}-${width}`);
     await tap(page.locator(".sigmund-sort-next"), label); await says(page, w.unsaved, label);
     const save = page.locator('.edit-profile-panel .edit-actions button[type="submit"]'); await save.scrollIntoViewIfNeeded(); await save.click();

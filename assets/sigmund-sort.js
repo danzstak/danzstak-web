@@ -47,15 +47,13 @@
   }
 
   // ---------- his panel ----------
-  let sheet = null, urls = [];
-  const drop = () => { urls.forEach(url => URL.revokeObjectURL(url)); urls = []; };
-  const picture = blob => { const img = el("img", "sigmund-sort-pic"), url = URL.createObjectURL(blob); urls.push(url); img.src = url; img.alt = ""; return img; };
+  let sheet = null;
+  // The link to the picture is let go as soon as it has been drawn (or can't be).
+  const picture = blob => { const img = el("img", "sigmund-sort-pic"), url = URL.createObjectURL(blob); img.onload = img.onerror = () => URL.revokeObjectURL(url); img.src = url; img.alt = ""; return img; };
   function screen(line, ...nodes) {
-    drop();
     if (!sheet?.open) { sheet = builds().sheet("epk-ai-sheet sigmund-sort"); sheet.showModal(); }
     sheet.replaceChildren(...nodes); driver().say(line);
   }
-  window.addEventListener("danzstak:sigmund-closed", drop);
   const say = line => driver().say(line);
 
   async function open(files = [], { actName = "" } = {}) {
@@ -90,7 +88,7 @@
     const name = item => item.title || w()[{ portrait: "photo", cover: "photo", photo: "photo", video: "video", post: "post" }[item.kind]] || item.kind;
     // Where the finger was stays where it was: only the groups redraw.
     function paint(focusId) {
-      drop(); const counts = C.counts(items); box.replaceChildren();
+      const counts = C.counts(items); box.replaceChildren();
       for (const place of C.PLACES) {
         const group = el("details", "sigmund-sort-group"), head = el("summary"), inside = items.filter(item => item.to === place), max = shown[place] || SHOWN;
         group.dataset.place = place; group.open = open.has(place); head.append(el("strong", "", w()[place]), el("span", "sigmund-sort-count", String(counts[place]))); group.append(head);
@@ -198,10 +196,10 @@
     const cents = text => { const found = String(text).trim().replace(",", ".").match(/^(\d{1,7})(?:\.(\d{1,2}))?$/); return found ? Number(found[1]) * 100 + Number((found[2] || "").padEnd(2, "0")) : 0; };
     let made = 0;
     const paint = () => {
-      drop(); rows.replaceChildren();
+      rows.replaceChildren();
       for (const item of value.shop) {
         const row = el("li"), price = el("input"), out = button(w().leave), label = el("label", "", w().price);
-        price.inputMode = "decimal"; price.value = item.price; price.addEventListener("input", () => { item.price = price.value; });
+        price.inputMode = "decimal"; price.value = item.price; price.addEventListener("input", () => { item.price = price.value; status.textContent = ""; });
         out.setAttribute("aria-label", `${w().leave}: ${item.title}`); out.addEventListener("click", async () => { value.shop = value.shop.filter(other => other !== item); await keep(value); paint(); });
         label.append(price); if (item.blob) row.append(picture(item.blob)); row.append(el("p", "", item.title), label, out); rows.append(row);
       }
@@ -223,8 +221,8 @@
       const done = button(w().finish, "primary"); done.addEventListener("click", () => driver().close());
       screen(w().added.replace("{n}", made), el("p", "epk-ai-note", w().all), done);
     });
-    const drop_ = button(w().forget, "text"); drop_.addEventListener("click", async () => { await forget(); driver().close(); });
-    paint(); screen(w().shopNow, rows, status, add, drop_);
+    const letGo = button(w().forget, "text"); letGo.addEventListener("click", async () => { await forget(); driver().close(); });
+    paint(); screen(w().shopNow, rows, status, add, letGo);
   }
 
   // ---------- start ----------

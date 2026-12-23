@@ -49,16 +49,14 @@ html.sigmund-working [data-sigmund-zone],html.sigmund-working [data-sigmund-zone
 .sigmund-sort-group[open]>summary::after{transform:rotate(225deg)}
 .sigmund-sort-count{margin-left:auto;color:var(--sig-muted);font-variant-numeric:tabular-nums}
 .sigmund-sort ul{margin:0;padding:0;list-style:none}
-.sigmund-sort li{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid var(--sig-line)}
-.sigmund-sort li>p{grid-column:2;margin:0;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.4}
-.sigmund-sort li>p:first-child{grid-column:1/-1}
-.sigmund-sort-moves{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.sigmund-sort li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid var(--sig-line)}
+.sigmund-sort li>p{flex:1 1 120px;margin:0;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.4}
+.sigmund-sort-moves{display:flex;flex-wrap:wrap;gap:8px}
 .sigmund-sort :is(.ds-btn-tonal,.ds-btn-primary,.ds-btn-text){min-height:44px}
 .sigmund-sort-pic{width:56px;height:56px;border-radius:8px;object-fit:cover}
 .sigmund-sort-mine{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .sigmund-sort-mine[hidden]{display:none}
 .sigmund-sort-mine input{flex:none;width:22px;height:22px;accent-color:#15803d}
 .sigmund-sort-use{display:flex;align-items:center;gap:12px}
-.sigmund-sort-shop label{grid-column:1/-1;display:grid;gap:4px;color:var(--sig-muted);font-size:14px}
+.sigmund-sort-shop label{flex:1 1 100%;display:grid;gap:4px;color:var(--sig-muted);font-size:14px}
 .sigmund-sort-shop input{width:100%;min-height:44px;box-sizing:border-box;padding:8px 12px;border:1px solid var(--sig-line);border-radius:10px;background:var(--sig-surface,#fff);color:var(--sig-ink);font:inherit;font-size:16px}
-.sigmund-sort-shop .ds-btn-tonal{grid-column:1/-1;justify-self:start}
