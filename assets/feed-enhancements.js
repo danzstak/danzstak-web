@@ -157,7 +157,7 @@ function orderNoticeHref(notice) {
   const id = value => /^[a-f0-9-]{36}$/i.test(String(value || "")) ? encodeURIComponent(value) : "";
   if (notice.type === "purchase") return PURCHASE_NOTICE_PAGES[notice.product] || "feed.html";
   if (notice.type === "shop_arrived") return "store.html?manage=1#sales";
-  if (notice.type === "ticket_bought") return id(notice.ticketEventId) && id(notice.orderId) ? `event.html?id=${id(notice.ticketEventId)}&order=${id(notice.orderId)}` : "events.html";
+  if (notice.type === "ticket_bought") return id(notice.ticketEventId) && id(notice.orderId) ? `event.html?id=${id(notice.ticketEventId)}&order=${id(notice.orderId)}` : "feed.html?view=events";
   // The promoter's sale opens that gig's folder in SYNC.
   if (notice.type === "ticket_sold") return `messages.html?section=orders${id(notice.ticketEventId) ? `&gig=${id(notice.ticketEventId)}` : ""}`;
   return "orders.html";
@@ -2122,10 +2122,10 @@ function renderWorkspace(name) {
     messageAlertsLabel.append(messageAlertsCheckbox, document.createTextNode("New messages"));
     const activityAlertsCheckbox = document.createElement("input");
     activityAlertsCheckbox.type = "checkbox";
-    activityAlertsCheckbox.checked = false;
-    activityAlertsCheckbox.setAttribute("aria-label", "Notify me about activity on my posts");
+    activityAlertsCheckbox.checked = true;
+    activityAlertsCheckbox.setAttribute("aria-label", "Posts, orders, tickets and gifts");
     const activityAlertsLabel = document.createElement("label");
-    activityAlertsLabel.append(activityAlertsCheckbox, document.createTextNode("Activity on my posts"));
+    activityAlertsLabel.append(activityAlertsCheckbox, document.createTextNode("Posts, orders, tickets and gifts"));
     alertSettings.append(callAlertsLabel, messageAlertsLabel, activityAlertsLabel);
     const legalLinks = document.createElement("span");
     legalLinks.className = "settings-links";
@@ -2342,7 +2342,7 @@ function renderWorkspace(name) {
         tagsCheckbox.checked = data.allowTags !== false;
         callAlertsCheckbox.checked = data.callAlerts !== false;
         messageAlertsCheckbox.checked = data.messageAlerts !== false;
-        activityAlertsCheckbox.checked = data.activityAlerts === true;
+        activityAlertsCheckbox.checked = data.activityAlerts !== false;
         if (typeof data.reduceMotion === "boolean") {
           motionCheckbox.checked = data.reduceMotion;
           document.documentElement.classList.toggle("reduce-motion", data.reduceMotion);

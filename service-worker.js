@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "danzstak-shell-v1414";
+const CACHE = "danzstak-shell-v1415";
 const SHELL = [
   "/assets/offline.js", "/assets/identity-media.js", "/assets/time-label.js", "/assets/page-missing.js", "/assets/scramble-by-seller.js", "/assets/user-content-links.js", "/assets/user-content-links.css", "/assets/invite-sharing.js", "/assets/invite-sharing.css", "/assets/pivot-card.js", "/assets/referral.js", "/assets/referral.css",
   "/assets/fonts/archivo.woff2", "/assets/fonts/jetbrains-mono.woff2", "/assets/fonts/anton.woff2", "/assets/fonts/special-elite.woff2", "/assets/fonts/work-sans.woff2", "/assets/fonts/pirata-one.woff2", "/assets/fonts/oswald.woff2", "/assets/fonts/source-serif-4.woff2", "/assets/fonts/syne.woff2", "/assets/fonts/dm-sans.woff2",
@@ -209,7 +209,7 @@ self.addEventListener("push", event => {
   let url = "/feed.html";
   try {
     const candidate = new URL(String(payload.url || url), self.location.origin);
-    if (candidate.origin === self.location.origin && /^\/(?:feed|messages|profile)\.html$/.test(candidate.pathname)) url = candidate.pathname + candidate.search + candidate.hash;
+    if (candidate.origin === self.location.origin && /^\/(?:feed|messages|profile|orders|store|event|epk|booking|setlists|signal|newsletters|dashboard)\.html$/.test(candidate.pathname)) url = candidate.pathname + candidate.search + candidate.hash;
   } catch { /* Keep the safe feed destination. */ }
   const call = payload.type === "call", test = call && payload.test === true; // SYNC ⋮ → Test ringer rings once
   const friendRequest = payload.type === "friend_request" && /^[a-f0-9-]{36}$/.test(String(payload.memberId || ""));
