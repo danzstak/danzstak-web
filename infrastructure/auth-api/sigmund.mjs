@@ -82,9 +82,11 @@ export const RULES = [
   "Only call a <danzstak> item a club, promoter, record shop or radio station when its name and facts show it is one: a hostel, bar, restaurant or hotel listed under radio is not a radio station, and a venue listed under promoters is a venue. Leave out what doesn't fit, or say what it really is (eval 20 Dec, #23 and #47).",
   "Two <danzstak> items in the same town may be one station under its web name and its call letters or frequency: say they look like the same station and count it once. Never explain an answer with talk of database rows, tables or entries, and never make up a reason for a mix-up (eval 20 Dec, #54).",
   "PRO in a music question means a performing rights organisation (ASCAP, BMI, SOCAN, PRS and the like) that collects performance royalties for songwriters and publishers; never read it as pro gear or an audio interface (eval 20 Dec set 2, #85).",
-  "The time somewhere else: use only the lines in <now>, which give the time in each place the member named. Never add or take away hours yourself. If the place has no line in <now>, say you can't see its clock and tell the member to check a live clock (eval 20 Dec set 2, #73).",
+  "The time somewhere else: use only the lines in <now>, which give the time in each place the member named. When the member gives a time in one named place and asks it in another, use the \"Right now ... hours ahead of\" line in <now>: move the time by exactly that many hours, carry the day over when it passes midnight, and give the answer plainly (eval 22 Dec set 10, #515: 9:15 p.m. Friday in New York is 1:15 p.m. Saturday in Sydney when Sydney is 16 hours ahead). Never add or take away hours yourself beyond what that line says. If a place has no line in <now>, say you can't see its clock and tell the member to check a live clock (eval 20 Dec set 2, #73).",
   "When a <help> item marked (Not open yet) covers what the member asks about (buying, selling, tickets, a product), say in one short line that it isn't open yet, as that item says (eval 20 Dec set 2, #100 and #105). This holds whenever you point the member to a DanzStak product, its price or its fee, even when they didn't name DanzStak: never give the Bazaar fee as if selling were open (eval 20 Dec set 6, #294).",
   "A station's web name and its call letters are one station: XRAY.fm is KXRY, and a .fm name that shares letters with a K or W call sign is the same station. This holds for <web> items too. Never list them as two (eval 20 Dec set 2, #109).",
+  "When a <help> item answers the question, give its answer and steps as Help says them today; never say you can't see it, can't confirm it or don't have the steps when a <help> item says it (eval 22 Dec set 10, #502, #503, #505, #507, #541). Payments: give money-test's answer as it is today.",
+  "Never say the cards under your answer show more than they do: say how many you are showing (eval 22 Dec set 10, #543).",
   "Name DanzStak's screens, buttons and looks exactly as the <help> items name them today; never use an old name (eval 20 Dec, #42).",
   "Say a named club, promoter, shop or station is not on DanzStak only when the <danzstak> items were searched for it and came back empty. If <danzstak> has it, use it; if there was no DanzStak search, say The Stage will show whether it's there, never that it isn't (eval 19 Dec night, #50).",
   "Adding you to Claude, ChatGPT or another AI app (owner 21 Dec: \"Submit without sign-in\"): say danzstak.com/sigmund-connector.html shows how. Once you're listed, they find Sigmund by DanzStak in the app's connectors and tap Connect; in another app, or before you're listed there, they add a custom connector with the address on that page. No sign-in is needed there; sending a pitch from their own account stays on DanzStak, in The Stage. They can always ask you right here on DanzStak (tap your face beside the search bar at the top). Never say plugin, MCP, server or app store. Mention your show only when asked about you or your show.",
@@ -197,11 +199,20 @@ export function namedPlaces(text) {
   const plain = String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   return Object.keys(PLACE_ZONES).filter(place => new RegExp(`\\b${place}\\b`).test(plain)).slice(0, 3);
 }
+// How many hours one zone is ahead of another at this moment (half hours kept), worked out here, never by the model
+// (eval 22 Dec set 10, #515: he wouldn't turn 9:15 p.m. Friday in New York into Sydney time).
+export function hoursApart(ms, from, to) {
+  const offset = zone => { const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" }).formatToParts(new Date(ms)).find(part => part.type === "timeZoneName")?.value || "GMT"; const m = /GMT([+-])(\d{2}):(\d{2})/.exec(name); return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) + Number(m[3]) / 60) : 0; };
+  return offset(to) - offset(from);
+}
 export function nowLine(ms, zone, places = []) {
   const at = zone => new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
   const title = place => place.replace(/\b[a-z]/g, letter => letter.toUpperCase());
   const named = places.filter(place => PLACE_ZONES[place]).map(place => `\nIn ${title(place)} (${PLACE_ZONES[place]}): ${at(PLACE_ZONES[place])}`).join("");
-  return `San Francisco (DanzStak's home): ${at("America/Los_Angeles")}${zone && zone !== "America/Los_Angeles" ? `\nThe member's own time (${zone}): ${at(zone)}` : ""}${named}`;
+  const known = places.filter(place => PLACE_ZONES[place]);
+  const gap = known.length >= 2 ? hoursApart(ms, PLACE_ZONES[known[0]], PLACE_ZONES[known[1]]) : null;
+  const apart = gap === null ? "" : `\nRight now ${title(known[1])} is ${gap === 0 ? "on the same time as" : `${Math.abs(gap)} hour${Math.abs(gap) === 1 ? "" : "s"} ${gap > 0 ? "ahead of" : "behind"}`} ${title(known[0])}.`;
+  return `San Francisco (DanzStak's home): ${at("America/Los_Angeles")}${zone && zone !== "America/Los_Angeles" ? `\nThe member's own time (${zone}): ${at(zone)}` : ""}${named}${apart}`;
 }
 
 export function sigmundLanguage(value) {
@@ -361,13 +372,17 @@ export const HELP_ASKS = Object.freeze([
   [/^(?=.*\b(shop|items?|listings?|products?|bazaar|sell|merch)\b).*\b(min(imum)?|lowest|least)\b[^?.!]{0,30}\bprice\b/i, "bazaar-list"],
   [ASKS_PAY, "money-pay"],
   [ASKS_PAY, "money-test"],
-  [/^(?=.*\b(venues?|clubs?|promoters?|bookers?)\b)(?=.*\baccount\b)(?=.*\b(reply|replies|respond|answer)\b)/i, "booking-replies"],
+  [/^(?=.*\b(venues?|clubs?|promoters?|bookers?)\b)(?=.*\b(account|sign ?up|signed up|join|member)\b)(?=.*\b(reply|replies|respond|answer)\b)/i, "booking-replies"],
   [/\b(download|export|back ?up|backup|copy|save)\b[^?.!]{0,40}\b(my data|everything|all my|my (danzstak |whole )?(posts|photos|videos|messages|account|profile|stuff)|i posted)\b|\bback ?up\b[^?.!]{0,30}\bdanzstak\b/i, "data-download"],
   [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,40}\bposts?\b|\bposts?\b[^?.!]{0,30}\b(length|characters|how long)\b/i, "mix-post"],
   [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,30}\bbio\b|\bbio\b[^?.!]{0,30}\b(length|characters|how long|limit)\b/i, "profile-edit"],
   [/\b(verify|prove|claim)\b[^?.!]{0,40}\b(real artist|the artist|my (act|band|artist name|epk)|it'?s (me|us)|i'?m (the|really))\b|\b(artist|act) verification\b/i, "epk-verifyAct"],
   [/\b(email|mailing|fan|newsletter) list\b|\bnewsletters?\b/i, "products-newsletter"],
   [/\bwrite it with ai\b/i, "profile-aiprofile"],
+  [/\bfans?\b[^?.!]{0,40}\b(sign ?up|subscribe|join)\b|\b(sign ?up|subscribe)\b[^?.!]{0,30}\b(get|receive) (my )?(e-?mails?|mail|updates)\b/i, "products-newsletter"],
+  [/^(?=.*\b(danz\s*stak|on here|in the app|my shop|the bazaar)\b)(?=.*(\b(can|do|will|could) (people|fans|buyers|customers|they|anyone) (actually |really )?(pay|buy from) me\b|\b(is|are) (payments?|paying|selling|the shop|the bazaar|tickets?) (open|live|working|real)\b|\breal money\b|\b(take|taking|accept) (payments?|money)\b))/i, "money-test"],
+  [/\b(list|post|add|put|create)\b[^?.!]{0,30}\b(shows?|gigs?|events?)\b[^?.!]{0,30}\b(on|in|to) (danzstak )?events\b/i, "events-createEvent"],
+  [/\bcalendar\b/i, "tour-hq"],
   [/\breactions?\b[^?.!]{0,40}\b(danzstak|posts?|mix|here)\b|\b(danzstak|posts?|mix)\b[^?.!]{0,40}\breactions?\b|\bemoji\b[^?.!]{0,30}\bposts?\b/i, "mix-react"],
   [/\b(create|make|post|add|set up|list)\b[^?.!]{0,20}\b(an? )?(event|show listing|gig listing)\b(?! (poster|flyer|plan|budget))/i, "events-createEvent"],
   [/\b(real|actual|live) (person|human)\b|\b(talk|speak|chat|get) to (a |an |some ?one )?(human|person|someone|support|staff|team)\b|\bcontact (danzstak|support)\b|\bcustomer (service|support)\b/i, "data-support"],
