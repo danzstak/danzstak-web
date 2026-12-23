@@ -239,7 +239,7 @@
       { id: "opened", q: "Comment savoir si un club a regardé mon EPK ?", a: [
         "La fiche de chaque club indique combien de fois son lien privé vers l'EPK a été ouvert. DanzStak compte seulement les ouvertures du lien ; il ne suit pas si un e-mail a été ouvert." ] },
       { id: "unlock", q: "C'est quoi, débloquer un contact ?", a: [
-        "L'e-mail et le téléphone directs de certains clubs sont masqués. Débloquer le contact de booking les affiche pour 1,80 $ tout compris. Ce n'est plus remboursable une fois affiché." ] },
+        "L'e-mail et le téléphone directs de certains clubs sont masqués. Débloquer le contact de booking les affiche pour 1,80 $ tout compris. Ce n'est plus remboursable une fois affiché. Tu peux débloquer jusqu'à 20 clubs en une commande : les frais se paient une fois par commande, donc 10 clubs coûtent 8,95 $." ] },
       { id: "stores", q: "Puis-je contacter des disquaires ?", a: [
         "Menu → Disquaires trouve des boutiques indépendantes près de chez toi ou sur ta route et t'aide à leur écrire. Ces e-mails partent de ta propre app de messagerie, donc il n'y a pas de frais DanzStak." ] }
     ] },

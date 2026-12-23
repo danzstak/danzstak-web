@@ -1,0 +1,14 @@
+/* Several venue contacts in one order (owner 2026-12-23). */
+.unlock-sheet{display:grid;gap:12px}
+.unlock-sheet .ds-note{margin:0}
+.unlock-sheet__all{justify-self:start;min-height:44px}
+.unlock-sheet__list{display:grid;margin:0;padding:0;list-style:none;max-height:min(44vh,420px);overflow:auto;overscroll-behavior:contain;border-block:1px solid var(--ds-hairline)}
+.unlock-sheet__list li+li{border-top:1px solid var(--ds-hairline)}
+.unlock-sheet__row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 2px;cursor:pointer}
+.unlock-sheet__row input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ds-btn-go,#15803d)}
+.unlock-sheet__words{display:grid;min-width:0}
+.unlock-sheet__words strong,.unlock-sheet__words small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unlock-sheet__words small{color:var(--ds-ink-soft,#3a3b3f);font-size:13px}
+.unlock-sheet__sum{margin:0;text-align:center;font-weight:700}
+.unlock-sheet__status{margin:0;font-size:14px;color:#b42318;text-align:center}
+.unlock-sheet__status:empty{display:none}
