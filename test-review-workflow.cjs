@@ -118,9 +118,9 @@ for (const half of browserJobs.filter(job => /^  browser-call-media(-2)?:/.test(
   const name = half.match(/^  ([\w-]+):/)[1];
   const checks = [...half.matchAll(/'\.\\browser-checks\\([^' ]+)[^']*'/g)].map(match => match[1]); // a line can hold two
   assert.ok(checks.length >= 20, `${name}: its checks were read (${checks.length})`);
-  // These jobs give the site's address as DANZSTAK_LOCAL_URL only. A check that doesn't read it opens a port nobody serves
+  // These jobs give the site's address as DANZSTAK_LOCAL_URL only. A check that reads only the other jobs' DANZSTAK_BASE_URL opens a port nobody serves
   // (facebook-import-looks.cjs, 23 Dec 2026).
-  for (const check of checks) { const source = fs.readFileSync(path.join(root, "browser-checks", check), "utf8"); assert.ok(!/127\.0\.0\.1:|localhost:/.test(source) || source.includes("DANZSTAK_LOCAL_URL") || source.includes("127.0.0.1:8017"), `${name}: ${check} doesn't read DANZSTAK_LOCAL_URL, so it can't find the site there`); }
+  for (const check of checks) { const source = fs.readFileSync(path.join(root, "browser-checks", check), "utf8"); assert.ok(!source.includes("DANZSTAK_BASE_URL") || /DANZSTAK_LOCAL_URL|127\.0\.0\.1:8017/.test(source), `${name}: ${check} doesn't read DANZSTAK_LOCAL_URL, so it can't find the site there`); }
   const seconds = checks.reduce((sum, check) => sum + (measured.seconds[check] ?? 60), 0);
   assert.ok(seconds <= 25 * 60, `${name}: its checks add up to ${Math.round(seconds / 60)} minutes; keep each half under 25 of its 30 (move checks to the other half)`);
 }
