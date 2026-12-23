@@ -8623,6 +8623,7 @@ async function routeRequest(event) {
       if (held && await accountRestriction(held.userId)) return { statusCode: 403, headers: corsHeaders(event.headers?.origin), body: JSON.stringify({ error: pausedWords(requestLanguage(event)), code: "ACCOUNT_PAUSED" }) };
     }
     if (path?.startsWith("/tour-manager/") || path?.startsWith("/phone-number/") || path?.startsWith("/sync-network-number/")) {
+      if (method === "GET" && path === "/sync-network-number/entitlement") await ensureStripeSecrets();
       if (method === "POST" && ["/tour-manager/stripe/webhook", "/sync-network-number/stripe/webhook", "/tour-manager/checkout", "/tour-manager/contact-unlock/checkout", "/phone-number/checkout", "/sync-network-number/checkout", "/tour-manager/ai-epk/checkout", "/tour-manager/refunds/quote", "/tour-manager/refunds/accept"].includes(path)) await ensureStripeSecrets();
       const billingResponse = await tourManagerBilling(event);
       if (billingResponse) return billingResponse;
