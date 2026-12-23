@@ -120,6 +120,21 @@ function paidLines(session, priceId, unitCents) {
   if (feeCents && !(fee?.description === FEE_LINE_NAME && Number(fee.quantity) === 1 && fee.price?.currency === "usd" && Number(fee.price?.unit_amount) === feeCents && Number(fee.amount_total) === feeCents)) return null;
   return Number(session.amount_total) === subtotalCents + feeCents ? { line, quantity, subtotalCents, feeCents } : null;
 }
+// Stripe sells these products and may add VAT or sales tax on top, by the buyer's country (22 Dec 2026: $3.65 was $4.34 in
+// Germany). The price checks compare DanzStak's own prices, so the added tax is taken off once Stripe's own figures prove
+// it: every line's total is its price, less its discount, plus its tax, and the lines' tax is the checkout's tax. The card
+// total stays in cashTotal. Returns null when the figures don't add up. Tax already inside a price changes nothing.
+function withoutAddedTax(session) {
+  const tax = Number(session?.total_details?.amount_tax || 0);
+  if (!tax) return session;
+  const cents = value => Number.isInteger(value) && value >= 0, lines = session.line_items?.data, discount = Number(session.total_details.amount_discount || 0);
+  if (!cents(tax) || !cents(session.amount_total) || !cents(session.amount_subtotal) || !Array.isArray(lines)) return null;
+  const added = session.amount_total - (session.amount_subtotal - discount);
+  if (added === 0) return session;
+  const sums = lines.every(line => cents(line?.amount_total) && cents(line.amount_tax) && line.amount_total === line.amount_subtotal - Number(line.amount_discount || 0) + line.amount_tax);
+  if (added !== tax || !sums || lines.reduce((sum, line) => sum + line.amount_tax, 0) !== tax) return null;
+  return { ...session, amount_total: session.amount_total - tax, cashTotal: session.amount_total, taxCents: tax, line_items: { ...session.line_items, data: lines.map(line => ({ ...line, amount_total: line.amount_total - line.amount_tax })) } };
+}
 function checkoutKey(userId, sessionId) { return { userId: { S: userId }, tourId: { S: `TOUR_MANAGER#CHECKOUT#${sessionId}` } }; }
 function creditKey(userId) { return { userId: { S: userId }, tourId: { S: CREDIT_KEY } }; }
 function professionalKey(userId) { return { userId: { S: userId }, tourId: { S: PROFESSIONAL_KEY } }; }
@@ -309,7 +324,9 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
   // A checkout paid partly or wholly with card credit shows the coupon as a discount. The checks below compare the prices
   // before any discount, so the discount is added back once it is proven to be exactly the credit this checkout held.
   // Returns null for a discount DanzStak didn't make.
-  async function withCardCredit(session) {
+  async function withCardCredit(paid) {
+    const session = withoutAddedTax(paid);
+    if (!session) return null;
     const discount = Number(session?.total_details?.amount_discount || 0);
     if (!discount) return session;
     const userId = session?.client_reference_id;
@@ -319,7 +336,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (!(Number(pending?.creditCents?.N) === discount) || (coupons.length && !(coupons.length === 1 && coupons[0] === pending?.creditCoupon?.S))) return null;
     const data = Array.isArray(session.line_items?.data) ? session.line_items.data.map(line => ({ ...line, amount_total: Number(line?.amount_total) + Number(line?.amount_discount || 0) })) : session.line_items?.data;
     const free = Number(session.amount_total) === 0 && session.payment_status === "no_payment_required";
-    return { ...session, amount_total: Number(session.amount_total) + discount, cashTotal: Number(session.amount_total), creditCents: discount, paidWithCreditOnly: free, payment_status: free ? "paid" : session.payment_status, line_items: { ...session.line_items, data } };
+    return { ...session, amount_total: Number(session.amount_total) + discount, cashTotal: Number(session.cashTotal ?? session.amount_total), creditCents: discount, paidWithCreditOnly: free, payment_status: free ? "paid" : session.payment_status, line_items: { ...session.line_items, data } };
   }
 
   async function checkout(event) {
@@ -418,7 +435,8 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (entitlement.Item?.status?.S === "active" && validSyncNetworkAlias(entitlement.Item?.alias?.S)) {
       return response(200, { entitled: true, status: "active", alias: entitlement.Item.alias.S, testMode: testMode() }, headers);
     }
-    const returnBaseUrl = /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(String(env.SYNC_NETWORK_NUMBER_RETURN_BASE_URL || ""))
+    // The review-site return address is for test payments only: a live buyer always comes back to danzstak.com.
+    const returnBaseUrl = testMode() && /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(String(env.SYNC_NETWORK_NUMBER_RETURN_BASE_URL || ""))
       ? String(env.SYNC_NETWORK_NUMBER_RETURN_BASE_URL).replace(/\/$/, "")
       : "https://danzstak.com";
     const syncCatalog = syncNetworkCatalog(!testMode());
@@ -504,10 +522,10 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       receivesSms: false,
       emergencyCalling: false,
       deviceOtpRequired: true,
-      checkoutAvailable: liveKey() ? Boolean(syncNetworkPaymentsAllowed()) : env.SYNC_NETWORK_NUMBER_TEST_CHECKOUT_ENABLED === "true",
+      checkoutAvailable: Boolean(syncNetworkPaymentsAllowed()),
       unitAmountCents: SYNC_NETWORK_NUMBER_UNIT_CENTS,
       currency: "usd",
-      testMode: !liveKey(),
+      testMode: testMode(), // only when a test key is really loaded: the card then says no real money is charged
       priceId: syncNetworkCatalog(liveKey()).priceId
     }, headers);
   }
@@ -817,7 +835,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
         { Put: { TableName: tableName, Item: { ...eventKey(notification.id), sessionId: { S: verified.session.id }, eventType: { S: notification.type }, processedAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } },
-        { Update: { TableName: tableName, Key: checkoutKey(verified.userId, verified.session.id), UpdateExpression: "SET #status = :paid, paidAt = :paidAt, amountPaidCents = :amount", ConditionExpression: "#status <> :paid AND sessionId = :sessionId", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":paid": { S: "paid" }, ":paidAt": { S: processedAt }, ":amount": { N: String(verified.session.amount_total) }, ":sessionId": { S: verified.session.id } } } },
+        { Update: { TableName: tableName, Key: checkoutKey(verified.userId, verified.session.id), UpdateExpression: "SET #status = :paid, paidAt = :paidAt, amountPaidCents = :amount", ConditionExpression: "#status <> :paid AND sessionId = :sessionId", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":paid": { S: "paid" }, ":paidAt": { S: processedAt }, ":amount": { N: String(verified.session.amount_total + (verified.session.taxCents || 0)) }, ":sessionId": { S: verified.session.id } } } },
         verified.kind === "news"
           ? { Update: { TableName: tableName, Key: aiNewsCreditsKey(verified.userId), UpdateExpression: "ADD purchased :one, available :one SET updatedAt = :at, lastSessionId = :sessionId", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: processedAt }, ":sessionId": { S: verified.session.id } } } }
           : verified.kind === "shop"
@@ -864,7 +882,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
         { Put: { TableName: tableName, Item: { ...eventKey(notification.id), sessionId: { S: verified.session.id }, eventType: { S: notification.type }, processedAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } },
-        { Update: { TableName: tableName, Key: checkoutKey(verified.userId, verified.session.id), UpdateExpression: "SET #status = :paid, paidAt = :paidAt, sentEmailsAtPayment = :usage, amountPaidCents = :amount", ConditionExpression: "#status <> :paid AND sessionId = :sessionId", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":paid": { S: "paid" }, ":paidAt": { S: processedAt }, ":sessionId": { S: verified.session.id }, ":usage": { N: String(usageAtPayment) }, ":amount": { N: String(Number(verified.session.amount_total || 0)) } } } },
+        { Update: { TableName: tableName, Key: checkoutKey(verified.userId, verified.session.id), UpdateExpression: "SET #status = :paid, paidAt = :paidAt, sentEmailsAtPayment = :usage, amountPaidCents = :amount", ConditionExpression: "#status <> :paid AND sessionId = :sessionId", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":paid": { S: "paid" }, ":paidAt": { S: processedAt }, ":sessionId": { S: verified.session.id }, ":usage": { N: String(usageAtPayment) }, ":amount": { N: String(Number(verified.session.amount_total || 0) + (verified.session.taxCents || 0)) } } } },
         { Update: { TableName: tableName, Key: creditKey(verified.userId), UpdateExpression: "ADD credits :quantity, purchasedCredits :quantity SET updatedAt = :updatedAt, lastSessionId = :sessionId", ExpressionAttributeValues: { ":quantity": { N: String(verified.quantity) }, ":updatedAt": { S: processedAt }, ":sessionId": { S: verified.session.id } } } },
         { Update: { TableName: tableName, Key: professionalKey(verified.userId), UpdateExpression: "SET #status = :active, paymentMethod = :stripe, paymentReference = :sessionId, priceId = :priceId, activatedAt = if_not_exists(activatedAt, :activatedAt), updatedAt = :activatedAt", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":active": { S: "active" }, ":stripe": { S: "stripe" }, ":sessionId": { S: verified.session.id }, ":priceId": { S: priceId }, ":activatedAt": { S: processedAt } } } },
         { Put: { TableName: tableName, Item: { ...ledgerKey(verified.userId, processedAt, notification.id), entryType: { S: "purchase" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, delta: { N: String(verified.quantity) }, status: { S: "settled" }, description: { S: `${verified.quantity} booking email credits purchased` }, createdAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } }
@@ -1336,6 +1354,8 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
   // A checkout that Stripe refuses (or that never reaches Stripe) answers one translated line, never the
   // generic "Authentication service error". Nothing is stored before Stripe returns a session, so nothing was charged.
   async function guardedCheckout(event, start) {
+    // The old review site still shows test prices and "No real money is charged", so it can't start a live payment.
+    if (liveKey() && String(event?.headers?.origin || event?.headers?.Origin || "") === "https://review.danzstak.com") return response(403, { error: "This is an old test site. Open danzstak.com to buy." }, browserHeaders(event));
     try { return await start(event); }
     catch (error) {
       if (!error?.stripeFailure && !/^Stripe /.test(String(error?.message || "")) && error?.name !== "AbortError") throw error;
