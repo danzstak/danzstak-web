@@ -19,6 +19,8 @@
 // owner's Yes, so it waits for his tap. The press reply
 // `docs` (SIGMUND-DOCS, sigmund-docs.mjs; owner 18 and 21 Dec) starts off: members' files in Ask Sigmund wait for his
 // tap. The press reply
+// `builds` (SIGMUND-BUILDS, sigmund-builds.mjs; owner 23 Dec) starts on: Sigmund working the page for the AI EPK, AI
+// profile and AI shop; off, those buttons open the screens they had before. The press reply
 // store and Chrome join this list when they are built (finder.md Part 8); a connector isn't listed before it works.
 // No imports: the Auth API (sigmund-tasks.mjs) and the finder (sigmund-finder-lambda.mjs) both read it.
 
@@ -39,7 +41,8 @@ export const CONNECTORS = Object.freeze([
   Object.freeze({ name: "stripe-read", start: false }),
   Object.freeze({ name: "art", start: false }),
   Object.freeze({ name: "outreach-mail", start: false }),
-  Object.freeze({ name: "docs", start: false })
+  Object.freeze({ name: "docs", start: false }),
+  Object.freeze({ name: "builds", start: true })
 ]);
 export const CONNECTOR_NAMES = Object.freeze(CONNECTORS.map(connector => connector.name));
 export const CONNECTOR_PK = "settings";

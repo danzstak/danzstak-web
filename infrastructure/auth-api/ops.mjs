@@ -14,7 +14,7 @@ import { LIST_LIMIT, assetKind, assetsOf, assetMatches } from "./asset-totals.mj
 import { tightOf } from "./directory-health.mjs";
 export const OPS_GROUP = "danzstak-owner";
 export const OPS_DAYS = 14;
-export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports", "visitsLanding", "visitsUk", "visitsEu"]);
+export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports", "visitsLanding", "visitsUk", "visitsEu", "buildsStarted", "buildsFinished", "buildsStopped", "buildsUndone"]);
 export const OPS_DAY_PREFIX = "ops#day#";
 
 // Give credits (owner 2026-12-06: "i should be able to give accounts credits for the products", "to give minutes of

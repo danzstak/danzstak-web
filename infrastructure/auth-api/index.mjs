@@ -64,6 +64,7 @@ import {
 } from "@aws-sdk/client-geo-routes";
 import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
+import { createSigmundBuilds } from "./sigmund-builds.mjs";
 import { AI_EPK_KEYS, BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, ownsAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { createNewsAi } from "./news-ai.mjs";
@@ -2429,6 +2430,7 @@ const eventArt = createEventArt({
 
 // SIGMUND-BACKLINKS step 1 (sigmund-outreach.mjs): Sigmund's one-to-one email behind his `outreach-mail` connector. One
 // email per owner's Yes, through this SES sender, tagged DanzStakOutreach so its bounces and complaints come back to it.
+const sigmundBuilds = createSigmundBuilds({ db, commands: { GetItemCommand }, enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false", authenticate: getAuthenticatedUser, corsHeaders, bump: counts => ops.bump(counts), log: (message, details) => console.warn(message, details) });
 const sigmundOutreach = createSigmundOutreach({
   db, commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand }, toursTable,
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
@@ -8633,11 +8635,12 @@ async function routeRequest(event) {
     if (path?.startsWith("/.well-known/oauth-") || path?.startsWith("/oauth/") || path?.startsWith("/auth/connected-apps")) { const oauthResponse = await sigmundOauth.handle(event, method, path); if (oauthResponse) return oauthResponse; }
     if (path === "/shop/ai" || path?.startsWith("/shop/ai/")) {
       const aiShopResponse = await (await aiShopHandler())(event);
-      if (aiShopResponse) return aiShopResponse;
+      if (aiShopResponse) return sigmundBuilds.decorate(path, aiShopResponse);
     }
     // Saved media and Pictures (SIGMUND-ART) before Ask Sigmund's /sigmund/*, which answers 405 to any other path
     // (owner 18 Dec: Saved media "Couldn't load": a signed-in GET /sigmund/art never reached its handler).
     if (path === EVENT_ART_PATH) { const eventArtResponse = await eventArt.handle(event, method, path); if (eventArtResponse) return eventArtResponse; }
+    if (path === "/sigmund/chat") { const buildsResponse = await sigmundBuilds.handle(event, method, path); if (buildsResponse) return buildsResponse; }
     if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
     // Before the Ask Sigmund handler too (it answers 405 for any other /sigmund/* path).
     if (path === OUTREACH_PATH || path?.startsWith(UNSUBSCRIBE_PREFIX)) { const outreachResponse = await sigmundOutreach.handle(event, method, path); if (outreachResponse) return outreachResponse; }
@@ -8651,11 +8654,11 @@ async function routeRequest(event) {
     }
     if (path === "/profile/ai" || path?.startsWith("/profile/ai/")) {
       const aiProfileResponse = await (await aiProfileHandler())(event);
-      if (aiProfileResponse) return aiProfileResponse;
+      if (aiProfileResponse) return sigmundBuilds.decorate(path, aiProfileResponse);
     }
     if (path === "/epk/ai" || path?.startsWith("/epk/ai/")) {
       const aiEpkResponse = await (await aiEpkHandler())(event);
-      if (aiEpkResponse) return aiEpkResponse;
+      if (aiEpkResponse) return sigmundBuilds.decorate(path, aiEpkResponse);
     }
     if (path?.startsWith("/marketplace/")) {
       const shopOrderResponse = await shopOrders(event);
@@ -8703,7 +8706,7 @@ async function routeRequest(event) {
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);
-    if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
+    if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return path === "/fans/newsletter" || path === "/fans/newsletter/ai" ? sigmundBuilds.decorate(path, fanResponse) : fanResponse; }
     if (path?.startsWith("/signal-invite/")) { const inviteResponse = await signalInviteService().handle(event, method, path); if (inviteResponse) return inviteResponse; }
     if (method === "GET" && path === "/signal/videos") return await signalVideos(event);
     if (path?.startsWith("/signal/") || path?.startsWith("/share/signal/")) { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }

@@ -29,7 +29,9 @@
     availableFor: value => value.join(", ")
   };
   const LABELS = { stats: "Big numbers", fansOf: "For fans of", liveFacts: "What you're booking", upcomingShows: "Upcoming shows", topCities: "Top cities", teamContacts: "Your team", shortPitch: "One-line pitch", shortBio: "Short biography", bio: "Full biography", genres: "Genres", hometown: "Home town", lineup: "Lineup", releases: "Releases", notableShows: "Notable shows", achievements: "Achievements", pressQuotes: "Press quotes", musicLinks: "Music links", videoLinks: "Video links", socialLinks: "Social links" };
-  let offer = null, sheet = null, pollTimer = 0, pushed = false;
+  // What Sigmund says when a screen opens in his panel; any other screen is announced by its own title.
+  const HIS_LINES = { "Building your EPK": "I'm reading your pages and writing. Then I'll fill the page in and you watch.", "Pay for your AI EPK": "This part is yours. Tap Pay when you're ready and I'll carry on when you're back.", "Ready to build": "I found you. Ready when you are.", "Pictures found on your pages": "I found these pictures on your pages. Leave out any you don't want." };
+  let offer = null, sheet = null, pollTimer = 0, pushed = false, listening = false;
 
   async function call(path, options = {}) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), options.timeout || 30000);
@@ -80,21 +82,23 @@
   // ---------- the full-screen sheet ----------
   function openSheet(screen) {
     if (!offer?.available) return;
+    const builds = window.danzstakSigmundBuilds, his = Boolean(builds?.can(offer));
+    if (sheet && Boolean(sheet.sigmund) !== his && !sheet.open) { sheet.remove(); sheet = null; }
     if (!sheet) {
-      sheet = el("dialog", "epk-ai-sheet"); sheet.setAttribute("aria-labelledby", "epkAiTitle");
+      sheet = his ? builds.sheet("epk-ai-sheet") : el("dialog", "epk-ai-sheet"); sheet.setAttribute("aria-labelledby", "epkAiTitle");
       const head = el("div", "epk-ai-head"), title = el("h2", "", "AI EPK"); title.id = "epkAiTitle";
       const close = button("", "icon"); close.className = "ds-btn-icon epk-ai-close"; close.setAttribute("aria-label", t("Close")); close.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L12 13.4l-6.3 6.3-1.4-1.4L10.6 12 4.3 5.7l1.4-1.4L12 10.6l6.3-6.3z"/></svg>';
       close.addEventListener("click", () => closeSheet(false));
       head.append(title, close);
       sheet.append(head, el("div", "epk-ai-body"));
       sheet.addEventListener("cancel", event => { event.preventDefault(); closeSheet(false); });
-      document.body.append(sheet);
-      window.addEventListener("popstate", () => { if (sheet.open) closeSheet(true); });
+      if (!his) document.body.append(sheet);
+      if (!listening) { listening = true; for (const type of ["popstate", "danzstak:sigmund-closed"]) window.addEventListener(type, () => { if (sheet?.open) closeSheet(true); }); }
     }
     if (!sheet.open) {
       sheet.showModal();
-      // Device Back closes the sheet and stays on the EPK builder; drafts and the build keep going.
-      try { history.pushState({ epkAiSheet: true }, ""); pushed = true; } catch { pushed = false; }
+      // Device Back closes the sheet and stays on the EPK builder; drafts and the build keep going. (His panel has its own Back step.)
+      if (!his) try { history.pushState({ epkAiSheet: true }, ""); pushed = true; } catch { pushed = false; }
     }
     show(screen || firstScreen());
   }
@@ -116,6 +120,7 @@
   function body(titleText, ...nodes) {
     const box = sheet.querySelector(".epk-ai-body"); box.replaceChildren();
     sheet.querySelector("#epkAiTitle").textContent = t(titleText);
+    if (sheet.sigmund) window.danzstakSigmundBuilds.say(HIS_LINES[titleText] || titleText);
     box.append(...nodes.filter(Boolean)); box.scrollTop = 0;
     return box;
   }
@@ -392,7 +397,12 @@
     const status = statusLine(), done = button(offer.job?.kind === "redesign" ? "Open my redesign" : "Open my draft"); done.hidden = true;
     const retry = button("Try again"); retry.hidden = true;
     const found = el("div", "epk-ai-alsofound");
-    done.addEventListener("click", () => { applyDraft(offer.job); if (offer.job?.pictures?.length) show("pictures"); else closeSheet(false); });
+    const openDraft = async () => {
+      done.hidden = true;
+      if (!sheet?.sigmund) applyDraft(offer.job); else if (!await sigmundApplies(offer.job)) return;
+      if (offer.job?.pictures?.length) show("pictures"); else closeSheet(false);
+    };
+    done.addEventListener("click", () => { void openDraft(); });
     retry.addEventListener("click", () => { retry.hidden = true; startBuild(status, null, offer.job?.kind === "redesign" ? "redesign" : "build"); });
     body("Building your EPK", note("This takes a minute or two. You can close this; the build continues when you come back."), note(offer.disclaimer, "epk-ai-disclaimer"), list, status, found, actions(done, retry));
     const paint = job => {
@@ -410,7 +420,11 @@
     const tick = async () => {
       if (!sheet?.open || !offer.job || ["draft_ready", "failed"].includes(offer.job.status)) return;
       const res = await post("/epk/ai/step");
-      if (res.ok && res.data.job) { offer.job = res.data.job; paint(offer.job); renderChoice(); }
+      if (res.ok && res.data.job) {
+        offer.job = res.data.job; paint(offer.job); renderChoice();
+        // Ready while the member is watching: he starts on the page at once.
+        if (sheet?.sigmund && offer.job.status === "draft_ready") { void openDraft(); return; }
+      }
       else if (!res.ok && res.status !== 0) status.textContent = t(res.data.error || "Something went wrong. Retrying…");
       pollTimer = setTimeout(tick, 1200);
     };
@@ -559,6 +573,20 @@
     input.addEventListener("change", () => { const files = [...input.files]; input.value = ""; if (files.length) { card.remove(); facebook.run(files); } });
     guide.prepend(card);
   }
+  // Sigmund puts the draft in (empty boxes; the artist's own words get his version beside them). False: stopped or closed.
+  async function sigmundApplies(job) {
+    const builds = window.danzstakSigmundBuilds, draft = job?.draft; if (!draft) return false;
+    if (document.querySelector(".epk-guided")) byId("showAllFields")?.click();
+    const before = new Map(draft.aiFields.map(field => [field, inputFor(field)?.value]));
+    sheet.close();
+    const result = await builds.work(job.plan);
+    if (!result) { sheet.showModal(); applyDraft(job); return true; }
+    if (job.kind !== "redesign") facebookPending = true;
+    if (!result.undone) finishDraft(job, draft.aiFields.filter(field => inputFor(field) && inputFor(field).value !== before.get(field)));
+    window.addEventListener("danzstak:sigmund-undone", () => { document.querySelectorAll(".epk-ai-mark").forEach(node => node.remove()); renderReviewGate(); try { localStorage.removeItem(`danzstak_ai_epk_applied_${job.id}`); } catch {} }, { once: true });
+    if (result.stopped || !document.querySelector(".sigmund-work")) return false;
+    sheet.showModal(); return true;
+  }
   function applyDraft(job) {
     const draft = job?.draft; if (!draft) return;
     if (job.kind !== "redesign") facebookPending = true; // offered once the AI's sheet (draft, then pictures) has closed
@@ -566,11 +594,17 @@
     const redesign = job.kind === "redesign";
     for (const field of draft.aiFields) if (setField(field, draft.kit[field], redesign && ["shortPitch", "shortBio", "bio"].includes(field))) filled.push(field);
     if (draft.look && byId("epkLook") && (redesign || byId("epkLook").value === "techno")) { byId("epkLook").value = draft.look; byId("epkLook").dispatchEvent(new Event("change", { bubbles: true })); }
+    byId("epkForm")?.dispatchEvent(new Event("input", { bubbles: true }));
+    finishDraft(job, filled);
+    if (byId("showAllFields") && document.querySelector("[data-epk-step].is-hidden-step, .epk-guided")) byId("showAllFields").click();
+    inputFor(filled[0])?.closest("label")?.scrollIntoView({ block: "center" });
+  }
+  function finishDraft(job, filled) {
+    const draft = job.draft;
     // Sections the artist had already written aren't AI drafts: clear them from the review list.
     const untouched = draft.aiFields.filter(field => !filled.includes(field));
     if (untouched.length) post("/epk/ai/review", { sections: untouched });
     try { localStorage.setItem(`danzstak_ai_epk_applied_${job.id}`, "1"); } catch {}
-    byId("epkForm")?.dispatchEvent(new Event("input", { bubbles: true }));
     for (const field of filled) document.querySelector(`.epk-ai-mark[data-field="${field}"]`)?.remove();
     markSections(filled, draft);
     mountRewriteButtons();
@@ -580,8 +614,6 @@
       const ul = el("ul"); for (const item of draft.checklist) ul.append(el("li", "", item)); todo.append(ul);
       guide?.append(todo);
     }
-    if (byId("showAllFields") && document.querySelector("[data-epk-step].is-hidden-step, .epk-guided")) byId("showAllFields").click();
-    inputFor(filled[0])?.closest("label")?.scrollIntoView({ block: "center" });
   }
   function markSections(fields, draft) {
     for (const field of fields) {
@@ -667,8 +699,11 @@
     if (!res.ok) return; // signed out or offline: the builder works by hand as before
     offer = res.data;
     mountChoice(); renderChoice();
-    const params = new URLSearchParams(location.search), paid = params.get("ai-epk") === "paid";
-    if (paid) { try { history.replaceState(history.state, "", location.pathname); } catch {} }
+    const paid = new URLSearchParams(location.search).get("ai-epk") === "paid";
+    const drive = () => openSheet(byId("epkAiStart")?.dataset.mode === "redesign" ? "redesign" : undefined);
+    if (offer.available && !paid) window.danzstakSigmundBuilds?.offer("epk", drive);
+    if (sheet?.open) return; // "you drive" opened it
+        if (paid) { try { history.replaceState(history.state, "", location.pathname); } catch {} }
     const job = offer.job;
     if (job?.status === "draft_ready") {
       let applied = false; try { applied = localStorage.getItem(`danzstak_ai_epk_applied_${job.id}`) === "1"; } catch {}

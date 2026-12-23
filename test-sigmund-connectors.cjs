@@ -15,7 +15,7 @@ const fs = require("node:fs");
   const NOW = Date.parse("2026-12-14T11:00:00Z");
 
   // --- The list: the services the finder went out to before the switches existed start on; Google Places is locked off.
-  assert.deepEqual(C.CONNECTOR_NAMES, ["web", "web-search", "judge", "radio-browser", "openstreetmap", "google-places", "inbox", "watch", "brand-watch", "aws-audit", "backups", "github-watch", "dns", "stripe-read", "art", "outreach-mail", "docs"]);
+  assert.deepEqual(C.CONNECTOR_NAMES, ["web", "web-search", "judge", "radio-browser", "openstreetmap", "google-places", "inbox", "watch", "brand-watch", "aws-audit", "backups", "github-watch", "dns", "stripe-read", "art", "outreach-mail", "docs", "builds"]);
   assert.ok(Object.isFrozen(C.CONNECTORS) && C.CONNECTORS.every(Object.isFrozen), "nothing changes the list at run time");
   assert.deepEqual(C.connectorKey("web-search"), { pk: "settings", sk: "connector#web-search" });
   assert.equal(C.isConnector("judge"), true);
@@ -25,7 +25,7 @@ const fs = require("node:fs");
   assert.equal(C.canSwitch("inbox"), true, "the inbox waits for the owner's tap, and he may give it");
   assert.equal(C.canSwitch("nope"), false);
   const starts = C.connectorStates();
-  assert.deepEqual(starts.map(state => [state.name, state.on, state.locked]), [["web", true, false], ["web-search", true, false], ["judge", true, false], ["radio-browser", true, false], ["openstreetmap", true, false], ["google-places", false, true], ["inbox", false, false], ["watch", false, false], ["brand-watch", false, false], ["aws-audit", false, false], ["backups", false, false], ["github-watch", false, false], ["dns", true, false], ["stripe-read", false, false], ["art", false, false], ["outreach-mail", false, false], ["docs", false, false]]);
+  assert.deepEqual(starts.map(state => [state.name, state.on, state.locked]), [["web", true, false], ["web-search", true, false], ["judge", true, false], ["radio-browser", true, false], ["openstreetmap", true, false], ["google-places", false, true], ["inbox", false, false], ["watch", false, false], ["brand-watch", false, false], ["aws-audit", false, false], ["backups", false, false], ["github-watch", false, false], ["dns", true, false], ["stripe-read", false, false], ["art", false, false], ["outreach-mail", false, false], ["docs", false, false], ["builds", true, false]]);
   assert.ok(starts.every(state => state.at === ""), "a switch never written has no time");
   const set = C.connectorStates({ "web-search": { on: false, at: "2026-12-14T10:00:00.000Z" }, "google-places": { on: true, at: "2026-12-14T10:00:00.000Z" }, judge: { on: "yes" } });
   assert.deepEqual(set.find(state => state.name === "web-search"), { name: "web-search", on: false, at: "2026-12-14T10:00:00.000Z", locked: false });
