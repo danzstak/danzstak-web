@@ -280,6 +280,7 @@ jobs:
             '.\browser-checks\media-viewer.cjs'
             '.\browser-checks\dailies-strip-clean.cjs'
             '.\browser-checks\dailies-empty-clapper.cjs'
+            '.\browser-checks\facebook-import-looks.cjs'
             '.\browser-checks\dailies-feed-ux.cjs'
           )
       - name: Report the runner's network
@@ -479,7 +480,6 @@ jobs:
         run: |
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\sigmund-drives.cjs'
-            '.\browser-checks\facebook-import-looks.cjs'
             '.\browser-checks\pinned-welcome.cjs'
             '.\browser-checks\media-viewer-all.cjs'
             '.\browser-checks\photo-viewer-fit.cjs'
