@@ -56,8 +56,7 @@
         "Messages, voice calls and video calls between members, like your phone's own messenger. Texting works on any device. Calls and voice messages need this device checked once, with a text code to your phone or a DS number." ] },
       { id: "ds", q: "What is a DS number?", a: [
         { price: "$4.18" },
-        "For members who don't want to give a phone number: a DanzStak-only number that checks this device for SYNC calls. It isn't a real phone number: no texts, no outside calls, no emergency calls.",
-        { soon: "Checking a device with a DS number isn't open yet." } ] },
+        "For members who don't want to give a phone number: a DanzStak-only number that checks this device for SYNC calls. It isn't a real phone number: no texts, no outside calls, no emergency calls." ] },
       { id: "translate", q: "What does SYNC Translation cost?", a: [
         { price: "$6.30+" },
         "Live subtitles in your own language during a SYNC call. Every account gets 10 free test minutes, once. Then: 30 minutes for $6.30, 90 minutes for $11.60 or 240 minutes for $22.20. Minutes are used across calls and never run out.",
@@ -66,11 +65,11 @@
       { id: "bazaar", q: "How do the Bazaar and shops work?", a: [
         { price: "6%" },
         "Any member can open a shop on their profile, and its items also show in the Bazaar. The buyer pays the price plus the DanzStak fee (6%, plus $1 on orders under $30). The seller gets their full price plus shipping once the item arrives.",
-        { soon: "Shop items can't be bought yet." } ] },
+        "Payments are real: buyers pay by card through Stripe." ] },
       { id: "tickets", q: "How do event tickets work?", a: [
         { price: "6%" },
         "A promoter posts an event with a flyer or a 15-second video and sells tickets on DanzStak, or links an outside ticket site. Each ticket carries the buyer's name unless the promoter turns that off. Ticket money is held until after the show. The promoter keeps the full ticket price; the buyer pays the price plus the DanzStak fee (6%, plus $1 on orders under $30).",
-        { soon: "Tickets can't be bought on DanzStak yet." } ] },
+        "Payments are real: buyers pay by card through Stripe." ] },
       { id: "pivot", q: "What is Pivot?", a: [
         { price: "Free" },
         "Bring your posts, photos and videos over from Facebook and other platforms with your own downloaded data, invite your people, and export or delete everything any time." ] }
@@ -137,7 +136,7 @@
         "Open your profile → Share. Copy the link and send it anywhere. You decide whether your photo and name show in the link's preview." ] },
       { id: "aiprofile", q: "What is \"Write it with AI\"?", a: [
         "It drafts your bio and profile details from a few questions. You check every word before you save. Pay once, then draft as often as you like, 3 every 24 hours.",
-        { soon: "It costs $6.30 once ($5 + fee). Payments are in testing, so no real money is taken yet." } ] },
+        "It costs $6.30 once ($5 + fee). Payments are real: your card is charged." ] },
       { id: "friends", q: "How do I add friends?", a: [
         { steps: ["Tap the search in the top bar, or Friends → Find friends, and type a name or @username.", "Open the profile and tap Add Friend.", "They accept or decline. Requests you receive are at the top of your Friends screen."] },
         "To invite someone who isn't on DanzStak, use the person icon on your Friends screen." ] },
@@ -218,7 +217,7 @@
         "It digs past the first page: every record, track and mix your pages link to (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) gives its cover or artwork, and every video you tick gives a still.",
         "It also looks on YouTube and Vimeo for your live sets, videos and channel. The ones that are yours fill your EPK's Video section, live sets first.",
         "It looks on Mixcloud and many stores and streaming sites too. To take out a wrong page, tap Something wrong? Check the pages before you build.",
-        { soon: "It costs $6.30 ($5 + fee). Payments are in testing, so no real money is taken yet." } ] }
+        "It costs $6.30 ($5 + fee). Payments are real: your card is charged." ] }
     ] },
     { id: "booking", title: "The Stage", articles: [
       { id: "how", q: "How does booking work?", a: [
@@ -252,7 +251,7 @@
       { id: "sell", q: "How do I sell tickets?", a: [
         "Turn on Sell tickets on DanzStak and set a price and a number of tickets for each section. You keep the full ticket price; the buyer pays the fee. Ticketed events must be Public.",
         "Or paste an outside ticket link (Eventbrite, Resident Advisor and so on). Those sales follow that service's terms.",
-        { soon: "Ticket sales on DanzStak are in testing: no real tickets are sold yet." } ] },
+        "Ticket sales are real: buyers pay by card through Stripe." ] },
       { id: "named", q: "What are named tickets?", a: [
         "By default each ticket carries the attendee's legal name and can't be transferred, to stop scalping. Bring a matching photo ID. The promoter can turn this off for an event." ] },
       { id: "door", q: "How does the door work?", a: [
@@ -266,7 +265,7 @@
         "Add a product: name, description, one photo, price ($0.50 or more), shipping and how many you have. As you type you see what the buyer pays and what you get.",
         "Only physical goods can be listed. Shipping can't be higher than the price. DanzStak never hosts music files." ] },
       { id: "buy", q: "Can I buy and sell now?", a: [
-        { soon: "Not yet. Checkout opens after seller identity, payouts and delivery have passed testing. Until then DanzStak collects no money, and the Bazaar shows labelled examples." } ] },
+        "Yes. Payments are real: buyers pay by card through Stripe. To sell, first tap Get paid with Stripe in My Shop." ] },
       { id: "paid", q: "How will I be paid?", a: [
         "Through Stripe. Tap Get paid with Stripe in My Shop; Stripe checks your ID and bank details and DanzStak never sees them. You receive your full price plus your shipping." ] },
       { id: "movein", q: "Can I bring my stock from another shop?", a: [
@@ -275,7 +274,7 @@
         { steps: ["On Android: touch and hold the DanzStak icon on your home screen.", "My shop shows in the list. Hold it and drag it out onto your home screen.", "The My shop icon opens straight in your shop manager."] } ] },
       { id: "aiShop", q: "What does \"Draft it with AI\" do?", a: [
         "It drafts your shop's name and description and 10 listings from your photos. You check every word and set every price.",
-        { soon: "It costs $6.30 ($5 + fee). Payments are in testing, so no real money is taken yet." } ] }
+        "It costs $6.30 ($5 + fee). Payments are real: your card is charged." ] }
     ] },
     { id: "money", title: "Fees, payments and refunds", articles: [
       { id: "fee", q: "What is the DanzStak fee?", a: [
@@ -286,7 +285,7 @@
         "Something you haven't used is refunded at the price minus Stripe's processing fee. DanzStak shows the exact amount first and sends it only after you accept. Once you use what you bought (a booking email is sent, a contact is shown, an AI draft is made) there is no refund.",
         "Unused booking credits: Tour Manager → Request refund. For anything else, write to Support." ] },
       { id: "test", q: "Is real money taken today?", a: [
-        { soon: "DanzStak is in testing. Shop items and tickets can't be bought yet, and the AI products run in test mode." } ] }
+        "Yes. Payments are real: everything you buy on DanzStak is charged to your card through Stripe." ] }
     ] },
     { id: "pivot", title: "Pivot: bring your things over", articles: [
       { id: "whatPivot", q: "What is Pivot?", a: [

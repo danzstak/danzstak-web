@@ -125,7 +125,9 @@ async function centreTap(page, selector) {
           if (italian) assert.notEqual(firstQuestion, "What is an EPK?", "the question is in Italian");
           else assert.equal(firstQuestion, "What is an EPK?");
           await centreTap(page, "#epk-aiEpk > summary");
-          assert.ok(await page.locator("#epk-aiEpk .help-soon strong").isVisible(), "what is not open yet is marked");
+          await page.waitForSelector("#epk-aiEpk[open]", { timeout: 3000 });
+          // Payments are real from 21 Dec (STRIPE-LIVE), so the AI answer no longer says it isn't open.
+          assert.equal(await page.locator("#epk-aiEpk .help-soon").count(), 0, "the AI EPK answer has no 'not open yet' mark");
           await page.screenshot({ path: path.join(output, `topic-${italian ? "it" : "en"}-${width}.png`) });
 
           // Back to the list.
