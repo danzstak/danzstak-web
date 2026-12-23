@@ -479,6 +479,7 @@ jobs:
         run: |
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\sigmund-drives.cjs'
+            '.\browser-checks\facebook-import-looks.cjs'
             '.\browser-checks\pinned-welcome.cjs'
             '.\browser-checks\media-viewer-all.cjs'
             '.\browser-checks\photo-viewer-fit.cjs'
