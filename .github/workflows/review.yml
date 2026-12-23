@@ -161,6 +161,7 @@ jobs:
             '.\browser-checks\mix-post-header.cjs'
             '.\browser-checks\post-share-link.cjs'
             '.\browser-checks\post-video-poster.cjs'
+            '.\browser-checks\sigmund-sorts.cjs'
             '.\browser-checks\guide-player.cjs'
           )
       - name: Report the runner's network

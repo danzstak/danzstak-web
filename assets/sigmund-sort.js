@@ -133,7 +133,7 @@
   // Their old posts go through Pivot's own import: Just me, original dates, the member's own tick and tap.
   async function oldPosts(files, posts, from) {
     if (!window.openDanzStakFacebookImport) {
-      const css = el("link"); css.rel = "stylesheet"; css.href = "assets/facebook-import.css?v=4"; document.head.append(css);
+      const css = el("link"); css.rel = "stylesheet"; css.href = "assets/facebook-import.css?v=345"; document.head.append(css);
       await script("assets/facebook-import.js?v=348");
     }
     say(w().mixNow);
