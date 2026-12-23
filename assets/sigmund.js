@@ -279,7 +279,7 @@
       for (const name of window.danzstakSigmundDrive.products) { const pick = el("button", "sigmund-drive-button", names[name]); pick.type = "button"; pick.addEventListener("click", () => driveNow(name)); row.append(pick); }
       item.append(row); list.scrollTop = list.scrollHeight; return;
     }
-    bubble("sigmund", `${names[product]}. ${words.driveOn || EN.driveOn}`);
+    bubble("sigmund", names[product] ? `${names[product]}. ${words.driveOn || EN.driveOn}` : words.driveOn || EN.driveOn);
     // This panel's own Back step has to finish before his building panel opens with one.
     let gone = false; const go = () => { if (gone) return; gone = true; window.danzstakSigmundDrive.go(product); };
     setTimeout(() => { window.addEventListener("popstate", () => setTimeout(go, 0), { once: true }); shut(false); setTimeout(go, 400); }, 500);

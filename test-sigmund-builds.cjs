@@ -73,5 +73,8 @@ const read = file => fs.readFileSync(file, "utf8");
   for (const text of ["How far can you drive in a day?", "you drive me crazy with these fees", "should you drive a van on tour", "who drives the van", "epk", "you drive a hard bargain, what does a promoter take", ""]) assert.equal(say(text), null, text);
   assert.equal(say("epk", { waiting: true }).product, "epk"); assert.equal(say("what does an epk need to have in it", { waiting: true }), null);
   assert.equal(drive("/epk.html")("you drive").product, "epk"); assert.equal(drive("/store.html")("you drive my profile").product, "profile");
+  // "Clean up my profile".
+  for (const text of ["clean up my profile", "Sigmund, clean up my profile please", "can you clean my posts", "tidy up my page", "Pulisci il mio profilo", "sistema i miei post", "nettoie mon profil", "Limpia mi perfil"]) assert.equal(say(text)?.product, "cleanup", text);
+  for (const text of ["how do I clean up my profile?", "clean up my contract", "who cleans the venue after the show"]) assert.equal(say(text), null, text);
   console.log("Sigmund builds: plans he takes for the EPK, redesign, profile, shop, item and newsletter, every line in it/fr/es, the owner's switch, counts that use no question, and \"you drive\".");
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -220,6 +220,7 @@ jobs:
           NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
         run: |
           .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\sigmund-cleanup.cjs'
             '.\browser-checks\booking-buy-credits.cjs'
             '.\browser-checks\booking-unlock-group.cjs'
             '.\browser-checks\epk-hero-name.cjs'

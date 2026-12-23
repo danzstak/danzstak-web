@@ -15,17 +15,21 @@
   const PHRASE = "(?:you drive|you can drive|you take the wheel|take the wheel|guida tu|guidi tu|tu conduis|conduis|prends le volant|a toi de conduire|conduce tu|tu conduces|maneja tu|toma el volante)";
   const REST = "(?: (?:sigmund|please|per favore|s il te plait|por favor|for me|and|then|e|et|y|build|make|write|do|on|with|construis|fais|ecris|costruisci|fai|scrivi|crea|haz|escribe|me|my|the|a|an|this|new|il|lo|la|le|el|mio|mia|mon|ma|mi|un|una|une|nuevo|nueva|nuovo|nuova|nouveau|nouvelle|page|profile|bio|profilo|profil|perfil|epk|press|kit|presskit|shop|store|listing|item|negozio|boutique|tienda|newsletters?))*";
   const ASK = new RegExp(`^${LEAD}${PHRASE}${REST}$`);
+  // "Clean up my profile" (owner 23 Dec): the whole message is the ask here too.
+  const CLEAN = new RegExp(`^${LEAD}(?:can you |could you |puoi |peux tu |puedes )?(?:(?:clean ?up|tidy(?: up)?|clean) (?:my |the )?(?:profile|posts|page)(?: up)?|(?:pulisci|sistema|riordina|pulire|sistemare) (?:il )?(?:mio |miei |i miei )?(?:profilo|post)|(?:nettoie|range|nettoyer|ranger) (?:mon |mes )?(?:profil|posts|page)|(?:limpia|ordena|limpiar|ordenar) (?:mi |mis )?(?:perfil|publicaciones|pagina))(?: sigmund| please| per favore| s il te plait| por favor)?$`);
   const plain = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9?]+/g, " ").trim();
   const named = text => Object.keys(PRODUCTS).find(name => PRODUCTS[name].said.test(text)) || "";
   // null: a question for Ask Sigmund. { product }: what to build, "" when he has to ask.
   function read(message, { waiting = false } = {}) {
     const text = plain(message);
     if (!text || text.length > 90 || text.includes("?")) return null;
+    if (CLEAN.test(text)) return { product: "cleanup" };
     if (ASK.test(text)) return { product: named(text) || Object.keys(PRODUCTS).find(name => PRODUCTS[name].page.test(location.pathname)) || "" };
     // His "What should I build?" is answered with the name alone.
     return waiting && text.split(" ").length <= 3 && named(text) ? { product: named(text) } : null;
   }
   function go(product) {
+    if (product === "cleanup") { if (!/[?&](id|member|user|u)=/.test(location.search) && PRODUCTS.profile.page.test(location.pathname) && window.danzstakSigmundCleaner) void window.danzstakSigmundCleaner.open(); else location.assign("/profile.html?sigmund=cleanup"); return; }
     const target = PRODUCTS[product]; if (!target) return;
     if (!window.danzstakSigmundBuilds?.drive(product)) location.assign(target.url);
   }
