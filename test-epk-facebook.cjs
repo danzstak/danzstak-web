@@ -230,5 +230,13 @@ const limitOf = (next, back = () => {}) => ({ take: async () => { const n = awai
     assert.match(events.digest, /Diabolical Echoes w\/ Eroticon/, "an invitation that names the act goes too");
     assert.doesNotMatch(events.digest, /Split tape|Black Nite Crash|Conor Byrne/, "other people's shows the account was invited to or going to never do");
   }
-  console.log("EPK from Facebook tests passed");
+  // Owner 2026-12-23: "It gives the wrong file type choice", "make that 2gb also for the epk import". Every Facebook picker
+// names file types only (so Android opens files, not the camera), takes a zip that lost ".zip", and says the limit.
+for (const file of ["assets/epk-facebook.js", "assets/epk-ai.js", "assets/profile-ai.js"]) {
+  const code = require("node:fs").readFileSync(file, "utf8"), pickers = [...code.matchAll(/accept(?: =|:) "([^"]*\.zip[^"]*)"/g)].map(match => match[1].split(","));
+  assert.ok(pickers.length, file);
+  for (const accept of pickers) { assert.ok(accept.includes("application/octet-stream"), file); assert.ok(!accept.some(type => /^(image|video|audio)\/|\*/.test(type)), file); }
+  assert.equal(code.split('"Each file must be smaller than 2 GB."').length - 1, pickers.length, `${file}: every picker says the limit`);
+}
+console.log("EPK from Facebook tests passed");
 })().catch(error => { console.error(error); process.exit(1); });

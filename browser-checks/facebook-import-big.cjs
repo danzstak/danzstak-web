@@ -1,7 +1,9 @@
 "use strict";
 // Import from Facebook with a big download (owner 2026-12-04: "Make I begger and able to select up to 500 meg", "Some
 // accounts are gonna be much bigger than 2.5 gb"). At 320/390/430 and 1280:
-// - the file box takes any file and several at once (a phone's picker can drop ".zip"; Facebook splits big downloads);
+// - the file box asks for files, not the camera, takes a zip whose name lost ".zip", and several at once;
+// - many shared posts are answered with one tap, and the button says why it is grey (owner 2026-12-23: 67 shared posts left
+//   Import selected grey with no reason); one video over 100 MB is left out and the rest still imports;
 // - a download in two parts (the posts in one, the photo in the other) is read by each zip's table of contents: no part
 //   is read whole (File.arrayBuffer is never called), the post is found with its photo, Preview shows it;
 // - importing the post uploads the photo's own bytes, read from the zip only then;
@@ -22,6 +24,9 @@ const postsPart = Buffer.from(fflate.zipSync({
 }));
 const mediaPart = Buffer.from(fflate.zipSync({ "your_facebook_activity/posts/media/a/kilowatt.jpg": [new Uint8Array(jpeg), { level: 0 }] }));
 const photosOnly = Buffer.from(fflate.zipSync({ "your_facebook_activity/posts/media/b/one.jpg": new Uint8Array(jpeg) }));
+const shared = Array.from({ length: 30 }, (_, i) => ({ timestamp: 1700000100 + i, data: [{ post: `Shared ${i}` }], attachments: [{ data: [{ external_context: { url: `https://example.com/${i}`, name: "Example" } }] }] }));
+const sharedPart = Buffer.from(fflate.zipSync({ "posts/your_posts_1.json": enc([{ timestamp: 1700000000, data: [{ post: "Check out @[1000:2048:Danny] he on TV." }] }, { timestamp: 1700000050, data: [{ post: "My own words" }] }, ...shared]) }));
+const onePart = Buffer.from(fflate.zipSync({ "posts/your_posts_2.json": enc([{ timestamp: 1600000000, data: [{ post: "Just words" }] }]) }));
 const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="assets/facebook-import.css"><button id="open" onclick="openDanzStakFacebookImport(this)">Import</button><script src="assets/facebook-import.js"></script>`;
 
 (async () => {
@@ -29,7 +34,7 @@ const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   try {
     for (const width of [320, 390, 430, 1280]) {
       const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: "block" });
-      const uploads = [];
+      const uploads = [], posted = [];
       await context.route("**/*", async route => {
         const url = new URL(route.request().url());
         if (url.origin === baseUrl && url.pathname === "/") return route.fulfill({ status: 200, contentType: "text/html", body: page });
@@ -39,6 +44,7 @@ const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
           if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST" } });
           if (url.pathname === "/stories") return route.fulfill(json({ uploadUrl: baseUrl + "/upload", mediaKey: "users/me/a.jpg" }));
           const body = JSON.parse(route.request().postData() || "{}");
+          if (url.pathname === "/secure-posts" && !body.importCheckOnly) posted.push(body);
           if (url.pathname === "/secure-posts") return route.fulfill(json(body.importCheckOnly ? { exists: false } : { postId: "p1" }));
           return route.fulfill(json({}));
         }
@@ -50,11 +56,15 @@ const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
       await tab.goto(baseUrl + "/");
       await tab.click("#open");
       const input = tab.locator(".facebook-import-dialog input[type=file]");
-      assert.equal(await input.getAttribute("accept"), null, "the picker shows every file");
+      // Owner 2026-12-23: "It gives the wrong file type choice" (Android offered the camera and the sound recorder). Naming file
+      // types, with none of them a picture, video or sound, opens the phone's files. octet-stream keeps a zip that lost ".zip".
+      const accept = (await input.getAttribute("accept") || "").split(",");
+      for (const type of [".zip", ".json", "application/zip", "application/json", "application/octet-stream"]) assert.ok(accept.includes(type), `the picker takes ${type}`);
+      assert.ok(!accept.some(type => /^(image|video|audio)\/|\*/.test(type)), "nothing that offers the camera or the recorder");
       assert.equal(await input.evaluate(el => el.multiple), true, "several parts can be picked at once");
-      // Owner 2026-12-08: "make the suggestion to have 500 meg or less". The tip sits right under the picker, on screen.
+      // Owner 2026-12-23: "file must be smaller than 2gb". The tip sits right under the picker, on screen, and in the instructions.
       const hint = tab.locator(".facebook-import-hint");
-      assert.match(await hint.textContent(), /500 MB or less/, "the 500 MB tip is shown before a file is picked");
+      assert.match(await hint.textContent(), /smaller than 2 GB/, "the 2 GB tip is shown before a file is picked");
       const tip = await hint.boundingBox(); assert.ok(tip && tip.x >= 0 && tip.x + tip.width <= width + 0.5, `the tip fits the screen at ${width}px`);
       // Two parts, the second without ".zip" in its name.
       await input.setInputFiles([{ name: "facebook-part-1.zip", mimeType: "application/zip", buffer: postsPart }, { name: "facebook-part-2", mimeType: "application/octet-stream", buffer: mediaPart }]);
@@ -73,6 +83,39 @@ const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
       const box = await tab.locator(".facebook-import-dialog").boundingBox();
       assert.ok(box.x >= 0 && box.x + box.width <= width + 1, "the dialog fits the screen");
       await tab.screenshot({ path: path.join(root, `docs/screenshots/facebook-import-big-${width}.png`) });
+      // Many shared posts: grey with a reason, one tap includes them all, and a tagged friend reads as a name.
+      posted.length = 0;
+      await input.setInputFiles([{ name: "facebook-shared.zip", mimeType: "application/zip", buffer: sharedPart }]);
+      await tab.waitForFunction(() => /Found 32 /.test(document.querySelector(".facebook-import-status")?.textContent || ""), null, { timeout: 15000 });
+      const go = tab.locator("[data-import]"), why = tab.locator(".facebook-import-why"), bulk = tab.locator("[data-all-shared]");
+      assert.match(await tab.locator(".facebook-import-items").textContent(), /Check out Danny he on TV/, "a tag reads as the friend's name");
+      await tab.locator("[data-all]").click(); await tab.locator("[data-cert]").check();
+      assert.equal(await go.isDisabled(), true); assert.match(await why.textContent(), /shared from somewhere else/, "the grey button says why");
+      await why.scrollIntoViewIfNeeded();
+      const target = await tab.locator("[data-bulk-shared] label").boundingBox();
+      assert.ok(target.height >= 44 && target.x >= 0 && target.x + target.width <= width + 0.5, "one big tap target, on screen");
+      await tab.screenshot({ path: path.join(root, `docs/screenshots/facebook-import-shared-${width}.png`) });
+      await tab.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
+      assert.equal(await bulk.isChecked(), true); assert.equal(await go.isDisabled(), false, "one tap unlocks Import"); assert.equal(await why.isVisible(), false);
+      await tab.locator("[data-drop-shared]").click();
+      assert.match(await tab.locator("[data-count]").textContent(), /^2 posts selected$/, "leaving them out keeps the member's own posts");
+      await tab.locator("[data-all]").click(); if (!(await bulk.isChecked())) await bulk.check();
+      await go.click();
+      await tab.waitForFunction(() => /Finished\. 32 posts imported/.test(document.querySelector(".facebook-import-status")?.textContent || ""), null, { timeout: 20000 });
+      assert.equal(posted.length, 32); assert.ok(posted.every(body => body.audience === "private" && body.originalContentCertified === true));
+      assert.equal(posted.filter(body => /Shared source: https:\/\/example\.com\//.test(body.content)).length, 30, "every shared post keeps its source link");
+      // A video over the 100 MB upload limit is left out; the post after it still imports. A file of 2 GB or more is refused.
+      await tab.evaluate(() => { const core = window.DanzStakFacebookImport, normalize = core.normalize; core.normalize = entries => { const out = normalize(entries); for (const file of out.media) file.bytes = { file: file.bytes.file, entry: { ...file.bytes.entry, originalSize: 101 * 1024 * 1024 } }; return out; }; });
+      const uploadsBefore = uploads.length;
+      await input.setInputFiles([{ name: "a.zip", mimeType: "application/zip", buffer: postsPart }, { name: "b.zip", mimeType: "application/zip", buffer: mediaPart }, { name: "c.zip", mimeType: "application/zip", buffer: onePart }]);
+      await tab.waitForFunction(() => /Found 2 /.test(document.querySelector(".facebook-import-status")?.textContent || ""), null, { timeout: 15000 });
+      await tab.locator("[data-all]").click(); await tab.locator("[data-cert]").check(); await go.click();
+      await tab.waitForFunction(() => /Finished\. 1 posts imported.* 1 left out/.test(document.querySelector(".facebook-import-status")?.textContent || ""), null, { timeout: 15000 });
+      assert.equal(uploads.length, uploadsBefore, "the oversize video is never uploaded");
+      await tab.evaluate(() => { const real = Object.getOwnPropertyDescriptor(Blob.prototype, "size"); window.__size = real; Object.defineProperty(File.prototype, "size", { configurable: true, get() { return 2 * 1024 ** 3; } }); });
+      await input.setInputFiles([{ name: "huge.zip", mimeType: "application/zip", buffer: photosOnly }]);
+      await tab.waitForFunction(() => /must be smaller than 2 GB/.test(document.querySelector(".facebook-import-status")?.textContent || ""), null, { timeout: 5000 });
+      await tab.evaluate(() => { delete File.prototype.size; });
       // Two parts with only photos.
       await input.setInputFiles([{ name: "a.zip", mimeType: "application/zip", buffer: photosOnly }, { name: "b.zip", mimeType: "application/zip", buffer: photosOnly }]);
       await tab.waitForFunction(() => /no posts/.test(document.querySelector(".facebook-import-status")?.textContent || ""), null, { timeout: 15000 });

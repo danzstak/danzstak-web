@@ -173,9 +173,9 @@
     // The member's own Facebook download (optional): read on this device; only a short text and the links go to the AI.
     let social = null;
     const fb = el("div", "epk-ai-social"), fbPick = button("Add my Facebook download", "tonal"), fbNote = el("p", "epk-ai-note");
-    const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/json", multiple: true, hidden: true });
+    const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/x-zip-compressed,application/json,application/octet-stream", multiple: true, hidden: true });
     fbNote.textContent = t("Optional. Makes it better: your shows, releases and links from your own posts. Read on this device; the download is never uploaded.");
-    fb.append(fbPick, fbInput, fbNote);
+    fb.append(fbPick, fbInput, fbNote, el("p", "epk-ai-note", `${t("Each file must be smaller than 2 GB.")} ${t("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`));
     fbPick.addEventListener("click", () => fbInput.click());
     fbInput.addEventListener("change", async () => {
       const files = [...fbInput.files]; fbInput.value = "";
@@ -553,8 +553,8 @@
     if (socialFiles) { const files = socialFiles; socialFiles = null; setTimeout(() => facebook.run(files), 0); return; }
     const guide = byId("epkGuide"); if (!guide || guide.querySelector(".epk-ai-facebook")) return;
     const card = el("div", "epk-ai-facebook"), pick = button("Add photos and videos from my Facebook download", "primary");
-    const input = Object.assign(el("input"), { type: "file", accept: ".zip,.json,.html,application/zip,application/json", multiple: true, hidden: true });
-    card.append(el("p", "", "The AI read your Facebook posts. Pick the download again to add its photos, gig videos and links."), pick, input);
+    const input = Object.assign(el("input"), { type: "file", accept: ".zip,.json,.html,application/zip,application/x-zip-compressed,application/json,application/octet-stream", multiple: true, hidden: true });
+    card.append(el("p", "", "The AI read your Facebook posts. Pick the download again to add its photos, gig videos and links."), el("p", "", `${t("Each file must be smaller than 2 GB.")} ${t("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`), pick, input);
     pick.addEventListener("click", () => input.click());
     input.addEventListener("change", () => { const files = [...input.files]; input.value = ""; if (files.length) { card.remove(); facebook.run(files); } });
     guide.prepend(card);

@@ -72,6 +72,12 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         await page.waitForFunction(() => window.danzstakEpkBuilderLoaded === true, null, { timeout: 15000 });
         await page.evaluate(() => { window.__pictures = []; window.danzstakEpkBuilder.addPicture = async (file, role, caption) => { if (window.__refuse) { document.getElementById("epkUploadStatus").textContent = "An EPK holds up to 150 files."; return false; } window.__pictures.push({ name: file.name, type: file.type, size: file.size, role, caption }); return true; }; window.__streams = 0; const stream = Blob.prototype.stream; Blob.prototype.stream = function () { window.__streams++; return stream.call(this); }; });
         const button = page.locator("#epkFacebookPick");
+        // Owner 2026-12-23: "make that 2gb also for the epk import", "a note in instructions file must be smaller than 2gb".
+        assert.match(await page.locator(".epk-fb-limit").innerText(), locale === "it-IT" ? /più piccolo di 2 GB/ : /smaller than 2 GB/, `${label}: the instructions say the limit`);
+        assert.match(await page.evaluate(async () => {
+          const file = new File(["PK"], "huge.zip", { type: "application/zip" }); Object.defineProperty(file, "size", { value: 2 * 1024 ** 3 });
+          let said = ""; const got = await window.danzstakEpkFacebook.scanDownload([file], line => { said = line; }); return got === null ? said : "read it";
+        }), locale === "it-IT" ? /più piccolo di 2 GB/ : /smaller than 2 GB/, `${label}: a file of 2 GB is refused, with the reason`);
         await button.waitFor({ state: "visible", timeout: 5000 });
         if (locale === "it-IT") assert.match(await button.innerText(), /Compila dal mio download di Facebook/);
         await button.scrollIntoViewIfNeeded();
