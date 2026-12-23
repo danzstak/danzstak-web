@@ -147,9 +147,9 @@
     // Their own Facebook download (owner 2026-12-03): read on this device; the AI picks what fits a profile from it.
     let social = null;
     const fb = el("div", "epk-ai-social"), fbPick = button("Add my Facebook download", "tonal"), fbNote = el("p", "epk-ai-note");
-    const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/json", multiple: true, hidden: true });
+    const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/x-zip-compressed,application/json,application/octet-stream", multiple: true, hidden: true });
     fbNote.textContent = t("Optional. The AI picks what fits your profile from your own posts and events, and leaves your private life out. Read on this device; the download is never uploaded.");
-    fb.append(fbPick, fbInput, fbNote);
+    fb.append(fbPick, fbInput, fbNote, el("p", "epk-ai-note", `${t("Each file must be smaller than 2 GB.")} ${t("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`));
     fbPick.addEventListener("click", () => fbInput.click());
     fbInput.addEventListener("change", async () => {
       const files = [...fbInput.files]; fbInput.value = "";
@@ -158,7 +158,7 @@
       try {
         // The reader and its progress lines' translations load only when a download is picked.
         const load = src => new Promise((done, fail) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = fail; document.head.append(s); });
-        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=26"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=92").catch(() => {})]);
+        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=27"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=92").catch(() => {})]);
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
         if (social) {
           fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length);

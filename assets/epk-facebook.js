@@ -11,6 +11,7 @@
   const byId = id => document.getElementById(id);
   const say = value => window.danzstakTranslate?.(value) || value;
   const core = () => window.danzstakEpkFacebookCore;
+  const FILE_MAX = 2 * 1024 ** 3; // owner 2026-12-23: "make that 2gb also for the epk import"
   const JSON_MAX = 64 * 1024 * 1024, JSON_TOTAL = 400 * 1024 * 1024, PHOTO_MAX = 10 * 1024 * 1024, VIDEO_MAX = 100 * 1024 * 1024, VIDEOS_ADD = 6;
   let status = null, button = null, busy = false;
   let aiProblem = ""; // the AI part's refusal, if any, for the sheet and the last line
@@ -71,6 +72,7 @@
   // 2.5 GB download with any folder names works. Progress counts the bytes read across every .zip picked.
   async function read(files) {
     const found = [], zips = [], total = files.reduce((sum, file) => sum + file.size, 0), seen = { zips: 0, entries: 0, json: 0, html: 0, photos: 0, other: 0, folders: new Set() };
+    if (files.some(file => file.size >= FILE_MAX)) { seen.tooBig = true; return { found, zips, seen, media: [] }; }
     let done = 0, kept = 0, shown = -1;
     const progress = bytes => { done += bytes; const percent = Math.min(99, Math.floor(done / Math.max(1, total) * 100)); if (percent !== shown) { shown = percent; status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", percent); } };
     const take = (name, bytes) => {
@@ -100,6 +102,7 @@
   // posts usually are (owner 2026-12-04, the same "only photos and videos" line twice: "Not working").
   const partNote = seen => " " + say("Folders in it: {folders}. Your posts and events are usually in the smallest .zip file of the download.").replace("{folders}", [...seen.folders].filter(Boolean).join(", ") || "-");
   function nothingFound(seen) {
+    if (seen.tooBig) return say("Each file must be smaller than 2 GB. Ask Facebook for fewer years or lower media quality, then choose the files again.");
     if (!seen.zips && !seen.json && !seen.html) return say("That isn't a Facebook download. Pick the .zip files Facebook sent.");
     if (!seen.json && !seen.html) return say("This part of your download has only photos and videos ({n} files). Facebook splits big downloads into several .zip files: pick all of them.").replace("{n}", seen.photos) + partNote(seen);
     return say("Read {n} files, but none held your posts or events. Pick all the .zip files Facebook sent, and make sure the download includes Posts.").replace("{n}", seen.json + seen.html);
@@ -495,10 +498,10 @@
   function mount() {
     const own = byId("epkOwn"); if (!own || byId("epkFacebook")) return;
     const box = el("div", "epk-own epk-facebook"); box.id = "epkFacebook";
-    const picker = el("input"); picker.type = "file"; picker.accept = ".zip,.json,application/zip,application/json"; picker.multiple = true; picker.hidden = true; picker.setAttribute("data-no-scale", "");
+    const picker = el("input"); picker.type = "file"; picker.accept = ".zip,.json,application/zip,application/x-zip-compressed,application/json,application/octet-stream"; picker.multiple = true; picker.hidden = true; picker.setAttribute("data-no-scale", "");
     button = el("button", "ds-btn-tonal epk-fb-btn", say("Fill from my Facebook download")); button.type = "button"; button.id = "epkFacebookPick";
     status = el("p", "hint epk-fb-status"); status.setAttribute("aria-live", "polite");
-    box.append(el("p", "epk-own__title", say("Bring it from Facebook")), el("p", "hint", say("Download your information from Facebook (JSON or HTML), then pick all the .zip files here. This device reads them; only your own posts and events are read by the AI, to find your shows, releases and line-up.")), button, picker, status);
+    box.append(el("p", "epk-own__title", say("Bring it from Facebook")), el("p", "hint", say("Download your information from Facebook (JSON or HTML), then pick all the .zip files here. This device reads them; only your own posts and events are read by the AI, to find your shows, releases and line-up.")), el("p", "hint epk-fb-limit", `${say("Each file must be smaller than 2 GB.")} ${say("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`), button, picker, status);
     own.after(box);
     button.addEventListener("click", () => picker.click());
     picker.addEventListener("change", () => { const files = [...picker.files]; picker.value = ""; run(files); });
