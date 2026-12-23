@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { epkUrl } from "./sigmund-mcp.mjs";
 import { cleanQuestion, sigmundLanguage } from "./sigmund.mjs";
 
-export const GUEST_ADDRESS = 12, GUEST_TOTAL = 80, GUEST_QUESTION_MAX = 400;
+export const GUEST_ADDRESS = 12, GUEST_TOTAL = 240, GUEST_QUESTION_MAX = 400;
 const PARTITION = "sigmund-guest";
 export const GUEST_WORDS = Object.freeze({
   en: { ask: "Ask him something, or paste the full link to your press kit.", link: "Paste the full link to the press kit, starting with https://.", full: "That's all the free ones for today. Join DanzStak and keep going, or come back tomorrow.", resting: "Sigmund's had a long day. Join DanzStak to keep talking, or come back tomorrow.", unread: "Sigmund couldn't open that page. Is it public? Try your press kit's own link.", failed: "Sigmund lost his train of thought. Try again." },

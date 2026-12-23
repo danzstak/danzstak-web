@@ -28,10 +28,11 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   next = { status: 502, data: { error: "AccessDenied arn:aws:x" } }; assert.doesNotMatch((await send({ guest: true, question: "x y" })).body, /arn:/, "no server detail"); next = null;
   for (let i = 4; i < G.GUEST_ADDRESS; i++) assert.equal((await send({ guest: true, question: "more" })).statusCode, 200);
   r = await send({ guest: true, question: "one too many" }); assert.equal(r.statusCode, 429); assert.equal(data(r).full, true);
-  let ok = 0, rested = 0; for (let i = 0; i < 120; i++) { const at = await send({ guest: true, question: "x" }, { ip: `198.51.100.${i}` }); at.statusCode === 200 ? ok++ : (assert.equal(at.statusCode, 503), rested++); }
+  let ok = 0, rested = 0; for (let i = 0; i < 250; i++) { const at = await send({ guest: true, question: "x" }, { ip: `198.51.100.${i}` }); at.statusCode === 200 ? ok++ : (assert.equal(at.statusCode, 503), rested++); }
   assert.equal(ok, G.GUEST_TOTAL - G.GUEST_ADDRESS); assert.ok(rested > 0, "all visitors together stop, so members keep their share");
   assert.ok(!writes.join("").includes("203.0.113.9") && !writes.join("").includes("door deal"), "neither the address nor the question is kept");
   for (const lang of ["it", "fr", "es"]) assert.deepEqual(Object.keys(G.GUEST_WORDS[lang]), Object.keys(G.GUEST_WORDS.en));
+  assert.ok(S.SIGMUND_DAILY_CENTS - G.GUEST_TOTAL * 6 >= 1500, "visitors at about 6 cents each leave members their $15"); assert.equal(S.SIGMUND_DAILY_ASKS, 30);
   assert.match(S.DRAFT_TASKS.epk_roast, /Joke about the kit only/); assert.match(S.DRAFT_TASKS.epk_roast, /Never joke about anyone's looks/);
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.ok(index.indexOf("sigmundGuest().handle(event, method, path)") < index.indexOf("await sigmundBuilds.handle(event, method, path)"), "a visitor is answered before the member's handler asks for a sign-in");
