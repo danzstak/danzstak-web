@@ -52,7 +52,8 @@ const WORDS = JSON.parse(fs.readFileSync(`${__dirname}/../assets/set-lists.js`, 
       const portal = page.getByRole("link", { name: t("Open {portal}", soc) }); assert.equal(await portal.getAttribute("href"), core.SOCIETIES.bumastemra.portal); assert.equal(await portal.getAttribute("rel"), "noopener noreferrer");
       // The Excel file opens and holds the tracks; downloading marks the list Exported.
       const [file] = await Promise.all([page.waitForEvent("download"), button(t("Download Excel")).click()]);
-      const inside = fflate.strFromU8(fflate.unzipSync(new Uint8Array(fs.readFileSync(await file.path())))["xl/worksheets/sheet1.xml"]); assert.match(inside, /Song Three/); assert.match(file.suggestedFilename(), /^track-list-2026-12-19-Paradiso\.xlsx$/);
+      const inside = fflate.strFromU8(fflate.unzipSync(new Uint8Array(fs.readFileSync(await file.path())))["xl/worksheets/sheet2.xml"]); assert.match(inside, /Rechthebbenden/); assert.match(inside, /Song Three/); assert.match(file.suggestedFilename(), /^BumaStemra-2026-12-19-Paradiso\.xlsx$/);
+      await page.getByText(t("If {portal} doesn't take the file, enter the works one by one and copy from it.", soc)).waitFor();
       await page.locator(".set-pill--exported").waitFor();
       // Submitted only after the second, plain question.
       await button(t("I submitted it")).click(); assert.ok(!sent.some(entry => entry.status === "submitted")); await button(t("Not yet")).click(); await button(t("I submitted it")).click(); await button(t("Yes, I submitted it")).click();
