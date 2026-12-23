@@ -38,25 +38,25 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | Product | What you get | Price | All-in | Built | Since |
 | --- | --- | --- | --- | --- | --- |
 | EPK builder | Build, publish, share, send | Free | Free | Yes | 2026-11-07 |
-| AI EPK | One AI-built EPK with as many AI redesigns of that EPK as the artist wants (3 a day; owner 7 Dec 2026: "set a daily limit of 3 perday"), 3 rewrites per build, 1 booking email | $5.00 | **$6.30** | Yes (Test Mode; unlimited redesigns since 8 Dec 2026) | 2026-12-07 |
-| AI redesign | Included with every AI EPK: as many as the artist wants, 3 every 24 hours; not sold on its own (owner 7 Dec 2026: "many redesigns as they want on that 1 purchase") | Included | Free | Yes (Test Mode; not sold since 8 Dec 2026) | 2026-12-07 |
-| AI profile | AI-built profile, then as many drafts as the member wants, 3 every 24 hours | $5.00 | **$6.30** | Yes (Test Mode) | 2026-12-07 |
-| AI shop | Shop setup + up to 10 listings | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-17 |
+| AI EPK | One AI-built EPK with as many AI redesigns of that EPK as the artist wants (3 a day; owner 7 Dec 2026: "set a daily limit of 3 perday"), 3 rewrites per build, 1 booking email | $5.00 | **$6.30** | Yes (unlimited redesigns since 8 Dec 2026) | 2026-12-07 |
+| AI redesign | Included with every AI EPK: as many as the artist wants, 3 every 24 hours; not sold on its own (owner 7 Dec 2026: "many redesigns as they want on that 1 purchase") | Included | Free | Yes (not sold since 8 Dec 2026) | 2026-12-07 |
+| AI profile | AI-built profile, then as many drafts as the member wants, 3 every 24 hours | $5.00 | **$6.30** | Yes | 2026-12-07 |
+| AI shop | Shop setup + up to 10 listings | $5.00 | **$6.30** | Yes | 2026-11-17 |
 | Shop Manager AI | Up to 250 listings per purchase (more only for an approved upgraded shop account) | $20.00 | **$21.20** | No | 2026-11-18 |
-| **Single booking email** | 1 email to any target (club, record shop, radio, press) | $2.50 | **$3.65** | Yes (Test Mode; fixed 30 Nov, was $1.50 / $2.59) | 2026-11-16 |
+| **Single booking email** | 1 email to any target (club, record shop, radio, press) | $2.50 | **$3.65** | Yes (fixed 30 Nov, was $1.50 / $2.59) | 2026-11-16 |
 | Starter Pack | AI EPK + 11 booking emails (10 + 1 free) | $20.00 | **$22.20** | No | 2026-11-16 |
 | Club Pack | AI EPK + 21 booking emails (20 + 1 free) | $33.00 | **$34.98** | No | 2026-11-16 |
 | Tour Pack | AI EPK + 31 booking emails (30 + 1 free) + Tour Itinerary | $42.50 | **$45.05** | No | 2026-11-16 |
 | Tour Itinerary (alone) | Tour book PDF + Google Maps route + day sheets, per tour; free with 20+ confirmed shows | $5.00 | **$6.30** | No | 2026-11-16 |
-| Venue contact unlock | One venue's booking contact | $0.75 | **$1.80** | Yes (Test Mode) | 2026-11-07 |
-| DS number | In-DanzStak number that registers this device for SYNC calls; not a carrier number | $3.00 | **$4.18** | Partly (checkout in Test Mode; device registration not yet) | 2026-11-19 |
+| Venue contact unlock | One venue's booking contact | $0.75 | **$1.80** | Yes | 2026-11-07 |
+| DS number | In-DanzStak number that registers this device for SYNC calls; not a carrier number | $3.00 | **$4.18** | Yes (a device can be registered with it since 22 Dec 2026) | 2026-11-19 |
 | SYNC Translation, 30 min | Live call subtitles, minutes never expire | $5.00 | **$6.30** | No (10 free test minutes per account, once; then it stops) | 2026-12-01 |
 | SYNC Translation, 90 min | Same | $10.00 | **$11.60** | No | 2026-12-01 |
 | SYNC Translation, 240 min | Same | $20.00 | **$22.20** | No | 2026-12-01 |
 | SYNC calls | Free | Free | Free | Yes | 2026-11-17 |
 | Track lists for royalties | Write down what was played; Excel to copy from; BumaStemra (Netherlands) suggested; the member submits | Free | Free | Yes | 2026-12-22 |
 | Newsletters | Fan email list, write and send (templates, pictures, tracks, video, one button), one a day | Free | Free | Yes | 2026-12-08 |
-| AI newsletter | Sigmund writes one newsletter, as many new versions as wanted (3 every 24 hours) until it is sent; **free for an account that owns an AI EPK** (owner 9 Dec 2026) | $5.00 | **$6.30** | Yes (Test Mode) | 2026-12-09 |
+| AI newsletter | Sigmund writes one newsletter, as many new versions as wanted (3 every 24 hours) until it is sent; **free for an account that owns an AI EPK** (owner 9 Dec 2026) | $5.00 | **$6.30** | Yes | 2026-12-09 |
 
 Booking-email rules that go with the prices:
 - Emails in a pack stay on the account and are sent whenever the artist wants. Bigger packs are cheaper per email ($1.50, $1.40, $1.25).
@@ -147,7 +147,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | Doors open | Thursday 24 December 2026 (Christmas Eve) | 2026-12-11 (owner: "launch date coming christmas eve"; was Wed 23 Dec) |
 | Sign-up limit | 250 accounts, anyone with the link, then a waitlist; started 29 Nov (was 25, invite-only) | 2026-11-29 |
 | Grade needed | A in every category; doors never open below A | 2026-11-19 |
-| Payments at launch | Stripe goes live on Monday 21 December 2026, three days before doors, then the owner tests with his own real card (owner: "3 days before doors i want the stripe to go to live and test with a real crdit card"); test mode until then. Plan: `docs/tasks/61-stripe-live.md` | 2026-12-14 (was: test mode until the owner approves live keys, 2026-11-19) |
+| Payments at launch | Stripe went live on Tuesday 22 December 2026 (planned for 21 December), then the owner tests with his own real card (owner: "3 days before doors i want the stripe to go to live and test with a real crdit card"). Plan: `docs/tasks/61-stripe-live.md` | 2026-12-14 (was: test mode until the owner approves live keys, 2026-11-19) |
 | Gift codes for launch | 10 each of AI EPK, AI Shop Manager, SYNC Translation, AI profile (40) | 2026-11-19 |
 | Sigmund connector | Sigmund becomes a connector other AI apps can add (Claude, ChatGPT and others): Ask Sigmund, find clubs and outlets, the member's own EPK and bookings, draft a pitch. Anyone can add it; member tools need a DanzStak sign-in. Listed as "Sigmund, the music business genius", "Works best with SYNC". It holds The Stage: plan a run, draft a pitch and send it after the member approves the exact email (one booking email credit; buying happens on DanzStak); replies land in the member's SYNC. Booking emails stay behind the $1.80 unlock. Any AI app or agent can install it by its address (standard MCP, OAuth with dynamic client registration). Listed on every platform that takes connectors (owner 18 Dec), SYNC's too. Apply to the public connector directories once it works. Its purpose is new members: every answer invites the person to join free, and sign-ups are counted by the app they came from. | 2026-12-18 |
 | SYNC connector | Its own connector beside Sigmund: unread messages, send a message, find a member by @username, missed calls and call links, booking replies, Tribe chats, translate a chat. Member's own sign-in and own chats only; every send or post approved first; never a phone number; nothing used for Sigmund's learning. | 2026-12-18 |

@@ -12,10 +12,12 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   const source = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8").replace(/\r\n/g, "\n");
   const help = q => S.withHelpAsks("en", q, S.withPlatforms("en", q, S.withNotOpenYet("en", q, S.withHelpPairs("en", S.withContactUnlock("en", q, S.searchHelp("en", q)))))).map(item => item.id);
 
-  // #294: selling merch online, DanzStak not named: the Bazaar fee and its "not open yet" answer come together.
+  // #294: selling merch online, DanzStak not named: the Bazaar fee comes. (STRIPE-LIVE, owner 14 Dec: selling is open, so
+  // no "not open yet" answer is added any more.)
   for (const q of ["how do i sell merch online while im on tour", "where can i sell my prints online"]) {
     const ids = help(q);
-    assert.ok(ids.includes("products-bazaar") && ids.includes("bazaar-buy"), q);
+    assert.ok(ids.includes("products-bazaar"), q);
+    assert.doesNotMatch(JSON.stringify(S.withNotOpenYet("en", q, []).map(item => item.a)), /Not open yet/, q);
   }
   assert.ok(!help("how do i get booked at a jazz club").includes("bazaar-buy"));
   assert.match(String(S.RULES), /never give the Bazaar fee as if selling were open \(eval 20 Dec set 6, #294\)/);

@@ -81,8 +81,21 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   }
   assert.ok(answer("money", "fee").includes(`${fees.FEE_PERCENT}%`) && answer("money", "fee").includes(`$${fees.SMALL_ORDER_LIMIT_CENTS / 100}`), "the fee rule");
   // What is not open is said to be not open.
-  for (const [sectionId, id] of [["bazaar", "buy"], ["events", "sell"], ["money", "test"], ["sync", "voice"], ["epk", "aiEpk"], ["tribes", "create"], ["pivot", "others"]]) {
+  for (const [sectionId, id] of [["sync", "voice"], ["tribes", "create"], ["pivot", "others"]]) {
     assert.match(answer(sectionId, id), /"soon"/, `${sectionId}-${id} says what is not open yet`);
+  }
+  // STRIPE-LIVE (owner 14 Dec: live on 21 Dec): payments, tickets and the shop take real money, in every language.
+  const REAL = { en: /Payments are real|Ticket sales are real/, it: /I pagamenti sono reali|La vendita dei biglietti è reale/, fr: /Les paiements sont réels|La vente de billets est réelle/, es: /Los pagos son reales|La venta de entradas es real/ };
+  // (The sign-up cap's "in testing with a limited number of accounts" is about accounts, not money, and stays.)
+  const TESTING = /payments are in testing|no real money|test mode|pagamenti sono in fase di test|non viene preso denaro vero|modalità test|paiements sont en test|aucun argent réel|mode test|pagos están en pruebas|no se cobra dinero real|modo de prueba/i;
+  for (const code of ["en", "it", "fr", "es"]) {
+    const article = (sectionId, id) => help[code].sections.find(section => section.id === sectionId).articles.find(item => item.id === id);
+    for (const [sectionId, id] of [["bazaar", "buy"], ["events", "sell"], ["money", "test"], ["products", "bazaar"], ["products", "tickets"], ["epk", "aiEpk"], ["profile", "aiprofile"], ["bazaar", "aiShop"]]) {
+      const text = JSON.stringify(article(sectionId, id).a);
+      assert.match(text, REAL[code], `${code}: ${sectionId}-${id} says payments are real`);
+      assert.doesNotMatch(text, /"soon"/, `${code}: ${sectionId}-${id} no longer says it isn't open`);
+    }
+    assert.doesNotMatch(JSON.stringify(help[code].sections), TESTING, `${code}: no help answer says payments are in testing`);
   }
 
   // ---- "How DanzStak works" (first topic): every product in docs/KNOWLEDGE-BASE.md with its all-in price, in every

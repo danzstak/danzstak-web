@@ -58,8 +58,7 @@
         "Mensajes, llamadas de voz y videollamadas entre miembros, como el mensajero de tu teléfono. Los mensajes funcionan en cualquier dispositivo. Las llamadas y los mensajes de voz piden verificar este dispositivo una vez, con un código por SMS a tu teléfono o un número DS." ] },
       { id: "ds", q: "¿Qué es un número DS?", a: [
         { price: "$4.18" },
-        "Para quien no quiere dar su número: un número solo de DanzStak que verifica este dispositivo para las llamadas de SYNC. No es un número de teléfono real: sin SMS, sin llamadas al exterior, sin llamadas de emergencia.",
-        { soon: "La verificación de un dispositivo con un número DS todavía no está abierta." } ] },
+        "Para quien no quiere dar su número: un número solo de DanzStak que verifica este dispositivo para las llamadas de SYNC. No es un número de teléfono real: sin SMS, sin llamadas al exterior, sin llamadas de emergencia." ] },
       { id: "translate", q: "¿Cuánto cuesta la traducción de SYNC?", a: [
         { price: "$6.30+" },
         "Subtítulos en directo en tu idioma durante una llamada de SYNC. Cada cuenta tiene 10 minutos de prueba gratis, una sola vez. Después: 30 minutos por $6.30, 90 minutos por $11.60 o 240 minutos por $22.20. Los minutos sirven para todas tus llamadas y no caducan.",
@@ -68,11 +67,11 @@
       { id: "bazaar", q: "¿Cómo funcionan el Bazaar y las tiendas?", a: [
         { price: "6 %" },
         "Cualquier miembro puede abrir una tienda en su perfil, y sus artículos también salen en el Bazaar. Quien compra paga el precio más la comisión de DanzStak (6 %, más $1 en pedidos de menos de $30). Quien vende recibe su precio completo más el envío cuando el artículo llega.",
-        { soon: "Los artículos de las tiendas todavía no se pueden comprar." } ] },
+        "Los pagos son reales: quien compra paga con tarjeta a través de Stripe." ] },
       { id: "tickets", q: "¿Cómo funcionan las entradas de eventos?", a: [
         { price: "6 %" },
         "Un promotor publica un evento con un flyer o un vídeo de 15 segundos y vende entradas en DanzStak, o pone el enlace a una web de entradas externa. Cada entrada lleva el nombre de quien la compra, salvo que el promotor lo desactive. El dinero de las entradas se guarda hasta después del concierto. El promotor recibe el precio completo de la entrada; quien compra paga el precio más la comisión de DanzStak (6 %, más $1 en pedidos de menos de $30).",
-        { soon: "Las entradas todavía no se pueden comprar en DanzStak." } ] },
+        "Los pagos son reales: quien compra paga con tarjeta a través de Stripe." ] },
       { id: "pivot", q: "¿Qué es Pivot?", a: [
         { price: "Gratis" },
         "Trae tus publicaciones, fotos y vídeos de Facebook y otras plataformas con tus propios datos descargados, invita a tu gente, y exporta o borra todo cuando quieras." ] }
@@ -139,7 +138,7 @@
         "Abre tu perfil → Compartir. Copia el enlace y envíalo a donde quieras. Tú decides si tu foto y tu nombre aparecen en la vista previa del enlace." ] },
       { id: "aiprofile", q: "¿Qué es \"Escríbelo con IA\"?", a: [
         "Redacta un borrador de tu bio y de los datos de tu perfil a partir de unas pocas preguntas. Tú revisas cada palabra antes de guardar. Pagas una vez y después haces todos los borradores que quieras, 3 cada 24 horas.",
-        { soon: "Cuesta $6.30 una sola vez ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] },
+        "Cuesta $6.30 una sola vez ($5 + comisión). Los pagos son reales: se cobra a tu tarjeta." ] },
       { id: "friends", q: "¿Cómo añado amigos?", a: [
         { steps: ["Toca la búsqueda de la barra superior, o Amigos → Buscar personas, y escribe un nombre o un @usuario.", "Abre el perfil y toca Añadir amigo.", "La otra persona acepta o rechaza. Las solicitudes que recibes están arriba en tu pantalla de Amigos."] },
         "Para invitar a alguien que no está en DanzStak, usa el icono de persona de tu pantalla de Amigos." ] },
@@ -220,7 +219,7 @@
         "Va más allá de la primera página: cada disco, tema y mix al que enlazan tus páginas (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) da su portada, y cada video que marques da un fotograma.",
         "También busca en YouTube y Vimeo tus sets en vivo, videos y canal. Los tuyos llenan la sección Video de tu EPK, primero los sets en vivo.",
         "También busca en Mixcloud y en muchas tiendas y sitios de streaming. Para quitar una página equivocada, toca ¿Algo no está bien? Revisa las páginas antes de crear.",
-        { soon: "Cuesta $6.30 ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] }
+        "Cuesta $6.30 ($5 + comisión). Los pagos son reales: se cobra a tu tarjeta." ] }
     ] },
     { id: "booking", title: "El Escenario", articles: [
       { id: "how", q: "¿Cómo funciona la contratación?", a: [
@@ -254,7 +253,7 @@
       { id: "sell", q: "¿Cómo vendo entradas?", a: [
         "Activa Vende las entradas en DanzStak y pon un precio y un número de entradas para cada zona. Te quedas con el precio completo de la entrada; el comprador paga la comisión. Los eventos con entradas deben ser Públicos.",
         "O pega un enlace de venta externa (Eventbrite, Resident Advisor, etc.). Esas ventas siguen las condiciones de ese servicio.",
-        { soon: "La venta de entradas en DanzStak está en pruebas: todavía no se venden entradas reales." } ] },
+        "La venta de entradas es real: quien compra paga con tarjeta a través de Stripe." ] },
       { id: "named", q: "¿Qué son las entradas nominativas?", a: [
         "Por defecto cada entrada lleva el nombre legal del asistente y no se puede transferir, para frenar la reventa. Lleva un documento de identidad con foto que coincida. El promotor puede desactivar esto para un evento." ] },
       { id: "door", q: "¿Cómo funciona la puerta?", a: [
@@ -268,7 +267,7 @@
         "Añade un producto: nombre, descripción, una foto, precio ($0.50 o más), envío y cuántos tienes. Mientras escribes ves lo que paga el comprador y lo que recibes tú.",
         "Solo se pueden poner a la venta productos físicos. El envío no puede ser más alto que el precio. DanzStak nunca aloja archivos de música." ] },
       { id: "buy", q: "¿Ya puedo comprar y vender?", a: [
-        { soon: "Todavía no. El pago se abre cuando la identidad de los vendedores, los cobros y la entrega hayan pasado las pruebas. Hasta entonces DanzStak no cobra dinero, y el Bazaar muestra ejemplos marcados como tales." } ] },
+        "Sí. Los pagos son reales: quien compra paga con tarjeta a través de Stripe. Para vender, primero toca Cobrar con Stripe en Mi tienda." ] },
       { id: "paid", q: "¿Cómo me van a pagar?", a: [
         "A través de Stripe. Toca Cobrar con Stripe en Mi tienda; Stripe comprueba tu identidad y tus datos bancarios, y DanzStak nunca los ve. Recibes tu precio completo más tu envío." ] },
       { id: "movein", q: "¿Puedo traer mi stock de otra tienda?", a: [
@@ -277,7 +276,7 @@
         { steps: ["En Android: mantén pulsado el icono de DanzStak en tu pantalla de inicio.", "Mi tienda aparece en la lista. Mantenla pulsada y arrástrala a tu pantalla de inicio.", "El icono de Mi tienda abre directamente la gestión de tu tienda."] } ] },
       { id: "aiShop", q: "¿Qué hace \"Borrador con IA\"?", a: [
         "Redacta el nombre y la descripción de tu tienda y 10 anuncios a partir de tus fotos. Tú revisas cada palabra y pones cada precio.",
-        { soon: "Cuesta $6.30 ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] }
+        "Cuesta $6.30 ($5 + comisión). Los pagos son reales: se cobra a tu tarjeta." ] }
     ] },
     { id: "money", title: "Comisiones, pagos y reembolsos", articles: [
       { id: "fee", q: "¿Cuál es la comisión de DanzStak?", a: [
@@ -288,7 +287,7 @@
         "Lo que no has usado se reembolsa al precio menos la comisión de procesamiento de Stripe. DanzStak muestra primero el importe exacto y lo envía solo después de que aceptes. Una vez que usas lo que compraste (se envía un correo de contratación, se muestra un contacto, se hace un borrador con IA) no hay reembolso.",
         "Créditos de contratación sin usar: Tour Manager → Pedir reembolso. Para cualquier otra cosa, escribe a Ayuda." ] },
       { id: "test", q: "¿Se cobra dinero real hoy?", a: [
-        { soon: "DanzStak está en pruebas. Los artículos de las tiendas y las entradas todavía no se pueden comprar, y los productos de IA funcionan en modo de prueba." } ] }
+        "Sí. Los pagos son reales: todo lo que compras en DanzStak se cobra a tu tarjeta a través de Stripe." ] }
     ] },
     { id: "pivot", title: "Pivot: trae tus cosas", articles: [
       { id: "whatPivot", q: "¿Qué es Pivot?", a: [
