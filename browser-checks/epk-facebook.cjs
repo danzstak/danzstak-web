@@ -81,7 +81,11 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         await button.waitFor({ state: "visible", timeout: 5000 });
         if (locale === "it-IT") assert.match(await button.innerText(), /Compila dal mio download di Facebook/);
         await button.scrollIntoViewIfNeeded();
-        const box = await button.boundingBox(); assert.ok(box.height >= 44, `${label}: the button is ${box.height}px`);
+        // The page settles as it loads: tap once the button has stopped moving, and only if it is really there.
+        let box = null, moves = 0;
+        for (let last = ""; ; moves++) { await button.scrollIntoViewIfNeeded(); box = await button.boundingBox(); const at = `${box.x},${box.y}`; if (at === last) break; assert.ok(moves < 40, `${label}: the button never stops moving`); last = at; await page.waitForTimeout(250); }
+        assert.ok(box.height >= 44, `${label}: the button is ${box.height}px`);
+        assert.equal(await button.evaluate((node, [x, y]) => { const hit = document.elementFromPoint(x, y); return node.contains(hit) ? "" : hit?.outerHTML.slice(0, 120) || "nothing"; }, [box.x + box.width / 2, box.y + box.height / 2]), "", `${label}: nothing covers the button`);
         const [chooser] = await Promise.all([page.waitForEvent("filechooser"), width < 500 ? page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2) : page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
         await chooser.setFiles({ name: "facebook-nightshift-2026-12-02.zip", mimeType: "application/zip", buffer: zip });
         const dialog = page.locator(".epk-fb-sheet[open]");
