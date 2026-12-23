@@ -67,7 +67,9 @@
     placeholder.prepend(frame); placeholder.classList.remove("no-image"); placeholder.classList.add("is-loading");
     text.after(placeholder);
     hideRawLink(text, anchor);
-    const preview = await fetchPreview(href);
+    // Asked for near the screen only (assets/when-near.js): a profile full of links used to ask for every one at once.
+    const near = window.danzstakWhenNear;
+    const preview = await (near ? new Promise(done => near(placeholder, () => fetchPreview(href).then(done))) : fetchPreview(href));
     if (!placeholder.isConnected) return;
     if (!preview) { frame.remove(); placeholder.classList.remove("is-loading"); placeholder.classList.add("no-image"); return; }
     // The server never sees a link's #fragment, so its preview comes back without it. A private EPK review link keeps its

@@ -281,7 +281,7 @@
       } catch (error) { feedback(error.message, true); }
       finally { like.disabled = false; }
     });
-    void load(article);
+    if (window.danzstakWhenNear) danzstakWhenNear(article, () => load(article)); else void load(article);
   }
 
   async function load(article, { force = false, revealComments = false } = {}) {

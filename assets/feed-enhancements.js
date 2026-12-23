@@ -4364,7 +4364,8 @@ function addReactionButton(post) {
   setReactionAppearance(post, "");
   ensureCommentComposer(post);
   attachReactionPicker(post,like,down,() => like.dataset.reaction || "",reaction => { setReactionAppearance(post,reaction); saveReaction(post,reaction).catch(() => { post.dataset.engagementLoaded = ""; loadEngagement(post); }); });
-  updateCommentPreview(post); loadEngagement(post);
+  updateCommentPreview(post);
+  if (window.danzstakWhenNear) danzstakWhenNear(post, () => loadEngagement(post)); else loadEngagement(post);
 }
 document.addEventListener("pointerdown", event => { if (!event.target.closest(".reaction-palette,.likeBtn,.dislikeBtn,.comment-like,.comment-dislike")) document.querySelectorAll(".reaction-palette").forEach(palette => { palette.hidden = true; }); });
 
