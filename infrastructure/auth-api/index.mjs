@@ -611,7 +611,7 @@ function aiEpkHandler() {
     sigmundSearch = braveSearch({ apiKey: braveKey });
     // Write it with AI (task 19) shares the provider and the key.
     aiShop = createAiShop({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchImage: safeFetchImage() });
-    aiProfile = createAiProfile({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm });
+    aiProfile = createAiProfile({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }) });
     return createAiEpk({
       db,
       commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
