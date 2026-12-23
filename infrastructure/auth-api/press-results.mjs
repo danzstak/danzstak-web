@@ -20,7 +20,11 @@ export const PRESS_RELEASES = Object.freeze([
       "DanzStak, the Premier Social Network for Art, Opens Its Doors on Christmas Eve",
       "New Music Social Network DanzStak Opens Dec. 24 for Artists Leaving Billionaire-Owned Platforms",
       "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"
-    ]) })
+    ]) }),
+  // Sent 21 Dec, then to each newly verified outlet on the day it is found (SIGMUND-NEW-OUTLETS).
+  Object.freeze({ id: "2026-12-21", title: "Sigmund opens to other AI apps", distributedBy: "The Signal", distributedOn: "2026-12-21", releaseDate: "2026-12-21",
+    pressTitle: "DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps",
+    headlines: Object.freeze(["DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps"]) })
 ]);
 export const PRESS_DAYS = 14;
 export const GOOD_GRADES = Object.freeze(["publisher", "verified"]);

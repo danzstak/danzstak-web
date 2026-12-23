@@ -24,7 +24,9 @@ const problems = [];
 for (const file of files) {
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
   lines.forEach((raw, index) => {
-    const line = raw.replace(/(^|[^:"'\\])\/\/.*$/, "$1"); // code comments may quote the owner's old words
+    // The 21 Dec release went out under this exact headline; the publish check finds an article only by it.
+    const sent = path.basename(file) === "press-results.mjs" ? raw.replaceAll("DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps", "") : raw;
+    const line = sent.replace(/(^|[^:"'\\])\/\/.*$/, "$1"); // code comments may quote the owner's old words
     for (const pattern of oldNames) if (pattern.test(line)) problems.push(`${path.relative(root, file)}:${index + 1} ${pattern}`);
   });
 }
