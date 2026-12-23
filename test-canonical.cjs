@@ -11,7 +11,7 @@ const vm = require("node:vm");
 
 const DYNAMIC = new Set(["epk.html", "event.html", "product.html"]);
 // store.html has a fixed self-canonical too (Rampify spec b12e72ef, 19 Dec), marked data-keep-query so a member's shop keeps its own query.
-const pages = execFileSync("git", ["ls-files", "*.html"], { encoding: "utf8" }).split("\n").filter(file => file && !/^(docs|infrastructure|scripts)\//.test(file));
+const pages = execFileSync("git", ["ls-files", "*.html"], { encoding: "utf8" }).split("\n").filter(file => file && !/^(docs|infrastructure|scripts|extensions)\//.test(file));
 assert.ok(pages.length >= 40, `found the site's pages (${pages.length})`);
 for (const file of pages) {
   const html = fs.readFileSync(file, "utf8");

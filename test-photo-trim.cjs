@@ -62,7 +62,7 @@ assert.equal(trim.looksLikeScreenshot({ type: "image/jpeg", name: "front.jpg", w
   for (const [file, pattern] of [["assets/feed-enhancements.js", /input\.dataset\.trimScreenshots/], ["assets/profile-editor.js", /mediaInput\.dataset\.trimScreenshots/], ["store.html", /productPhotoInput" type="file" data-trim-screenshots/], ["assets/events-page.js", /trimScreenshots/]]) assert.match(fs.readFileSync(file, "utf8"), pattern, `${file} opts in`);
   const i18n = fs.readFileSync("assets/i18n.js", "utf8");
   assert.match(i18n, /it:\["Ritagliata da uno screenshot","Annulla"/, "the chip is Italian");
-  for (const page of ["feed.html", "profile.html", "store.html"]) assert.match(fs.readFileSync(page, "utf8"), /assets\/photo-trim\.js\?v=1" defer><\/script>\s*<script src="assets\/media-scale\.js\?v=3"/, `${page} loads the detector before media-scale.js`);
+  for (const page of ["feed.html", "profile.html", "store.html"]) assert.match(fs.readFileSync(page, "utf8"), /assets\/photo-trim\.js\?v=1" defer><\/script>[\s\S]*<script src="assets\/media-scale\.js\?v=3" defer/, `${page} loads the detector before media-scale.js`);
   assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/assets\/photo-trim\.js"/, "kept offline");
 }
 console.log("Photo trim checks passed: a screenshot's photo is found within 2 px, chats, grids, camera and night photos stay whole, letterbox bars come off, EXIF cameras are never screenshots, and only opted-in pickers trim.");

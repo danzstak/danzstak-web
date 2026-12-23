@@ -1,0 +1,127 @@
+"use strict";
+// Track lists for royalties (owner 2026-12-22): saving, the four statuses, gigs that need a list, the reminder the day after,
+// the Excel file, and what the page and the extension may never do.
+const assert = require("node:assert/strict"), fs = require("node:fs");
+const core = require("./assets/set-list-core.js"), fflate = require("./assets/vendor/fflate-0.8.3.js");
+const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, "utf8");
+(async () => {
+  const m = await import("./infrastructure/auth-api/set-lists.mjs");
+  class GetItemCommand { constructor(i) { this.input = i; } } class PutItemCommand { constructor(i) { this.input = i; } } class DeleteItemCommand { constructor(i) { this.input = i; } } class QueryCommand { constructor(i) { this.input = i; } } class ScanCommand { constructor(i) { this.input = i; } }
+  const rows = new Map(), notices = new Map(), at = key => `${key.userId.S}|${key.tourId.S}`;
+  const db = { async send(command) {
+    const i = command.input, v = i.ExpressionAttributeValues || {};
+    if (command instanceof GetItemCommand) return { Item: rows.get(at(i.Key)) };
+    if (command instanceof DeleteItemCommand) { rows.delete(at(i.Key)); return {}; }
+    if (command instanceof ScanCommand) return { Items: [...rows.values()].filter(row => row.tourId.S === v[":w"].S) };
+    if (command instanceof QueryCommand) return { Items: [...rows.values()].filter(row => row.userId.S === v[":u"].S && (v[":p"] ? row.tourId.S.startsWith(v[":p"].S) : row.tourId.S <= v[":now"].S)).sort((a, b) => a.tourId.S < b.tourId.S ? -1 : 1) };
+    const refuse = () => { throw Object.assign(new Error("no"), { name: "ConditionalCheckFailedException" }); };
+    if (i.TableName === "notices") { const key = `${i.Item.userEmail.S}|${i.Item.eventId.S}`; assert.equal(i.ConditionExpression, "attribute_not_exists(eventId)"); if (notices.has(key)) refuse(); notices.set(key, i.Item); return {}; }
+    const old = rows.get(at(i.Item));
+    if (/not_exists/.test(i.ConditionExpression || "") && old) refuse();
+    if (/revision/.test(i.ConditionExpression || "") && old?.revision?.S !== v[":r"].S) refuse();
+    rows.set(at(i.Item), i.Item); return {};
+  } };
+  const dj = "member-dj-0001", band = "member-band-02"; let who = dj, now = Date.parse("2026-12-20T18:00:00Z"), n = 0;
+  const api = m.createSetLists({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: async () => who, corsHeaders: () => ({}), toursTable: "tours", noticesTable: "notices", emailForUser: async id => `${id}@example.test`, newId: length => (++n).toString(16).padStart(length, "0"), clock: () => now });
+  const ask = async (body, method = body ? "POST" : "GET") => { const r = await api.handle({ headers: {}, body: body && JSON.stringify(body) }, method); return { code: r.statusCode, ...JSON.parse(r.body) }; };
+  const workspace = (id, value) => rows.set(`${id}|booking-workspace-v1`, { userId: S(id), tourId: S("booking-workspace-v1"), plan: S(JSON.stringify(value)) });
+  const paradiso = { venueKey: "osm-1", name: "Paradiso", address: "Weteringschans 6, 1017 SG Amsterdam, Netherlands", booking: { status: "Confirmed", showDate: "2026-12-19" } };
+
+  // Places: only what the address says.
+  assert.deepEqual(m.placeOf(paradiso.address), { city: "Amsterdam", country: "NL", state: "" });
+  assert.deepEqual(m.placeOf("1805 Geary Blvd, San Francisco, CA 94115"), { city: "San Francisco", country: "US", state: "CA" });
+  assert.deepEqual(m.placeOf("", "Berlin, Germany"), { city: "Berlin", country: "DE", state: "" });
+  assert.equal(m.placeOf("Somewhere 5").country, "", "a country the address doesn't name is never guessed");
+  assert.equal(new Date(m.noonAfter("2026-12-19", 1, "Europe/Amsterdam")).toISOString(), "2026-12-20T11:00:00.000Z", "noon at the venue, the next day");
+  assert.equal(new Date(m.noonAfter("2026-07-04", 1, "America/Los_Angeles")).toISOString(), "2026-07-05T19:00:00.000Z");
+  assert.equal(new Date(m.noonAfter("2026-03-28", 1, "Europe/Amsterdam")).toISOString(), "2026-03-29T10:00:00.000Z", "clock change day");
+
+  // A gig needs a list; holds, offers, pitches and shows still to come don't.
+  workspace(dj, { artist: { name: "DJ Test" }, venues: [paradiso, { ...paradiso, venueKey: "osm-2", name: "Melkweg", booking: { status: "Pitched", showDate: "2026-12-18" } }, { ...paradiso, venueKey: "osm-3", name: "Later", booking: { status: "Confirmed", showDate: "2027-01-19" } }], ownShows: [{ id: "own_aaaaaaaaaaaa", date: "2026-12-18", venue: "Bottom of the Hill", town: "San Francisco, CA", state: "Confirmed" }, { id: "own_bbbbbbbbbbbb", date: "2026-12-17", venue: "Maybe", town: "Berlin", state: "Hold" }] });
+  let home = await ask();
+  assert.deepEqual(home.gigs.map(gig => [gig.venue, gig.city, gig.country]), [["Paradiso", "Amsterdam", "NL"], ["Bottom of the Hill", "San Francisco", "US"]]);
+  assert.equal(home.performer, "DJ Test");
+
+  // The reminder: noon the day after, once, only while there is no list; and day 3.
+  now = Date.parse("2026-12-20T09:00:00Z"); await api.remind({ deadline: now + 1000 });
+  const bell = () => [...notices.values()].map(item => item.eventId.S.split("#").pop() + ":" + item.title.S);
+  assert.ok(!bell().some(line => /Paradiso/.test(line)), "not before noon in Amsterdam");
+  now = Date.parse("2026-12-20T11:10:00Z"); await api.remind({ deadline: now + 1000 }); await api.remind({ deadline: now + 1000 });
+  assert.equal(bell().filter(line => line === "next_day:Paradiso").length, 1, "one reminder, however often the hour runs");
+  assert.ok(![...notices.values()].some(item => /Melkweg|Later|Maybe/.test(item.title.S)));
+  const notice = m.setListNoticeFields([...notices.values()].find(item => item.title.S === "Paradiso"));
+  assert.equal(notice.gig, "venue:osm-1|2026-12-19", "the tap opens that gig's list");
+
+  // A DJ set of other people's tracks, one writer missing.
+  const list = { event: "Paradiso", date: "2026-12-19", venue: "Paradiso", city: "Amsterdam", country: "NL", performer: "DJ Test", act: "dj", gig: notice.gig, society: "bumastemra", tracks: [{ title: "Song One", artist: "Another Act", writers: "Ana Rossi", spotify: "https://open.spotify.com/intl-it/track/4uLU6hMCjMI75M1A2tKUQC?si=x" }, { title: "Song Two", artist: "Someone Else" }] };
+  let saved = (await ask({ op: "save", list })).list;
+  assert.equal(saved.status, "draft"); assert.equal(saved.tracks[0].spotify, "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"); assert.equal(core.missingWriters(saved), 1);
+  assert.ok(!(await ask()).gigs.some(gig => gig.gig === notice.gig), "a gig with a list isn't asked for again");
+  now = Date.parse("2026-12-22T11:10:00Z"); await api.remind({ deadline: now + 1000 });
+  assert.ok(!bell().includes("day_3:Paradiso"), "no second reminder once the list exists");
+  assert.ok(bell().includes("day_3:Bottom of the Hill") === false, "a day 3 reminder whose time passed unplanned isn't sent late");
+
+  // Statuses. Missing writers don't stop a list; a missing artist does. Submitted needs the member's own yes.
+  const step = (item, status, extra = {}) => ask({ op: "status", id: item.id, revision: item.revision, status, ...extra });
+  assert.equal((await step(saved, "exported")).code, 409, "a draft isn't exported");
+  assert.equal((await step(saved, "submitted", { confirmed: true })).code, 409, "a draft isn't submitted");
+  saved = (await step(saved, "ready")).list; assert.equal(saved.status, "ready");
+  saved = (await step(saved, "exported")).list; assert.equal(saved.status, "exported"); assert.ok(saved.exportedAt);
+  assert.equal((await step(saved, "submitted")).code, 400, "never marked submitted without the member's confirmation");
+  assert.equal((await ask({ op: "save", id: saved.id, revision: "old", list })).code, 409, "two devices can't write over each other");
+  saved = (await step(saved, "submitted", { confirmed: true })).list; assert.equal(saved.status, "submitted"); assert.ok(saved.submittedAt);
+  assert.equal((await ask({ op: "save", id: saved.id, revision: saved.revision, list })).code, 409, "a submitted list is reopened before it changes");
+  saved = (await step(saved, "draft")).list; saved = (await ask({ op: "save", id: saved.id, revision: saved.revision, list: { ...list, event: "Night" } })).list; assert.equal(saved.status, "draft");
+  const short = (await ask({ op: "save", list: { ...list, gig: "", country: "", tracks: [{ title: "No artist" }] } })).list;
+  assert.deepEqual((await step(short, "ready")).missing, ["country", "trackNames"]);
+  assert.deepEqual((await step((await ask({ op: "save", list: { ...list, gig: "", date: "2027-05-01" } })).list, "ready")).missing, ["future"], "a show that hasn't happened isn't ready");
+  assert.equal((await ask({ op: "save", list: { ...list, tracks: [{ title: "a", artist: "b", spotify: "https://evil.example/track/1" }] } })).code, 400);
+  assert.equal((await ask({ op: "save", list: { ...list, tracks: Array(201).fill({ title: "a", artist: "b" }) } })).code, 400);
+  assert.equal(m.cleanList({ ...list, audio: "x.wav", password: "x" }).list.audio, undefined, "only the list's own fields are kept"); assert.ok(!JSON.stringify(m.cleanList({ ...list, password: "hunter2" })).includes("hunter2"));
+
+  // Somebody else can't read, change or delete it.
+  who = band; assert.deepEqual((await ask()).lists, []); assert.equal((await step(saved, "ready")).code, 404); await ask({ op: "delete", id: saved.id }); who = dj; assert.ok((await ask()).lists.some(item => item.id === saved.id));
+  // "Not needed" and reminders off.
+  await ask({ op: "skip", gig: "own:own_aaaaaaaaaaaa|2026-12-18" }); assert.deepEqual((await ask()).gigs, []);
+  workspace(band, { venues: [{ ...paradiso, venueKey: "osm-9", name: "Vera", booking: { status: "Played", showDate: "2026-12-24" } }] });
+  who = band; assert.equal((await ask({ op: "reminders", on: false })).reminders, false); now = Date.parse("2026-12-25T11:10:00Z"); await api.remind({ deadline: now + 1000 }); assert.ok(!bell().includes("next_day:Vera"));
+  await ask({ op: "reminders", on: true }); now = Date.parse("2026-12-27T11:10:00Z"); await api.remind({ deadline: now + 1000 }); assert.ok(bell().includes("day_3:Vera"));
+  // A show cancelled after the plan was made is never asked about.
+  workspace(band, { venues: [{ ...paradiso, venueKey: "osm-8", name: "Doornroosje", booking: { status: "Confirmed", showDate: "2026-12-27" } }] });
+  now = Date.parse("2026-12-28T09:00:00Z"); await api.remind({ deadline: now + 1000 }); workspace(band, { venues: [] }); now = Date.parse("2026-12-28T11:10:00Z"); await api.remind({ deadline: now + 1000 }); assert.ok(!bell().includes("next_day:Doornroosje"));
+  who = ""; assert.equal((await ask()).code, 401);
+
+  // The society: the Netherlands only; no invented deadline; no invented Excel columns.
+  const buma = core.SOCIETIES.bumastemra;
+  assert.equal(core.societyFor("NL"), buma); assert.equal(core.societyFor("DE"), null); assert.equal(core.societyFor(""), null);
+  assert.deepEqual(buma.accepts, { members: true, nonMembers: true }); assert.deepEqual(buma.methods, ["manual", "excel"]);
+  assert.equal(buma.deadline, null); assert.equal(buma.excel, null, "BumaStemra's own columns wait for the template from the portal");
+  // The exporter: any mapping, several sheets; a title that looks like a formula stays text.
+  const mapping = { file: "x", sheets: [{ name: "Speellijst", cells: { B2: "event", C2: { text: "fixed" } }, columns: { B: ["Titel", "title"], AA: ["Show", "event"] }, headerRow: 4 }, { name: "Two", columns: { A: ["", "position"] }, firstRow: 3 }] };
+  const files = fflate.unzipSync(core.toXlsx({ ...list, tracks: [{ title: "=HYPERLINK(1)", artist: "A & <b>" }, { title: "Two" }] }, mapping, fflate)), sheet = fflate.strFromU8(files["xl/worksheets/sheet1.xml"]);
+  assert.match(sheet, /<c r="B5" t="inlineStr"><is><t xml:space="preserve">=HYPERLINK\(1\)</); assert.doesNotMatch(sheet, /<f>/); assert.match(sheet, /<c r="AA6"/); assert.match(fflate.strFromU8(files["xl/worksheets/sheet2.xml"]), /<c r="A4"><v>2<\/v>/);
+  assert.match(fflate.strFromU8(fflate.unzipSync(core.toXlsx(list, core.PLAIN, fflate))["xl/worksheets/sheet1.xml"]), /Another Act/);
+  // Reading a list: plain lines, timestamps, tables, UTF-16.
+  assert.deepEqual(core.readTracks("1. A - B\n[00:05:10] C – D\nonly a title").map(track => [track.artist, track.title]), [["A", "B"], ["C", "D"], ["", "only a title"]]);
+  assert.deepEqual(core.readTracks('Title,Artist,Composer\n"One, two",X,Y')[0], { title: "One, two", artist: "X", writers: "Y", spotify: "" });
+  assert.equal(core.readTracks("7 Seconds")[0].title, "7 Seconds"); assert.equal(core.decode(Buffer.from("\ufeffA - B", "utf16le")), "A - B");
+
+  // The page: every word in it/fr/es; the plain words the owner asked for; no logo, no promise.
+  const page = read("assets/set-lists.js"), words = JSON.parse(page.match(/WORDS = (\{.*\});/)[1]);
+  for (const [, key] of page.matchAll(/\bt\("((?:[^"\\]|\\.)+)"/g)) for (const code of ["it", "fr", "es"]) assert.ok(words[code][key], `${code}: ${key}`);
+  for (const code of ["it", "fr", "es"]) for (const [key, value] of Object.entries(words[code])) assert.deepEqual((value.match(/\{\w+\}/g) || []).sort(), (key.match(/\{\w+\}/g) || []).sort(), `${code}: ${key}`);
+  assert.match(page, /does not make you a \{society\} member/); assert.match(page, /Royalties go to the writers/); assert.match(page, /can't promise/); assert.match(page, /not a partner/);
+  assert.doesNotMatch(page + read("setlists.html"), /type = "password"|type="password"|\.wav|\.mp3|audio\//);
+  // The extension: off for BumaStemra, no access to any society's site, never a password or a submit.
+  const manifest = JSON.parse(read("extensions/sigmund/manifest.json")), adapters = require("./extensions/sigmund/adapters.js");
+  assert.deepEqual(manifest.permissions, ["storage"]); assert.equal(manifest.host_permissions, undefined); assert.deepEqual(manifest.content_scripts.flatMap(script => script.matches), ["https://danzstak.com/setlists.html*"]);
+  for (const [id, adapter] of Object.entries(adapters)) if (adapter.enabled) assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(adapter.termsReadOn) && /^\d{4}-\d{2}-\d{2}$/.test(adapter.formSeenOn) && adapter.row, `${id}: terms read and form seen before it fills`);
+  assert.equal(adapters.bumastemra.enabled, false); assert.equal((await require("./extensions/sigmund/fill.js").fill({}, adapters.bumastemra, list)).reason, "off"); assert.doesNotMatch(read("extensions/sigmund/fill.js"), /\.submit\(|requestSubmit/);
+  // Wiring.
+  const index = read("infrastructure/auth-api/index.mjs");
+  assert.match(index, /setLists\.remind\(/); assert.match(index, /\.\.\.setListNoticeFields\(item\)/); assert.match(index, /setlists\\\.html/);
+  for (const route of ["GET /set-lists", "POST /set-lists"]) assert.ok(read("aws-deploy-auth-api.ps1").includes(`"${route}"`)); assert.match(read("scripts/deploy-smoke.cjs"), /"\/set-lists"/);
+  for (const file of ["/setlists.html", "/assets/set-lists.js", "/assets/set-lists.css", "/assets/set-list-core.js"]) assert.ok(read("service-worker.js").includes(`"${file}"`), file);
+  assert.match(read("assets/account-export.js"), /trackLists: "\/set-lists"/); assert.match(read("assets/feed-enhancements.js"), /setlists\.html\?gig=/);
+  console.log("PASS Track lists: statuses, gigs, next-day reminder, export, society facts, extension off");
+})().catch(error => { console.error(error); process.exitCode = 1; });

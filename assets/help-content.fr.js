@@ -31,6 +31,14 @@
         { list: ["Starter Pack : un EPK par IA et 11 e-mails de booking, 22,20 $.", "Club Pack : un EPK par IA et 21 e-mails de booking, 34,98 $.", "Tour Pack : un EPK par IA, 31 e-mails de booking et le Tour Itinerary, 45,05 $."] },
         "Les e-mails restent sur ton compte jusqu'à ce que tu les envoies.",
         { soon: "Les packs ne sont pas encore en vente. Les e-mails de booking à l'unité, si." } ] },
+      { id: "trackLists", q: "Comment fonctionnent les listes de titres pour les droits ?", a: [
+        { price: "Gratuit" },
+        "Menu → Listes de titres. Note la date et ce que tu as joué : titre, artiste, et les auteurs si tu les connais. Une liste, jamais d'audio.",
+        "Tu peux coller une liste, choisir un fichier texte ou CSV, ou copier une ancienne liste.",
+        "Pour une date aux Pays-Bas, DanzStak propose BumaStemra. Tu te connectes à ton propre compte MijnBumaStemra et tu y déposes la liste. DanzStak ne la dépose pas pour toi.",
+        "Pas besoin d'être membre de BumaStemra. Il faut un compte MijnBumaStemra gratuit, qui ne fait pas de toi un membre. Les droits vont aux auteurs des œuvres jouées, et DanzStak ne peut pas promettre de paiement.",
+        "Le lendemain d'une date de ton calendrier, DanzStak te le rappelle une fois, puis une autre le troisième jour s'il n'y a pas de liste. Tu peux le désactiver en bas de Listes de titres."
+      ] },
       { id: "newsletter", q: "Comment fonctionnent les newsletters ?", a: [
         { price: "Gratuit" },
         "Tout le monde sur DanzStak peut avoir une liste et envoyer des newsletters, avec ou sans EPK : vœux du Nouvel An, un concert, n'importe quelle actu. Les fans rejoignent votre liste d'e-mails avec le bouton courrier de votre profil, ou disent oui juste après vous avoir suivi. Dans Music HQ → Newsletters, vous leur écrivez : partez d'un modèle (nouvelle sortie, concert, dates de tournée, merch, merci) ou d'une page vide, ajoutez une ligne d'aperçu, jusqu'à 4 photos, jusqu'à 4 liens de morceaux, une vidéo et un bouton, envoyez-vous un test, puis envoyez. Elle part en e-mail mis en page de « <votre projet> via DanzStak », avec un numéro et le lien de désabonnement de chaque fan. Écrire et envoyer est gratuit, une newsletter par jour.",

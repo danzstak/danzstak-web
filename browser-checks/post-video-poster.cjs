@@ -91,7 +91,7 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
         await page.goto(`${base}/feed.html?view=feed`, { waitUntil: "domcontentloaded" });
         await page.waitForSelector(`#post-${MINE}`, { timeout: 20000 });
         const deadline = Date.now() + 25000;
-        while (!seen.patches.some(patch => "posterKey" in patch.body) && Date.now() < deadline) await page.waitForTimeout(250);
+        while (!["posterKey", "mediaCrop"].every(key => seen.patches.some(patch => key in patch.body)) && Date.now() < deadline) await page.waitForTimeout(250);
         await page.waitForTimeout(1500);
         // Video framing (owner 2026-12-02): each of your own videos is also checked for bars once ({ mediaCrop }); the poster
         // is its own change, saved once, for your own video without one.
