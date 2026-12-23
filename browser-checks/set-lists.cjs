@@ -68,6 +68,8 @@ const WORDS = JSON.parse(fs.readFileSync(`${__dirname}/../assets/set-lists.js`, 
       await button(t("No")).click(); await page.getByText(t("You can't submit in {portal} without being a {society} songwriter. Report the show to your own society instead.", us)).waitFor(); await page.getByText(t("BMI doesn't say whether DJ sets count. BMI Live is for songwriters performing. Ask BMI before you submit.")).waitFor(); await looks("review-us");
       assert.equal(await page.getByRole("link", { name: t("Open {portal}", us) }).getAttribute("href"), core.SOCIETIES.bmi.portal); assert.doesNotMatch(await page.locator("main").innerText(), /Buma/);
       const [usFile] = await Promise.all([page.waitForEvent("download"), button(t("Download Excel")).click()]); assert.match(usFile.suggestedFilename(), /^BMI-Live-2026-11-01-Tresor\.xlsx$/);
+      // The file is read to its end before the window closes: Edge can stop when a window closes under a download.
+      const usSheet = fflate.strFromU8(fflate.unzipSync(new Uint8Array(fs.readFileSync(await usFile.path())))["xl/worksheets/sheet1.xml"]); assert.match(usSheet, /BMI Work #/); assert.match(usSheet, /21:30/); await page.locator(".set-pill--exported").waitFor();
       assert.deepEqual(errors, []); await context.close();
     }
 
