@@ -11,7 +11,7 @@
   const button = (label, kind = "primary", type = "button") => { const node = el("button", `ds-btn-${kind}`, label); node.type = type; return node; };
   const ROLES = [["band", "I play in a band"], ["dj", "DJ"], ["solo", "Solo artist"], ["producer", "Producer"], ["fan", "Music fan"], ["promoter", "Promoter"], ["record-shop", "Record shop"], ["venue", "Venue"], ["crew", "Stage or production crew"]];
   const SPARKLE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8zM18 13l1 2.8 2.8 1.2-2.8 1-1 3-1-3-2.8-1 2.8-1.2z"/></svg>';
-  let state = null, sheet = null, pushed = false, lastDraft = null;
+  let state = null, sheet = null, pushed = false, lastDraft = null, download = [];
   // Owner 2026-11-30: "I paid 2 times and still it comes back to an empty profile" / "Should only need to pay 1 time".
   // After Stripe the app said nothing while the unlock was on its way, and offered to charge again. Now it says the
   // payment arrived, keeps looking, and for 30 minutes after a payment never opens the pay screen a second time.
@@ -99,6 +99,8 @@
     sheet.close();
     if (!fromHistory && pushed) history.back();
     pushed = false;
+    // Posts came in and no draft is waiting for Save: show them now.
+    if (imported && !filled) { setTimeout(() => location.reload(), 250); return; }
     document.getElementById("profileAiRow")?.focus();
   }
   function body(titleText, ...nodes) {
@@ -146,10 +148,15 @@
     const links = Object.assign(el("textarea"), { name: "links", rows: 3, value: editor?.elements.website?.value ? (window.danzstakNormalizeUserUrl?.(editor.elements.website.value) || "") : "", placeholder: "https://" });
     // Their own Facebook download (owner 2026-12-03): read on this device; the AI picks what fits a profile from it.
     let social = null;
+    // Owner 2026-12-23 ("it's there but does not show. I did it 2 times"): this download only writes the words. Say so, and
+    // hand the same files to the import that brings the posts, photos and videos.
+    const bring = el("div", "profile-ai-bring"), bringGo = button("Bring in my posts and photos");
+    bring.hidden = true; bring.append(note("This writes your words only. Your posts, photos and videos come in separately."), bringGo);
+    bringGo.addEventListener("click", () => openImport(bringGo));
     const fb = el("div", "epk-ai-social"), fbPick = button("Add my Facebook download", "tonal"), fbNote = el("p", "epk-ai-note");
     const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/x-zip-compressed,application/json,application/octet-stream", multiple: true, hidden: true });
     fbNote.textContent = t("Optional. The AI picks what fits your profile from your own posts and events, and leaves your private life out. Read on this device; the download is never uploaded.");
-    fb.append(fbPick, fbInput, fbNote, el("p", "epk-ai-note", `${t("Each file must be smaller than 2 GB.")} ${t("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`));
+    fb.append(fbPick, fbInput, fbNote, bring, el("p", "epk-ai-note", `${t("Each file must be smaller than 2 GB.")} ${t("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`));
     fbPick.addEventListener("click", () => fbInput.click());
     fbInput.addEventListener("change", async () => {
       const files = [...fbInput.files]; fbInput.value = "";
@@ -161,6 +168,7 @@
         if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=27"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=92").catch(() => {})]);
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
         if (social) {
+          download = files; bring.hidden = false;
           fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length);
           fbPick.textContent = t("Facebook download added ✓");
           if (!city.value.trim()) city.value = social.profile?.city || social.profile?.hometown || "";
@@ -187,6 +195,7 @@
       lastDraft = res.data.draft; state.draftsLeftToday = res.data.draftsLeftToday; state.nextDraftAt = res.data.nextDraftAt || "";
       screenResult();
     });
+    if (download.length && !imported) bring.hidden = false;
     body("A few quick questions", form);
     role.focus();
   }
@@ -218,15 +227,31 @@
     use.focus();
   }
 
+  // The Facebook import with the files already picked. An unsaved draft stays as it is; the page shows the new posts after Save.
+  let imported = false, filled = false;
+  function openImport(from) {
+    window.openDanzStakFacebookImport?.(from, { files: download, done: () => {
+      imported = true;
+      const line = sheet?.open && sheet.querySelector(".profile-ai-bring .epk-ai-note");
+      if (line) { line.textContent = t("Your posts are in. They show on your profile when you close this."); from.hidden = true; }
+      else say("Your posts are in. Tap Save to keep your words and see them on your profile.");
+    } });
+  }
+  window.addEventListener("danzstak:profile-saved", () => { if (imported) location.reload(); });
+
   // Fill the editor; the member reviews and saves (never auto-saved).
   function fill(d, handle) {
     const form = panel(); if (!form) return;
+    filled = true;
     const set = (name, value) => { if (value && form.elements[name]) { form.elements[name].value = value; form.elements[name].dispatchEvent(new Event("input", { bubbles: true })); } };
     set("bio", d.bio); set("location", d.location); set("work", d.work); set("website", d.website);
     if (handle) { set("handle", handle); form.querySelector(".profile-username")?.setAttribute("open", ""); }
     form.elements.bio?.closest("details")?.setAttribute("open", "");
     const status = document.getElementById("profileAiStatus");
-    if (status) { status.hidden = false; status.textContent = t("AI draft filled in. Check every word, then Save."); }
+    if (status) {
+      status.hidden = false; status.textContent = t("AI draft filled in. Check every word, then Save.");
+      if (download.length && !imported) { const go = button("Bring in my posts and photos", "tonal"); go.classList.add("profile-ai-bring-row"); go.addEventListener("click", () => openImport(go)); status.append(go); }
+    }
     form.elements.bio?.focus();
   }
 

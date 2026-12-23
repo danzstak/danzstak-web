@@ -220,6 +220,7 @@ jobs:
         run: |
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\booking-buy-credits.cjs'
+            '.\browser-checks\booking-unlock-group.cjs'
             '.\browser-checks\epk-hero-name.cjs'
             '.\browser-checks\epk-public-look.cjs'
             '.\browser-checks\epk-hero-picture.cjs'

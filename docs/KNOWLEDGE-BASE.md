@@ -43,12 +43,12 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | AI profile | AI-built profile, then as many drafts as the member wants, 3 every 24 hours | $5.00 | **$6.30** | Yes | 2026-12-07 |
 | AI shop | Shop setup + up to 10 listings | $5.00 | **$6.30** | Yes | 2026-11-17 |
 | Shop Manager AI | Up to 250 listings per purchase (more only for an approved upgraded shop account) | $20.00 | **$21.20** | No | 2026-11-18 |
-| **Single booking email** | 1 email to any target (club, record shop, radio, press) | $2.50 | **$3.65** | Yes (fixed 30 Nov, was $1.50 / $2.59) | 2026-11-16 |
+| **Single booking email** | 1 email to any target (club, record shop, radio, press); several in one order pay the fee once (10 emails $27.50) | $2.50 | **$3.65** | Yes (fixed 30 Nov, was $1.50 / $2.59) | 2026-11-16 |
 | Starter Pack | AI EPK + 11 booking emails (10 + 1 free) | $20.00 | **$22.20** | No | 2026-11-16 |
 | Club Pack | AI EPK + 21 booking emails (20 + 1 free) | $33.00 | **$34.98** | No | 2026-11-16 |
 | Tour Pack | AI EPK + 31 booking emails (30 + 1 free) + Tour Itinerary | $42.50 | **$45.05** | No | 2026-11-16 |
 | Tour Itinerary (alone) | Tour book PDF + Google Maps route + day sheets, per tour; free with 20+ confirmed shows | $5.00 | **$6.30** | No | 2026-11-16 |
-| Venue contact unlock | One venue's booking contact | $0.75 | **$1.80** | Yes | 2026-11-07 |
+| Venue contact unlock | One venue's booking contact, or up to 20 venues in one order (the fee is per order: 10 venues $8.95) | $0.75 | **$1.80** | Yes | 2026-11-07, group orders 2026-12-23 |
 | DS number | In-DanzStak number that registers this device for SYNC calls; not a carrier number | $3.00 | **$4.18** | Yes (a device can be registered with it since 22 Dec 2026) | 2026-11-19 |
 | SYNC Translation, 30 min | Live call subtitles, minutes never expire | $5.00 | **$6.30** | No (10 free test minutes per account, once; then it stops) | 2026-12-01 |
 | SYNC Translation, 90 min | Same | $10.00 | **$11.60** | No | 2026-12-01 |

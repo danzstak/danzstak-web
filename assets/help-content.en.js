@@ -245,7 +245,7 @@
       { id: "opened", q: "How do I know a club looked at my EPK?", a: [
         "Each club's card shows how many times its private EPK link was opened. DanzStak counts link opens only; it doesn't track whether an email was opened." ] },
       { id: "unlock", q: "What is a contact unlock?", a: [
-        "Some clubs' direct email and phone are hidden. Unlock booking contact shows them for $1.80 all-in. It can't be refunded once shown." ] },
+        "Some clubs' direct email and phone are hidden. Unlock booking contact shows them for $1.80 all-in. It can't be refunded once shown. You can unlock up to 20 clubs in one order: the fee is charged once per order, so 10 clubs are $8.95." ] },
       { id: "stores", q: "Can I reach record stores?", a: [
         "Menu → Record Stores finds independent shops near home or on your route and helps you write to them. Those emails go from your own email app, so there is no DanzStak fee." ] }
     ] },
