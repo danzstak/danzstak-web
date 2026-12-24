@@ -21,11 +21,12 @@
   <script src="assets/ops-sigmund-eval.js?v=3" defer></script>
   <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
   <script src="assets/ops-publicity.js?v=1" defer></script>
+  <script src="assets/ops-sigmund-profile.js?v=1" defer></script>
   <script src="assets/ops-sigmund-art.js?v=6" defer></script>
-  <script src="assets/ops-sigmund.js?v=26" defer></script>
+  <script src="assets/ops-sigmund.js?v=27" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=2" defer></script>
-  <script src="assets/ops.js?v=26" defer></script>
+  <script src="assets/ops.js?v=27" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=5">
 <script src="assets/ds-looks.js?v=1"></script>
 <script src="assets/rampify-conversions.js?v=1" defer></script>
@@ -304,6 +305,16 @@
             <p id="opsSigOutCounts" class="ops-sig__line"></p>
             <p id="opsSigOutState" class="ops-sig__line" aria-live="polite"></p>
             <ul id="opsSigOutList" class="ops-sig__out-list"></ul>
+          </div>
+        </div>
+        <!-- Sigmund's profile (SIGMUND-OWN-PROFILE, owner 24 Dec 2026: "Let him post himself"): which account is his, his
+             last and next post, friend requests sent, Pause and Remove. assets/ops-sigmund-profile.js fills it;
+             infrastructure/auth-api/sigmund-profile.mjs is the server. -->
+        <div id="opsSigOwn" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigOwnToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigOwnBody"><span class="ops-sig__fold-text"><span id="opsSigOwnTitle" class="ops-sig__fold-name">Sigmund's profile</span><span id="opsSigOwnSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigOwnBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigOwnNote" class="ops-sig__note">Sigmund posts on his own profile, at most every 2 days, and sends every member one friend request.</p>
+            <div id="opsSigOwnBox" class="ops-sig__out-item"></div>
           </div>
         </div>
         <!-- Publicity (SIGNAL-OFFICIAL, owner 23 Dec 2026: "Sigmund should be doing danzstak publicity"): DanzStak's own

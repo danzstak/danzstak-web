@@ -564,6 +564,6 @@
   window.danzstakOpsSigmund = {
     t,
     logWords: (action, note) => LOG[action] ? t(LOG[action], { name: connectorName(note) }) : "",
-    open(reauth, given = {}) { if (typeof reauth === "function") askReauth = reauth; if (given && typeof given === "object") hooks = given; build(); load(); window.danzstakOpsSigmundArt?.open(askReauth); window.danzstakOpsSigmundOutreach?.open(askReauth); window.danzstakOpsPublicity?.open(); window.danzstakOpsSigmundEval?.open(askReauth); }
+    open(reauth, given = {}) { if (typeof reauth === "function") askReauth = reauth; if (given && typeof given === "object") hooks = given; build(); load(); window.danzstakOpsSigmundArt?.open(askReauth); window.danzstakOpsSigmundOutreach?.open(askReauth); window.danzstakOpsPublicity?.open(); window.danzstakOpsSigmundProfile?.open(); window.danzstakOpsSigmundEval?.open(askReauth); }
   };
 })();
