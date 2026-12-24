@@ -89,6 +89,11 @@ export function checkUpdate(input) {
   if (!onDanzstak(text(input.link))) return no("The story's link isn't on https://danzstak.com.");
   const { story, error } = cleanStory({ ...input, city: input.town }, { bodyMax: STORY_MAX });
   if (error) return no(error);
+  // logo: "on" (the default) or "off". Off leaves the DanzStak logo out of the top of the page (beside the byline and over
+  // the headline), for an outlet that doesn't run pictures (owner 24 Dec: "make it so the logo can be removed incase the
+  // publisher does not publisg fotos"). The small product marks at the end of the article stay.
+  if (input.logo !== undefined && !["on", "off"].includes(text(input.logo))) return no("The story's logo has to be on or off.");
+  if (text(input.logo) === "off") story.noLogo = true;
   const why = wordsRefused([["headline", story.headline], ["town", story.city], ["story", story.body]]);
   return why ? no(why) : { story };
 }
