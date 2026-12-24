@@ -65,7 +65,7 @@ import {
 import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
 import { createSigmundBuilds } from "./sigmund-builds.mjs";
-import { AI_EPK_KEYS, BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, ownsAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
+import { AI_EPK_KEYS, AI_EPK_TOTAL_CENTS, BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, ownsAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { createNewsAi } from "./news-ai.mjs";
 import { createSigmundMemory } from "./sigmund-memory.mjs";
@@ -486,6 +486,16 @@ const sigmundHandler = () => sigmund ||= createSigmund({
       const epkId = id ? epkIdOf(id) : ""; if (!epkId) return null;
       const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } }, ConsistentRead: true })), kit = epkKitOf(Item);
       return kit ? { name: String(Item.label?.S || kit.artistName || "").slice(0, 80), text: epkWords(epkForViewer(kit, true)) } : null;
+    },
+    // Sigmund's fixes come with the paid AI EPK and use 1 of its redesigns (owner 2026-12-23), the same 3 every 24 hours as the builder's.
+    redesigns: {
+      status: async userId => {
+        const [{ Item }, uses] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits } }, ConsistentRead: true })), aiLimit().status(userId, "epk-redesign")]);
+        return { owned: ownsAiEpk(Item), usesLeft: uses.usesLeft, nextAt: uses.nextAt ? new Date(uses.nextAt).toISOString() : "", totalCents: AI_EPK_TOTAL_CENTS };
+      },
+      take: userId => aiLimit().take(userId, "epk-redesign"),
+      giveBack: (userId, usedAt) => aiLimit().giveBack(userId, "epk-redesign", usedAt),
+      count: userId => db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits } }, UpdateExpression: "ADD usedRedesigns :one SET updatedAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: new Date().toISOString() } } }))
     }
   },
   log: (message, details) => console.log(message, details)

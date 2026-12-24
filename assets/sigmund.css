@@ -118,3 +118,5 @@ a.sigmund-card:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 .sigmund-drive-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .sigmund-panel .sigmund-drive-button,.sigmund-drive-button{min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:#15803d;color:#fff;font:700 15px/1.2 Archivo,system-ui,sans-serif;cursor:pointer}
 .sigmund-drive-hint{margin:4px 2px;padding:0;list-style:none;color:var(--sig-muted,#5b6472);font-size:14px;line-height:1.45}
+
+.sigmund-fix-cost{align-self:center;font-size:13px;color:var(--sig-muted)}
