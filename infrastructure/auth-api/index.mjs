@@ -66,7 +66,7 @@ import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
 import { createSigmundBuilds } from "./sigmund-builds.mjs";
 import { AI_EPK_KEYS, AI_EPK_TOTAL_CENTS, BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, ownsAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
-import { createAiProfile } from "./ai-profile.mjs";
+import { AI_PROFILE_KEYS, createAiProfile, owned as ownsAiProfile } from "./ai-profile.mjs";
 import { createNewsAi } from "./news-ai.mjs";
 import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
@@ -497,6 +497,16 @@ const sigmundHandler = () => sigmund ||= createSigmund({
       giveBack: (userId, usedAt) => aiLimit().giveBack(userId, "epk-redesign", usedAt),
       count: userId => db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits } }, UpdateExpression: "ADD usedRedesigns :one SET updatedAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: new Date().toISOString() } } }))
     }
+  },
+  // "Fix my profile" (owner 2026-12-23: "Same with profiles"): with the paid AI profile, 1 of its 3 drafts every 24 hours.
+  profiles: {
+    status: async userId => {
+      const [{ Item }, uses] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: AI_PROFILE_KEYS.credits } }, ConsistentRead: true })), aiLimit().status(userId, "profile-draft")]);
+      return { owned: ownsAiProfile(Item), usesLeft: uses.usesLeft, nextAt: uses.nextAt ? new Date(uses.nextAt).toISOString() : "", totalCents: AI_EPK_TOTAL_CENTS };
+    },
+    take: userId => aiLimit().take(userId, "profile-draft"),
+    giveBack: (userId, usedAt) => aiLimit().giveBack(userId, "profile-draft", usedAt),
+    count: userId => db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: AI_PROFILE_KEYS.credits } }, UpdateExpression: "ADD drafts :one SET lastDraftAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: new Date().toISOString() } } }))
   },
   log: (message, details) => console.log(message, details)
 });

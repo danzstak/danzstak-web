@@ -36,6 +36,9 @@ const PROFILE_SYSTEM = [
   "Craft: never use the same word twice in the bio unless it is a name; do not open with the member's name; no filler such as 'known for' or 'unique blend'."
 ].join(" ");
 
+// Bought, or given by the owner from the admin page (ops.mjs, never refunded). Sigmund's profile fixes ask the same (index.mjs).
+export const owned = item => Number(item?.purchased?.N || 0) + Number(item?.gifted?.N || 0) - Number(item?.refunded?.N || 0) > 0;
+
 // With a Facebook download the questions are optional: the AI picks what fits from it (owner 2026-12-03).
 export function cleanAnswers(raw, { hasSocial = false } = {}) {
   if ((!raw || typeof raw !== "object") && hasSocial) raw = {};
@@ -69,8 +72,6 @@ export function createAiProfile({ db, commands, authenticate, corsHeaders, table
   const read = async (userId, tourId) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, tourId), ConsistentRead: true }))).Item || null;
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
   const parse = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } };
-  // gifted: given by the owner from the admin page (ops.mjs), never refunded.
-  const owned = item => Number(item?.purchased?.N || 0) + Number(item?.gifted?.N || 0) - Number(item?.refunded?.N || 0) > 0;
 
   // What the member's last AI EPK found about them (records, labels, shows, press), each from a page that is theirs.
   async function foundFacts(userId) {

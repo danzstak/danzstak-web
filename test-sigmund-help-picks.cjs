@@ -51,7 +51,7 @@ const assert = require("node:assert/strict");
   const write = calls.filter(c => c.purpose === "write").pop();
   assert.match(write.user, /\[1\] What is Music HQ\?/, "the picked Help answer is first");
   assert.ok(JSON.parse(r.body).sources.some(source => source.url === "https://danzstak.com/help.html#tour-hq"));
-  assert.equal(calls.find(c => c.purpose === "extract").maxTokens, 260);
+  assert.equal(calls.find(c => c.purpose === "extract").maxTokens, 300);
   assert.ok(calls.find(c => c.purpose === "extract").schema.required.includes("help"));
 
   // An off-topic question with no Help pick stays off topic; a DanzStak question the sorter matched to Help is answered

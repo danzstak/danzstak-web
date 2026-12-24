@@ -324,6 +324,6 @@
     renderRow(); if (state.available) await rowTapped();
   }
   window.danzstakSigmundBuilds?.offer("profile", () => { void drive(); });
-  window.danzstakProfileAi = { fill };
+  window.danzstakProfileAi = { fill, openEditor, editing: () => Boolean(panel() && !panel().hidden) };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true }); else start();
 })();
