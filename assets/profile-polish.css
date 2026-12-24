@@ -151,3 +151,4 @@ body.profile-page{background:#fff!important}
 }
 /* Owner 12 Dec: "What's on your mind?" keeps one line at 320px (it broke in two beside Photo and Event). */
 .profile-page .profile-create-opener{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:345px){.profile-page .profile-create-opener{padding-inline:10px;font-size:12px}}

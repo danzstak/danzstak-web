@@ -1,10 +1,13 @@
 /* DanzStak looks (assets/ds-looks.js): <html data-look="afterhours|zine|studio">. Backstage is today's look and needs
    nothing here. Each look sets the kit's own colour and type names (--ds-*), so every screen on the kit follows, and
    paints the frame every page shares: the page, the top bar, the bottom tabs, posts and cards. Loaded last on a page. */
-@font-face{font-family:Syne;src:url(fonts/syne.woff2) format("woff2");font-weight:400 800;font-display:swap}
+/* Syne's bold is far wider than the kit's titles; at this size a title takes the same number of lines. */
+@font-face{font-family:"Night Display";src:url(fonts/syne.woff2) format("woff2");font-weight:400 800;font-display:swap;size-adjust:80%}
 @font-face{font-family:"DM Sans";src:url(fonts/dm-sans.woff2) format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:Anton;src:url(fonts/anton.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Special Elite";src:url(fonts/special-elite.woff2) format("woff2");font-display:swap}
+/* The typewriter face runs much wider than the kit's; set to its size it fits the same boxes (its own name, so the EPK's
+   Special Elite stays as it is). */
+@font-face{font-family:"Zine Type";src:url(fonts/special-elite.woff2) format("woff2");font-display:swap;size-adjust:88%}
 
 /* ---------- Afterhours: neon at 3 a.m. ---------- */
 :root[data-look="afterhours"]{color-scheme:dark}
@@ -12,14 +15,14 @@
   --ds-canvas:#221650;--ds-surface:#2F2168;--ds-surface-subtle:#3A2A7A;--ds-ink:#FFFFFF;--ds-ink-soft:#EDE7FF;--ds-muted:#CFC4F5;
   --ds-hairline:#4A3A92;--ds-border:#4A3A92;--ds-accent:#FF3EA5;--ds-accent-soft:#3A1530;--ds-focus:#29E6FF;--ds-online:#29E6FF;
   --ds-font:"DM Sans",system-ui,sans-serif;--ds-radius-card:22px;--ds-shadow-float:0 0 28px rgb(255 62 165/.22);
-  --look-bar:linear-gradient(90deg,#3A1C78,#221650);--look-bar-ink:#FFFFFF;--look-display:Syne,"DM Sans",sans-serif;
+  --look-bar:linear-gradient(90deg,#3A1C78,#221650);--look-bar-ink:#FFFFFF;--look-display:"Night Display","DM Sans",sans-serif;
 }
 /* ---------- Zine: photocopied punk flyer ---------- */
 :root[data-look="zine"]{color-scheme:light}
 :root[data-look="zine"],:root[data-look="zine"] .ds{
   --ds-canvas:#EFE8DA;--ds-surface:#F7F2E7;--ds-surface-subtle:#E6DECB;--ds-ink:#121110;--ds-ink-soft:#2B2926;--ds-muted:#5F594F;
   --ds-hairline:#121110;--ds-border:#121110;--ds-accent:#E5452E;--ds-accent-soft:#F6D9D2;--ds-focus:#E5452E;
-  --ds-font:"Special Elite","Courier New",monospace;--ds-radius-card:0;--ds-radius-pill:0;--ds-shadow-float:5px 5px 0 #121110;
+  --ds-font:"Zine Type","Courier New",monospace;--ds-radius-card:0;--ds-radius-pill:0;--ds-shadow-float:5px 5px 0 #121110;
   --look-bar:#121110;--look-bar-ink:#EFE8DA;--look-display:Anton,Impact,sans-serif;
 }
 /* ---------- Studio: light and frosted, Mac-like ---------- */
@@ -39,22 +42,31 @@
 :root[data-look="studio"] :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar,.ds-mobile-nav){-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 :root[data-look]:not([data-look="backstage"]) :is(header.topbar,.profile-app-header,.chat-header) :is(svg,button,a){color:var(--look-bar-ink)}
 :root[data-look]:not([data-look="backstage"]) .ds-mobile-nav{background:var(--look-bar)!important;border-top:1px solid var(--ds-hairline)!important}
-:root[data-look]:not([data-look="backstage"]) .ds-mobile-nav a{color:var(--ds-muted)!important}
+/* The tabs you are not on stay easy to see (Zine's were near black on black: owner's picture, 2026-12-23). */
+:root[data-look]:not([data-look="backstage"]) .ds-mobile-nav a{color:var(--ds-ink-soft)!important}
 :root[data-look]:not([data-look="backstage"]) .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:var(--ds-accent)!important}
 :root[data-look="zine"] .ds-mobile-nav{border-top:3px solid #121110!important}
-:root[data-look="zine"] .ds-mobile-nav a{color:#EFE8DA!important;opacity:.7}
-:root[data-look="zine"] .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:#E5452E!important;opacity:1}
-:root[data-look="zine"] :is(header.topbar,.profile-app-header) input{background:#EFE8DA!important;color:#121110!important;border:2px solid #EFE8DA!important;border-radius:0!important}
+:root[data-look="zine"]:not(#ds-look) .ds-mobile-nav a{color:#EFE8DA!important}
+:root[data-look="zine"]:not(#ds-look) .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:#C22F1A!important}
+:root[data-look="studio"]:not(#ds-look) .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:#C2410C!important}
+:root[data-look="zine"] :is(header.topbar,.profile-app-header) input{background-color:#EFE8DA!important;color:#121110!important;border-color:#EFE8DA!important;border-radius:0!important}
 
-/* Posts and cards: the look's surface; Zine prints them as cut-out paper with a hard shadow, Studio floats them. */
+/* A look changes colours, type and corners, never where things sit (owner 2026-12-23, Zine and Studio beside Backstage:
+   "Only 1 is correct … all the other templates are off a bit"). Posts used to get margins, side borders and round corners
+   here, which pushed them off a phone's screen or squeezed them. Lines are drawn inside the box, so nothing moves
+   (browser-checks/looks-same-layout.cjs). */
 :root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card,.profile-card,.ds-card,.card,.panel):is(#ds-look,*){background:var(--ds-surface)!important;color:var(--ds-ink)!important;border-color:var(--ds-hairline)!important}
-:root[data-look="afterhours"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){border-radius:22px!important;margin:8px 10px!important;border:1px solid #4A3A92!important;box-shadow:0 0 26px rgb(255 62 165/.18)}
-:root[data-look="zine"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){border:3px solid #121110!important;box-shadow:5px 5px 0 #121110;margin:10px 12px 14px 8px!important;border-radius:0!important;background-image:radial-gradient(rgb(0 0 0/.05) 1px,transparent 1px)!important;background-size:4px 4px!important}
-:root[data-look="studio"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){border-radius:20px!important;margin:10px 12px!important;border:0!important;box-shadow:0 2px 14px rgb(0 0 0/.08)!important;overflow:hidden}
-:root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card) :is(p,span,strong,b,a:not(.ds-btn-go)){color:inherit}
+:root[data-look="afterhours"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){box-shadow:inset 0 1px 0 rgb(255 62 165/.45)!important}
+:root[data-look="zine"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){box-shadow:inset 0 3px 0 #121110!important;background-image:radial-gradient(rgb(0 0 0/.05) 1px,transparent 1px)!important;background-size:4px 4px!important}
+:root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card) :is(p,span,strong,b,a:not(.ds-btn-go)):not([class*="avatar"],[class*="avatar"] *){color:inherit}
 :root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card) :is(small,time,.post-meta,.comment-time){color:var(--ds-muted)!important}
 /* Secondary words and icons stay readable on the look's ground (Afterhours was too dim: owner 2026-12-02). */
-:root[data-look]:not([data-look="backstage"]) :is(.composer-media-button,.post-actions button,.post-action,.action-row button,.reaction-count,.comment-reply-button,.profile-tab,.ds-row__sub,.muted,.hint):is(#ds-look,*){color:var(--ds-ink-soft)!important}
+:root[data-look]:not([data-look="backstage"]) :is(.composer-media-button,.composer-media-word,.post-actions button:not(.likeBtn,.dislikeBtn),.post-action,.action-row button,.reaction-count,.comment-reply-button,.profile-tab,.ds-row__sub,.muted,.hint):is(#ds-look,*){color:var(--ds-ink-soft)!important}
+
+/* Like stays green and Dislike red, as in Backstage; brighter on Afterhours' dark ground. */
+:root[data-look="afterhours"] .post-actions .likeBtn:is(#ds-look,*){color:#5FE3A1!important}
+:root[data-look="afterhours"] .post-actions .dislikeBtn:is(#ds-look,*){color:#FF9A9A!important}
+:root[data-look="afterhours"] .composer-media-button.composer-media-image svg{color:#5FE3A1}:root[data-look="afterhours"] .composer-media-button.composer-media-video svg{color:#FFB08A}
 
 /* Titles in the look's display type. */
 :root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title){font-family:var(--look-display)}
@@ -63,7 +75,7 @@
 
 /* Text boxes take the look's surface. */
 :root[data-look]:not([data-look="backstage"]) :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){background-color:var(--ds-surface-subtle);color:var(--ds-ink);border-color:var(--ds-hairline)}
-:root[data-look="zine"] :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){border:2px solid #121110;border-radius:0}
+:root[data-look="zine"] :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){border-color:#121110;border-radius:0}
 
 /* ---------- the picker (sign-up and Edit profile) ---------- */
 .ds-look-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 12px}

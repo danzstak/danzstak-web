@@ -2757,7 +2757,7 @@ search.type = "search";
 search.setAttribute("inputmode", "search");
 search.setAttribute("aria-label", "Search posts and users");
 const compactSearchQuery = typeof matchMedia === "function"
-  ? matchMedia("(max-width: 360px)")
+  ? matchMedia("(max-width: 700px)")
   : { matches: false, addEventListener() {} };
 function syncSearchPlaceholder() {
   search.placeholder = compactSearchQuery.matches ? "Search" : "Search posts and users";

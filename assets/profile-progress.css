@@ -1,5 +1,7 @@
 /* Profile first (assets/profile-progress.js): how far your profile is, on your own profile under 75%. */
 .profile-progress{margin:10px 16px;padding:12px 14px;border-radius:16px;background:#fff4ec;border:1px solid #ffd2b8;color:#0b0b0c}
+/* Edge to edge on a phone, like the posts (owner 2026-12-23). */
+@media (max-width:700px){.profile-progress{margin:10px calc(50% - 50vw);border-width:1px 0;border-radius:0}}
 .profile-progress h2{margin:0 0 8px;font-size:16px;line-height:1.25;font-weight:800}
 .profile-progress__bar{height:10px;border-radius:999px;background:#ffe1cf;overflow:hidden}
 .profile-progress__bar span{display:block;height:100%;border-radius:999px;background:#ff5a1f}

@@ -262,6 +262,7 @@ textarea {
 /* Owner 12 Dec ("you find a funky button change it"): at 320px the empty field broke "What's on your mind?" over a
    second, cut-off line. The prompt keeps one line; typed words wrap as always. */
 #postText:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 345px) { #postText:placeholder-shown { padding-inline: 10px; } #postText::placeholder { font-size: 12.5px; } }
 
 #feedStatus.feed-load-error .feed-retry { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ds-btn-go, #15803d); color: #fff; font-weight: 800; white-space: nowrap; }
 
@@ -364,7 +365,7 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
 <script src="assets/post-poster.js?v=2" defer></script>
 <link rel="stylesheet" href="assets/link-preview-cards.css?v=5">
 <link rel="stylesheet" href="assets/mix-polish.css?v=32">
-<link rel="stylesheet" href="assets/mix-slots.css?v=10">
+<link rel="stylesheet" href="assets/mix-slots.css?v=11">
 <link rel="stylesheet" href="assets/tribes-polish.css?v=4">
 <link rel="stylesheet" href="assets/tribes-home.css?v=2">
 <link rel="stylesheet" href="assets/tribes-unison.css?v=1">
@@ -378,7 +379,7 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
 <link rel="stylesheet" href="assets/app-tabs.css?v=2">
 <link rel="stylesheet" href="assets/ds-emoji.css?v=1">
 <script src="assets/app-tabs.js?v=7" defer></script>
-<link rel="stylesheet" href="assets/ds-looks.css?v=4">
+<link rel="stylesheet" href="assets/ds-looks.css?v=5">
 <script src="assets/ds-looks.js?v=1"></script>
 <link rel="stylesheet" href="assets/account-paused.css?v=1">
 <script src="assets/account-paused.js?v=1" defer></script>
@@ -2059,7 +2060,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 <script src="assets/image-position.js?v=1" defer></script>
 <script src="assets/comment-edit.js?v=2" defer></script>
 <script src="assets/when-near.js?v=1" defer></script>
-<script src="assets/feed-enhancements.js?v=626" defer></script>
+<script src="assets/feed-enhancements.js?v=627" defer></script>
 <script src="assets/ops-menu.js?v=1" defer></script>
 <script src="assets/credit-menu.js?v=1" defer></script>
 <script src="assets/ds-emoji.js?v=1" defer></script>
