@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const origin = process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8132", output = path.resolve("docs/screenshots/open-calls");
+const origin = String(process.env.DANZSTAK_BASE_URL || process.env.DANZSTAK_LOCAL_URL || "http://127.0.0.1:8132").replace(/\/$/, ""), output = path.resolve("docs/screenshots/open-calls");
 const WIDTHS = (process.env.WIDTHS || "320,360,390,430,1280").split(",").map(Number), LANGS = (process.env.LANGS || "en,it,fr,es").split(",");
 const TAB = { en: "Open calls", it: "Bandi aperti", fr: "Appels ouverts", es: "Convocatorias" }, PAY = { en: /You have to pay/, it: /Bisogna pagare/, fr: /Il faut payer/, es: /Hay que pagar/ };
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
