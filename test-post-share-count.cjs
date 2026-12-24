@@ -88,11 +88,12 @@ const json = async body => { const response = await call(body); return { status:
   // The share sheet records every place and shows the server's count.
   const sheet = read("assets/post-sharing.js");
   assert.match(sheet, /shareFetch\('\/post-views', \{ method: 'POST', credentials: 'include', headers: \{ 'Content-Type': 'application\/json' \}, body: JSON\.stringify\(\{ postId, share: place \}\) \}\)/);
-  assert.match(sheet, /sfs\.addEventListener\('click', \(\) => \{\n\s+recordShare\(post\.dataset\.postId, 'link'\);/, "the link-copying outbound button counts as a copied link");
-  assert.match(sheet, /a\.addEventListener\('click', \(\) => recordShare\(post\.dataset\.postId, name\.toLowerCase\(\)\)\)/);
-  assert.match(sheet, /mail\.addEventListener\('click', \(\) => recordShare\(post\.dataset\.postId, 'email'\)\)/);
-  assert.match(sheet, /navigator\.share\(\{ title: 'DanzStak', text, url: url\.href \}\)\.then\(\(\) => recordShare\(post\.dataset\.postId, 'more'\)\)/, "More counts only when the phone's share went through");
+  assert.match(sheet, /sfs\.addEventListener\('click', \(\) => \{\n\s+record\('link'\);/, "the link-copying outbound button counts as a copied link");
+  assert.match(sheet, /a\.addEventListener\('click', \(\) => record\(name\.toLowerCase\(\)\)\)/);
+  assert.match(sheet, /mail\.addEventListener\('click', \(\) => record\('email'\)\)/);
+  assert.match(sheet, /navigator\.share\(\{ title: 'DanzStak', text, url: link\(\) \}\)\.then\(\(\) => record\('more'\)\)/, "More counts only when the phone's share went through");
   assert.match(sheet, /recordShare\(post\.dataset\.postId, 'link'\)/);
+  assert.match(sheet, /record: place => recordShare\(post\.dataset\.postId, place\)/, "every button in the post's row counts on that post");
   const places = [...source.match(/const POST_SHARE_PLACES = new Set\(\[([^\]]+)\]\)/)[1].matchAll(/"([a-z]+)"/g)].map(m => m[1]);
   const networks = [...sheet.matchAll(/^\s+\['([A-Za-z]+)', '/gm)].map(m => m[1].toLowerCase());
   assert.ok(networks.length >= 8 && networks.every(name => places.includes(name)), `every network button is a place the server counts (${networks})`);

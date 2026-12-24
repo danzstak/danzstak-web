@@ -3,6 +3,17 @@
 .post-share{display:grid;gap:16px;min-width:0}
 .post-share__apps{display:flex;gap:6px;margin:0 -16px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .post-share__apps::-webkit-scrollbar{display:none}
+/* The profile's Share sheet: every app in sight, nothing to scroll to. */
+.post-share__apps--all{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:10px 4px;margin:0 0 14px;padding:4px 0;overflow:visible}
+.post-share__apps--all .post-share__app{width:auto;min-width:0}
+.post-share__apps--all .post-share__app-name{max-width:100%;overflow:visible;white-space:normal;text-align:center}
+.dark-mode .post-share__apps--all .post-share__app-name{color:#f5f7fb}
+.profile-share-actions{align-items:center}
+/* Close sits in the sheet's top corner, always in sight; the row below keeps to one line. */
+.profile-share-dialog h2{padding-right:52px}
+.profile-share-actions button{min-width:0;padding-inline:8px}
+.profile-share-actions button.ds-icon-button{flex:0 0 48px;width:48px;height:48px;min-height:48px;padding:0}
+.profile-share-actions button.ds-icon-button:last-child{position:absolute;top:12px;right:12px}
 .post-share__app{flex:none;display:grid;justify-items:center;gap:6px;width:68px;min-height:76px;padding:0;border:0;background:none;color:var(--ds-ink,#0b0b0c);font:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .post-share__app:active .post-share__badge{transform:scale(.94)}
 .post-share__badge{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#fff;font:800 22px/1 var(--ds-font-body,Archivo,sans-serif);transition:transform .15s}

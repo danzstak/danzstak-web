@@ -51,6 +51,8 @@ html.sigmund-working [data-sigmund-zone],html.sigmund-working [data-sigmund-zone
 .sigmund-work .sigmund-sheet .epk-ai-actions{background:linear-gradient(transparent,var(--sig-canvas) 30%)}
 .sigmund-work .sigmund-sheet :is(.epk-ai-note,.epk-ai-pick-copy small,.epk-ai-snippet,.epk-ai-total small){color:var(--sig-muted)}
 .sigmund-work .sigmund-sheet .epk-ai-status{color:var(--sig-ink)}
+/* The tonal buttons' dark orange words are made for a light page (his phone, 23 Dec 2026: "Add my Facebook download"). */
+@media(prefers-color-scheme:dark){.sigmund-work{--ds-btn-tonal-ink:#ffb088;--ds-btn-tonal:rgba(239,108,32,.18)}}
 .sigmund-work .ds-fan-news-ai-panel{padding:0;border:0}
 .sigmund-work .ds-fan-news-ai-panel :is(.ds-fan-join-label,.ds-fan-join-status,.ds-fan-news-ai-price){color:var(--sig-ink)}
 .sigmund-work .ds-fan-news-ai-panel .ds-fan-join-note:not(.ds-fan-news-ai-price){color:var(--sig-muted)}

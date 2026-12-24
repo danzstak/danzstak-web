@@ -14,7 +14,7 @@
     reply: "Someone is waiting for a reply", replies: "{n} comments are waiting for a reply", answer: "Answer", later: "Not now",
     gaps: "Your profile is missing", fill: "Add it now", parts: { picture: "Profile photo", cover: "Cover photo", name: "Name", handle: "Username", bio: "Bio", location: "Home town", story: "Your story", website: "A link" },
     show: "You have a show coming up", showWhy: "You haven't posted about it yet.", write: "Write the post", quiet: "You haven't posted in {n} days", quietWhy: "Tell people what you're working on.", none: "You haven't posted yet", playing: "{what}, {date}.",
-    words: "Rewrite my bio and story", wordsWhy: "Comes with the AI profile. Uses 1 of its 3 drafts.", share: "Your profile looks good. Share it everywhere.", shareWhy: "Send your link to Instagram, Facebook, WhatsApp and the rest.", shareGo: "Share my profile",
+    words: "Rewrite my bio and story", wordsWhy: "Comes with the AI profile. Uses 1 of its 3 drafts.", share: "Your profile looks good. Share it everywhere.", shareWhy: "Send your link to Facebook, WhatsApp, X and the rest.", shareGo: "Share my profile",
     likes: "{n} likes", like: "1 like", photo: "Photo", video: "Video", see: "Open the post", wrong: "That didn't work. Nothing was changed. Try again." };
   const WORDS = {
     it: { row: "Ripulisci il mio profilo", free: "Gratis", reading: "Leggo il tuo profilo e i tuoi post…", found: "{n} cose da guardare.", foundOne: "1 cosa da guardare.", clean: "Il tuo profilo va bene.", failed: "Ora non riesco a leggere i tuoi post. Non è cambiato niente.", again: "Riprova", signin: "Accedi, poi chiedimelo di nuovo.",
@@ -23,7 +23,7 @@
       reply: "Qualcuno aspetta una risposta", replies: "{n} commenti aspettano una risposta", answer: "Rispondi", later: "Non ora",
       gaps: "Al tuo profilo manca", fill: "Aggiungi ora", parts: { picture: "Foto del profilo", cover: "Copertina", name: "Nome", handle: "Nome utente", bio: "Bio", location: "Città", story: "La tua storia", website: "Un link" },
       show: "Hai un concerto in arrivo", showWhy: "Non ne hai ancora parlato.", write: "Scrivi il post", quiet: "Non pubblichi da {n} giorni", quietWhy: "Racconta a cosa stai lavorando.", none: "Non hai ancora pubblicato niente", playing: "{what}, {date}.",
-      words: "Riscrivi la mia bio e la mia storia", wordsWhy: "È compreso nel profilo IA. Usa 1 delle sue 3 bozze.", share: "Il tuo profilo va bene. Condividilo ovunque.", shareWhy: "Manda il tuo link su Instagram, Facebook, WhatsApp e tutti gli altri.", shareGo: "Condividi il mio profilo",
+      words: "Riscrivi la mia bio e la mia storia", wordsWhy: "È compreso nel profilo IA. Usa 1 delle sue 3 bozze.", share: "Il tuo profilo va bene. Condividilo ovunque.", shareWhy: "Manda il tuo link su Facebook, WhatsApp, X e tutti gli altri.", shareGo: "Condividi il mio profilo",
       likes: "{n} Mi piace", like: "1 Mi piace", photo: "Foto", video: "Video", see: "Apri il post", wrong: "Non ha funzionato. Non è cambiato niente. Riprova." },
     fr: { row: "Nettoyer mon profil", free: "Gratuit", reading: "Je lis ton profil et tes publications…", found: "{n} choses à regarder.", foundOne: "1 chose à regarder.", clean: "Ton profil est bien.", failed: "Je n'arrive pas à lire tes publications pour l'instant. Rien n'a changé.", again: "Réessayer", signin: "Connecte-toi, puis redemande-moi.",
       double: "Tu as publié ça deux fois", doubles: "Tu as publié ça {n} fois", remove: "Retirer", removeOne: "Retirer celle du {date}", both: "Tout garder", removed: "Retirée.", kept: "Laissé tel quel.",
@@ -31,7 +31,7 @@
       reply: "Quelqu'un attend une réponse", replies: "{n} commentaires attendent une réponse", answer: "Répondre", later: "Pas maintenant",
       gaps: "Il manque à ton profil", fill: "Ajouter maintenant", parts: { picture: "Photo de profil", cover: "Couverture", name: "Nom", handle: "Nom d'utilisateur", bio: "Bio", location: "Ville", story: "Ton histoire", website: "Un lien" },
       show: "Tu as un concert bientôt", showWhy: "Tu n'en as pas encore parlé.", write: "Écrire la publication", quiet: "Tu n'as rien publié depuis {n} jours", quietWhy: "Raconte ce que tu prépares.", none: "Tu n'as encore rien publié", playing: "{what}, {date}.",
-      words: "Réécrire ma bio et mon histoire", wordsWhy: "Compris avec le profil IA. Utilise 1 de ses 3 brouillons.", share: "Ton profil est bien. Partage-le partout.", shareWhy: "Envoie ton lien sur Instagram, Facebook, WhatsApp et les autres.", shareGo: "Partager mon profil",
+      words: "Réécrire ma bio et mon histoire", wordsWhy: "Compris avec le profil IA. Utilise 1 de ses 3 brouillons.", share: "Ton profil est bien. Partage-le partout.", shareWhy: "Envoie ton lien sur Facebook, WhatsApp, X et les autres.", shareGo: "Partager mon profil",
       likes: "{n} J'aime", like: "1 J'aime", photo: "Photo", video: "Vidéo", see: "Ouvrir la publication", wrong: "Ça n'a pas marché. Rien n'a changé. Réessaie." },
     es: { row: "Limpiar mi perfil", free: "Gratis", reading: "Leo tu perfil y tus publicaciones…", found: "{n} cosas para mirar.", foundOne: "1 cosa para mirar.", clean: "Tu perfil está bien.", failed: "Ahora no puedo leer tus publicaciones. No ha cambiado nada.", again: "Probar otra vez", signin: "Inicia sesión y pídemelo otra vez.",
       double: "Has publicado esto dos veces", doubles: "Has publicado esto {n} veces", remove: "Quitar", removeOne: "Quitar la del {date}", both: "Dejarlas todas", removed: "Quitada.", kept: "Se queda como está.",
@@ -39,7 +39,7 @@
       reply: "Alguien espera una respuesta", replies: "{n} comentarios esperan respuesta", answer: "Responder", later: "Ahora no",
       gaps: "A tu perfil le falta", fill: "Añadir ahora", parts: { picture: "Foto de perfil", cover: "Portada", name: "Nombre", handle: "Nombre de usuario", bio: "Bio", location: "Ciudad", story: "Tu historia", website: "Un enlace" },
       show: "Tienes un concierto pronto", showWhy: "Aún no has publicado nada sobre él.", write: "Escribir la publicación", quiet: "Llevas {n} días sin publicar", quietWhy: "Cuenta en qué estás trabajando.", none: "Aún no has publicado nada", playing: "{what}, {date}.",
-      words: "Reescribir mi bio y mi historia", wordsWhy: "Viene con el perfil con IA. Usa 1 de sus 3 borradores.", share: "Tu perfil está bien. Compártelo en todas partes.", shareWhy: "Manda tu enlace a Instagram, Facebook, WhatsApp y los demás.", shareGo: "Compartir mi perfil",
+      words: "Reescribir mi bio y mi historia", wordsWhy: "Viene con el perfil con IA. Usa 1 de sus 3 borradores.", share: "Tu perfil está bien. Compártelo en todas partes.", shareWhy: "Manda tu enlace a Facebook, WhatsApp, X y los demás.", shareGo: "Compartir mi perfil",
       likes: "{n} Me gusta", like: "1 Me gusta", photo: "Foto", video: "Vídeo", see: "Abrir la publicación", wrong: "No ha funcionado. No ha cambiado nada. Prueba otra vez." }
   };
   const lang = () => { const base = String(document.documentElement.lang || "").slice(0, 2).toLowerCase(); return WORDS[base] ? base : "en"; };
@@ -128,6 +128,10 @@
   function leave(href) { try { history.replaceState(history.state, "", "/profile.html?sigmund=check"); } catch { /* Back opens the profile */ } location.assign(href); }
 
   let box = null, running = 0, changed = false;
+  // The wall behind him follows each change at once. Never a reload: it would close the Share sheet, Edit profile or the post he opened.
+  const onWall = id => document.querySelector(`.profile-post-card[data-post-id="${CSS.escape(String(id))}"]`);
+  function gone(id) { changed = true; onWall(id)?.remove(); if (Array.isArray(window.danzstakProfilePosts)) window.danzstakProfilePosts = window.danzstakProfilePosts.filter(post => post.postId !== id); }
+  function nowPublic(id) { const node = onWall(id); if (!node) return; node.dataset.audience = "public"; const label = node.querySelector(".profile-post-meta > span"); if (label) label.textContent = "Public"; }
   const card = title => { const node = el("li", "sigmund-check-card"); node.append(el("h3", "", title)); return node; };
   const openCards = () => box ? box.querySelectorAll(".sigmund-check-card:not(.is-done)").length : 0;
   function settle(node, line) {
@@ -161,7 +165,7 @@
         }
         remove.disabled = true; const got = await call(`/secure-posts/${encodeURIComponent(post.postId)}`, { method: "DELETE", body: JSON.stringify({ mode }) });
         if (!got.ok) { remove.disabled = false; problem(node); return; }
-        changed = true; left -= 1; side.remove(); if (left < 2) settle(node, w.removed);
+        gone(post.postId); left -= 1; side.remove(); if (left < 2) settle(node, w.removed);
       });
       remove.setAttribute("aria-label", w.removeOne.replace("{date}", dateOf(post.createdAt))); side.append(preview(post, likes), remove); pair.append(side);
     }
@@ -172,7 +176,7 @@
     const go = button(w.makePublic, "sigmund-check-go", async () => {
       go.disabled = true; const got = await call(`/secure-posts/${encodeURIComponent(post.postId)}`, { method: "PATCH", body: JSON.stringify({ audience: "public" }) });
       if (!got.ok) { go.disabled = false; problem(node); return; }
-      changed = true; settle(node, w.isPublic);
+      nowPublic(post.postId); settle(node, w.isPublic);
     });
     node.append(preview(post), actions(button(w.keep, "sigmund-check-plain", () => { keep([post.postId]); settle(node, w.kept); }), go)); return node;
   }
@@ -226,8 +230,7 @@
     const more = el("div", "sigmund-check-words"); more.append(button(w.words, "sigmund-check-plain", () => window.danzstakSigmundFix?.start("profile", "")), el("p", "", w.wordsWhy)); box.append(more);
     finish();
   }
-  // What he changed shows on the page once he is closed.
-  window.addEventListener("danzstak:sigmund-closed", () => { running += 1; box = null; if (changed && !window.danzstakProfileAi?.editing?.()) { changed = false; setTimeout(() => location.reload(), 250); } });
+  window.addEventListener("danzstak:sigmund-closed", () => { running += 1; box = null; if (changed) { changed = false; document.querySelector('[data-profile-tab="Photos"].active, [data-profile-tab="Videos"].active')?.click(); } });
 
   // ---------- the way in: a row in Edit profile ----------
   function mountRow() {

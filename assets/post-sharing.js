@@ -87,46 +87,53 @@
       .then(data => { const count = Number(data?.shareCount); if (!Number.isFinite(count)) return; for (const node of document.querySelectorAll('.post[data-post-id],.profile-post-card[data-post-id]')) if (node.dataset.postId === postId) node.dataset.shareCount = String(Math.max(0, count)); })
       .catch(() => {});
   }
-  async function openShareDialog(post) {
-    if (post.dataset.audience !== 'public') return;
-    const opener = post.querySelector('.shareBtn,.profile-post-share');
-    // danzstak.com/p/<id>: the short link whose page carries the post's preview (a crawler never sees feed.html#post-…).
-    const url = new URL('/p/' + encodeURIComponent(post.dataset.postId), location.origin);
-    const text = (post.querySelector('.post-content, .profile-post-content')?.textContent.trim() || 'On DanzStak').slice(0, 200);
-    const u = encodeURIComponent(url.href), tx = encodeURIComponent(text), ut = encodeURIComponent(text + ' ' + url.href);
-    const box = el('div', 'post-share');
-
-    // ---- outside DanzStak: plain share links, no SDKs or platform APIs.
-    const outside = el('div', 'post-share__apps'); outside.setAttribute('role', 'group'); outside.setAttribute('aria-label', t('Share to other networks'));
+  // The row of apps outside DanzStak: plain share links, no SDKs or platform APIs. The post sheet and the profile's Share sheet
+  // (assets/profile-sharing.js) use this one row. `link` is asked again by refresh(), for a sheet whose link can change; `more`
+  // is off where the sheet has its own button for the phone's share menu.
+  function appsRow({ link, text, record = () => {}, more = true }) {
+    const row = el('div', 'post-share__apps'), links = []; row.setAttribute('role', 'group'); row.setAttribute('aria-label', t('Share to other networks'));
     const tile = (tag, name, badge) => { const node = el(tag, 'post-share__app'); node.setAttribute('aria-label', t('Share to {name}', { name })); node.append(badge, el('span', 'post-share__app-name', name)); return node; };
+    const plain = name => { const badge = el('span', 'post-share__badge post-share__badge--plain'); badge.append(icon(name)); badge.setAttribute('aria-hidden', 'true'); return badge; };
     {
       const badge = el('span', 'post-share__badge post-share__badge--sfs'); badge.setAttribute('aria-hidden', 'true');
       const logo = el('img', 'post-share__sfs-logo'); logo.src = 'assets/sfs-token.png'; logo.alt = ''; logo.width = 52; logo.height = 52; logo.decoding = 'async';
       badge.append(logo);
       const sfs = tile('a', 'SFScoop', badge); sfs.classList.add('post-share-social', 'post-share__app--sfs'); sfs.href = SFSCOOP_URL; sfs.target = '_blank'; sfs.rel = 'noopener noreferrer';
       sfs.addEventListener('click', () => {
-        recordShare(post.dataset.postId, 'link'); // the button copies the post's link before it opens the other app
+        record('link'); // the button copies the link before it opens the other app
         // The link is on the clipboard before SFScoop opens; the tab opens either way.
-        navigator.clipboard?.writeText(url.href).then(() => window.danzstakShowFeedback?.(t('Link copied. Paste it on SFScoop.'))).catch(() => {});
+        navigator.clipboard?.writeText(link()).then(() => window.danzstakShowFeedback?.(t('Link copied. Paste it on SFScoop.'))).catch(() => {});
       });
-      outside.append(sfs);
+      row.append(sfs);
     }
-    for (const [name, letter, colour, link] of NETWORKS) {
+    for (const [name, letter, colour, address] of NETWORKS) {
       const badge = el('span', 'post-share__badge', letter); badge.style.background = colour; badge.setAttribute('aria-hidden', 'true');
-      const a = tile('a', name, badge); a.classList.add('post-share-social'); a.href = link(u, tx, ut); a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.addEventListener('click', () => recordShare(post.dataset.postId, name.toLowerCase()));
-      outside.append(a);
+      const a = tile('a', name, badge); a.classList.add('post-share-social'); a.target = '_blank'; a.rel = 'noopener noreferrer'; links.push([a, address]);
+      a.addEventListener('click', () => record(name.toLowerCase()));
+      row.append(a);
     }
-    const mailBadge = el('span', 'post-share__badge post-share__badge--plain'); mailBadge.append(icon('mail')); mailBadge.setAttribute('aria-hidden', 'true');
-    const mail = tile('a', t('Email'), mailBadge); mail.classList.add('post-share-social'); mail.href = 'mailto:?subject=' + encodeURIComponent('On DanzStak') + '&body=' + ut;
-    mail.addEventListener('click', () => recordShare(post.dataset.postId, 'email'));
-    outside.append(mail);
-    if (navigator.share) {
-      const moreBadge = el('span', 'post-share__badge post-share__badge--plain'); moreBadge.append(icon('ellipsis')); moreBadge.setAttribute('aria-hidden', 'true');
-      const more = tile('button', t('More'), moreBadge); more.type = 'button'; more.setAttribute('aria-label', t('More apps'));
-      more.addEventListener('click', () => { navigator.share({ title: 'DanzStak', text, url: url.href }).then(() => recordShare(post.dataset.postId, 'more')).catch(() => {}); });
-      outside.append(more);
+    const mail = tile('a', t('Email'), plain('mail')); mail.classList.add('post-share-social'); links.push([mail, (u, tx, ut) => 'mailto:?subject=' + encodeURIComponent('On DanzStak') + '&body=' + ut]);
+    mail.addEventListener('click', () => record('email'));
+    row.append(mail);
+    if (more && navigator.share) {
+      const node = tile('button', t('More'), plain('ellipsis')); node.type = 'button'; node.setAttribute('aria-label', t('More apps'));
+      node.addEventListener('click', () => { navigator.share({ title: 'DanzStak', text, url: link() }).then(() => record('more')).catch(() => {}); });
+      row.append(node);
     }
+    row.refresh = () => { const url = link(), u = encodeURIComponent(url), tx = encodeURIComponent(text), ut = encodeURIComponent(text + ' ' + url); for (const [node, address] of links) node.href = address(u, tx, ut); };
+    row.refresh(); return row;
+  }
+  globalThis.danzstakShareApps = appsRow;
+  async function openShareDialog(post) {
+    if (post.dataset.audience !== 'public') return;
+    const opener = post.querySelector('.shareBtn,.profile-post-share');
+    // danzstak.com/p/<id>: the short link whose page carries the post's preview (a crawler never sees feed.html#post-…).
+    const url = new URL('/p/' + encodeURIComponent(post.dataset.postId), location.origin);
+    const text = (post.querySelector('.post-content, .profile-post-content')?.textContent.trim() || 'On DanzStak').slice(0, 200);
+    const box = el('div', 'post-share');
+
+    // ---- outside DanzStak.
+    const outside = appsRow({ link: () => url.href, text, record: place => recordShare(post.dataset.postId, place) });
 
     // ---- the link.
     const linkRow = el('div', 'post-share__link');

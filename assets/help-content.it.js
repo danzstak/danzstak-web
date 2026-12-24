@@ -138,7 +138,10 @@
       { id: "albums", q: "Come funzionano gli album?", a: [
         "Le foto e i video che pubblichi finiscono da soli in Caricamenti da cellulare o Caricamenti da computer. Nelle schede Foto e Video puoi creare i tuoi album, rinominarli, spostare le foto da uno all'altro e scegliere chi vede ogni album." ] },
       { id: "shareprofile", q: "Come condivido il mio profilo?", a: [
-        "Apri il tuo profilo → Condividi. Copia il link e mandalo dove vuoi. Decidi tu se la tua foto e il tuo nome compaiono nell'anteprima del link." ] },
+        "Apri il tuo profilo → Condividi. Tocca un'app (Facebook, WhatsApp, X e altre), oppure copia il link e mandalo dove vuoi. Decidi tu se la tua foto e il tuo nome compaiono nell'anteprima del link." ] },
+      { id: "cleanup", q: "Come ripulisco il mio profilo?", a: [
+        "Tocca Ripulisci il mio profilo in Modifica profilo, o scrivi a Sigmund \"ripulisci il mio profilo\". Guarda i tuoi post e il tuo profilo e ti mostra cosa vale la pena sistemare: un post pubblicato due volte, un commento che aspetta una risposta, cosa manca al tuo profilo, un post di musica che vedono solo gli amici e un concerto di cui non hai ancora parlato. Ogni voce mostra il post di cui parla.",
+        "È gratis. Sigmund non elimina, non pubblica e non rende pubblico niente da solo: ogni modifica la tocchi tu, e Rimuovi ti chiede prima. Finita la lista, ti propone di condividere il profilo. Fargli riscrivere bio e storia è il profilo con l'AI, e usa 1 delle sue 3 bozze ogni 24 ore." ] },
       { id: "aiprofile", q: "Che cos'è \"Scrivilo con l'AI\"?", a: [
         "Prepara una bozza della tua bio e dei dati del profilo partendo da poche domande. Controlli ogni parola prima di salvare. Paghi una volta, poi fai tutte le bozze che vuoi, 3 ogni 24 ore.",
         "Costa $6.30 una volta sola ($5 + commissione). I pagamenti sono reali: l'importo viene addebitato sulla tua carta." ] },
