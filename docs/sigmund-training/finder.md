@@ -1546,3 +1546,23 @@ The GitHub deploy role can't create this function (see the notes above), so it i
 - Only the organiser's own page or its own application form. News about a call, a list of calls and paid listing sites don't count.
 - A call is kept only when the page's own words say it is open and give the date he reads. A fee to apply or play is always flagged. No address, phone or person's name is kept.
 - He re-reads each call within the week. Closed, past its date, or not seen on its page for 14 days: off the list. He applies for nobody and writes to no one.
+
+## Part 27: Getting DanzStak into Google News (owner 24 Dec 2026: "sigmud should search every morning for pr that is released from the outlets", "and see who publishes", "a simple google search", "as a publists sigmund needs to get danzstak in google news"; then "Write the plan")
+
+What is true today (checked 24 Dec):
+- The pickup check (PRESS-PICKUP) reads each outlet a release went to 3 and 7 days after the send. The watch's web search for "DanzStak" runs once a week (Part 13, part 5).
+- Both count a page for a release only by that release's headlines (`PRESS_RELEASES` in `press-results.mjs`). The list holds only the 12 Dec launch release. So the pickups of the 24 Dec release ("DanzStak Opens Dec. 24 With a Press Kit Builder, Booking Tools and a Shop for Independent Artists") and the Sigmund release ("DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps") are not credited to a release. On 24 Dec the published list showed PRLog only, while a plain web search found Music Existence (two stories on 24 Dec), PRLog (16 Dec) and the CelebrityAccess listing.
+- The Signal's news sitemap is live at https://danzstak.com/signal/sitemap.xml, carries Google's news tags on stories of the last two days, and is listed in robots.txt.
+- Google picks the stories in Google News by itself. Nothing DanzStak sends guarantees a place there.
+
+The plan:
+1. **Every morning, who published.**
+   - From 25 Dec, Claude Code runs a plain web search each morning at 9:43 a.m. San Francisco time ("DanzStak", and each release's headline) and sends the owner who published since the day before, with links and the running total. This is the stopgap until Sigmund does it himself.
+   - Then Sigmund does it himself: the watch's web search runs every morning instead of once a week, with the same reader and web rules (robots.txt, never past a 403 or 429, his own user agent). A result is only a pointer; a page counts only when its own text names DanzStak. The searches come out of the finder's caps (60 a run, 400 and US$3 a day).
+   - The two newer releases join `PRESS_RELEASES` with the headlines they really went out under, read from their sent records. A translation is added only once checked against what was sent, never guessed.
+   - A new pickup shows on Admin → Watch and in the owner's morning report.
+2. **Coverage by outlets that are in Google News.** This is the publicist's road in: a story on an outlet Google already carries can show in Google News. Sigmund keeps pitching only through the rules that stand (verified desks, the owner's yes to each release, sender and list), and every pickup he finds is counted as above.
+3. **The Signal as a news source.** The owner adds danzstak.com in Google's Publisher Center and checks the news sitemap in Search Console. Only he can sign in there; Claude Code can't.
+4. **What waits on the owner:** his yes to build steps 1 (Sigmund's part) and 2, each deploy's Approve, and the Publisher Center sign-in.
+
+Open question for the owner: should outlets already seen in Google News go first in a release's send list?
