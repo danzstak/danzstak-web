@@ -73,6 +73,7 @@ import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
+import { withDanzstakEpks } from "./epk-words.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
@@ -469,7 +470,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   search: async () => { await aiEpkHandler(); return sigmundSearch; },
-  readPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }),
+  readPage: withDanzstakEpks(safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }), publishedKit),
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
@@ -7599,6 +7600,12 @@ async function postShareData(event, postId) {
 // Task 20: the small "Verified artist on DanzStak" mark, dated, with how the act showed control of its page.
 function verifiedMark(item) {
   return item?.verifiedAt?.S ? { at: item.verifiedAt.S, method: item.verifiedMethod?.S || "" } : null;
+}
+
+// The published kit as a visitor sees it, or null (Sigmund reads DanzStak's own EPKs here: epk-words.mjs).
+async function publishedKit(publicId) {
+  const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: epkPublicPartition }, tourId: { S: publicId } } }));
+  return Item ? epkForViewer(JSON.parse(Item.plan?.S || "{}"), true) : null;
 }
 
 async function publicEpk(event, publicId) {
