@@ -62,6 +62,11 @@ async function shot(page, name) { try { await page.screenshot({ path: path.join(
         self.__destination = "";
         const [notification] = await self.registration.getNotifications({ tag }); if (!notification) return { left: -1, destination: "" }; const event = new NotificationEvent("notificationclick", { notification, action }); const waits = []; event.waitUntil = p => waits.push(p); self.dispatchEvent(event); await Promise.all(waits.map(p => p.catch?.(e => String(e)))); return { left: (await self.registration.getNotifications({ tag })).length, destination: self.__destination }; }, { tag, action });
 
+      // The tap itself takes the open window to the address. Going there a second time cancelled both trips on a busy
+      // machine (2026-12-23: net::ERR_ABORTED), so the window gets its time first; only a tap that opens a new window
+      // (stubbed here) needs the page sent there.
+      const arrive = url => page.waitForURL(url, { waitUntil: "domcontentloaded", timeout: 8000 }).catch(() => page.goto(url, { waitUntil: "domcontentloaded" }));
+
       // 1. Call: Accept + Decline, sticky; Decline → server, no window.
       const shown = await push({ type: "call", title: "Incoming DanzStak call", body: "SFScoop is calling by video.", tag: `call-${CALL}`, url: `/messages.html?member=${MEMBER}`, answerTitle: "Accept", declineTitle: "Decline", dismissTitle: "Dismiss" });
       const call = shown.find(n => n.tag === `call-${CALL}`);
@@ -81,7 +86,7 @@ async function shot(page, name) { try { await page.screenshot({ path: path.join(
       await push({ type: "booking", title: "Club Lux answered your pitch", body: "We have the 14th open", tag: `booking-${OUTREACH}`, url: `/messages.html?section=bookings&outreach=${OUTREACH}` });
       const bookingTap = await click(`booking-${OUTREACH}`);
       if (!String(bookingTap.destination).endsWith(`/sync/?section=bookings&outreach=${OUTREACH}`)) failures.push(`${label}: booking tap goes to "${bookingTap.destination}"`);
-      if (bookingTap.destination) await page.goto(bookingTap.destination, { waitUntil: "domcontentloaded" });
+      if (bookingTap.destination) await arrive(bookingTap.destination);
       const booking = await settled(page, () => ({ url: location.href, section: document.body.dataset.syncScreen || document.querySelector(".chat-filters .active")?.dataset.chatFilter || "" })) || {};
       if (!/bookings/.test(booking.section)) failures.push(`${label}: booking push did not open the bookings section (${JSON.stringify(booking)})`);
       await shot(page, `1-booking-tap-${width}`);
@@ -89,7 +94,7 @@ async function shot(page, name) { try { await page.screenshot({ path: path.join(
       await push({ type: "message", title: "New DanzStak message", body: "SFScoop sent you a message.", tag: "message-abc", url: `/messages.html?member=${MEMBER}` });
       const messageTap = await click("message-abc");
       if (!String(messageTap.destination).endsWith(`/sync/?member=${MEMBER}`)) failures.push(`${label}: message tap goes to "${messageTap.destination}"`);
-      if (messageTap.destination) await page.goto(messageTap.destination, { waitUntil: "domcontentloaded" });
+      if (messageTap.destination) await arrive(messageTap.destination);
       await page.waitForTimeout(800);
       const chat = await settled(page, () => ({ url: location.href, open: document.body.classList.contains("is-conversation-open"), name: document.getElementById("conversationName")?.textContent || "" })) || {};
       if (!(chat.open && /SFScoop/.test(chat.name))) failures.push(`${label}: message push did not open that chat (${JSON.stringify(chat)})`);
