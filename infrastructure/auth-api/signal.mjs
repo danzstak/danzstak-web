@@ -750,5 +750,5 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     }
   }
 
-  return { handle, publishOfficial, officialState, removeOfficial };
+  return { handle, publishOfficial, officialState, removeOfficial, latest };
 }

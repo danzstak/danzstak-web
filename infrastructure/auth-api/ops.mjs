@@ -649,5 +649,5 @@ export function createOps({
     return reply(200, { done: action, closed: together.length });
   }
 
-  return { handle, bump, metric, active, source, isOwner };
+  return { handle, bump, metric, active, source, isOwner, summary };
 }

@@ -99,6 +99,7 @@ import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_
 import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./official-publicity.mjs";
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
 import { createSafetyDesk } from "./safety-desk.mjs";
+import { createSigmundNow } from "./sigmund-now.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -481,6 +482,39 @@ const sigmundDocs = () => sigmundDocsInstance ||= createSigmundDocs({
   log: (message, details) => console.warn(message, details)
 });
 let sigmundPages = null;
+// SIGMUND-NOW: "what's happening on DanzStak?" from its own records, and the owner's day for an owner only.
+const sigmundNow = () => createSigmundNow({
+  shows: async () => JSON.parse((await ticketing({ requestContext: { http: { method: "GET" } }, rawPath: "/marketplace/events/upcoming", headers: {} })).body || "{}").events || [],
+  stories: () => signalService().latest(6),
+  epks: async () => (await queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: epkPublicPartition } }, ProjectionExpression: "tourId, #name, updatedAt", ExpressionAttributeNames: { "#name": "name" } }))
+    .map(item => ({ id: item.tourId?.S || "", name: item.name?.S || "", updatedAt: item.updatedAt?.S || "" })).filter(item => validEpkId(item.id) && item.name),
+  calls: stageOpenCalls,
+  // Public posts only (publicPostPreview's rule), never one from a paused account.
+  posts: async () => {
+    const [items, paused] = await Promise.all([scanAll({ TableName: postsTable, FilterExpression: "audience = :public AND createdAt >= :since", ExpressionAttributeValues: { ":public": { S: "public" }, ":since": { S: new Date(Date.now() - 7 * 86400000).toISOString() } } }), opsMemberActions.pausedIds()]);
+    const open = items.filter(item => publicPostPreview(item) && !item.sharedPostId?.S && !paused.has(item.userId?.S)), names = await loadFeedAuthorNames(open);
+    return open.map(item => ({ id: item.postId.S, authorId: item.userId?.S || "", authorEmail: String(item.userEmail?.S || "").trim().toLowerCase(), author: names.get(String(item.userEmail?.S || "").trim().toLowerCase()) || "", text: publicPostPreview(item).text, at: item.createdAt?.S || "" }));
+  },
+  // A block either way hides the post, as in the feed; no known sender or viewer leaves it out.
+  hidden: async (viewer, post) => { const email = await accountForSub(viewer.userId); return !email || !post.authorEmail || await isBlockedPair(email.trim().toLowerCase(), post.authorEmail); },
+  isOwner: userId => ops.isOwner(userId),
+  summary: () => ops.summary(),
+  // Every paid checkout, the products' and the shop's. Test payments are left out.
+  sales: async since => {
+    const from = new Date(since).toISOString(), live = item => item.environment?.S !== "sandbox" && item.environment?.S !== "test";
+    const [products, orders] = await Promise.all([
+      scanAll({ TableName: toursTable, FilterExpression: "#status = :paid AND paidAt >= :from", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":paid": { S: "paid" }, ":from": { S: from } }, ProjectionExpression: "paidAt, amountPaidCents, amountCents, environment" }),
+      scanAll({ TableName: marketplaceTable, FilterExpression: "begins_with(pk, :order) AND paidAt >= :from", ExpressionAttributeValues: { ":order": { S: "ORDER#" }, ":from": { S: from } } })
+    ]);
+    return [...products, ...orders].filter(live).map(item => ({ at: item.paidAt.S, cents: Number(item.amountPaidCents?.N ?? item.amountTotal?.N ?? item.amountCents?.N ?? 0) || 0 }));
+  },
+  tickets: () => scanAll({ TableName: supportTicketsTable, FilterExpression: "#status = :new", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":new": { S: "new" } }, ProjectionExpression: "ticketId" }),
+  reports: () => opsReports.listReports(),
+  safety: () => safetyDesk.list([]),
+  connector: async () => (await queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :p AND begins_with(tourId, :count)", ExpressionAttributeValues: { ":p": { S: "sigmund-mcp" }, ":count": { S: "COUNT#" } } }))
+    .map(item => ({ day: item.tourId.S.slice(6), uses: Object.fromEntries(Object.entries(item).filter(([name, value]) => /^(?!outcome)[a-z_]+__[a-z]+$/.test(name) && value.N).map(([name, value]) => [name, Number(value.N)])) })),
+  log: (message, details) => console.warn(message, details)
+});
 const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
@@ -491,6 +525,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
+  siteNow: sigmundNow(),
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls,
   docs: sigmundDocs(),
