@@ -250,7 +250,6 @@ jobs:
             '.\browser-checks\friends-columns.cjs'
             '.\browser-checks\profile-first.cjs'
             '.\browser-checks\help-page.cjs'
-            '.\browser-checks\ops-page.cjs'
             '.\browser-checks\redeem-code.cjs'
             '.\browser-checks\claim-credit.cjs'
             '.\browser-checks\christmas-page.cjs'
@@ -261,7 +260,6 @@ jobs:
             '.\browser-checks\signal-advent.cjs'
             '.\browser-checks\eu-page.cjs'
             '.\browser-checks\ad-places.cjs'
-            '.\browser-checks\ops-sigmund.cjs'
             '.\browser-checks\epk-google-switch.cjs'
             '.\browser-checks\shared-links-signed-out.cjs'
             '.\browser-checks\epk-made-with.cjs'
@@ -286,6 +284,67 @@ jobs:
             '.\browser-checks\dailies-empty-clapper.cjs'
             '.\browser-checks\facebook-import-looks.cjs'
             '.\browser-checks\dailies-feed-ux.cjs'
+          )
+      - name: Report the runner's network
+        if: always()
+        shell: pwsh
+        run: .\scripts\ci-network.ps1 -Report
+      - name: Stop local review server
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:DANZSTAK_SERVER_PID) {
+            Stop-Process -Id ([int]$env:DANZSTAK_SERVER_PID) -Force -ErrorAction SilentlyContinue
+          }
+
+  browser-admin:
+    runs-on: windows-latest
+    timeout-minutes: 15 # Admin's own checks (23 Dec 2026): both browser-call-media halves were full, at 25 and 27 minutes of 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install browser test dependency
+        shell: pwsh
+        run: npm install --no-save --ignore-scripts playwright@1.55.0
+      - name: Give the runner enough network ports
+        shell: pwsh
+        # Browsers leave closed connections in TIME_WAIT; the default 16,384 ports ran out mid-job (scripts/ci-network.ps1).
+        run: .\scripts\ci-network.ps1 -Prepare
+      - name: Keep browser checks off the live API
+        shell: pwsh
+        # Unmocked calls fail on the runner instead of reaching api.danzstak.com (scripts/block-live-api.ps1).
+        run: .\scripts\block-live-api.ps1
+      - name: Start local review server
+        shell: pwsh
+        run: |
+          # Node static server (HTTP/1.1 keep-alive, backlog 511, fixed content types), not python -m http.server (directive F0).
+          $process = Start-Process node -ArgumentList '.\scripts\static-server.cjs','8017' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
+          "DANZSTAK_SERVER_PID=$($process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            try {
+              Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8017/messages.html' | Out-Null
+              exit 0
+            } catch {
+              Start-Sleep -Milliseconds 250
+            }
+          }
+          throw 'Local review server did not become ready.'
+      - name: Check Admin in a real browser
+        shell: pwsh
+        env:
+          DANZSTAK_LOCAL_URL: http://127.0.0.1:8017
+          DANZSTAK_FEED_ORIGIN: http://127.0.0.1:8017
+          DANZSTAK_PROFILE_ORIGIN: http://127.0.0.1:8017
+          # A failing check prints the browser's failed requests and errors (scripts/check-diagnostics.cjs).
+          NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
+        run: |
+          .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\ops-page.cjs'
+            '.\browser-checks\ops-publicity.cjs'
+            '.\browser-checks\ops-sigmund.cjs'
+            '.\browser-checks\sigmund-outreach.cjs'
           )
       - name: Report the runner's network
         if: always()
