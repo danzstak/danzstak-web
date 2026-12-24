@@ -95,7 +95,7 @@ const fs = require("node:fs");
     calls.push(request);
     return request.purpose === "extract" ? { json: { music: false, search: "" }, model: "claude-haiku-4-5", usage: { input: 100, output: 10 } } : { json: answer, model: "claude-sonnet-5-5", usage: { input: 3000, output: 300 } };
   } };
-  const memory = { async history() { return []; }, async notes() { return []; }, async cachedSearch() { return null; }, async saveSearch() {}, remembering: reader => reader, async save() {}, async addNotes() { return []; }, async forgetNote() { return []; }, async forgetAll(userId) { logs.push(["memory forgotten", userId]); } };
+  const memory = { async history() { return []; }, async notes() { return []; }, async savedList() { return []; }, async cachedSearch() { return null; }, async saveSearch() {}, remembering: reader => reader, async save() {}, async addNotes() { return []; }, async forgetNote() { return []; }, async forgetAll(userId) { logs.push(["memory forgotten", userId]); } };
   const handler = S.createSigmund({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: async () => user, corsHeaders: origin => ({ "access-control-allow-origin": origin }), tableName: "Tours", llm: async () => llm, search: async () => ({ async search() { return []; } }), loadPrompt: async () => "", memory, docs, clock: () => Date.UTC(2026, 11, 21, 18), log: (...args) => logs.push(args), dailyAsks: 30 });
   const call = (method, route, body) => handler({ requestContext: { http: { method } }, rawPath: route, headers: { origin: "https://danzstak.com" }, body: body === undefined ? undefined : JSON.stringify(body) });
   const json = response => JSON.parse(response.body);

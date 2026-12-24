@@ -45,8 +45,12 @@ async function open(browser, { file, width, lang, signedOut = false, memory = nu
       const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
       // Signed out: the page's own refresh fails too, so its 401 stays a 401.
       if (signedOut && url.pathname === "/auth/refresh") return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
-      if (memory && url.pathname === "/sigmund/forget") { const sent = JSON.parse(route.request().postData() || "{}"); memory.forgets.push(sent); if (sent.all) { memory.notes = []; memory.history = []; } else memory.notes = memory.notes.filter(n => n.id !== sent.note); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ notes: memory.notes }) }); }
-      if (memory && url.pathname === "/sigmund") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30, memory: true, history: memory.history, notes: memory.notes }) });
+      if (memory && url.pathname === "/sigmund/forget") { const sent = JSON.parse(route.request().postData() || "{}"); memory.forgets.push(sent); if (sent.all) { memory.notes = []; memory.history = []; } else if (sent.chat) memory.history = []; else if (sent.saved) memory.saved = []; else memory.notes = memory.notes.filter(n => n.id !== sent.note); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ notes: memory.notes }) }); }
+      if (memory && url.searchParams.get("epks")) return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ epks: memory.epks || [] }) });
+      if (memory?.epks && url.pathname === "/sigmund/chat") { const sent = JSON.parse(route.request().postData() || "{}"); if (sent.roast) { memory.roasts = [...(memory.roasts || []), sent]; return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ answer: "Five releases and the pitch is one line. Lead with the pitch.", sources: [], cards: [], asksLeftToday: 28 }) }); } }
+      if (memory && url.pathname === "/sigmund/chat" && JSON.parse(route.request().postData() || "{}").save) { memory.saves = (memory.saves || 0) + 1; memory.kept = memory.history; memory.saved = [{ id: "cccccccccccc", title: "How do royalties work, and who pays them when a cover gets played?", at: "2026-12-23T20:49:00.000Z" }]; return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ saved: memory.saved }) }); }
+      if (memory && url.searchParams.get("saved")) return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ id: url.searchParams.get("saved"), turns: memory.kept }) });
+      if (memory && url.pathname === "/sigmund") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30, memory: true, history: memory.history, notes: memory.notes, saved: memory.saved || [] }) });
       if (docs && url.pathname === "/sigmund") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30, files: { perQuestion: 3, perDay: 10, maxBytes: 4718592, maxImageBytes: 4718592, maxPages: 10, leftToday: 10, types: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "text/markdown", "text/csv"] } }) });
       if (docs && url.pathname === "/sigmund/upload") { const sent = JSON.parse(route.request().postData() || "{}"); docs.signed.push(sent); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ uploads: sent.files.map((file, n) => ({ key: `users/${"a".repeat(24)}/sigmund/00000000-0000-4000-8000-00000000000${n + 1}.${file.type === "application/pdf" ? "pdf" : "png"}`, url: `https://${MEDIA_HOST}/users/sigmund-upload-${n + 1}?signed` })) }) }); }
       if (docs && url.pathname === "/sigmund/chat") { const sent = JSON.parse(route.request().postData() || "{}"); asked.push(sent); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ answer: "It's a performance offer: a guarantee versus a door split.\n\nThese are suggestions, not legal advice. Have a music lawyer check it before you sign.", sources: [], confidence: "checked", asksLeftToday: 29 }) }); }
@@ -194,6 +198,54 @@ async function open(browser, { file, width, lang, signedOut = false, memory = nu
       await page.waitForFunction(() => !document.querySelector(".sigmund-memory") && document.querySelectorAll(".sigmund-msg").length === 0);
       assert.equal(memory.forgets[1].all, true);
       assert.equal(await page.locator(".sigmund-form").isVisible(), true, `${where}: back to an empty chat`);
+      assert.deepEqual(errors.filter(message => /sigmund/i.test(message)), [], `${where}: no Sigmund errors`);
+      await context.close();
+    }
+    // Owner 23 Dec 2026: "Sigmund should know to erase the chat". Typed, it uses no question; one tap erases the chat, his notes stay.
+    for (const lang of ["en-US", "it-IT"]) for (const width of [320, 360, 390, 430, 1280]) {
+      const italian = lang === "it-IT", where = `clear ${width} ${lang}`;
+      const memory = { forgets: [], history: [{ role: "member", text: "How do royalties work?" }, { role: "sigmund", text: "Royalties come from copies and plays." }], notes: [{ id: "aaaaaaaaaaaa", text: "Plays bass in Night Shift" }] };
+      const { context, page, errors } = await open(browser, { file: "epk.html", width, lang, memory });
+      let asked = 0; page.on("request", request => { if (/\/sigmund\/chat$/.test(request.url()) && request.method() === "POST" && !/"save":true/.test(request.postData() || "")) asked += 1; });
+      await centreTap(page, ".sigmund-button"); await page.waitForSelector(".sigmund-panel[open]");
+      await page.waitForFunction(() => document.querySelector(".sigmund-panel").getAnimations().length === 0 && document.querySelectorAll(".sigmund-msg").length === 2);
+      await page.fill(".sigmund-panel form textarea", italian ? "Cancella questa chat" : "Clear this chat"); await centreTap(page, ".sigmund-panel .sigmund-send");
+      const clear = page.locator(".sigmund-clear"); await clear.waitFor();
+      assert.equal(await clear.textContent(), italian ? "Cancella la chat" : "Clear the chat");
+      assert.equal(asked, 0, `${where}: not a question`); assert.equal(memory.forgets.length, 0, `${where}: nothing goes before the tap`);
+      const box = await clear.boundingBox(); assert.ok(box.height >= 43.5 && box.width >= 43.5 && box.x >= 0 && box.x + box.width <= width, `${where}: 44px and on screen`);
+      if (width === 390) await page.screenshot({ path: path.join(output, `clear-${width}-${italian ? "it" : "en"}.png`) });
+      // "or save a chat" (same evening): a copy first, then the clear.
+      assert.equal(await page.locator(".sigmund-save").textContent(), italian ? "Prima salvala" : "Save it first");
+      await centreTap(page, ".sigmund-save");
+      await page.getByText(italian ? "Salvata. La apri dal taccuino in alto." : "Saved. The notebook button up top opens it.").waitFor();
+      assert.equal(memory.saves, 1); assert.equal(memory.forgets.length, 0, `${where}: saving erases nothing`);
+      await page.locator(".sigmund-clear").scrollIntoViewIfNeeded();
+      await centreTap(page, ".sigmund-clear");
+      await page.waitForFunction(() => document.querySelectorAll(".sigmund-msg").length === 0);
+      assert.deepEqual(memory.forgets, [{ chat: true }], where); assert.equal(memory.notes.length, 1, `${where}: his notes stay`);
+      assert.match(await page.locator(".sigmund-panel").textContent(), italian ? /Chat cancellata\./ : /Chat cleared\./, where);
+      await page.fill(".sigmund-panel form textarea", italian ? "Salva questa chat" : "Save this chat"); await centreTap(page, ".sigmund-panel .sigmund-send");
+      await page.locator(".sigmund-msg-sigmund").waitFor(); assert.equal(memory.saves, 2, `${where}: typed, it saves`); assert.equal(asked, 0);
+      // "Roast this EPK": he opens the saved EPKs, published or not, and roasts the one tapped.
+      memory.epks = [{ id: "main", artistName: "Eroticon", label: "", published: true, updatedAt: "2026-12-10T00:32:40.000Z" }, { id: "aaaaaaaaaa", artistName: "Eroticon", label: "Festival version with a long name", published: false, updatedAt: "2026-12-02T06:12:32.000Z" }];
+      await page.fill(".sigmund-panel form textarea", italian ? "Fai a pezzi il mio EPK" : "Roast this EPK"); await centreTap(page, ".sigmund-panel .sigmund-send");
+      const picks = page.locator(".sigmund-roast-pick .sigmund-saved-open"); await picks.first().waitFor(); assert.equal(await picks.count(), 2);
+      assert.match(await picks.nth(1).textContent(), italian ? /Eroticon: Festival version.*Non ancora pubblicato/ : /Eroticon: Festival version.*Not published yet/); assert.equal(memory.roasts, undefined, `${where}: choosing asks nothing`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll(".sigmund-roast-pick button")].some(b => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 44)), false, `${where}: the EPKs fit`);
+      if (width === 390) await page.screenshot({ path: path.join(output, `roast-${width}-${italian ? "it" : "en"}.png`) });
+      await centreTap(page, ".sigmund-roast-pick .sigmund-saved-open:nth-child(2)"); await page.getByText("Lead with the pitch").waitFor();
+      assert.equal(memory.roasts.length, 1); assert.equal(memory.roasts[0].roast, "aaaaaaaaaa"); asked = 0;
+      await centreTap(page, ".sigmund-memory-button"); await page.locator(".sigmund-saved-open").waitFor();
+      const spill = await page.evaluate(() => { const row = document.querySelector(".sigmund-saved-open"), r = row.getBoundingClientRect(); return row.scrollWidth > row.clientWidth + 1 || r.height < 44 || r.right > innerWidth || document.documentElement.scrollWidth > innerWidth; });
+      assert.equal(spill, false, `${where}: the saved chat fits its row`);
+      if (width === 390) await page.screenshot({ path: path.join(output, `saved-${width}-${italian ? "it" : "en"}.png`) });
+      memory.kept = [{ role: "member", text: "How do royalties work?" }, { role: "sigmund", text: "Royalties come from copies and plays." }];
+      await centreTap(page, ".sigmund-saved-open"); await page.locator(".sigmund-saved-delete").waitFor();
+      assert.equal(await page.locator(".sigmund-msg").count(), 2, `${where}: the saved chat opens`);
+      await centreTap(page, ".sigmund-saved-delete"); assert.equal(memory.forgets.length, 1, `${where}: one tap doesn't delete it`);
+      await centreTap(page, ".sigmund-saved-delete"); await page.waitForFunction(() => document.querySelector(".sigmund-memory-title") && !document.querySelector(".sigmund-saved-open"));
+      assert.deepEqual(memory.forgets[1], { saved: "cccccccccccc" });
       assert.deepEqual(errors.filter(message => /sigmund/i.test(message)), [], `${where}: no Sigmund errors`);
       await context.close();
     }

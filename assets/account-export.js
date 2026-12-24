@@ -85,7 +85,7 @@
         bookingWorkspace: "/booking-pipeline",
         trackLists: "/set-lists",
         albums: "/albums?full=1",
-        sigmund: "/sigmund"
+        sigmund: "/sigmund?saved=all"
       };
       const names = Object.keys(endpoints);
       const results = await Promise.allSettled(names.map(name => request(endpoints[name], controller.signal, name === "groups" ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "list" }) } : {})));

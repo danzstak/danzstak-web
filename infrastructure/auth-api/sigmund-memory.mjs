@@ -10,15 +10,18 @@
 // Records (tours table):
 //   <userId> / SIGMUND#CHAT    turns: JSON [{ role, text, confidence?, sources, cards, at }]   (kept 180 days after the last chat)
 //   <userId> / SIGMUND#NOTES   notes: JSON [{ id, text, at }]
+//   <userId> / SIGMUND#SAVED   list: JSON [{ id, title, at }], newest first, SAVED_MAX at most (owner 2026-12-23: "or save a chat")
+//   <userId> / SIGMUND#SAVED#<id> turns: JSON, as in SIGMUND#CHAT; kept until the member deletes it
 //   sigmund-web / page#<sha256(url)>     url, title, text, readAt   (7 days)
 //   sigmund-web / search#<sha256(query)> items JSON                  (1 day)
 import { createHash, randomBytes } from "node:crypto";
 
 export const CHAT_TURNS = 40;
 export const NOTES_MAX = 20;
+export const SAVED_MAX = 20;
 export const NOTE_CHARS = 120;
 export const CHAT_DAYS = 180, PAGE_DAYS = 7, SEARCH_DAYS = 1;
-export const MEMORY_KEYS = Object.freeze({ chat: "SIGMUND#CHAT", notes: "SIGMUND#NOTES", web: "sigmund-web" });
+export const MEMORY_KEYS = Object.freeze({ chat: "SIGMUND#CHAT", notes: "SIGMUND#NOTES", saved: "SIGMUND#SAVED", web: "sigmund-web" });
 const DAY = 86400000;
 const hash = value => createHash("sha256").update(String(value)).digest("hex");
 const parse = (value, fallback) => { try { const out = JSON.parse(value || ""); return Array.isArray(out) ? out : fallback; } catch { return fallback; } };
@@ -65,8 +68,26 @@ export function createSigmundMemory({ db, commands, tableName, clock = Date.now 
     return list;
   }
   async function forgetNote(userId, id) { const list = (await notes(userId)).filter(note => note.id !== id); await writeNotes(userId, list); return list; }
+  // Chats the member asked to keep. The id comes from the words, so the same chat saved twice is one copy.
+  async function savedList(userId) { return parse((await read(userId, MEMORY_KEYS.saved))?.list?.S, []); }
+  async function savedChat(userId, id) { return parse((await read(userId, `${MEMORY_KEYS.saved}#${id}`))?.turns?.S, null); }
+  const writeSaved = (userId, list) => db.send(new PutItemCommand({ TableName: tableName, Item: { ...key(userId, MEMORY_KEYS.saved), list: { S: JSON.stringify(list) } } }));
+  // { list }, or { empty } with nothing to save, or { full } at SAVED_MAX.
+  async function saveChat(userId) {
+    const turns = await history(userId); if (!turns.length) return { empty: true };
+    const words = JSON.stringify(turns), id = hash(words).slice(0, 12), list = await savedList(userId);
+    if (list.some(chat => chat.id === id)) return { list };
+    if (list.length >= SAVED_MAX) return { full: true };
+    const at = new Date(clock()).toISOString(), title = String(turns.find(turn => turn.role === "member")?.text || turns[0].text || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...key(userId, `${MEMORY_KEYS.saved}#${id}`), turns: { S: words }, title: { S: title }, savedAt: { S: at } } }));
+    const next = [{ id, title, at }, ...list]; await writeSaved(userId, next); return { list: next };
+  }
+  const dropSaved = (userId, id) => db.send(new DeleteItemCommand({ TableName: tableName, Key: key(userId, `${MEMORY_KEYS.saved}#${id}`) }));
+  async function forgetSaved(userId, id) { const list = (await savedList(userId)).filter(chat => chat.id !== id); await dropSaved(userId, id); await writeSaved(userId, list); return list; }
+  async function forgetChat(userId) { await db.send(new DeleteItemCommand({ TableName: tableName, Key: key(userId, MEMORY_KEYS.chat) })); }
   async function forgetAll(userId) {
-    await Promise.all([MEMORY_KEYS.chat, MEMORY_KEYS.notes].map(tourId => db.send(new DeleteItemCommand({ TableName: tableName, Key: key(userId, tourId) }))));
+    await Promise.all((await savedList(userId)).map(chat => dropSaved(userId, chat.id)));
+    await Promise.all([MEMORY_KEYS.chat, MEMORY_KEYS.notes, MEMORY_KEYS.saved].map(tourId => db.send(new DeleteItemCommand({ TableName: tableName, Key: key(userId, tourId) }))));
   }
 
   // The shared web memory. Never throws: without it Sigmund just reads the web again.
@@ -92,5 +113,5 @@ export function createSigmundMemory({ db, commands, tableName, clock = Date.now 
     return page;
   };
 
-  return { history, save, notes, addNotes, forgetNote, forgetAll, cachedSearch, saveSearch, remembering };
+  return { history, save, notes, addNotes, forgetNote, forgetChat, savedList, savedChat, saveChat, forgetSaved, forgetAll, cachedSearch, saveSearch, remembering };
 }

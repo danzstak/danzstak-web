@@ -103,6 +103,10 @@ a.sigmund-card:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 .sigmund-memory-intro{margin:0;color:var(--sig-muted);font-size:14px;line-height:20px}
 .sigmund-notes{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .sigmund-note-row{display:flex;align-items:center;gap:8px;padding:2px 2px 2px 12px;border:1px solid var(--sig-line);border-radius:12px;background:var(--sig-surface)}
+.sigmund-saved-open{display:block;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--sig-line);border-radius:12px;background:var(--sig-surface);color:var(--sig-ink);font:600 15px/21px Archivo,system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.sigmund-roast-pick{display:grid;gap:8px;margin-top:10px}
+.sigmund-saved-date{display:block;color:var(--sig-muted);font-size:13px;font-weight:400}
+.sigmund-saved-open:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 .sigmund-note-text{flex:1;min-width:0;color:var(--sig-ink);font-size:15px;line-height:21px;overflow-wrap:anywhere}
 .sigmund-note-forget{color:var(--sig-ink)}
 .sigmund-note-forget svg{width:18px;height:18px}

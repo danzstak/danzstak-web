@@ -73,7 +73,7 @@ import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
-import { withDanzstakEpks } from "./epk-words.mjs";
+import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
@@ -466,17 +466,28 @@ const sigmundDocs = () => sigmundDocsInstance ||= createSigmundDocs({
   randomId: () => randomUUID(),
   log: (message, details) => console.warn(message, details)
 });
+let sigmundPages = null;
 const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   search: async () => { await aiEpkHandler(); return sigmundSearch; },
-  readPage: withDanzstakEpks(safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }), publishedKit),
+  // Like llm and search: a function that gives the reader. Given the reader itself, Sigmund called it with no address and never opened a page (8 to 23 Dec 2026).
+  readPage: () => sigmundPages ||= withDanzstakEpks(safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }), publishedKit),
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   loadPrompt: sigmundPrompt,
   docs: sigmundDocs(),
+  // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
+  epks: {
+    list: async userId => (await epkSummaries(userId)).map(({ epkId, label, artistName, published, updatedAt }) => ({ id: epkId, label, artistName, published, updatedAt })),
+    words: async (userId, id) => {
+      const epkId = id ? epkIdOf(id) : ""; if (!epkId) return null;
+      const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } }, ConsistentRead: true })), kit = epkKitOf(Item);
+      return kit ? { name: String(Item.label?.S || kit.artistName || "").slice(0, 80), text: epkWords(epkForViewer(kit, true)) } : null;
+    }
+  },
   log: (message, details) => console.log(message, details)
 });
 // The owner's "Run the test" (sigmund-eval.mjs, finder.md Part 24): the 55 listing questions answered as a signed-in
