@@ -10,7 +10,7 @@ const identityImageRefreshes = new WeakMap();
 
 const profileHeaderSearch = document.getElementById("profileHeaderSearch");
 const compactProfileSearchQuery = typeof matchMedia === "function"
-  ? matchMedia("(max-width: 360px)")
+  ? matchMedia("(max-width: 700px)")
   : { matches: false, addEventListener() {} };
 function syncProfileSearchPlaceholder() {
   if (profileHeaderSearch) profileHeaderSearch.placeholder = compactProfileSearchQuery.matches ? "Search" : "Search posts and users";
