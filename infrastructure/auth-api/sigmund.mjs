@@ -11,6 +11,7 @@
 // Part 1 does no site actions (they come with approval cards later): he says where in DanzStak to do it.
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
+import { limitMessage } from "./ai-limits.mjs";
 import { checkFixes, cleanKit, fixPlan, fixRequest } from "./sigmund-epk-fix.mjs";
 import { SIGMUND_HELP } from "./sigmund-help.mjs";
 import { isAdultResult, normalUrl } from "./ai-epk.mjs";
@@ -67,7 +68,7 @@ export const RULES = [
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
   "When you say how many <danzstak> items fit the question, first decide which ones fit, then give the number of the ones you name; never state a number and correct it later in the answer (eval 20 Dec set 3, #137: \"Four ... That's three, not four\"). The About N count covers the whole place, and the genre when its line names one, so it can be more than the items you see: say \"about N\" for the count and name only the items that fit; never call an item by that genre unless its facts list it, and never say an item fits and then that it doesn't (eval 20 Dec set 5, #267). Never put a number on part of a list (\"Four are checked or found as follows\" before five names): just list them (eval 20 Dec set 9, #489).",
   "Cite what you used by its number in `sources`. Never cite a number you didn't use, and never write a link in the answer.",
-  "In an answer you can't change anything on DanzStak, but in the member's own Ask Sigmund chat a few typed words make you do it: \"fix my EPK\" (you open it and put the fixes in the boxes; they read them and save), \"roast my EPK\", \"you drive\" (you build a profile, EPK, shop or newsletter), \"clear this chat\" and \"save this chat\". When the member wants one of those done, never say you can't: tell them to type those words, in their language. For anything else, say exactly where in DanzStak they do it.",
+  "In an answer you can't change anything on DanzStak, but in the member's own Ask Sigmund chat a few typed words make you do it: \"fix my EPK\" (you open it and put the fixes in the boxes; they read them and save; only for members with a paid AI EPK, and it uses 1 of its AI redesigns), \"roast my EPK\", \"you drive\" (you build a profile, EPK, shop or newsletter), \"clear this chat\" and \"save this chat\". When the member wants one of those done, never say you can't: tell them to type those words, in their language. For anything else, say exactly where in DanzStak they do it.",
   "Never promise bookings, streams, press or money.",
   "Never act as the member's lawyer and never say a contract is fine or safe to sign: say what to check in it (fee, dates, cancellation, radius, who pays what, rights) and to have an entertainment lawyer read it (eval 20 Dec set 4, #174).",
   "When asked what AI or model you are, or whether you are a bot: you are Sigmund, DanzStak's guide; never name a model, an AI company or another assistant (eval 20 Dec set 4, #176).",
@@ -486,7 +487,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   const SAVED_ID = /^[a-f0-9]{12}$/;
   async function state(event, userId) {
     const wanted = String(event.queryStringParameters?.saved || "");
-    if (epks && event.queryStringParameters?.epks) return reply(event, 200, { epks: await epks.list(userId) });
+    if (epks && event.queryStringParameters?.epks) { const [list, fixes] = await Promise.all([epks.list(userId), epks.redesigns.status(userId)]); return reply(event, 200, { epks: list, fixes }); }
     if (memory && SAVED_ID.test(wanted)) { const turns = await memory.savedChat(userId, wanted); return turns ? reply(event, 200, { id: wanted, turns }) : reply(event, 404, { error: "Not found" }); }
     const ai = await resolve(llm);
     const [history, notes, list] = memory ? await Promise.all([memory.history(userId).catch(() => []), memory.notes(userId).catch(() => []), memory.savedList(userId).catch(() => [])]) : [null, null, null];
@@ -526,33 +527,42 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const out = await draft({ task: "epk_roast", pageText: kit.text, language, timeZone: body.timeZone });
     if (out.status !== 200) { await addAsk(userId, -1).catch(() => {}); return reply(event, out.status, out.data); }
     const asked = cleanQuestion(body.question) || `Roast my EPK: ${kit.name}`;
-    if (memory) await memory.save(userId, asked, { answer: out.data.text, epk: { id: String(body.roast), name: kit.name } }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
-    return reply(event, 200, { answer: out.data.text, epk: { id: String(body.roast), name: kit.name }, sources: [], cards: [], asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    // "Make these fixes" shows only to a member with a paid AI EPK.
+    const canFix = (await epks.redesigns.status(userId).catch(() => null))?.owned === true, epk = { id: String(body.roast), name: kit.name, ...(canFix ? { canFix } : {}) };
+    if (memory) await memory.save(userId, asked, { answer: out.data.text, epk }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
+    return reply(event, 200, { answer: out.data.text, epk, sources: [], cards: [], asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
   }
 
   // "It should know what epk to fix ... and do the fixes it suggests" (owner 2026-12-23). The words come from the builder's own
   // boxes, so nothing typed there is lost; the chat says which fixes. One question, given back when he changes and asks nothing.
+  // Owner, same day: "Only if the user has a paid ai EPK. It also uses up 1 redesign on the build epk": given back when he changes nothing.
   const FIX_SAID = { en: ["Fix my EPK", "I put the fixes in your EPK. Read them over, then save.", "To go further I need:"], it: ["Sistema il mio EPK", "Ho messo le correzioni nel tuo EPK. Rileggile, poi salva.", "Per andare avanti mi serve:"], fr: ["Corrige mon EPK", "J'ai mis les corrections dans ton EPK. Relis-les, puis enregistre.", "Pour aller plus loin, il me faut :"], es: ["Arregla mi EPK", "He puesto los arreglos en tu EPK. Léelos y luego guarda.", "Para seguir necesito:"] };
   async function fix(event, userId, body, language, say, ai) {
     if (!epks) return reply(event, 404, { error: "Not found" });
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     const own = await epks.words(userId, String(body.fix));
     if (!own) return reply(event, 404, { error: "EPK not found." });
+    const allowed = await epks.redesigns.status(userId);
+    if (!allowed.owned) return reply(event, 402, { error: "Sigmund's fixes come with the AI EPK.", needsPayment: true, totalCents: allowed.totalCents });
     const kit = cleanKit(body.kit), ask = cleanQuestion(body.question), said = FIX_SAID[language] || FIX_SAID.en;
     const chat = cleanHistory(memory ? await memory.history(userId).catch(() => []) : body.history);
     if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
     const left = async () => Math.max(0, dailyAsks - await asksUsed(userId));
+    let use = null; const free = async () => { if (use?.ok) await epks.redesigns.giveBack(userId, use.usedAt); };
     try {
+      use = await epks.redesigns.take(userId);
+      if (!use.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, 429, { error: limitMessage(use.nextAt, clock()), redesigns: { usesLeft: 0, nextAt: new Date(use.nextAt).toISOString() } }); }
       const result = await ai.complete(fixRequest({ kit, ask, chat, language, fence }));
       await addCost(costCents(result)).catch(() => {});
       const { changes, needs, dropped } = checkFixes(result.json, kit, [ask, ...chat.filter(turn => turn.role === "member").map(turn => turn.text)].join("\n"));
       log("sigmund epk fixed", { changes: changes.length, needs: needs.length, dropped, outputTokens: result.usage?.output || 0 });
+      if (changes.length) await epks.redesigns.count(userId).catch(error => log("sigmund redesign not counted", { reason: error?.name || "error" })); else await free();
       if (!changes.length && !needs.length) await addAsk(userId, -1).catch(() => {});
       else if (memory) await memory.save(userId, ask || said[0], { answer: [changes.length ? said[1] : "", needs.length ? `${said[2]}\n${needs.map(line => `- ${line}`).join("\n")}` : ""].filter(Boolean).join("\n\n"), epk: { id: String(body.fix), name: own.name, fixed: true } }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
-      return reply(event, 200, { plan: fixPlan(changes), changes: changes.map(({ field, why }) => ({ field, why })), needs, asksLeftToday: await left() });
+      return reply(event, 200, { plan: fixPlan(changes), changes: changes.map(({ field, why }) => ({ field, why })), needs, redesignsLeft: changes.length ? use.usesLeft : use.usesLeft + 1, asksLeftToday: await left() });
     } catch (error) {
       log("sigmund epk not fixed", { reason: clean(error?.message, 120) });
-      await addAsk(userId, -1).catch(() => {});
+      await addAsk(userId, -1).catch(() => {}); await free();
       return reply(event, 502, { error: say.failed || say.off });
     }
   }
