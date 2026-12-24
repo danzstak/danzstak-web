@@ -26,7 +26,7 @@ body.profile-page{background:#fff!important}
    12px from the post's bottom line as the avatar from its top. */
 .profile-page .profile-post-tools{padding-bottom:8px}
 /* A post with no pencil and bin (someone else's) ends on its 44px like row, whose icons already leave 12px under them. */
-.profile-page .profile-post-card:not(:has(.profile-post-tools > *)){padding-bottom:0!important}
+.profile-page .profile-post-card:not(:has(> .profile-post-tools > *)){padding-bottom:0!important}
 .profile-page .card{box-shadow:none!important;border:0!important;border-radius:0!important}
 .profile-page .profile-post-avatar{flex:0 0 36px!important;min-width:36px!important;max-width:36px!important}
 .profile-page .profile-post-media{margin-left:-16px!important;margin-right:-16px!important;width:calc(100% + 32px)!important;max-width:none!important}

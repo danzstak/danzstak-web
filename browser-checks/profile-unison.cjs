@@ -46,7 +46,9 @@ function fixtures(isOwner) {
         const gaps = rows.map(row => { row.scrollIntoView({ block: "center" }); return { what: row.classList.contains("profile-post-card") ? "post" : "composer", ...window.__ink(row) }; });
         const card = document.querySelector(".profile-post-card");
         const actions = [...card.querySelectorAll(".profile-post-actions button:not([hidden])")].map(button => ({ drawn: Boolean(button.querySelector("svg.ds-icon")), emoji: /[\u{1F44D}\u{1F4AC}]/u.test(getComputedStyle(button, "::before").content + button.textContent) }));
+        const more = card.querySelector(".profile-post-more"); more?.click();
         const tools = [...card.querySelectorAll(".profile-post-tools button")].map(button => ({ name: button.getAttribute("aria-label"), drawn: Boolean(button.querySelector("svg")?.getBoundingClientRect().width) }));
+        more?.click();
         const shortcuts = [...document.querySelectorAll(".profile-create-shortcut")].map(control => { const r = control.getBoundingClientRect(), i = control.querySelector("svg")?.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), icon: i ? [Math.round(i.width), Math.round(i.height)] : null, word: control.querySelector(".profile-create-word")?.textContent.trim() || "", inRow: Boolean(control.closest(".profile-create-row")) }; });
         const opener = document.querySelector(".profile-create-opener");
         return { gaps, actions, tools, shortcuts, openerOneLine: !opener || opener.scrollHeight <= opener.clientHeight + 1, overflow: document.documentElement.scrollWidth > innerWidth };

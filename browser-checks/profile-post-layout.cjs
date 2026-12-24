@@ -155,7 +155,8 @@ function normalized(value) { return String(value || "").replace(/\s+/g, ""); }
         assert.equal(normalized(geometry.background), "rgb(255,255,255)");
         assert.equal(geometry.radius, "0px");
         assert.equal(geometry.shadow, "none");
-        assert.deepEqual(geometry.padding, ["10px", "16px", "4px", "16px"]);
+        // Owner 2026-12-24: the edit and delete tools live in the post's ⋯ menu, so an owner's post ends on its like row like everyone else's (profile-unison.cjs measures the gaps).
+        assert.deepEqual(geometry.padding, ["10px", "16px", "0px", "16px"]);
         assert.deepEqual(geometry.avatar, [36, 36]);
         assert.equal(geometry.headerGap, "8px");
         assert.equal(geometry.mediaMarginTop, "0px");

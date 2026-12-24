@@ -774,7 +774,7 @@ function installProfilePostMedia(article, post) {
   recovery.append(copy, retry);
   const insert = node => {
     const engagement = article.querySelector(".profile-post-engagement");
-    const tools = article.querySelector(".profile-post-tools");
+    const tools = article.querySelector(":scope > .profile-post-tools");
     if (engagement) engagement.before(node);
     else if (tools) tools.before(node);
     else article.appendChild(node);
@@ -810,6 +810,44 @@ function installProfilePostMedia(article, post) {
   };
   retry.addEventListener("click", () => { post.mediaUrl = ""; void install(); });
   void install();
+}
+
+// Owner 24 Dec (Facebook beside DanzStak: "Facebook is tight and danzstak has a garbage can taking up space"): the pencil
+// and the bin no longer take a row of their own under every post. They sit in one ⋯ menu at the post's top right, as on
+// Facebook, each with its icon and its word.
+function installPostMenu(article, header, tools) {
+  const t = word => profileTranslate(word);
+  const iconFor = { edit: "pencil", trash: "trash-2" };
+  for (const item of tools.querySelectorAll("button")) {
+    const word = item.getAttribute("aria-label") || "";
+    item.dataset.iconLayout = "label";
+    item.setAttribute("role", "menuitem");
+    item.replaceChildren();
+    if (window.danzstakIcon) item.append(window.danzstakIcon(iconFor[item.dataset.icon] || item.dataset.icon));
+    item.append(Object.assign(document.createElement("span"), { textContent: word }));
+    delete item.dataset.icon;
+    item.removeAttribute("title");
+  }
+  tools.setAttribute("role", "menu");
+  tools.hidden = true;
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "profile-post-more";
+  more.setAttribute("aria-haspopup", "menu");
+  more.setAttribute("aria-expanded", "false");
+  more.setAttribute("aria-label", t("Post options"));
+  more.dataset.iconLayout = "label";
+  if (window.danzstakIcon) more.append(window.danzstakIcon("ellipsis"));
+  const close = () => { tools.hidden = true; more.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); };
+  const outside = event => { if (!tools.contains(event.target) && !more.contains(event.target)) close(); };
+  more.addEventListener("click", () => {
+    if (!tools.hidden) { close(); return; }
+    tools.hidden = false; more.setAttribute("aria-expanded", "true");
+    document.addEventListener("click", outside, true);
+  });
+  tools.addEventListener("click", event => { if (event.target.closest("button")) close(); });
+  tools.addEventListener("keydown", event => { if (event.key === "Escape") { close(); more.focus(); } });
+  header.append(more, tools);
 }
 
 function installOwnPostTools(article, post, text, tools) {
@@ -1007,7 +1045,7 @@ function profilePostCard(post) {
   // Owner 2026-12-08 ("posts that I can not edit or delete"): your own posts on your own profile get Edit and Delete,
   // the same choices as Mix (Remove from here / Delete everywhere).
   if (post.isOwner === true && post.postId && !viewingOtherProfile) installOwnPostTools(article, post, text, tools);
-  if (tools.childElementCount) article.appendChild(tools);
+  if (tools.childElementCount) installPostMenu(article, header, tools);
   window.danzstakEnhanceProfilePost?.(article, post);
   return article;
 }
