@@ -109,7 +109,7 @@ function serverPushCopy() {
     const shown = async (tag = callPush.tag) => (await latestWorker()).evaluate(async tag => (await self.registration.getNotifications({ tag })).map(n => ({ title: n.title, body: n.body, tag: n.tag, requireInteraction: n.requireInteraction, actions: n.actions.map(a => ({ action: a.action, title: a.title })), data: n.data })), tag);
     // Waits inside the worker until `tag` has exactly `want` notifications; resolves as soon as it does.
     const waitForCount = async (want, label, tag = callPush.tag) => {
-      const deadline = Date.now() + 30000;
+      const deadline = Date.now() + 12000;
       let last;
       while (Date.now() < deadline) {
         try {
@@ -122,11 +122,22 @@ function serverPushCopy() {
           if (last.length === want) return last;
         } catch { /* that worker stopped; the next one comes with its own event */ }
       }
+      console.log("DIAG", JSON.stringify(await Promise.race([(await latestWorker()).evaluate(async () => ({ log: self.__log || "worker restarted: no log", all: (await self.registration.getNotifications()).length })), new Promise(r => setTimeout(() => r("evaluate hung"), 5000))]).catch(e => String(e))));
+      await cdp.send("ServiceWorker.deliverPushMessage", { origin, registrationId: registration.registrationId, data: JSON.stringify({ ...callPush, tag: "call-again" }) });
+      await blank.waitForTimeout(3000);
+      console.log("DIAG second push", JSON.stringify(await Promise.race([(await latestWorker()).evaluate(async () => ({ log: self.__log?.slice(-8), all: (await self.registration.getNotifications()).length })), new Promise(r => setTimeout(() => r("evaluate hung"), 5000))]).catch(e => String(e))));
       assert.fail(`${label} (worker ${worker ? "running" : "not running"}): ${JSON.stringify(last)}\nService worker events:\n  ${workerLog.slice(-25).join("\n  ") || "(none)"}`);
     };
 
     // 3. A call comes in while the app is closed: the push wakes the worker and the call shows with Accept and Decline.
     workerLog.push(`${stamp()} call push delivered`);
+    await (await latestWorker()).evaluate(() => {
+      const t0 = Date.now(), log = self.__log = []; const add = (...x) => log.push(`+${Date.now() - t0}ms ${x.join(" ")}`);
+      add("permission", Notification.permission, "state", self.registration.active?.state, "waiting", !!self.registration.waiting, "installing", !!self.registration.installing);
+      self.addEventListener("push", () => add("push event"));
+      for (const name of ["showNotification", "getNotifications"]) { const real = ServiceWorkerRegistration.prototype[name]; let n = 0; ServiceWorkerRegistration.prototype[name] = function (...args) { const k = ++n; if (k < 6) add(name, k, "called"); const p = real.apply(this, args); p.then(v => { if (k < 6) add(name, k, "ok", Array.isArray(v) ? v.length : ""); }, e => add(name, k, "FAILED", e?.name, e?.message)); return p; }; }
+      const open = caches.open.bind(caches); caches.open = (...a) => { add("caches.open", a[0]); const p = open(...a); p.then(() => add("caches.open ok", a[0]), e => add("caches.open FAILED", e?.message)); return p; };
+    });
     await cdp.send("ServiceWorker.deliverPushMessage", { origin, registrationId: registration.registrationId, data: JSON.stringify(callPush) });
     const [call] = await waitForCount(1, "the call notification shows with every page closed");
     assert.equal(call.title, copy.title, "the server's own title, in the member's language");
