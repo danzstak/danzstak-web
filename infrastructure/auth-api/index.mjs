@@ -95,6 +95,7 @@ import { createPressReplies } from "./press-replies.mjs";
 import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs";
 import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./press-pickup.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
+import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./official-publicity.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -1904,7 +1905,7 @@ const fanList = createFanList({
 // NEWS part 2: newsletters to the fan list (newsletter.mjs). Free; one a day; batches with a brake.
 const newsJson = (value, fallback) => { try { return value?.S ? JSON.parse(value.S) : fallback; } catch { return fallback; } };
 const newsAttr = value => value?.N !== undefined ? Number(value.N) : value?.S ?? "";
-const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, by: newsAttr(item.by), byName: newsAttr(item.byName), preheader: newsAttr(item.preheader), images: newsJson(item.images, []), tracks: newsJson(item.tracks, []), video: newsJson(item.video, null), button: newsJson(item.button, null), issue: newsAttr(item.issue) || 0, look: newsAttr(item.look) || "backstage", mix: newsAttr(item.mix), opens: newsAttr(item.opens) || 0, unsubs: newsAttr(item.unsubs) || 0, taps: Object.fromEntries(Object.entries(item).filter(([key]) => /^tap_[a-z]+_\d+$/.test(key)).map(([key, value]) => [key, Number(value.N || 0)])) } : null;
+const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, stopAsked: newsAttr(item.stopAsked) || "", by: newsAttr(item.by), byName: newsAttr(item.byName), preheader: newsAttr(item.preheader), images: newsJson(item.images, []), tracks: newsJson(item.tracks, []), video: newsJson(item.video, null), button: newsJson(item.button, null), issue: newsAttr(item.issue) || 0, look: newsAttr(item.look) || "backstage", mix: newsAttr(item.mix), opens: newsAttr(item.opens) || 0, unsubs: newsAttr(item.unsubs) || 0, taps: Object.fromEntries(Object.entries(item).filter(([key]) => /^tap_[a-z]+_\d+$/.test(key)).map(([key, value]) => [key, Number(value.N || 0)])) } : null;
 const newsKey = (artistId, id) => ({ userId: { S: NEWS_PARTITION(artistId) }, tourId: { S: id } });
 const newsValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value ?? "") };
 const mimeWord = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value).toString("base64")}?=`;
@@ -2055,6 +2056,13 @@ const newsletter = createNewsletter({
       const { keepLease, ...rest } = fields, names = {}, values = { ":lease": { N: String(keepLease ? Math.floor(Date.now() / 1000) + LEASE_SECONDS : 0) } }, sets = ["leaseUntil = :lease"];
       for (const [key, value] of Object.entries(rest)) { names[`#${key}`] = key; values[`:${key}`] = newsValue(value); sets.push(`#${key} = :${key}`); }
       await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "SET " + sets.join(", "), ConditionExpression: "attribute_exists(tourId)", ...(Object.keys(names).length ? { ExpressionAttributeNames: names } : {}), ExpressionAttributeValues: values }));
+    },
+    // Admin's Stop: its own mark, so a batch going out can't write over it. Only a send still going out takes it.
+    async askStop(artistId, id) {
+      try {
+        const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "SET stopAsked = :owner", ConditionExpression: "#status IN (:sending, :waiting)", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":owner": { S: "owner" }, ":sending": { S: "sending" }, ":waiting": { S: "waiting" } }, ReturnValues: "ALL_NEW" }));
+        return newsJob(result.Attributes);
+      } catch (error) { if (error?.name === "ConditionalCheckFailedException") return null; throw error; }
     },
     async addEvent(artistId, id, field) {
       const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "ADD #field :one", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeNames: { "#field": field }, ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "ALL_NEW" }));
@@ -2293,10 +2301,10 @@ const campaignResults = createCampaignResults({
   apply: params => db.send(new UpdateItemCommand({ TableName: toursTable, ...params })),
   // DanzStak's own newsletters (sent from the owner group's accounts): their counters only, never a reader.
   async readNewsletters() {
-    const jobs = [];
+    const jobs = [], official = await danzstakNewsAccount();
     for (const sub of (await listOwnerSubs()).slice(0, 10)) {
       const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: NEWS_PARTITION(sub) } }, ScanIndexForward: false, Limit: 20 }));
-      for (const job of (page.Items || []).map(newsJob)) if (job && job.sent > 0) jobs.push({ id: job.id, subject: String(job.subject || "").slice(0, 120), sentAt: job.createdAt || "", sent: job.sent, bounced: job.bounced, complained: job.complained, opens: job.opens, unsubs: job.unsubs, tapped: Object.values(job.taps || {}).reduce((sum, value) => sum + value, 0) });
+      for (const job of (page.Items || []).map(newsJob)) if (job && (job.sent > 0 || ["sending", "waiting"].includes(job.status))) jobs.push({ id: job.id, status: job.status, stoppedFor: job.stoppedFor || "", canStop: sub === official && ["sending", "waiting"].includes(job.status), subject: String(job.subject || "").slice(0, 120), sentAt: job.createdAt || "", sent: job.sent, bounced: job.bounced, complained: job.complained, opens: job.opens, unsubs: job.unsubs, tapped: Object.values(job.taps || {}).reduce((sum, value) => sum + value, 0) });
     }
     return jobs.sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 30);
   },
@@ -6785,7 +6793,7 @@ async function mixNewsletters() {
 // articles at danzstak.com/signal/<id>, a front page and an RSS feed, next to the newsletters made public. Built on first use.
 let signalInstance = null;
 const signalService = () => signalInstance ||= createSignal({
-  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand }, tableName: toursTable,
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand, TransactWriteItemsCommand }, tableName: toursTable,
   // Stories translated for readers in another language (Amazon Translate, the same permission as call captions).
   translate: translateText,
   mediaPrefix: async userId => mediaOwnerPrefixForUser(userId),
@@ -8603,6 +8611,27 @@ async function removePersonalPhone(event) {
   }
 }
 
+// SIGNAL-OFFICIAL (official-publicity.mjs): Sigmund publishes DanzStak's weekly update and sends DanzStak News as the
+// official account. Two IAM-only invokes; Admin → Sigmund → Publicity reads and stops through /ops/sigmund.
+const publicityKey = kind => ({ userId: { S: PUBLICITY_PARTITION }, tourId: { S: kind } });
+const publicity = createPublicity({
+  officialAccount: danzstakNewsAccount,
+  paused: async userId => Boolean(await accountRestriction(userId)),
+  signal: { publishOfficial: (...given) => signalService().publishOfficial(...given), officialState: () => signalService().officialState(), removeOfficial: id => signalService().removeOfficial(id) },
+  newsletter,
+  store: {
+    async readAttempt(kind) {
+      const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: publicityKey(kind), ConsistentRead: true }))).Item;
+      return item ? { state: item.state?.S || "", title: item.title?.S || "", why: item.why?.S || "", at: item.createdAt?.S || "" } : null;
+    },
+    async saveAttempt(kind, { state, title, why, at }) { await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...publicityKey(kind), state: { S: state }, title: { S: title }, why: { S: why }, createdAt: { S: at } } })); },
+    async clearAttempt(kind) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: publicityKey(kind) })); },
+    async log({ action, note, by, at }) { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `publicity#${randomUUID()}` }, action: { S: action }, accountId: { S: "" }, reason: { S: "" }, note: { S: String(note || "").slice(0, 200) }, by: { S: by }, createdAt: { S: at } } })); }
+  },
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins, log: (message, name) => console.error(message, { errorName: name })
+});
+
 // API GATEWAY ROUTES
 // Every reply passes the error mapper: no AWS, Stripe or stack details ever reach a member (directive L1).
 // The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
@@ -8644,7 +8673,8 @@ async function hourly() {
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
-export const handler = async event => isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+// Sigmund publishes DanzStak's own update and newsletter the same way (official-publicity.mjs).
+export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
@@ -8743,6 +8773,7 @@ async function routeRequest(event) {
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
     if (path === EVAL_PATH) { const evalResponse = await sigmundEval()(event, method, path); if (evalResponse) return evalResponse; }
+    if (path === "/ops/sigmund") { const publicityResponse = await publicity.handle(event, method, path); if (publicityResponse) return publicityResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
     if (path === "/founding") { const foundingResponse = await foundingGift.handle(event, method, path); if (foundingResponse) return foundingResponse; }

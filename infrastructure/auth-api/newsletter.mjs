@@ -137,6 +137,7 @@ export const mixEntry = (job, imageLink) => ({
 //   templates(userId) → [saved template]          saveTemplates(userId, list)   (the writer's own templates)
 //   signoff(artistId) → string                    saveSignoff(artistId, text)   (the act's sign-off line; "" clears it)
 //   count(artistId, id, field) → ADD 1 to a counter (opens, unsubs, tap_<kind>_<n>) on a sent newsletter
+//   askStop(artistId, id) → job | null            (Admin's Stop: marks a send still going out; progress never clears the mark)
 //   history(artistId, limit) → [job] newest first
 //   mixAdd(entry) / mixRemove(artistId, id)       (NEWS-MIX: the newsletter's public record Mix rotates)
 //   setMix(artistId, id, "yes" | "no")             (the newsletter's own mark; leaves a running send alone)
@@ -166,6 +167,8 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
     return cleanExtras(body, key => Boolean(pattern?.test(key)));
   }
 
+  const stopAsked = async (artistId, id) => Boolean(store.askStop) && (await store.getJob(artistId, id))?.stopAsked === "owner";
+
   // Send what this invocation has time for. Returns the job as it stands.
   async function run(artistId, id, started = clock()) {
     let job = await store.claim(artistId, id, clock());
@@ -175,6 +178,7 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
     if (openLink) look.openPixel = openLink(artistId, id);
     for (;;) {
       const now = clock(), today = dayOf(now);
+      if (await stopAsked(artistId, id)) { await store.progress(artistId, id, { status: "stopped", stoppedFor: "owner", finishedAt: iso(now) }); break; }
       const sentToday = job.day === today ? job.sentToday : 0;
       const brake = braked(job);
       if (brake) { await store.progress(artistId, id, { status: "stopped", stoppedFor: brake, finishedAt: iso(now) }); break; }
@@ -201,6 +205,8 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
           else log("Newsletter email not sent", result.reason?.name || "Error");
           lastKey = group[index].emailKey;
         }
+        // Stop on Admin → Newsletters halts here, at most ten emails later.
+        if (!stop && await stopAsked(artistId, id)) stop = "owner";
         if (!stop && at + AT_ONCE < fans.length) await sleep(Math.max(0, 1000 - (clock() - tick)));
       }
       // A whole page done (fans who left the list are skipped) moves the cursor past its last record.
@@ -208,6 +214,7 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
       const done = !stop && !page.next;
       job = { ...job, sent: job.sent + sent, cursor: done ? "" : lastKey, day: today, sentToday: sentToday + sent };
       const fields = { sent: job.sent, cursor: job.cursor, day: today, sentToday: job.sentToday };
+      if (stop === "owner" && page.items.length) { await store.progress(artistId, id, { ...fields, status: "stopped", stoppedFor: "owner", finishedAt: iso(clock()) }); break; }
       if (done) { await store.progress(artistId, id, { ...fields, status: "sent", finishedAt: iso(clock()) }); job.status = "sent"; break; }
       if (stop || clock() - started > RUN_MS) { await store.progress(artistId, id, { ...fields, status: "sending" }); break; }
       await store.progress(artistId, id, { ...fields, status: "sending", keepLease: true });
@@ -285,6 +292,43 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
     if (mix === "yes") await Promise.resolve().then(() => store.mixAdd(mixEntry(job, imageLink))).catch(error => { log("Newsletter not put in Mix", error?.name || "Error"); });
     const after = await run(artistId, job.id, now);
     return reply(event, 200, { last: publicNews(after), nextAt: iso(now + GAP_HOURS * 3600000) });
+  }
+
+  // DanzStak News, sent by Sigmund as the official account (official-publicity.mjs; spec 53 Part 4e): the same list, the
+  // same send and brakes as a member's newsletter, and always in Mix. Refuses a second within gapMs, however the last
+  // one was sent. → { job } | { error } | { nextAt }
+  async function official(artistId, act, letter, { gapMs, beforeSend = async () => {} }) {
+    const written = words(letter);
+    if (written.error) return { error: written.error };
+    const added = await extras(letter, artistId);
+    if (added.error) return { error: added.error };
+    const now = clock(), latest = await store.latest(artistId), nextMs = latest ? Date.parse(latest.createdAt) + gapMs : 0;
+    if (nextMs > now) return { nextAt: iso(nextMs) };
+    const total = await store.fanCount(artistId);
+    if (!total) return { error: "Nobody is on DanzStak News yet." };
+    const signoff = await signoffOf(artistId);
+    const job = { artistId, id: newId(now), act, ...written, ...added, ...(signoff ? { signoff } : {}), issue: (latest?.issue || 0) + 1, mix: "yes", status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
+    if (!await store.createJob(job, now + GAP_HOURS * 3600000)) return { nextAt: iso(now + gapMs) };
+    await beforeSend(job);
+    await Promise.resolve().then(() => store.mixAdd(mixEntry(job, imageLink))).catch(error => { log("Newsletter not put in Mix", error?.name || "Error"); });
+    return { job: await run(artistId, job.id, now) };
+  }
+  // The last one, for Admin. A stop whose batch never came back to write it (the server went away) is written here.
+  async function latestOf(artistId) {
+    const job = await store.latest(artistId);
+    if (job?.stopAsked !== "owner" || job.status !== "sending") return publicNews(job);
+    if (job.leaseUntil > clock() / 1000) return { ...publicNews(job), status: "stopping" };
+    await store.progress(artistId, job.id, { status: "stopped", stoppedFor: "owner", finishedAt: iso(clock()) });
+    return publicNews({ ...job, status: "stopped", stoppedFor: "owner" });
+  }
+  // Stop a newsletter still going out (or waiting for tomorrow): nobody else gets it. → the newsletter, or null.
+  async function stop(artistId, id) {
+    const job = await store.askStop(artistId, id);
+    if (!job) return null;
+    if (job.status === "waiting") await store.unwait(artistId, id);
+    // While a batch is going out, that batch writes the stop itself with the right count; otherwise write it here.
+    if (!(job.leaseUntil > clock() / 1000)) await store.progress(artistId, id, { status: "stopped", stoppedFor: "owner", finishedAt: iso(clock()) });
+    return publicNews(job);
   }
 
   // Mail events (SES through SNS) tagged as a newsletter: count bounces and complaints, take those addresses off the
@@ -455,7 +499,7 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
     }
   }
 
-  return { handle, events, run, unsubscribed };
+  return { handle, events, run, unsubscribed, official, stop, latestOf };
 }
 
 // Is this SNS record a newsletter's mail event? (So the booking mail handler never sees it.)
