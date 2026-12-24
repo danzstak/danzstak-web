@@ -37,16 +37,11 @@ export function appOf(headers = {}) {
   return "other";
 }
 
-// The join line under every answer (owner 18 Dec: "to get new members"). The founding line only while places are open.
-const JOIN = {
-  en: { join: "From Sigmund on DanzStak. Join free:", founding: "Founding members get a free AI EPK and AI profile." },
-  it: { join: "Da Sigmund su DanzStak. Iscriviti gratis:", founding: "I membri fondatori ricevono gratis un AI EPK e un profilo AI." },
-  fr: { join: "De Sigmund sur DanzStak. Inscription gratuite :", founding: "Les membres fondateurs reçoivent un EPK IA et un profil IA gratuits." },
-  es: { join: "De Sigmund en DanzStak. Únete gratis:", founding: "Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA." }
-};
-export function joinLine(app, lang, foundingOpen) {
-  const words = JOIN[language(lang)];
-  return `${words.join} https://danzstak.com/?src=mcp-${MCP_APPS.includes(app) ? app : "other"}${foundingOpen ? `\n${words.founding}` : ""}`;
+// Where the answer came from, under every answer: no invitation and no offer (owner 24 Dec: "take out join free"). The
+// link's tag counts, in Admin, the sign-ups that came from each app.
+const FROM = Object.freeze({ en: "From Sigmund on DanzStak:", it: "Da Sigmund su DanzStak:", fr: "De Sigmund sur DanzStak :", es: "De Sigmund en DanzStak:" });
+export function fromLine(app, lang) {
+  return `${FROM[lang] || FROM.en} https://danzstak.com/?src=mcp-${MCP_APPS.includes(app) ? app : "other"}`;
 }
 
 // Errors are one plain sentence saying what to do next (spec section 2: never "Internal Server Error").
@@ -389,8 +384,8 @@ export function draftRequest(name, args = {}) {
 
 const DRAFT_TOOLS = new Set(["review_epk", "plan_run", "write_press_release", "plan_promo"]);
 // loadDirectory: the directory rows (index.mjs gives a cached read). ask: Ask Sigmund's answer ({ question, language }) →
-// { status, data }. foundingOpen: whether founding places are open. db/commands/tableName: limits and counts.
-export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, write = null, foundingOpen = async () => false, member = null, salt = "", clock = Date.now, log = () => {} }) {
+// { status, data }. db/commands/tableName: limits and counts.
+export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, write = null, member = null, salt = "", clock = Date.now, log = () => {} }) {
   const { UpdateItemCommand } = commands;
   // Signed-in tools: member = { enabled(), bearer(event) -> { userId, scopes } | null, epks(userId), pitches(userId) -> rows }.
   const memberOn = () => Boolean(member?.enabled?.());
@@ -441,7 +436,7 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
 
   async function callTool(name, args, app) {
     const lang = language(args?.language), say = SAY[lang];
-    const join = async () => joinLine(app, lang, await foundingOpen().catch(() => false));
+    const from = fromLine(app, lang);
     if (name === "ask_sigmund") {
       const question = clean(args?.question, 1000);
       if (question.length < 2) return { result: text(say.question, null, true), outcome: "bad_input" };
@@ -450,7 +445,7 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
       if (out.status !== 200) return { result: text(out.data?.resting ? say.busy : out.status === 400 ? say.question : say.cantWrite, null, true), outcome: out.data?.resting ? "resting" : "failed" };
       const sources = (out.data.sources || []).filter(source => source?.url).map(source => ({ title: clean(source.title, 160), url: source.url }));
       const answer = String(out.data.answer || "").trim().slice(0, 6000);
-      const body = [answer, sources.length ? `${say.sources}\n${sources.map(source => `- ${source.title}: ${source.url}`).join("\n")}` : "", await join()].filter(Boolean).join("\n\n");
+      const body = [answer, sources.length ? `${say.sources}\n${sources.map(source => `- ${source.title}: ${source.url}`).join("\n")}` : "", from].filter(Boolean).join("\n\n");
       return { result: text(body, { answer, sources }), outcome: "ok" };
     }
     if (name === "find_clubs" || name === "find_outlets") {
@@ -461,7 +456,7 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
       const head = name === "find_clubs"
         ? (found.results.length ? (found.genreMissing ? say.noGenre(found.town, found.genre) : say.clubs(found.town, found.genre)) : say.none(found.town))
         : (found.results.length ? say.outlets([found.genre, found.region].filter(Boolean).join(", ")) : say.noneAnywhere);
-      const body = [head, found.results.map(lineOf).join("\n"), found.next ? say.more : "", await join()].filter(Boolean).join("\n\n");
+      const body = [head, found.results.map(lineOf).join("\n"), found.next ? say.more : "", from].filter(Boolean).join("\n\n");
       return { result: text(body, { results: found.results, total: found.total, next: found.next }), outcome: found.results.length ? "ok" : "empty" };
     }
     if (DRAFT_TOOLS.has(name)) {
@@ -472,7 +467,7 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
       if (out.status === 422) return { result: text(say.unreadable, null, true), outcome: "unreadable" };
       if (out.status !== 200) return { result: text(out.data?.resting ? say.busy : say.cantWrite, null, true), outcome: out.data?.resting ? "resting" : "failed" };
       const draft = String(out.data.text || "").trim().slice(0, 8000);
-      const body = [draft, name === "review_epk" || name === "plan_run" ? "" : say.draft, await join()].filter(Boolean).join("\n\n");
+      const body = [draft, name === "review_epk" || name === "plan_run" ? "" : say.draft, from].filter(Boolean).join("\n\n");
       return { result: text(body, { text: draft }), outcome: "ok" };
     }
     return { result: text(say.unknown, null, true), outcome: "unknown" };
