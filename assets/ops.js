@@ -771,7 +771,10 @@
       const response = await api("/ops/reports");
       if (!response.ok) throw new Error("reports");
       const data = await response.json(), reports = data.reports || [];
-      byId("opsReportList").replaceChildren(...reports.map(reportRow));
+      // MEDIA-SAFETY: what the automatic check found, above the members' reports (assets/ops-safety.js).
+      const desk = window.danzstakOpsSafety, found = desk ? (data.safety || []).map(row => [row.status === "waiting", desk.row(row, { reauth: askReauth, changed: loadReports })]) : [];
+      const unread = desk && data.safetyUnread ? [el("li", "ops-report", desk.unread())] : [];
+      byId("opsReportList").replaceChildren(...unread, ...found.filter(([waiting]) => waiting).map(([, node]) => node), ...reports.map(reportRow), ...found.filter(([waiting]) => !waiting).map(([, node]) => node));
       byId("opsReportCount").textContent = data.open ? t("{n} open", { n: number(data.open) }) : t("No reports. All quiet.");
       reportBadge(data.open || 0);
     } catch { byId("opsReportCount").textContent = t("Couldn't load. Try again."); }
@@ -1122,6 +1125,7 @@
       // The founding member gift (founding-gift.mjs): given at sign-up or by the one-time pass for members already in.
       : entry.action === "founding_gift" ? t("Founding member gift to {name}", { name })
       : /^sigmund_profile_/.test(entry.action) ? (window.danzstakOpsSigmundProfile?.logWords(entry.action) || entry.action)
+      : /^safety_/.test(entry.action) ? (window.danzstakOpsSafety?.logWords(entry.action) || entry.action)
       : /^publicity_/.test(entry.action) ? (window.danzstakOpsPublicity?.logWords(entry.action) || entry.action)
       : entry.action === "pause" ? t("Paused {name}", { name }) : entry.action === "resume" ? t("Resumed {name}", { name }) : entry.action === "signout" ? t("Signed out {name} everywhere", { name }) : entry.action;
     const reason = REASONS.find(([key]) => key === entry.reason)?.[1] || REPORT_REASONS[entry.reason];

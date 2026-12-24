@@ -98,6 +98,7 @@ import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./p
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./official-publicity.mjs";
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
+import { createSafetyDesk } from "./safety-desk.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -2356,11 +2357,36 @@ const campaignResults = createCampaignResults({
   log: (message, name) => console.warn(message, name)
 });
 
+// MEDIA-SAFETY: what DANZSTAK-Safety (infrastructure/safety) hid or marked, and the owner's tap on it.
+const safetyDesk = createSafetyDesk({
+  async rows() {
+    const found = await queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: "safety" } }, ConsistentRead: true }, 2000);
+    return found.map(item => ({ ...Object.fromEntries(Object.entries(item).map(([name, value]) => [name, value.S ?? (value.N !== undefined ? Number(value.N) : value.BOOL)])), id: item.tourId.S }));
+  },
+  async invoke(event) {
+    const { client, InvokeCommand } = lambdaCalls();
+    const answer = await client.send(new InvokeCommand({ FunctionName: process.env.SAFETY_FUNCTION || "DANZSTAK-Safety", InvocationType: "RequestResponse", Payload: Buffer.from(JSON.stringify(event)) }));
+    if (answer.FunctionError) throw new Error("Safety function failed");
+    return JSON.parse(Buffer.from(answer.Payload || []).toString("utf8") || "{}");
+  },
+  // Never through the CDN: a five-minute link that isn't kept anywhere.
+  url: (key, type) => signedMediaUrl(key, 300, { "response-cache-control": "private, no-store", ...(type ? { "response-content-type": type } : {}) }),
+  prefixOf: email => sha256(String(email).trim().toLowerCase()).slice(0, 24),
+  close: (id, { status, by, at }) => db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: "safety" }, tourId: { S: id } }, UpdateExpression: "SET #status = :status, decidedBy = :by, decidedAt = :at REMOVE #text", ConditionExpression: "#status = :waiting", ExpressionAttributeNames: { "#status": "status", "#text": "text" }, ExpressionAttributeValues: { ":status": { S: status }, ":by": { S: by }, ":at": { S: at }, ":waiting": { S: "waiting" } } })),
+  takeDown: entry => opsReports.takeDown(entry),
+  deleteComment: ({ postId, commentId }) => db.send(new DeleteItemCommand({ TableName: commentsTable, Key: { postId: { S: postId }, commentId: { S: commentId } } })),
+  pause: entry => opsMemberActions.setRestriction(entry),
+  isOwner: userId => ops.isOwner(userId),
+  logLine: entry => db.send(new PutItemCommand(opsLogLine(entry).Put)),
+  log: (message, name) => console.error(message, { errorName: name })
+});
+
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   pressResults,
   campaignResults,
   makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,
+  safetyList: members => safetyDesk.list(members), safetyAct: entry => safetyDesk.act(entry),
   readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
@@ -2439,12 +2465,16 @@ const ads = createAds({
 // the AWS SDK that ships in the Lambda runtime (createRequire, no new package), like Bedrock's above. The role may call
 // only that function (SigmundRunNow in aws-deploy-auth-api.ps1).
 let sigmundLambda;
-async function startSigmundFinder(event) {
+function lambdaCalls() {
   if (!sigmundLambda) {
     const { LambdaClient, InvokeCommand } = createRequire(import.meta.url)("@aws-sdk/client-lambda");
     sigmundLambda = { client: new LambdaClient({ region: process.env.AWS_REGION || "us-west-1", maxAttempts: 1 }), InvokeCommand };
   }
-  await sigmundLambda.client.send(new sigmundLambda.InvokeCommand({ FunctionName: process.env.SIGMUND_FINDER_FUNCTION || "DANZSTAK-Sigmund-Finder", InvocationType: "Event", Payload: Buffer.from(JSON.stringify(event)) }));
+  return sigmundLambda;
+}
+async function startSigmundFinder(event) {
+  const { client, InvokeCommand } = lambdaCalls();
+  await client.send(new InvokeCommand({ FunctionName: process.env.SIGMUND_FINDER_FUNCTION || "DANZSTAK-Sigmund-Finder", InvocationType: "Event", Payload: Buffer.from(JSON.stringify(event)) }));
 }
 
 // Admin → Sigmund (owner 13 Dec 2026): the owner gives the finder a job in plain words; the finder runs it.

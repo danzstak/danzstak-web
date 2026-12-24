@@ -348,6 +348,7 @@ jobs:
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\ops-publicity.cjs'
             '.\browser-checks\ops-sigmund-profile.cjs'
+            '.\browser-checks\ops-safety.cjs'
             '.\browser-checks\ops-sigmund.cjs'
             '.\browser-checks\sigmund-outreach.cjs'
           )
