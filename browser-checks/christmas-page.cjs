@@ -30,7 +30,11 @@ async function open(browser, width, locale, status, query = "") {
     if (!local.startsWith(process.cwd()) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) return route.fulfill({ status: 404, body: "" });
     return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   });
+  // The page gives up on the status after 5 s, on purpose. A machine that stalls longer than that is not the page's
+  // fault: load it again, twice at most, then let the checks judge it.
+  let gaveUp = false; page.on("requestfailed", request => { if (new URL(request.url()).pathname === "/signup/status") gaveUp = true; });
   await page.goto(`${base}/christmas.html${query}`, { waitUntil: "networkidle" });
+  for (let again = 0; again < 2 && gaveUp; again += 1) { gaveUp = false; await page.reload({ waitUntil: "networkidle" }); }
   return { context, page, errors };
 }
 

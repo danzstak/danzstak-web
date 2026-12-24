@@ -112,6 +112,9 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-report__actions button{min-height:44px;padding:0 16px;border-radius:999px;font:700 14px/1 var(--ds-font);cursor:pointer}
 .ds .ops-report__close{border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink)}
 .ds .ops-report__actions .ops-report__down,.ds .ops-report__actions .ops-report__down:hover,.ds .ops-report__actions .ops-report__down:focus{border:0;background:var(--ds-danger);color:#fff;opacity:1}
+/* MEDIA-SAFETY (assets/ops-safety.js): the picture opens only on a tap. */
+.ds .ops-safety__view img,.ds .ops-safety__view video{display:block;max-width:100%;max-height:60vh;border-radius:12px}
+.ds .ops-safety__link{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;font:700 14px/1 var(--ds-font);text-decoration:none}
 .ds .ops-report__status{min-height:20px;margin:0;font-size:13px;line-height:18px}
 /* Waitlist */
 .ds .ops-wait{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px var(--ds-space-16);border-top:1px solid var(--ds-hairline)}

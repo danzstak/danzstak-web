@@ -297,6 +297,13 @@ try {
         # his function; the finder keeps its own run and day caps.
         Action = @("lambda:InvokeFunction")
         Resource = "arn:aws:lambda:us-west-1:$($identity.Account):function:DANZSTAK-Sigmund-Finder"
+      },
+      @{
+        Sid = "SafetyDecision"
+        Effect = "Allow"
+        # Admin -> Reports (MEDIA-SAFETY): the owner puts a hidden picture back or takes it down. Only that function.
+        Action = @("lambda:InvokeFunction")
+        Resource = "arn:aws:lambda:us-west-1:$($identity.Account):function:DANZSTAK-Safety"
       }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $Policy -Encoding ascii

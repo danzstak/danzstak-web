@@ -167,6 +167,7 @@ export function createOps({
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
   foundingBackfill = async () => { throw new Error("not wired"); }, broughtBy = async () => new Map(),
   listReports = async () => [], postPreview = async () => null, closeReports = async () => { throw new Error("not wired"); }, takeDown = async () => { throw new Error("not wired"); },
+  safetyList = null, safetyAct = null,
   readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
@@ -485,7 +486,9 @@ export function createOps({
           author: report.reportedUserId && ACCOUNT_ID.test(report.reportedUserId) ? { id: report.reportedUserId, name: String(author.name || ""), handle: String(author.handle || "") } : null
         };
       });
-      return reply(200, { reports: out, open: out.filter(report => report.status === "open").length });
+      // MEDIA-SAFETY: what the automatic check found. If it can't be read, the reports still show and the page says so.
+      const safety = safetyList ? await settle(() => safetyList(members || []), null) : [];
+      return reply(200, { reports: out, safety: safety || [], safetyUnread: safety === null, open: out.filter(report => report.status === "open").length + (safety || []).filter(row => row.status === "waiting").length });
     }
 
     // The admin log, newest first: what was done, to whom (name and @username only), by whom, why, when.
@@ -504,6 +507,18 @@ export function createOps({
     let body = {};
     try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); }
     if (path === "/ops/action") return await memberAction(body, session, reply);
+    if (path === "/ops/report" && body.safetyId !== undefined) {
+      const requestId = String(body.requestId || "");
+      if (!safetyAct || !REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
+      try {
+        const done = await safetyAct({ id: String(body.safetyId), action: String(body.action || ""), requestId, by: session.userId, members: await listMembers() });
+        return done.error ? reply(done.status, { error: done.error }) : reply(200, done);
+      } catch (error) {
+        if (error?.name === "TransactionCanceledException" || error?.name === "ConditionalCheckFailedException") return reply(409, { error: "Already done." });
+        log("Safety action could not be saved", error?.name || "Error");
+        return reply(503, { error: "That didn't save. Try again." });
+      }
+    }
     if (path === "/ops/report") return await reportAction(body, session, reply);
     if (path === "/ops/waitlist") return await waitlistAction(body, session, reply);
     if (path === "/ops/codes") return await codesAction(body, session, reply);
@@ -634,5 +649,5 @@ export function createOps({
     return reply(200, { done: action, closed: together.length });
   }
 
-  return { handle, bump, metric, active, source, isOwner };
+  return { handle, bump, metric, active, source, isOwner, summary };
 }

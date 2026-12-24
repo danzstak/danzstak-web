@@ -1,0 +1,191 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  DANZSTAK-Safety (MEDIA-SAFETY, owner 24 Dec 2026: "incase someone is sending porn or something through the site", "Check
+  everything"). Looks at every photo and video that reaches the media bucket with Amazon Rekognition, and every hour at
+  public words that sell drugs or sex. It hides what looks like porn, keeps the original apart and tells the owner; it
+  never decides. Created switched off (State): the owner turns it on.
+
+Parameters:
+  CodeBucket:
+    Type: String
+    NoEcho: true
+    Description: The private bucket with the function's zip (never written in this repo).
+  CodeKey:
+    Type: String
+  MediaBucketName:
+    Type: String
+    NoEcho: true
+  MediaDistribution:
+    Type: String
+    Default: ''
+    Description: The media CDN's distribution id, so a hidden picture leaves its cache too.
+  UserPoolId:
+    Type: String
+    Default: us-east-1_qA4B46ilc
+  State:
+    Type: String
+    Default: DISABLED
+    AllowedValues: [DISABLED, ENABLED]
+
+Resources:
+  SafetyLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/DANZSTAK-Safety
+      RetentionInDays: 30
+
+  SafetyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: DanzStakSafety
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: Logs
+                Effect: Allow
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/DANZSTAK-Safety:*'
+              - Sid: ReadMedia
+                Effect: Allow
+                Action: ['s3:GetObject']
+                Resource: !Sub 'arn:aws:s3:::${MediaBucketName}/*'
+              - Sid: ListMedia
+                Effect: Allow
+                Action: ['s3:ListBucket']
+                Resource: !Sub 'arn:aws:s3:::${MediaBucketName}'
+              - Sid: ListQuarantineVersions
+                Effect: Allow
+                Action: ['s3:ListBucketVersions']
+                Resource: !Sub 'arn:aws:s3:::${MediaBucketName}'
+                Condition:
+                  StringLike: { 's3:prefix': 'quarantine/*' }
+              # Swap a file for the grey picture, or put it back: only where members' files live, and the quarantine.
+              - Sid: HideAndPutBack
+                Effect: Allow
+                Action: ['s3:PutObject']
+                Resource:
+                  - !Sub 'arn:aws:s3:::${MediaBucketName}/users/*'
+                  - !Sub 'arn:aws:s3:::${MediaBucketName}/stories/*'
+                  - !Sub 'arn:aws:s3:::${MediaBucketName}/messages/*'
+                  - !Sub 'arn:aws:s3:::${MediaBucketName}/epk/*'
+                  - !Sub 'arn:aws:s3:::${MediaBucketName}/sigmund/art/*'
+                  - !Sub 'arn:aws:s3:::${MediaBucketName}/quarantine/*'
+              # Deleting reaches only the quarantine, after the owner decided.
+              - Sid: EmptyQuarantine
+                Effect: Allow
+                Action: ['s3:DeleteObject', 's3:DeleteObjectVersion']
+                Resource: !Sub 'arn:aws:s3:::${MediaBucketName}/quarantine/*'
+              - Sid: Records
+                Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Tours'
+                Condition:
+                  'ForAllValues:StringEquals': { 'dynamodb:LeadingKeys': ['safety', 'safety-seen'] }
+              - Sid: PublicWords
+                Effect: Allow
+                Action: ['dynamodb:Scan']
+                Resource:
+                  - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Posts'
+                  - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Comments'
+              - Sid: ShopWords
+                Effect: Allow
+                Action: ['dynamodb:Query']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Marketplace'
+                Condition:
+                  'ForAllValues:StringEquals': { 'dynamodb:LeadingKeys': ['BAZAAR'] }
+              # Rekognition's image calls take no resource.
+              - Sid: Look
+                Effect: Allow
+                Action: ['rekognition:DetectModerationLabels', 'rekognition:DetectFaces']
+                Resource: '*'
+                Condition:
+                  StringEquals: { 'aws:RequestedRegion': !Ref 'AWS::Region' }
+              - Sid: ClearCache
+                Effect: Allow
+                Action: ['cloudfront:CreateInvalidation']
+                Resource: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/*'
+              - Sid: WhoIsOwner
+                Effect: Allow
+                Action: ['cognito-idp:ListUsersInGroup']
+                Resource: !Sub 'arn:aws:cognito-idp:us-east-1:${AWS::AccountId}:userpool/${UserPoolId}'
+              - Sid: TellOwner
+                Effect: Allow
+                Action: ['ses:SendEmail']
+                Resource:
+                  - !Sub 'arn:aws:ses:us-east-1:${AWS::AccountId}:identity/danzstak.com'
+                  - !Sub 'arn:aws:ses:us-east-1:${AWS::AccountId}:identity/support@danzstak.com'
+                  - !Sub 'arn:aws:ses:us-east-1:${AWS::AccountId}:configuration-set/*'
+                Condition:
+                  StringEquals: { 'ses:FromAddress': support@danzstak.com }
+
+  SafetyFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: SafetyLogs
+    Properties:
+      FunctionName: DANZSTAK-Safety
+      Description: Looks at uploaded photos and videos, hides what looks like porn, tells the owner.
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Role: !GetAtt SafetyRole.Arn
+      Timeout: 600
+      MemorySize: 2048
+      EphemeralStorage: { Size: 1024 }
+      ReservedConcurrentExecutions: 5
+      Code:
+        S3Bucket: !Ref CodeBucket
+        S3Key: !Ref CodeKey
+      Environment:
+        Variables:
+          MEDIA_BUCKET: !Ref MediaBucketName
+          MEDIA_DISTRIBUTION: !Ref MediaDistribution
+          USER_POOL_ID: !Ref UserPoolId
+
+  UploadRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: DANZSTAK-Safety-Upload
+      Description: Every new file in the members' folders.
+      State: !Ref State
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Created]
+        detail:
+          bucket: { name: [!Ref MediaBucketName] }
+          object:
+            key: [{ prefix: users/ }, { prefix: stories/ }, { prefix: messages/ }, { prefix: epk/ }, { prefix: sigmund/art/ }]
+      Targets: [{ Arn: !GetAtt SafetyFunction.Arn, Id: Safety }]
+
+  WordsRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: DANZSTAK-Safety-Words
+      Description: Public posts, comments and things for sale, every hour.
+      State: !Ref State
+      ScheduleExpression: cron(40 * ? * * *)
+      Targets: [{ Arn: !GetAtt SafetyFunction.Arn, Id: Words, Input: '{"job":"words"}' }]
+
+  SweepRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: DANZSTAK-Safety-Sweep
+      Description: Every file not looked at yet, once a night.
+      State: !Ref State
+      ScheduleExpression: cron(20 9 ? * * *)
+      Targets: [{ Arn: !GetAtt SafetyFunction.Arn, Id: Sweep, Input: '{"job":"sweep"}' }]
+
+  UploadPermission:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref SafetyFunction, Action: 'lambda:InvokeFunction', Principal: events.amazonaws.com, SourceArn: !GetAtt UploadRule.Arn }
+  WordsPermission:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref SafetyFunction, Action: 'lambda:InvokeFunction', Principal: events.amazonaws.com, SourceArn: !GetAtt WordsRule.Arn }
+  SweepPermission:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref SafetyFunction, Action: 'lambda:InvokeFunction', Principal: events.amazonaws.com, SourceArn: !GetAtt SweepRule.Arn }

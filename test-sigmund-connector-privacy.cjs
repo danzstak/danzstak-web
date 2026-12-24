@@ -6,7 +6,7 @@ const fs = require("node:fs");
 (async () => {
   const page = fs.readFileSync("privacy.html", "utf8"), words = page.match(/<h3 id="sigmund-connector">Sigmund in other AI apps<\/h3><p>([^<]+)<\/p>/)?.[1] || "";
   for (const promise of ["We don't save it or link it to you.", "for about four months", "never your question", "a key that changes every day and never store it", "No sign-in is needed"]) assert.ok(words.includes(promise), promise);
-  assert.match(page, /Sigmund in other AI apps added December 24, 2026/);
+  assert.match(page, /Sigmund in other AI apps,? added December 24, 2026/);
 
   const { createSigmundMcp } = await import("./infrastructure/auth-api/sigmund-mcp.mjs");
   class UpdateItemCommand { constructor(input) { this.input = input; } }
