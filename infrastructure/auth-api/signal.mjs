@@ -111,7 +111,11 @@ export function publicStory(item, { withBody = true, officials = null } = {}) {
     photo: own("photo"), logo: own("logo"), byline, issue: storyIssue(item.createdAt?.S || ""), deck: deck(body)
   };
   story.video = videoFrame(story.link);
-  story.picture = story.photo || story.video || story.logo || own("avatar") || (byline === "signal" ? SIGNAL_MARK : byline === "danzstak" ? DANZSTAK_LOGO : SIGNAL_CARD);
+  // A DanzStak update published with logo "off" wears no DanzStak logo: The Signal's own card stands in where a picture is
+  // needed (share cards, lists), and the article page shows none at its top.
+  const noLogo = byline === "danzstak" && item.noLogo?.BOOL === true;
+  story.picture = story.photo || story.video || story.logo || own("avatar") || (byline === "signal" ? SIGNAL_MARK : byline === "danzstak" && !noLogo ? DANZSTAK_LOGO : SIGNAL_CARD);
+  if (noLogo) story.noLogo = true;
   if (byline === "danzstak") story.points = points(body);
   if (withBody) story.body = body;
   else story.summary = summary(body, 200);
@@ -279,8 +283,8 @@ export function articlePage(story, context = {}) {
     + `<h1 class="signal-headline">${escapeHtml(story.headline)}</h1>`
     + (story.deck ? `<p class="sg-art__deck">${escapeHtml(story.deck)}</p>` : "")
     + (story.translatedFrom ? `<p class="sg-art__tr">${escapeHtml(fill(words.translatedFrom, { language: languageName(story.translatedFrom, story.language) }))} · <a href="${escapeHtml(`${SIGNAL_API}/share/signal/${story.id}?original=1`)}" lang="${escapeHtml(story.translatedFrom)}">${escapeHtml(pageWords(story.translatedFrom).readOriginal)}</a></p>` : "")
-    + brandHtml(story)
-    + `<div class="signal-meta sg-art__by"><img class="${badgeClass}" src="${escapeHtml(badge)}" alt="" width="56" height="56"><span><span class="signal-meta__by">${escapeHtml(say(words.by, story.act))}</span><span class="sg-art__where">${escapeHtml(where)} · <time datetime="${escapeHtml(story.createdAt)}">${escapeHtml(longDate(story.createdAt, story.language))}</time></span></span></div>`
+    + (story.noLogo ? "" : brandHtml(story))
+    + `<div class="signal-meta sg-art__by">${story.noLogo ? "" : `<img class="${badgeClass}" src="${escapeHtml(badge)}" alt="" width="56" height="56">`}<span><span class="signal-meta__by">${escapeHtml(say(words.by, story.act))}</span><span class="sg-art__where">${escapeHtml(where)} · <time datetime="${escapeHtml(story.createdAt)}">${escapeHtml(longDate(story.createdAt, story.language))}</time></span></span></div>`
     + (story.photo && !story.byline ? `<figure class="signal-photo sg-art__photo"><img src="${escapeHtml(story.photo)}" alt="${escapeHtml(story.act)}"><figcaption>${escapeHtml(say(words.courtesy, story.act))}</figcaption></figure>` : "")
     + `<div class="signal-body">${bodyHtml}</div>`
     + marksHtml(story)
@@ -596,7 +600,8 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     const item = {
       userId: { S: SIGNAL_PARTITION }, tourId: { S: id }, ownerId: { S: ownerId }, id: { S: id }, official: { S: "danzstak" },
       act: { S: byline }, headline: { S: story.headline }, body: { S: story.body }, city: { S: story.city }, kind: { S: story.kind }, language: { S: story.language }, link: { S: story.link },
-      epkId: { S: "" }, genres: { S: "[]" }, photoKey: { S: "" }, logoKey: { S: "" }, createdAt: { S: at }, updatedAt: { S: at }
+      epkId: { S: "" }, genres: { S: "[]" }, photoKey: { S: "" }, logoKey: { S: "" }, createdAt: { S: at }, updatedAt: { S: at },
+      ...(story.noLogo ? { noLogo: { BOOL: true } } : {})
     };
     const put = (Item, ConditionExpression = "attribute_not_exists(tourId)", values) => ({ Put: { TableName: tableName, Item, ConditionExpression, ...(values ? { ExpressionAttributeValues: values } : {}) } });
     try {
