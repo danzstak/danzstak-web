@@ -18,6 +18,7 @@ import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-conne
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
 import { createBrandStep } from "./sigmund-brand.mjs";
+import { CALLS_KEY, createGigStep } from "./sigmund-gigs.mjs";
 import { isSecurityEvent } from "./sigmund-security.mjs";
 import { addRun, parseNight } from "./sigmund-night.mjs";
 import { securityRunFromAws } from "./sigmund-security-aws.mjs";
@@ -581,6 +582,13 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       const at = report?.at || String(id || "").replace(/^sigmund#run#/, "") || clock();
       await memory.logRun(at, report);
     },
+    // Open calls (sigmund-gigs.mjs): one list in his private bucket. "" when there is none yet; any other failure is thrown,
+    // so a list that couldn't be read is never written over.
+    async openCalls() {
+      try { return await (await s3.send(new GetObjectCommand({ Bucket: buckets.brain, Key: CALLS_KEY }))).Body.transformToString(); }
+      catch (error) { if (error?.name === "NoSuchKey") return ""; throw error; }
+    },
+    async saveOpenCalls(list) { await s3.send(new PutObjectCommand({ Bucket: buckets.brain, Key: CALLS_KEY, Body: JSON.stringify(list), ContentType: "application/json" })); },
     async suppressed() {
       const snapshot = await readJson(buckets.contacts, "contacts/suppressed.json");
       if (!(clock() - Date.parse(snapshot.at || "") <= SUPPRESSION_MAX_AGE_MS)) throw new Error("Suppression snapshot too old");
@@ -617,11 +625,14 @@ export function createFinderHandler(deps) {
     const webMentions = watch && on("web-search") ? createWebMentionStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
     // The day's lookalike-address check (Part 13 point 5): built only while `brand-watch` and the web are on.
     const brandWatch = on("brand-watch") && on("web") && typeof built.brandPage === "function" ? createBrandStep({ fetchJson: url => built.brandPage(url, { json: true }), store: built.store, clock, log }) : null;
+    // Open calls for bands (sigmund-gigs.mjs): with the web, web search and the judge on. The judge's small model reads each page.
+    const gigs = on("web") && on("web-search") && judging && built.haiku && typeof built.store.openCalls === "function"
+      ? createGigStep({ fetchPage: built.fetchPage, store: built.store, clock, log, ask: async request => (await built.haiku.complete({ purpose: "extract", ...request })).json }) : null;
     const finder = createSigmundFinder({
       search: on("web-search") && judging ? built.search : null,
       stations: on("radio-browser") && judging ? built.stations || null : null,
       maps: { google: on("google-places") ? built.maps?.google || null : null, osm: on("openstreetmap") ? built.maps?.osm || null : null },
-      fetchPage: built.fetchPage, connectors, inbox, watch, webMentions, brandWatch,
+      fetchPage: built.fetchPage, connectors, inbox, watch, webMentions, brandWatch, gigs,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock,
       dryRun: dryRunFrom(env.DRY_RUN), log

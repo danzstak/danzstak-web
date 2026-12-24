@@ -72,6 +72,7 @@ import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
+import { CALLS_KEY, callsForMembers } from "./sigmund-gigs.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
@@ -432,6 +433,17 @@ async function sigmundPrompt() {
   sigmundPromptCache = { value: String(value || "").trim(), at: Date.now() };
   return sigmundPromptCache.value;
 }
+// The Stage's Open calls: the list Sigmund's night runs keep. No list yet is an empty one; a failed read is said, not hidden.
+let openCallsCache = { value: null, at: 0 };
+async function stageOpenCalls() {
+  if (!openCallsCache.value || Date.now() - openCallsCache.at > 5 * 60 * 1000) {
+    let text = "";
+    try { text = await (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: CALLS_KEY }))).Body.transformToString(); }
+    catch (error) { if (!["NoSuchKey", "AccessDenied"].includes(error.name)) { console.warn("Open calls unavailable", { reason: error.name || "error" }); throw error; } }
+    openCallsCache = { value: text || "{}", at: Date.now() };
+  }
+  return callsForMembers(openCallsCache.value);
+}
 // Sigmund part 2: what he can find on DanzStak itself. Clubs, promoters, record shops, radio and news outlets from the
 // directory (public business facts and status fields only; never the booking email or phone), Bazaar items, published
 // EPKs. Each read is cached 10 minutes; Ask Sigmund and the connector share one read of the directory (finder.md Part 24).
@@ -478,6 +490,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   loadPrompt: sigmundPrompt,
+  openCalls: stageOpenCalls,
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
   epks: {

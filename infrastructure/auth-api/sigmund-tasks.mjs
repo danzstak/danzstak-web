@@ -326,7 +326,7 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       enabled: finderSwitch?.finderEnabled?.BOOL === true,
       switchedAt: finderSwitch?.at?.S || "",
       connectors: connectorStates(connectors),
-      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, ...("held" in lastRun ? { found: Number(lastRun.found) || 0, held: Number(lastRun.held) || 0 } : {}), usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}), ...(lastRun.brand ? { brand: brandSummary(lastRun.brand) } : {}) },
+      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, ...("held" in lastRun ? { found: Number(lastRun.found) || 0, held: Number(lastRun.held) || 0 } : {}), usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}), ...(lastRun.brand ? { brand: brandSummary(lastRun.brand) } : {}), ...(lastRun.gigs ? { gigs: { stopped: String(lastRun.gigs.stopped || ""), found: Number(lastRun.gigs.found) || 0, open: Number(lastRun.gigs.open) || 0 } } : {}) },
       mentions: recentMentions(settings?.watch?.S),
       lookalikes: lookalikeFinds(settings?.brandFinds?.S),
       brandRun: brandRunSummary(settings?.brandRun?.S),

@@ -69,6 +69,7 @@ export const RULES = [
   "Current facts (a venue, a festival, a label, a law, a deadline) come only from the <web> items; read the page text given with them, answer from it, cite them, and say they may have changed.",
   "DanzStak's own database first (owner 18 Dec: \"a lot of the answers to your questions are in the dbase\"): when the <danzstak> items answer the question, answer from them first and say they are on DanzStak; Help comes next, and the web only adds what DanzStak lacks.",
   "Clubs, promoters, record shops, radio stations, news outlets, EPKs and shop items on DanzStak come only from the <danzstak> items: name the ones that fit and cite them; never add one that isn't there. They show as cards under your answer. Say each one's status the way its item says it (checked, or found, not checked yet; checked on a date, and that it may have changed).",
+  "Open calls (festival applications, support slots, open mics, contests that take bands): when a member asks for gigs to apply for, say The Stage has an Open calls tab. You look for them every night on the organisers' own pages; it shows the closing date and says when an act has to pay; Apply opens the organiser's page and the member applies themselves. Never name a call you don't have in front of you, and never promise one.",
   "Never give a club's or promoter's booking email or phone: say The Stage shows how to reach them, and that the venue contact unlock in Help shows one venue's booking contact.",
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
   "When you say how many <danzstak> items fit the question, first decide which ones fit, then give the number of the ones you name; never state a number and correct it later in the answer (eval 20 Dec set 3, #137: \"Four ... That's three, not four\"). The About N count covers the whole place, and the genre when its line names one, so it can be more than the items you see: say \"about N\" for the count and name only the items that fit; never call an item by that genre unless its facts list it, and never say an item fits and then that it doesn't (eval 20 Dec set 5, #267). Never put a number on part of a list (\"Four are checked or found as follows\" before five names): just list them (eval 20 Dec set 9, #489).",
@@ -477,7 +478,7 @@ export const DRAFT_TASKS = Object.freeze({
 export const DRAFT_MAX_TOKENS = 2000, DRAFT_PAGE_CHARS = 12000;
 const DRAFT_SCHEMA = { type: "object", additionalProperties: false, required: ["text"], properties: { text: { type: "string" } } };
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, loadPrompt = async () => "", docs = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, loadPrompt = async () => "", docs = null, openCalls = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -493,6 +494,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   const SAVED_ID = /^[a-f0-9]{12}$/;
   async function state(event, userId) {
     const wanted = String(event.queryStringParameters?.saved || "");
+    // The Stage's Open calls tab: what his night runs found (sigmund-gigs.mjs). No question is used.
+    if (openCalls && event.queryStringParameters?.calls) { const found = await openCalls().catch(() => null); return found ? reply(event, 200, found) : reply(event, 503, { error: "Open calls can't be read right now. Try again in a minute." }); }
     if (epks && event.queryStringParameters?.epks) { const [list, fixes] = await Promise.all([epks.list(userId), epks.redesigns.status(userId)]); return reply(event, 200, { epks: list, fixes }); }
     if (profiles && event.queryStringParameters?.profile) return reply(event, 200, { fixes: await profiles.status(userId) });
     if (memory && SAVED_ID.test(wanted)) { const turns = await memory.savedChat(userId, wanted); return turns ? reply(event, 200, { id: wanted, turns }) : reply(event, 404, { error: "Not found" }); }
