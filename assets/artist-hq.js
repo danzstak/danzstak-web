@@ -78,16 +78,14 @@
     grid.append(tile("Next gigs", "…", "booking-selections.html#selectedVenueCards"), tile("Booking replies", "…", bookingInboxHref()), tile("EPK opens", "…", "epk.html"), tile("Email credits", "…", "booking-selections.html"));
     // Music HQ = EPK, The Stage, Record shops (+ Radio stations once that directory exists): one row of shortcuts.
     const tools = node("nav", "", "artist-hq-tools"); tools.setAttribute("aria-label", tr("Music HQ tools"));
-    for (const [label, href] of [["EPK", "epk.html"], ["The Stage", "booking.html"], ["Record shops", "record-stores.html"], ["Newsletters", "newsletters.html"]]) { const link = node("a", tr(label), "artist-hq-tool"); link.href = href; tools.append(link); }
+    for (const [label, href] of [["EPK", "epk.html"], ["The Stage", "booking.html"], ["Record shops", "record-stores.html"], ["Track lists", "setlists.html"], ["Newsletters", "newsletters.html"]]) { const link = node("a", tr(label), "artist-hq-tool"); link.href = href; tools.append(link); }
     // Owner 21 Dec 2026: "make the calendar so that when band s get a gig they can see it on the calendar they should be
     // able to put thier own dates on there as well", "this should go in the hq". Gigs and the band's own dates, one store.
     const calendar = node("section", "", "gig-calendar");
     // Owner 24 Dec 2026: "open calls should go in the hq": the gigs to apply for, above the gigs already booked.
     const calls = node("section");
     calls.hidden = true;
-    // Track lists for royalties: under the gigs they belong to; the shortcuts stay 2 by 2.
-    const lists = node("a", tr("Track lists"), "artist-hq-tool"); lists.href = "setlists.html"; lists.id = "hqTrackLists";
-    root.append(primary, grid, tools, calls, calendar, lists); // owner 2026-11-18: no Pivot card on Music HQ (Pivot lives in Menu)
+    root.append(primary, grid, tools, calls, calendar); // owner 2026-11-18: no Pivot card on Music HQ (Pivot lives in Menu)
     const [epkResult, outreachResult, bookingResult, creditsResult, callsResult] = await Promise.allSettled([get("/epk"), get("/tour-manager/outreach"), get("/booking-pipeline"), get("/tour-manager/credits"), get("/sigmund?calls=1")]);
     if (!isCurrent()) return;
     // One primary action: build the EPK, publish the draft, or send a pitch.
