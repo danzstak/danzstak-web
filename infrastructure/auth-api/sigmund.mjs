@@ -647,7 +647,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (!out.answer) throw new Error("The answer was empty.");
       if (files.length) out.answer = withNotLegal(out.answer, result.json?.deal === true, language);
       await addCost(spent).catch(() => {});
-      log("sigmund answer", { files: files.length, inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpList.length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
+      log("sigmund answer", { files: files.length, inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpList.length, pagesRead: webItems.filter(item => item.page).length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
       // Cards: every DanzStak listing he cited, after the pages he cited.
       const cited = out.sources.map(n => sources[n - 1]);
       const answer = { answer: out.answer, confidence: out.confidence, sources: cited.filter(item => item.kind === "help" || item.kind === "web"), cards: cited.filter(item => item.kind !== "help" && item.kind !== "web") };
