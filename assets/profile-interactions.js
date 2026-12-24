@@ -220,17 +220,6 @@
     const section = document.createElement("section");
     section.className = "profile-post-engagement";
     section.setAttribute("aria-label", "Post interactions");
-    const counters = document.createElement("div");
-    counters.className = "profile-post-counters";
-    const reactionCount = document.createElement("span");
-    reactionCount.className = "profile-post-reaction-count";
-    reactionCount.textContent = "";
-    const commentCount = document.createElement("button");
-    commentCount.type = "button";
-    commentCount.className = "profile-post-comment-count";
-    commentCount.textContent = "0 comments";
-    counters.append(reactionCount, commentCount);
-
     const actions = document.createElement("div");
     actions.className = "profile-post-actions";
     // Owner 12 Dec ("you find a funky button change it"): the kit's drawn icons, as in Mix, not 👍 and 💬 emoji beside a
@@ -240,11 +229,17 @@
       button.type = "button";
       button.className = className;
       button.dataset.iconLayout = "label";
+      button.setAttribute("aria-label", word);
       const label = document.createElement("span");
       label.className = "profile-post-action-label";
       label.textContent = word;
+      // Owner 24 Dec (Facebook beside DanzStak: "Facebook is tight"): icon and count side by side, as Facebook does; the
+      // word stays for screen readers only, and the count shows once there is one.
+      const count = document.createElement("span");
+      count.className = "profile-post-action-count";
+      count.hidden = true;
       if (window.danzstakIcon) button.append(window.danzstakIcon(icon));
-      button.append(label);
+      button.append(label, count);
       return button;
     };
     const like = actionButton("profile-post-like", "thumbs-up", "Like");
@@ -252,6 +247,8 @@
     const share = actionButton("profile-post-share", "share", "Share");
     share.hidden = article.dataset.audience !== "public";
     actions.append(like, comment, share);
+    const shareCount = Math.max(0, Number(article.dataset.shareCount) || 0), shareNumber = share.querySelector(".profile-post-action-count");
+    shareNumber.textContent = shareCount ? String(shareCount) : ""; shareNumber.hidden = !shareCount;
 
     const comments = document.createElement("div");
     comments.className = "profile-comments";
@@ -260,13 +257,12 @@
     list.className = "profile-comment-list";
     comments.appendChild(list);
     installComposer(article, comments);
-    section.append(counters, actions, comments);
-    const tools = article.querySelector(".profile-post-tools");
+    section.append(actions, comments);
+    const tools = article.querySelector(":scope > .profile-post-tools");
     if (tools) tools.before(section); else article.appendChild(section);
 
     const reveal = () => { comments.hidden = false; void load(article, { revealComments: true }); };
     comment.addEventListener("click", () => { reveal(); requestAnimationFrame(() => comments.querySelector("input")?.focus()); });
-    commentCount.addEventListener("click", reveal);
     share.addEventListener("click", () => window.danzstakSharePost?.(article));
     like.addEventListener("click", async () => {
       like.disabled = true;
@@ -293,15 +289,15 @@
       if (!response.ok) throw new Error("Post interactions could not be loaded.");
       const data = await response.json();
       const total = reactionTotal(data.reactionCounts);
-      const reactionCount = article.querySelector(".profile-post-reaction-count");
-      reactionCount.textContent = total ? `👍 ${total}` : "";
-      reactionCount.hidden = !total;
       const count = Array.isArray(data.comments) ? data.comments.length : 0;
-      article.querySelector(".profile-post-comment-count").textContent = `${count} comment${count === 1 ? "" : "s"}`;
+      const paint = (selector, n) => { const el = article.querySelector(`${selector} .profile-post-action-count`); if (el) { el.textContent = n ? String(n) : ""; el.hidden = !n; } };
+      paint(".profile-post-like", total);
+      paint(".profile-post-comment", count);
       article.dataset.myReaction = data.myReaction || "";
       const like = article.querySelector(".profile-post-like");
       const liked = data.myReaction === "Like", label = like.querySelector(".profile-post-action-label") || like;
       label.textContent = liked ? "Liked" : "Like";
+      like.setAttribute("aria-label", window.danzstakTranslate?.(label.textContent) || label.textContent);
       like.querySelector("svg")?.replaceWith(window.danzstakIcon?.("thumbs-up", { filled: liked }) || "");
       like.classList.toggle("is-active", data.myReaction === "Like");
       const list = article.querySelector(".profile-comment-list");

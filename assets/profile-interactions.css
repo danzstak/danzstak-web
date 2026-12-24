@@ -103,3 +103,29 @@
 @media(max-width:350px){
   .profile-page .profile-create-shortcut{gap:3px;padding-inline:2px;font-size:11px}
 }
+
+/* Owner 24 Dec (Facebook beside DanzStak: "Facebook is tight and danzstak has a garbage can taking up space"). The row
+   under a post is Facebook's: each icon with its count beside it, packed from the left, no "0 comments" line above it.
+   The word stays for screen readers. Your own pencil and bin live in the ⋯ menu at the post's top right. */
+.profile-page .profile-post-actions{display:flex;justify-content:flex-start;gap:4px;height:44px;margin-left:-10px}
+.profile-page .profile-post-actions button{flex:0 0 auto;min-width:44px;padding:0 10px;gap:6px}
+.profile-page .profile-post-action-label{display:none}
+.profile-page .profile-post-action-count{font-size:15px;font-weight:600;color:#65676b;font-variant-numeric:tabular-nums}
+.profile-page .profile-post-action-count[hidden]{display:none}
+.profile-page .profile-post-actions .ds-icon{width:22px;height:22px}
+.profile-page .profile-post-header{position:relative}
+.profile-page .profile-post-more{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin:-4px -10px -4px auto;padding:0;border:0;border-radius:50%;background:transparent;color:#65676b;cursor:pointer}
+.profile-page .profile-post-more:hover,.profile-page .profile-post-more[aria-expanded="true"]{background:#f0f2f5}
+.profile-page .profile-post-more:focus-visible{outline:3px solid #ff9b32;outline-offset:-3px}
+.profile-page .profile-post-more .ds-icon{width:22px;height:22px}
+.profile-page .profile-post-header .profile-post-tools{position:absolute;top:40px;right:-6px;z-index:20;display:grid;gap:0;min-width:200px;margin:0!important;padding:6px!important;border:0!important;border-radius:12px;background:#fff;box-shadow:0 8px 24px #0000002e,0 0 0 1px #0000000d;overflow:visible}
+.profile-page .profile-post-header .profile-post-tools[hidden]{display:none}
+.profile-page .profile-post-header .profile-post-tools>button{display:flex!important;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:44px;margin:0;padding:0 12px!important;border:0;border-radius:8px;background:transparent;color:#121418;font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;box-shadow:none}
+.profile-page .profile-post-header .profile-post-tools>button:hover{background:#f0f2f5}
+.profile-page .profile-post-header .profile-post-tools>.profile-post-delete,.profile-page .profile-post-header .profile-post-tools>.profile-wall-remove{color:#b42318}
+.profile-page .profile-post-header .profile-post-tools .ds-icon{flex:none;width:20px;height:20px}
+.profile-page .profile-post-card{overflow:visible}
+.dark-mode .profile-page .profile-post-header .profile-post-tools{background:#1c1f26}
+.dark-mode .profile-page .profile-post-header .profile-post-tools>button{color:#f5f7fb}
+/* On a phone the row runs edge to edge; the first icon lines up with the post's words, 16px in. */
+@media(max-width:560px){.profile-page .profile-post-actions{margin-left:6px}}

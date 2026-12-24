@@ -94,7 +94,7 @@ const engagement = {
 };
 
 (async () => {
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
   try {
     for (const width of widths) {
       const context = await browser.newContext({ viewport: { width, height: width < 700 ? 900 : 950 }, serviceWorkers: "block", reducedMotion: "reduce" });
@@ -151,7 +151,6 @@ const engagement = {
         const createAvatar = rect(".profile-create-avatar");
         const createInput = rect(".profile-create-opener");
         const shortcuts = rect(".profile-create-shortcuts");
-        const counters = rect(".profile-post-counters");
         const actions = rect(".profile-post-actions");
         const rootAvatar = rect(".profile-comment-avatar-standard");
         const replyAvatar = rect(".profile-comment-avatar-reply");
@@ -167,7 +166,6 @@ const engagement = {
           createInput: createInput && [createInput.height, getComputedStyle(document.querySelector(".profile-create-opener")).borderRadius],
           shortcutsHeight: shortcuts?.height,
           shortcutLabels: [...document.querySelectorAll(".profile-create-shortcut")].map(item => item.getAttribute("aria-label") || ""),
-          countersHeight: counters?.height,
           actionsHeight: actions?.height,
           actionTargets: [...document.querySelectorAll(".profile-post-actions button")].map(button => button.getBoundingClientRect().height),
           rootAvatar: rootAvatar && [rootAvatar.width, rootAvatar.height],
@@ -184,10 +182,20 @@ const engagement = {
 
       // Owner 2026-12-08 ("posts that I can not edit or delete"): your own post has Edit and Delete, 44px; someone
       // else's post on your wall has neither.
+      // Owner 24 Dec ("Facebook is tight and danzstak has a garbage can taking up space"): they sit in the ⋯ menu at the
+      // post's top right, not in a row of their own under the post.
+      assert.equal(await card.locator(":scope > .profile-post-tools").count(), 0, `${width}px the pencil and bin still take a row under the post`);
+      const moreBox = await card.locator(".profile-post-header .profile-post-more").boundingBox();
+      assert.ok(moreBox && moreBox.width >= 44 && moreBox.height >= 44, `${width}px the ⋯ button is missing or under 44px: ${JSON.stringify(moreBox)}`);
+      assert.equal(await card.locator(".profile-post-header .profile-post-tools").isHidden(), true, `${width}px the post menu starts closed`);
+      await card.locator(".profile-post-more").click();
       for (const name of ["profile-post-edit", "profile-post-delete"]) {
         const box = await card.locator(`.${name}`).boundingBox();
         assert.ok(box && box.width >= 44 && box.height >= 44, `${width}px ${name} missing or under 44px: ${JSON.stringify(box)}`);
+        assert.ok((await card.locator(`.${name}`).innerText()).trim().length > 0, `${width}px ${name} has its word in the menu`);
       }
+      await card.locator(".profile-post-more").click();
+      assert.equal(await card.locator(".profile-post-header .profile-post-tools").isHidden(), true, `${width}px a second tap on ⋯ closes the menu`);
       assert.equal(await page.locator('.profile-post-card[data-post-id="44444444-4444-4444-8444-444444444444"] :is(.profile-post-edit, .profile-post-delete)').count(), 0, `${width}px someone else's post got Edit or Delete`);
       assert.equal(errors.length, 0, `${width}px Profile errors: ${errors.join(" | ")}`);
       assert.equal(geometry.overflow, false, `${width}px Profile interactions overflow horizontally`);
@@ -204,7 +212,7 @@ const engagement = {
       assert.equal(geometry.createInput[1], "20px");
       assert.equal(Math.round(geometry.shortcutsHeight), 44); // owner 12 Dec: beside the field, icon + word, as in Mix
       assert.deepEqual(geometry.shortcutLabels, ["Add a photo or video", "Add an event"]); // icon buttons (owner 2026-11-16) keep accessible names
-      assert.equal(Math.round(geometry.countersHeight), 32);
+      assert.equal(await page.locator(".profile-post-counters").count(), 0, `${width}px the "0 comments" line is back under the post`);
       assert.equal(Math.round(geometry.actionsHeight), 44);
       assert.ok(geometry.actionTargets.every(height => Math.round(height) === 44), `${width}px post action targets are not 44px`);
       assert.deepEqual(geometry.rootAvatar.map(Math.round), [32, 32]);
@@ -272,6 +280,7 @@ const engagement = {
         const tap = async locator => { await locator.evaluate(el => el.scrollIntoView({ block: "center" })); await page.waitForTimeout(100); const b = await locator.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
         await page.waitForLoadState("networkidle").catch(() => {}); // the new post above reloads the list
         await page.waitForTimeout(400);
+        await tap(card.locator(".profile-post-more"));
         await tap(card.locator(".profile-post-edit"));
         const postEditor = card.locator(".profile-post-editor textarea");
         assert.equal(await postEditor.inputValue(), posts[0].content, `${width}px the editor starts with the post's words`);
@@ -281,6 +290,7 @@ const engagement = {
         assert.deepEqual(postEdits[0], { method: "PATCH", path: `/secure-posts/${postId}`, body: { content: "Edited on my profile.", location: "" } });
         await page.waitForFunction(id => document.querySelector(`.profile-post-card[data-post-id="${id}"] .profile-post-content`)?.textContent === "Edited on my profile.", postId);
         assert.equal(await card.locator(".profile-post-editor").isHidden(), true, `${width}px the post editor closes`);
+        await tap(card.locator(".profile-post-more"));
         await tap(card.locator(".profile-post-delete"));
         const everywhere = page.getByRole("button", { name: "Delete everywhere" });
         await everywhere.waitFor();
