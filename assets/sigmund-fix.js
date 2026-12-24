@@ -13,8 +13,15 @@
     fr: { paid: "Les corrections sont comprises avec l'EPK IA, {price} une seule fois.", see: "Voir l'EPK IA", cost: "Utilise 1 refonte IA.", left: "Refontes IA restantes : {n} sur 3.", reading: "Je lis ton EPK et je le corrige. Donne-moi environ 20 secondes.", done: "Les corrections sont là. Relis-les, puis touche Enregistrer le brouillon privé.", none: "Ton EPK est bien comme ça. J'ajouterais seulement ce que tu peux me dire.", clean: "Je n'ai rien trouvé à corriger. Dis-moi ce que tu veux changer.", changed: "Ce que j'ai changé", undo: "Annuler", undone: "Remis comme avant", needs: "Pour aller plus loin, il me faut", tell: "Dis-le-moi ici", add: "Ajouter", failed: "Je n'arrive pas à le corriger pour l'instant. Rien n'a changé. Réessaie dans une minute.", again: "Réessayer", signin: "Connecte-toi, puis redemande-moi.", links: "Un lien avec une faute de frappe" },
     es: { paid: "Los arreglos vienen con el EPK con IA, {price} una sola vez.", see: "Ver el EPK con IA", cost: "Usa 1 rediseño con IA.", left: "Rediseños con IA que te quedan: {n} de 3.", reading: "Leo tu EPK y lo arreglo. Dame unos 20 segundos.", done: "Los arreglos ya están. Léelos y luego toca Guardar borrador privado.", none: "Tu EPK está bien así. Solo añadiría lo que tú me puedas contar.", clean: "No he encontrado nada que arreglar. Dime qué quieres cambiar.", changed: "Lo que he cambiado", undo: "Deshacer", undone: "Como estaba antes", needs: "Para seguir necesito", tell: "Cuéntamelo aquí", add: "Añadirlo", failed: "Ahora no puedo arreglarlo. No ha cambiado nada. Prueba otra vez en un minuto.", again: "Probar otra vez", signin: "Inicia sesión y pídemelo otra vez.", links: "Un enlace con un error al escribir" }
   };
+  // The same lines for the profile (owner 23 Dec 2026: "Same with profiles"); the rest are shared.
+  const PROFILE = {
+    en: { paid: "Fixing your profile comes with the AI profile, {price} once.", see: "See the AI profile", cost: "Uses 1 AI profile draft.", left: "{n} of 3 AI profile drafts left.", reading: "Reading your profile and fixing it. Give me about 20 seconds.", done: "The fixes are in. Read them over, then tap Save.", none: "Your profile is ready as it is. I'd only add what you can tell me." },
+    it: { paid: "Le correzioni al profilo sono comprese nel profilo IA, {price} una volta sola.", see: "Vedi il profilo IA", cost: "Usa 1 bozza del profilo IA.", left: "Bozze del profilo IA rimaste: {n} su 3.", reading: "Leggo il tuo profilo e lo sistemo. Dammi circa 20 secondi.", done: "Le correzioni ci sono. Rileggile, poi tocca Salva.", none: "Il tuo profilo va bene così. Aggiungerei solo quello che mi puoi dire tu." },
+    fr: { paid: "Les corrections du profil sont comprises avec le profil IA, {price} une seule fois.", see: "Voir le profil IA", cost: "Utilise 1 brouillon de profil IA.", left: "Brouillons de profil IA restants : {n} sur 3.", reading: "Je lis ton profil et je le corrige. Donne-moi environ 20 secondes.", done: "Les corrections sont là. Relis-les, puis touche Enregistrer.", none: "Ton profil est bien comme ça. J'ajouterais seulement ce que tu peux me dire." },
+    es: { paid: "Los arreglos del perfil vienen con el perfil con IA, {price} una sola vez.", see: "Ver el perfil con IA", cost: "Usa 1 borrador del perfil con IA.", left: "Borradores del perfil con IA que te quedan: {n} de 3.", reading: "Leo tu perfil y lo arreglo. Dame unos 20 segundos.", done: "Los arreglos ya están. Léelos y luego toca Guardar.", none: "Tu perfil está bien así. Solo añadiría lo que tú me puedas contar." }
+  };
   const lang = () => { const base = String(document.documentElement.lang || "").slice(0, 2).toLowerCase(); return WORDS[base] ? base : "en"; };
-  const words = () => WORDS[lang()] || EN;
+  const words = id => ({ ...(WORDS[lang()] || EN), ...(id === "profile" ? PROFILE[lang()] : {}) });
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
   const t = value => window.danzstakTranslate?.(value) || value;
   const driver = () => window.danzstakSigmundDriver;
@@ -23,7 +30,7 @@
 
   // What he changed (each with Undo), then what he'd need to know, with a box to answer in.
   function results(id, changes, needs, left) {
-    const w = words(), box = el("div", "sigmund-fix"), slot = driver().slot(); if (!slot) return;
+    const w = words(id), box = el("div", "sigmund-fix"), slot = driver().slot(); if (!slot) return;
     const shown = changes.filter(change => driver().wrote(change.field));
     if (shown.length) {
       const list = el("ul", "sigmund-fix-list");
@@ -46,19 +53,23 @@
   }
   async function go(id, ask) {
     if (busy || !driver()) return; busy = true;
-    const w = words(); driver().open(); driver().slot().replaceChildren(); driver().say(w.reading);
+    const w = words(id), profile = id === "profile"; driver().open(); driver().slot().replaceChildren(); driver().say(w.reading);
     if (document.querySelector(".epk-guided")) document.getElementById("showAllFields")?.click(); // every box on screen, one step at a time or not
-    const kit = {}; for (const name of BOXES) kit[name] = document.getElementById(name)?.value || "";
-    if (!kit.artistName) { busy = false; driver().say(w.failed); return; } // the EPK didn't open
+    const kit = {};
+    if (profile) {
+      await window.danzstakProfileAi?.openEditor(); const form = document.querySelector("[data-sigmund-zone=details]")?.closest("form");
+      if (window.danzstakProfileAi?.editing()) for (const name of ["name", "bio", "story", "location", "work", "website"]) kit[name] = form?.elements[name]?.value || "";
+    } else for (const name of BOXES) kit[name] = document.getElementById(name)?.value || "";
+    if (!(profile ? kit.name : kit.artistName)) { busy = false; driver().say(w.failed); return; } // the EPK or Edit profile didn't open
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000); let status = 0, data = {};
     try {
-      const response = await fetch(`${API}/sigmund/chat`, { method: "POST", credentials: "include", cache: "no-store", signal: stop.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ fix: id, kit, question: ask, language: lang() }) });
+      const response = await fetch(`${API}/sigmund/chat`, { method: "POST", credentials: "include", cache: "no-store", signal: stop.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ fix: id, ...(profile ? { profile: kit } : { kit }), question: ask, language: lang() }) });
       status = response.status; data = await response.json().catch(() => ({}));
     } catch { status = 0; } finally { clearTimeout(timer); busy = false; }
     if (!driver().slot()) return; // the member closed him while he was reading
     if (status === 402) { // owner 23 Dec 2026: "Only if the user has a paid ai EPK"
       driver().say(w.paid.replace("{price}", new Intl.NumberFormat(lang(), { style: "currency", currency: "USD" }).format((data.totalCents || 0) / 100)));
-      driver().slot().replaceChildren(button("sigmund-fix-go", w.see, () => { const offer = document.getElementById("epkAiStart"); driver().close(); if (offer?.offsetParent) offer.click(); else location.assign("/epk.html?sigmund=drive"); }));
+      driver().slot().replaceChildren(button("sigmund-fix-go", w.see, () => { driver().close(); if (profile) { if (!window.danzstakSigmundBuilds?.drive("profile")) location.assign("/profile.html?sigmund=drive"); return; } const offer = document.getElementById("epkAiStart"); if (offer?.offsetParent) offer.click(); else location.assign("/epk.html?sigmund=drive"); }));
       return;
     }
     if (status !== 200 || !Array.isArray(data.changes)) {
@@ -78,6 +89,11 @@
   // From Ask Sigmund: on this EPK already, or by its address.
   function start(id, ask = "") {
     const url = new URL(location.href);
+    if (id === "profile") {
+      if (window.danzstakProfileAi?.editing()) { void go(id, ask); return; }
+      try { sessionStorage.setItem(KEY, JSON.stringify({ id, ask })); } catch { /* he fixes what the chat says */ }
+      location.assign("/profile.html?sigmund=fix"); return;
+    }
     if (/^\/epk(\.html)?\/?$/.test(url.pathname) && window.danzstakEpkBuilderLoaded && here() === id) { void go(id, ask); return; }
     try { sessionStorage.setItem(KEY, JSON.stringify({ id, ask })); } catch { /* he fixes what the chat says */ }
     location.assign(`/epk.html?epk=${encodeURIComponent(id)}&sigmund=fix`);
@@ -87,6 +103,7 @@
   if (query.get("sigmund") !== "fix") return;
   let kept = null; try { kept = JSON.parse(sessionStorage.getItem(KEY) || "null"); sessionStorage.removeItem(KEY); } catch { kept = null; }
   try { const url = new URL(location.href); url.searchParams.delete("sigmund"); history.replaceState(history.state, "", url.pathname + url.search + url.hash); } catch { /* the address keeps it */ }
-  const id = query.get("epk") || "main", begin = () => setTimeout(() => void go(id, kept?.id === id ? String(kept.ask || "") : ""), 0);
-  if (window.danzstakEpkBuilderLoaded) begin(); else window.addEventListener("danzstak:epk-builder-loaded", begin, { once: true });
+  const onProfile = /^\/profile(\.html)?\/?$/.test(location.pathname), id = onProfile ? "profile" : query.get("epk") || "main", begin = () => setTimeout(() => void go(id, kept?.id === id ? String(kept.ask || "") : ""), 0);
+  if (onProfile) { if (document.readyState === "complete") begin(); else window.addEventListener("load", begin, { once: true }); }
+  else if (window.danzstakEpkBuilderLoaded) begin(); else window.addEventListener("danzstak:epk-builder-loaded", begin, { once: true });
 })();
