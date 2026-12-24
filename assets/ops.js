@@ -1121,6 +1121,7 @@
       : /^sigmund_(task_(start|pause|resume|cancel)|on|off|connector_(on|off))$/.test(entry.action) ? (window.danzstakOpsSigmund?.logWords(entry.action, entry.note) || entry.action)
       // The founding member gift (founding-gift.mjs): given at sign-up or by the one-time pass for members already in.
       : entry.action === "founding_gift" ? t("Founding member gift to {name}", { name })
+      : /^sigmund_profile_/.test(entry.action) ? (window.danzstakOpsSigmundProfile?.logWords(entry.action) || entry.action)
       : /^publicity_/.test(entry.action) ? (window.danzstakOpsPublicity?.logWords(entry.action) || entry.action)
       : entry.action === "pause" ? t("Paused {name}", { name }) : entry.action === "resume" ? t("Resumed {name}", { name }) : entry.action === "signout" ? t("Signed out {name} everywhere", { name }) : entry.action;
     const reason = REASONS.find(([key]) => key === entry.reason)?.[1] || REPORT_REASONS[entry.reason];

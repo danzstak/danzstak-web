@@ -97,6 +97,7 @@ import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs"
 import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./press-pickup.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./official-publicity.mjs";
+import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -535,7 +536,7 @@ const sigmundEval = () => sigmundEvalInstance ||= createSigmundEval({
 });
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
-let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] }, mcpFoundingCache = { at: 0, value: false };
+let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
 const sv = value => value?.S ?? (value?.SS ? value.SS : value?.L ? value.L.map(item => item.S).filter(Boolean) : value?.N !== undefined ? Number(value.N) : "");
 const directoryRows = () => sigmundCached(mcpDirectoryCache, async () => (await scanAll({
   TableName: venueDirectoryTable,
@@ -554,7 +555,6 @@ const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
   loadDirectory: () => directoryRows(),
   ask: question => sigmundHandler().answer(question),
   write: request => sigmundHandler().draft(request),
-  foundingOpen: () => sigmundCached(mcpFoundingCache, async () => Boolean((await signupCap.status()).open)),
   // Sign-in, part B: the signed-in tools, only while SIGMUND_SIGNIN=on and only with the sign-in's own access token.
   member: {
     enabled: () => process.env.SIGMUND_SIGNIN === "on",
@@ -8680,6 +8680,117 @@ const publicity = createPublicity({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, log: (message, name) => console.error(message, { errorName: name })
 });
+// SIGMUND-OWN-PROFILE (sigmund-profile.mjs): his own account's posts and friend requests, from the hourly run. Admin →
+// Sigmund → Sigmund's profile says which account is his, through /ops/sigmund.
+const sigmundProfileKey = { userId: { S: PROFILE_PARTITION }, tourId: { S: "state" } };
+const refusedByACheck = error => error?.name === "TransactionCanceledException" && (error.CancellationReasons || []).some(reason => reason?.Code === "ConditionalCheckFailed");
+const friendRow = (mine, theirs, status, at, extra = {}) => ({ userEmail: { S: mine }, friendEmail: { S: theirs }, status: { S: status }, createdAt: { S: at }, ...extra });
+const sigmundProfile = createSigmundProfile({
+  store: {
+    async read() {
+      const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: sigmundProfileKey, ConsistentRead: true }))).Item;
+      return item ? { accountId: item.accountId?.S || "", on: item.on?.BOOL === true, connectedAt: item.connectedAt?.S || "", lastPostAt: item.lastPostAt?.S || "", posted: JSON.parse(item.posted?.S || "[]") } : null;
+    },
+    async connect({ accountId, on, connectedAt }) { await db.send(new PutItemCommand({ TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { ...sigmundProfileKey, accountId: { S: accountId }, on: { BOOL: on }, connectedAt: { S: connectedAt }, posted: { S: "[]" } } })); },
+    async setOn(on) { await db.send(new UpdateItemCommand({ TableName: toursTable, Key: sigmundProfileKey, UpdateExpression: "SET #on = :on", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeNames: { "#on": "on" }, ExpressionAttributeValues: { ":on": { BOOL: on } } })); },
+    async forget(posted) { await db.send(new UpdateItemCommand({ TableName: toursTable, Key: sigmundProfileKey, UpdateExpression: "SET posted = :posted", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeValues: { ":posted": { S: JSON.stringify(posted) } } })); },
+    // The post and its place in the list are one write, so two runs at once can't post twice, nor post after he is switched off.
+    async post({ account, text, postId, at, was, posted }) {
+      try {
+        await db.send(new TransactWriteItemsCommand({ TransactItems: [
+          { Put: { TableName: postsTable, ConditionExpression: "attribute_not_exists(postId)", Item: { postId: { S: postId }, userId: { S: account.id }, userEmail: { S: account.email }, content: { S: text }, createdAt: { S: at }, audience: { S: "public" } } } },
+          { Update: { TableName: toursTable, Key: sigmundProfileKey, UpdateExpression: "SET lastPostAt = :at, posted = :posted", ConditionExpression: `#on = :yes AND accountId = :account AND ${was ? "lastPostAt = :was" : "attribute_not_exists(lastPostAt)"}`, ExpressionAttributeNames: { "#on": "on" }, ExpressionAttributeValues: { ":at": { S: at }, ":posted": { S: JSON.stringify(posted) }, ":yes": { BOOL: true }, ":account": { S: account.id }, ...(was ? { ":was": { S: was } } : {}) } } }
+        ] }));
+        return true;
+      } catch (error) { if (refusedByACheck(error)) return false; throw error; }
+    },
+    async asked() {
+      const ids = new Set(); let start;
+      do {
+        const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: ASKED_PARTITION } }, ProjectionExpression: "tourId", ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
+        for (const item of page.Items || []) ids.add(item.tourId.S);
+        start = page.LastEvaluatedKey;
+      } while (start);
+      return ids;
+    },
+    async forgetAsked(id) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: ASKED_PARTITION }, tourId: { S: id } } })); },
+    // His bio and picture, only where the account has none yet.
+    async fill(account, { bio }) {
+      const key = { userEmail: { S: account.email } }, now = new Date().toISOString();
+      const unset = async (field, value, extra = "", values = {}) => db.send(new UpdateItemCommand({ TableName: settingsTable, Key: key, UpdateExpression: `SET ${field} = :value, updatedAt = :now${extra}`, ConditionExpression: `attribute_not_exists(${field}) OR ${field} = :empty`, ExpressionAttributeValues: { ":value": { S: value }, ":now": { S: now }, ":empty": { S: "" }, ...values } })).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
+      await unset("profileBio", bio);
+      const face = await fetch("https://danzstak.com/assets/sigmund-face.jpg", { signal: AbortSignal.timeout(4000) });
+      if (!face.ok) throw new Error("face");
+      const Key = `users/${sha256(account.email).slice(0, 24)}/sigmund/${randomUUID()}.jpg`;
+      await s3.send(new PutObjectCommand({ Bucket: mediaBucket, Key, Body: Buffer.from(await face.arrayBuffer()), ContentType: "image/jpeg", CacheControl: "private, max-age=31536000, immutable" }));
+      await unset("profileAvatarKey", Key, ", profileAvatarSetAt = :now");
+    }
+  },
+  friends: {
+    async members() {
+      const list = [], everyId = new Set(), held = await opsMemberActions.pausedIds(); let token;
+      do {
+        const page = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Limit: 60, ...(token ? { PaginationToken: token } : {}) }));
+        for (const user of page.Users || []) {
+          const id = opsAttr(user, "sub"), email = opsAttr(user, "email").trim().toLowerCase();
+          everyId.add(id);
+          if (id && email && user.Enabled !== false && ["CONFIRMED", "EXTERNAL_PROVIDER"].includes(user.UserStatus) && !held.has(id)) list.push({ id, email });
+        }
+        token = page.PaginationToken;
+      } while (token && everyId.size < 5000);
+      return { list, everyId, whole: !token };
+    },
+    // Both sides and the note that this member was asked are one write. Any link already there (friends, a request, a block) stays as it is.
+    async ask(from, member, at) {
+      const note = { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: ASKED_PARTITION }, tourId: { S: member.id }, createdAt: { S: at } } }, free = "attribute_not_exists(userEmail)";
+      try {
+        await db.send(new TransactWriteItemsCommand({ TransactItems: [
+          { Put: note },
+          { Put: { TableName: friendsTable, ConditionExpression: free, Item: friendRow(from, member.email, "outgoing", at) } },
+          { Put: { TableName: friendsTable, ConditionExpression: free, Item: friendRow(member.email, from, "incoming", at) } }
+        ] }));
+        return true;
+      } catch (error) {
+        if (!refusedByACheck(error)) throw error;
+        await db.send(new PutItemCommand(note)).catch(failed => { if (failed?.name !== "ConditionalCheckFailedException") throw failed; });
+        return false;
+      }
+    },
+    async waiting(email) {
+      const found = []; let start;
+      do {
+        const page = await db.send(new QueryCommand({ TableName: friendsTable, KeyConditionExpression: "userEmail = :u", FilterExpression: "#status = :incoming", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":u": { S: email }, ":incoming": { S: "incoming" } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
+        found.push(...(page.Items || []).map(item => item.friendEmail.S)); start = page.LastEvaluatedKey;
+      } while (start);
+      return found;
+    },
+    async accept(mine, theirs, at) {
+      const only = status => ({ ConditionExpression: "#status = :was", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":was": { S: status } } });
+      try {
+        await db.send(new TransactWriteItemsCommand({ TransactItems: [
+          { Put: { TableName: friendsTable, Item: friendRow(mine, theirs, "friends", at), ...only("incoming") } },
+          { Put: { TableName: friendsTable, Item: friendRow(theirs, mine, "friends", at, { acceptedAt: { S: at } }), ...only("outgoing") } }
+        ] }));
+        return true;
+      } catch (error) { if (refusedByACheck(error)) return false; throw error; }
+    }
+  },
+  async candidate() {
+    const claim = (await db.send(new GetItemCommand({ TableName: "DanzStak-ProfileNames", Key: { claim: { S: "handle#" + SIGMUND_HANDLE } }, ConsistentRead: true }))).Item, email = claim?.userEmail?.S;
+    const user = email ? await opsUserBy(`email = "${email.replace(/["\\]/g, "")}"`) : null;
+    if (!user || user.Enabled === false || !["CONFIRMED", "EXTERNAL_PROVIDER"].includes(user.UserStatus)) return null;
+    return { id: opsAttr(user, "sub"), email, joined: user.UserCreateDate ? new Date(user.UserCreateDate).toISOString() : "" };
+  },
+  accountOf: async id => { const found = await referralAccount(id); return found?.active && found.email ? { id, email: found.email } : null; },
+  paused: async userId => Boolean(await accountRestriction(userId)),
+  openCalls: stageOpenCalls, story: () => signalService().officialState(),
+  removePost: async (authorId, postId) => { const result = await deleteSecurePost({ headers: {} }, { authorId, postId }); return result.statusCode === 404 || JSON.parse(result.body || "{}").deleted === true; },
+  newId: () => randomUUID(),
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins,
+  audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: action }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
+  log: (message, name) => console.error(message, { errorName: name })
+});
 // The hourly schedule: the account eraser first (it carries on next hour), then Bazaar and ticket payouts, then stuck sign-ups
 // over 24 hours old (signup-timeout.mjs), then once a day the tight
 // database count (read only; from 11:00 UTC), then press pickup in the time left. The function's 30 s timeout leaves a
@@ -8698,6 +8809,12 @@ async function hourly() {
     try { signups = await signupTimeout.run({ deadline: start + 23000 }); }
     catch (error) { console.error("Sign-up timeout failed", { errorName: error?.name || "Error" }); }
   }
+  // Sigmund's own profile: his next post, then friend requests (sigmund-profile.mjs).
+  let sigmund = null;
+  if (Date.now() < start + 21000) {
+    try { sigmund = await sigmundProfile.run({ deadline: Math.min(start + 23000, Date.now() + 8000) }); }
+    catch (error) { console.error("Sigmund's profile failed", { errorName: error?.name || "Error" }); }
+  }
   let tight = null;
   if (Date.now() < start + 24000) {
     try { tight = await tightStore().daily({ deadline: start + 25000 }); }
@@ -8712,7 +8829,7 @@ async function hourly() {
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, ticketPayouts, signups, tight, trackLists, pickup };
+  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
@@ -8816,6 +8933,7 @@ async function routeRequest(event) {
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
     if (path === EVAL_PATH) { const evalResponse = await sigmundEval()(event, method, path); if (evalResponse) return evalResponse; }
+    if (path === "/ops/sigmund") { const ownResponse = await sigmundProfile.handle(event, method, path); if (ownResponse) return ownResponse; }
     if (path === "/ops/sigmund") { const publicityResponse = await publicity.handle(event, method, path); if (publicityResponse) return publicityResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }

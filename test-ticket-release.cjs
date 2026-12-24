@@ -236,7 +236,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   const hourly = index.slice(index.indexOf("async function hourly()"), index.indexOf("export const handler"));
   assert.match(hourly, /ticketPayouts = await ticketRelease\.releaseDue\(\{ deadline: start \+ 19000 \}\)/);
   assert.ok(hourly.indexOf("shopRelease.releaseDue") < hourly.indexOf("ticketRelease.releaseDue") && hourly.indexOf("ticketRelease.releaseDue") < hourly.indexOf("tightStore().daily"));
-  assert.match(hourly, /return \{ erase, payouts, ticketPayouts, signups, tight, trackLists, pickup \}/);
+  assert.match(hourly, /return \{ erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, pickup \}/);
   assert.match(index, /ticketRefund: payload => ticketRelease\.refund\(payload\)/);
   assert.match(index, /ticketDispute: payload => ticketRelease\.dispute\(payload\)/);
   console.log("Ticket payout checks passed: held until 3 days after the event, the full ticket price to the verified promoter from the order's own charge, once; disputes freeze, refunds and cancelled events never pay; test and live never mix.");

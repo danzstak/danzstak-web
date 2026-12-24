@@ -119,6 +119,15 @@ Owner 18 Dec: "sigmund offers to make flyers and an event on danzstak and sells 
 - Each directory's listing words (name, one-line, description, examples). The owner says yes before each submission.
 - At least three worked examples per directory form (Anthropic asks for them): "Find techno clubs in Lisbon that book touring acts", "What royalties am I missing if I only have a distributor?", "Draft a pitch to [club] from my EPK".
 
+### Listing words (owner OK'd 24 Dec 2026: "Use those words")
+
+- **Name:** Sigmund by DanzStak
+- **One line:** Connects artists with clubs, press and radio, and answers the music business questions.
+- **Description:** Sigmund helps artists and bands with the business side of music. Ask him about booking, royalties, press and touring. He finds clubs, promoters, press, radio and record shops by town or genre, reviews an EPK from its link, puts the towns of a run in order, and drafts a press release or a promo plan. He only looks things up and writes drafts: he doesn't send or post anything. No sign-in needed. For contracts and legal questions, ask a music lawyer.
+- **Examples:** "Find clubs in Seattle"; "Review my EPK" (with its link); "Plan the promo for my single, out 12 February".
+- **Help page:** https://danzstak.com/sigmund-connector.html · **Privacy:** https://danzstak.com/privacy.html · **Support:** support@danzstak.com
+- **Icon:** `assets/sigmund-connector/icon-512.png`. No sign-in. Submitted by the owner at claude.ai/directory/manage, after the Privacy section is live.
+
 ## 8. The review account
 
 A real DanzStak account made for reviewers: an act with a published EPK, three sent pitches (to DanzStak-owned test inboxes, never real clubs), one reply in SYNC, booking credits, one uploaded sample royalty statement. `send_pitch` from this account only ever reaches DanzStak's own test addresses (enforced on the server by the account id). Its login is given only inside each directory's submission form. No 2FA on it. The owner says yes before it is made.
