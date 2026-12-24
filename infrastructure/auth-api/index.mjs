@@ -481,7 +481,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
   epks: {
-    list: async userId => (await epkSummaries(userId)).map(({ epkId, label, artistName, published, updatedAt }) => ({ id: epkId, label, artistName, published, updatedAt })),
+    list: async userId => (await epkSummaries(userId)).map(({ epkId, label, artistName, publicId, published, updatedAt }) => ({ id: epkId, label, artistName, link: publicId, published, updatedAt })),
     words: async (userId, id) => {
       const epkId = id ? epkIdOf(id) : ""; if (!epkId) return null;
       const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } }, ConsistentRead: true })), kit = epkKitOf(Item);

@@ -47,7 +47,7 @@ export function createSigmundMemory({ db, commands, tableName, clock = Date.now 
     const short = list => (Array.isArray(list) ? list : []).slice(0, 8).map(item => ({ kind: item.kind || "", title: String(item.title || "").slice(0, 160), url: String(item.url || "").slice(0, 500), subtitle: String(item.subtitle || "").slice(0, 160), picture: String(item.picture || "").slice(0, 500) }));
     const turns = [...await history(userId),
       { role: "member", text: String(question).slice(0, 1000), at },
-      { role: "sigmund", text: String(answer.answer || "").slice(0, 3000), ...(["likely", "guess"].includes(answer.confidence) ? { confidence: answer.confidence } : {}), sources: short(answer.sources), cards: short(answer.cards), at }
+      { role: "sigmund", text: String(answer.answer || "").slice(0, 3000), ...(["likely", "guess"].includes(answer.confidence) ? { confidence: answer.confidence } : {}), ...(answer.epk?.id ? { epk: { id: String(answer.epk.id).slice(0, 20), name: String(answer.epk.name || "").slice(0, 80), ...(answer.epk.fixed ? { fixed: true } : {}) } } : {}), sources: short(answer.sources), cards: short(answer.cards), at }
     ].slice(-CHAT_TURNS);
     await db.send(new PutItemCommand({ TableName: tableName, Item: { ...key(userId, MEMORY_KEYS.chat), turns: { S: JSON.stringify(turns) }, updatedAt: { S: at }, expiresAt: ttl(CHAT_DAYS) } }));
   }
