@@ -138,7 +138,10 @@
       { id: "albums", q: "¿Cómo funcionan los álbumes?", a: [
         "Las fotos y los videos que publicas van solos a Subidas desde el móvil o a Subidas desde el ordenador. En las pestañas Fotos y Videos puedes crear tus propios álbumes, cambiarles el nombre, mover fotos entre ellos y elegir quién ve cada álbum." ] },
       { id: "shareprofile", q: "¿Cómo comparto mi perfil?", a: [
-        "Abre tu perfil → Compartir. Copia el enlace y envíalo a donde quieras. Tú decides si tu foto y tu nombre aparecen en la vista previa del enlace." ] },
+        "Abre tu perfil → Compartir. Toca una app (Facebook, WhatsApp, X y más), o copia el enlace y envíalo a donde quieras. Tú decides si tu foto y tu nombre aparecen en la vista previa del enlace." ] },
+      { id: "cleanup", q: "¿Cómo limpio mi perfil?", a: [
+        "Toca Limpiar mi perfil en Editar perfil, o escribe a Sigmund \"limpia mi perfil\". Mira tus publicaciones y tu perfil y te muestra lo que merece la pena arreglar: una publicación repetida, un comentario que espera respuesta, lo que le falta a tu perfil, una publicación de música que solo ven tus amigos y un concierto del que aún no has hablado. Cada punto muestra la publicación de la que habla.",
+        "Es gratis. Sigmund no elimina, no publica ni hace público nada por su cuenta: cada cambio lo tocas tú, y Quitar te pregunta antes. Al acabar la lista, te propone compartir tu perfil. Pedirle que reescriba tu bio y tu historia es el perfil con IA, y usa 1 de sus 3 borradores cada 24 horas." ] },
       { id: "aiprofile", q: "¿Qué es \"Escríbelo con IA\"?", a: [
         "Redacta un borrador de tu bio y de los datos de tu perfil a partir de unas pocas preguntas. Tú revisas cada palabra antes de guardar. Pagas una vez y después haces todos los borradores que quieras, 3 cada 24 horas.",
         "Cuesta $6.30 una sola vez ($5 + comisión). Los pagos son reales: se cobra a tu tarjeta." ] },

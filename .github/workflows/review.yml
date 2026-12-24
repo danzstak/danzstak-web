@@ -343,6 +343,7 @@ jobs:
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\sigmund-fixes-epk.cjs'
             '.\browser-checks\sigmund-fixes-profile.cjs'
+            '.\browser-checks\profile-check.cjs'
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\ops-publicity.cjs'
             '.\browser-checks\ops-sigmund.cjs'

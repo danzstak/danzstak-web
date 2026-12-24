@@ -19,12 +19,16 @@
       finally { clearTimeout(timeout); copy.disabled = false; }
     });
     actions.appendChild(copy);
+    // Owner 23 Dec 2026: "share it to all the other socials". The post sheet's own row of apps (post-sharing.js), so a computer has
+    // them too; it always sends the link the field holds. The phone's share menu keeps its own Share button below.
+    const apps = /Share Profile/.test(title) ? window.danzstakShareApps?.({ link: () => link.value, text: `${window.danzstakCurrentProfile?.name || 'DanzStak'}${window.danzstakCurrentProfile?.name ? ' · DanzStak' : ''}`, more: false }) : null;
+    if (apps) { apps.classList.add('post-share__apps--all'); link.addEventListener('change', () => apps.refresh()); }
     if (extra) { const more = document.createElement('button'); more.type = 'button'; more.className = 'profile-share-switch'; more.textContent = extra.label; more.addEventListener('click', extra.run); actions.appendChild(more); }
     // Owner 8 Dec 2026: "Each profile should have a QR code". It encodes whatever the link field holds when tapped.
     if (/Share Profile/.test(title) && window.danzstakProfileQr) { const qr = document.createElement('button'); qr.type = 'button'; qr.className = 'profile-share-qr'; qr.textContent = window.danzstakTranslate?.('QR code') || 'QR code'; qr.addEventListener('click', () => { dialog.close(); window.danzstakProfileQr.open(link.value, opener); }); actions.appendChild(qr); }
     if (navigator.share) { const share = document.createElement('button'); share.type = 'button'; share.textContent = 'Share'; share.addEventListener('click', async () => { try { await navigator.share({title:'DanzStak',text:message,url:link.value}); } catch (error) { if (error.name !== 'AbortError') feedback.textContent = 'Use Copy link to share this link.'; } }); actions.appendChild(share); }
     const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close'; close.addEventListener('click', () => dialog.close()); actions.appendChild(close);
-    dialog.append(heading, description, ...(own ? own.build(link, feedback) : []), link, feedback, actions); dialog.onclose = () => { own?.closed(); opener.focus(); }; dialog.showModal();
+    dialog.append(heading, description, ...(own ? own.build(link, feedback) : []), ...(apps ? [apps] : []), link, feedback, actions); dialog.onclose = () => { own?.closed(); opener.focus(); }; dialog.showModal();
   }
   const profileLink = member => { const url = new URL('profile.html', location.href); url.search = ''; url.searchParams.set('member', member); return url.href; };
 
@@ -47,7 +51,7 @@
         toggle.append(input, text);
         const note = document.createElement('p'); note.className = 'profile-share-note'; note.textContent = 'Anyone you send this link to sees your name, photo and cover.';
         const showCard = blob => { forget(); preview = URL.createObjectURL(blob); image.src = preview; figure.hidden = false; };
-        const useLink = profile => { link.value = profile?.shareUrl || fallback; };
+        const useLink = profile => { link.value = profile?.shareUrl || fallback; link.dispatchEvent(new Event('change')); };
         const prepare = async () => {
           input.disabled = true; feedback.textContent = 'Preparing your link preview…';
           try { const { profile, blob } = await card.ready(window.danzstakCurrentProfile || {}); showCard(blob); useLink(profile); feedback.textContent = ''; }

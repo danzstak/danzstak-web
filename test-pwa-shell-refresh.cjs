@@ -71,7 +71,7 @@ for (const [file, expected] of [
   ["profile.html", "assets/identity-media.js?v=2"],
   ["feed.html", "assets/feed-enhancements.js?v=627"],
   ["feed.html", "assets/profile-onboarding.js?v=12"],
-  ["feed.html", "assets/post-sharing.js?v=423"],
+  ["feed.html", "assets/post-sharing.js?v=424"],
   ["feed.html", "assets/people-search.js?v=424"],
   ["feed.html", "assets/media-visibility.js?v=406"],
   ["messages.html", "assets/media-visibility.js?v=406"],
@@ -79,12 +79,12 @@ for (const [file, expected] of [
   ["messages.html", "assets/chat.js?v=487"],
   ["messages.html", "assets/chat.css?v=474"],
   ["messages.html", "assets/direct-messages.js?v=528"],
-  ["profile.html", "assets/profile-sharing.js?v=422"],
+  ["profile.html", "assets/profile-sharing.js?v=423"],
   ["profile.html", "assets/profile-interactions.css?v=5"],
   ["profile.html", "assets/profile-interactions.js?v=6"],
   ["profile.html", "assets/profile-editor.js?v=544"],
   ["booking.html", "assets/booking-agent.js?v=508"],
-  ["profile.html", "assets/post-sharing.js?v=423"],
+  ["profile.html", "assets/post-sharing.js?v=424"],
   ["profile.html", "assets/profile.js?v=424"]
 ]) {
   assert.ok(read(file).includes(expected), `${file} must reference ${expected}`);
