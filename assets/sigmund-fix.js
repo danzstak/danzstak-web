@@ -90,7 +90,7 @@
   function start(id, ask = "") {
     const url = new URL(location.href);
     if (id === "profile") {
-      if (window.danzstakProfileAi?.editing()) { void go(id, ask); return; }
+      if (window.danzstakProfileAi && !url.searchParams.get("member")) { void go(id, ask); return; } // your own profile is open already
       try { sessionStorage.setItem(KEY, JSON.stringify({ id, ask })); } catch { /* he fixes what the chat says */ }
       location.assign("/profile.html?sigmund=fix"); return;
     }

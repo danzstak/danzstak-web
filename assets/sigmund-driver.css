@@ -50,6 +50,7 @@ html.sigmund-working [data-sigmund-zone],html.sigmund-working [data-sigmund-zone
 .sigmund-work .sigmund-sheet .epk-ai-body{max-height:none;padding:0;overflow:visible}
 .sigmund-work .sigmund-sheet .epk-ai-actions{background:linear-gradient(transparent,var(--sig-canvas) 30%)}
 .sigmund-work .sigmund-sheet :is(.epk-ai-note,.epk-ai-pick-copy small,.epk-ai-snippet,.epk-ai-total small){color:var(--sig-muted)}
+.sigmund-work .sigmund-sheet .epk-ai-status{color:var(--sig-ink)}
 .sigmund-work .ds-fan-news-ai-panel{padding:0;border:0}
 .sigmund-work .ds-fan-news-ai-panel :is(.ds-fan-join-label,.ds-fan-join-status,.ds-fan-news-ai-price){color:var(--sig-ink)}
 .sigmund-work .ds-fan-news-ai-panel .ds-fan-join-note:not(.ds-fan-news-ai-price){color:var(--sig-muted)}

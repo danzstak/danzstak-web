@@ -1,0 +1,34 @@
+/* Clean up my profile: Sigmund's list, in his panel (sigmund-driver.css has the colours). It is something to read, so on a phone
+   the panel takes most of the screen, and Stop and Undo all, which are for filling boxes, step aside. */
+.sigmund-work:has(.sigmund-check){max-height:86dvh}
+.sigmund-work:has(.sigmund-check) .sigmund-work-foot{display:none}
+.sigmund-check{display:grid;gap:12px;margin-top:12px}
+.sigmund-check-cards{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.sigmund-check-cards:empty{display:none}
+.sigmund-check-card,.sigmund-check-share{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--sig-line);border-radius:12px;background:var(--sig-surface)}
+.sigmund-check h3{margin:0;font:800 16px/1.3 Archivo,system-ui,sans-serif;color:var(--sig-ink)}
+.sigmund-check p{margin:0;font-size:14px;line-height:1.4;color:var(--sig-muted);overflow-wrap:anywhere}
+.sigmund-check-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sigmund-check-pair>div{display:grid;grid-template-rows:1fr auto;gap:8px;min-width:0}
+.sigmund-work a.sigmund-check-post{display:flex;flex-direction:column;min-width:0;min-height:44px;border:1px solid var(--sig-line);border-radius:10px;background:var(--sig-canvas);color:var(--sig-ink);text-decoration:none;overflow:hidden}
+.sigmund-check-post:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.sigmund-check-media{position:relative;display:block;aspect-ratio:16/9;background:#23262c}
+.sigmund-check-pair .sigmund-check-media{aspect-ratio:1}
+.sigmund-check-media :is(img,video){display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.sigmund-check-kind{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:6px;background:rgba(11,11,12,.78);color:#fff;font-size:12px;font-weight:700;line-height:1.4}
+.sigmund-check-text{display:-webkit-box;margin:8px 10px 0;overflow:hidden;font-size:14px;line-height:1.4;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.sigmund-check-meta{margin:4px 10px 9px;font-size:13px;line-height:1.35;color:var(--sig-muted)}
+.sigmund-check .sigmund-check-quote{padding-left:10px;border-left:3px solid #ff5a1f;color:var(--sig-ink)}
+.sigmund-check-gaps{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.sigmund-check-gaps li{padding:4px 10px;border:1px solid var(--sig-line);border-radius:999px;font-size:14px;color:var(--sig-ink)}
+.sigmund-check-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sigmund-check-actions button{flex:1 1 120px}
+.sigmund-work button.sigmund-check-go{padding:0 16px;border:0;border-radius:999px;background:#15803d;color:#fff}
+.sigmund-work button.sigmund-check-plain{padding:0 12px;border:1px solid var(--sig-muted);border-radius:999px;background:transparent;color:var(--sig-ink)}
+.sigmund-work .sigmund-check button:disabled{opacity:.55;cursor:default}
+.sigmund-check-card.is-done{padding:10px 12px;background:transparent}
+.sigmund-check-done:focus{outline:0}
+.sigmund-check .sigmund-check-wrong{color:var(--sig-ink);font-weight:700}
+.sigmund-check-share{border:2px solid #ff5a1f}
+.sigmund-check-words{display:grid;gap:6px;justify-items:start}
+#profileCheckRow img{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover}

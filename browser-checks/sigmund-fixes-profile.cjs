@@ -1,5 +1,5 @@
 "use strict";
-// "Can you fix my profile" (owner 23 Dec 2026, his phone: "Same with profiles"). API mocked, the checks and the plan from the real
+// "Can you fix my bio" (first "fix my profile", which now opens the free check, profile-check.cjs; owner 23 Dec 2026, his phone: "Same with profiles"). API mocked, the checks and the plan from the real
 // server module. Typed on another page: Edit profile opens, his words go in the boxes, one Undo each, a question for what he
 // doesn't know, nothing saved. Without the AI profile he says what it comes with; a failure changes nothing.
 // 320/360/390/430 and 1280 px, English and Italian, every tap on the centre. Run as browser-checks/sigmund-fixes-epk.cjs is.
@@ -10,7 +10,7 @@ const output = path.resolve("docs/screenshots/sigmund-fixes-profile");
 const widths = (process.env.WIDTHS || "320,360,390,430,1280").split(",").map(Number), langs = (process.env.LANGS || "en,it").split(",");
 const me = "11111111-1111-4111-8111-111111111111";
 const json = (body, status = 200) => ({ status, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS" }, body: JSON.stringify(body) });
-const SAY = { en: { ask: "Can you fix my profile", done: /The fixes are in/, failed: /Nothing was changed/, left: /2 of 3 AI profile drafts left/, paid: /members with the AI profile/, price: /\$6\.30/ }, it: { ask: "Puoi sistemare il mio profilo?", done: /Le correzioni ci sono/, failed: /Non è cambiato niente/, left: /2 su 3/, paid: /ha il profilo IA/, price: /6,30/ } };
+const SAY = { en: { ask: "Can you fix my bio", done: /The fixes are in/, failed: /Nothing was changed/, left: /2 of 3 AI profile drafts left/, paid: /members with the AI profile/, price: /\$6\.30/ }, it: { ask: "Puoi sistemare la mia bio?", done: /Le correzioni ci sono/, failed: /Non è cambiato niente/, left: /2 su 3/, paid: /ha il profilo IA/, price: /6,30/ } };
 const MINE = { name: "Night Shift", handle: "nightshift", bio: "punk band punk", story: "We started in Oakland in 2018.", location: "", work: "", website: "nightshift.example" };
 const ANSWER = { changes: [{ field: "bio", text: "Fast punk band from Oakland.", why: "Says it once, and where" }, { field: "location", text: "Oakland", why: "It was empty" }, { field: "story", text: "We played Berghain in 2022.", why: "made up" }], needs: ["When is your next show?"] };
 
