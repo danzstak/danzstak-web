@@ -74,6 +74,14 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   assert.ok(page.body.includes("Sigmund for DanzStak")); assert.match(page.body, /"@type":"Organization","name":"DanzStak"/);
   assert.ok(page.body.includes(`<div id="sgOfficial" data-story="${made.id}" hidden></div><script src="https://danzstak.com/assets/signal-official.js?v=`));
   assert.match(page.headers["content-security-policy"], /script-src https:\/\/danzstak\.com\/assets\/signal-official\.js; connect-src https:\/\/api\.danzstak\.com$/);
+  assert.ok(page.body.includes("sg-art__brandlogo") && page.body.includes("danzstak-d-icon"), "logo on by default");
+  // Logo off (owner 24 Dec): no DanzStak logo at the top of the page; the share card stands in; anything but on/off is refused.
+  assert.equal(P.checkUpdate({ ...story, logo: "off" }).story.noLogo, true); assert.equal(P.checkUpdate({ ...story, logo: "on" }).story.noLogo, undefined);
+  assert.match(P.checkUpdate({ ...story, logo: "maybe" }).why, /logo has to be on or off/);
+  const bare = S.publicStory({ ...row, noLogo: { BOOL: true } }), barePage = S.articlePage(bare);
+  assert.equal(bare.noLogo, true); assert.match(bare.picture, /signal-share-card/); assert.equal(/danzstak-d-icon|sg-art__brandlogo|sg-art__logo/.test(barePage.body), false, "no logo at the top");
+  assert.ok(barePage.body.includes("Sigmund for DanzStak"), "the byline stays");
+  assert.equal(S.publicStory({ ...row, noLogo: { BOOL: true }, official: { S: "" } }).noLogo, undefined, "only DanzStak's own updates");
   assert.equal(/signal-official/.test(plain.body), false); assert.equal(/script-src/.test(plain.headers["content-security-policy"]), false, "a member's story still runs no script");
 
   // Admin: owners only, checked on the server.
