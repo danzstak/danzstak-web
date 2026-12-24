@@ -128,6 +128,18 @@ Resources:
                 Effect: Allow
                 Action: ['s3:GetObject']
                 Resource: !Sub 'arn:aws:s3:::${CodeBucket}/finder/*'
+              # Open calls for bands (sigmund-gigs.mjs): his one list, read and kept. The Auth API shows it on The Stage.
+              - Sid: OpenCalls
+                Effect: Allow
+                Action: ['s3:GetObject', 's3:PutObject']
+                Resource: !Sub 'arn:aws:s3:::${CodeBucket}/sigmund/open-calls.json'
+              - Sid: OpenCallsMissingAnswer
+                Effect: Allow
+                Action: ['s3:ListBucket']
+                Resource: !Sub 'arn:aws:s3:::${CodeBucket}'
+                Condition:
+                  StringEquals:
+                    s3:prefix: ['sigmund/open-calls.json']
               # Reads the suppression and known-hosts snapshots; writes only its own contacts file, which the managing
               # session checks and merges. Never the managing session's stores. The watch (finder.md Part 13) reads the
               # touched-hosts snapshot (hosts and countries only) and the owner's names list, both written by the managing

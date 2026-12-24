@@ -237,6 +237,9 @@
       { id: "how", q: "How does booking work?", a: [
         { steps: ["Menu → The Stage. Say where you want to play, in one sentence, and tap Plan my run.", "Tap Find clubs and add the ones you like to your booking list.", "Open Review selected clubs. For each club, apply a pitch, fill it in and tap Preview exact email.", "Tap Approve and send. Each email carries a private link to your EPK for that club."] },
         "You need a published EPK with a name, a photo, a bio, a music link, a live video or photo and a booking contact. Nothing is ever sent without your approval." ] },
+      { id: "opencalls", q: "Where do I find gigs to apply for?", a: [
+        "Menu → The Stage → Open calls. Sigmund looks every night for festivals, venues, open mics and contests that are taking bands and DJs, and reads each one on the organiser's own page. You see the closing date, and in red when an act has to pay.",
+        "Apply opens the organiser's page, and you apply there. DanzStak sends nothing for you. A call leaves the list when its date passes or its page stops showing it." ] },
       { id: "credits", q: "What does a booking email cost?", a: [
         "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee). Tap Buy credits at the top of The Stage or your booking dashboard to buy 1, 5, 10 or 20.",
         "If the club doesn't open your EPK within 30 days, or the address bounces, the credit comes back to your balance." ] },

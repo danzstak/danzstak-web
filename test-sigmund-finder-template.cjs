@@ -74,8 +74,12 @@ assert.match(memory, /Effect: Allow\n\s+Action: \['dynamodb:GetItem', 'dynamodb:
 assert.ok(!/Scan|Delete|CreateTable|UpdateTable|TimeToLive|Backup|Export|Restore|Stream|\/index\//.test(memory), "never a scan, a delete or the table itself");
 assert.ok(!/DeleteTable|DeleteItem|dynamodb:\*/.test(t), "nothing is ever deleted, and no wildcard on DynamoDB");
 const sids = [...t.matchAll(/- Sid: (\w+)/g)].map(match => match[1]);
-assert.equal(sids.length, 15, "the 11 statements it had, the inbox's two (its key, and the suppression list) and the security check's two (take the audit role, read the two watch keys)");
+assert.equal(sids.length, 17, "the 11 statements it had, the open calls' two (his one list: read and keep it, and hear that it isn't there yet), the inbox's two (its key, and the suppression list) and the security check's two (take the audit role, read the two watch keys)");
 assert.equal(new Set(sids).size, sids.length);
+// Open calls for bands (sigmund-gigs.mjs): that one file, and the listing only for its name.
+const calls = (t.split("- Sid: OpenCalls\n")[1] || "").split("- Sid:")[0], callsMissing = (t.split("- Sid: OpenCallsMissingAnswer")[1] || "").split("- Sid:")[0];
+assert.match(calls, /Action: \['s3:GetObject', 's3:PutObject'\]\n\s+Resource: !Sub 'arn:aws:s3:::\$\{CodeBucket\}\/sigmund\/open-calls\.json'\n/);
+assert.match(callsMissing, /Action: \['s3:ListBucket'\][\s\S]*s3:prefix: \['sigmund\/open-calls\.json'\]/);
 for (const sid of ["TakeAuditRole", "WatchKeys"]) assert.ok(sids.includes(sid), sid);
 for (const sid of ["OwnOpsRecords", "OwnMemoryTable", "DirectoryCandidates", "VerdictOnUncheckedRows", "SiteOnRowsWithoutOne", "Brain", "ContactSnapshots", "OwnContactsFile", "OwnContactsFileMissingAnswer", "SearchAndJudgeKeys", "HaikuJudge", "InboxKey", "SuppressOptOuts"]) assert.ok(sids.includes(sid), sid);
 const tables = [...t.matchAll(/table\/([A-Za-z-]+)/g)].map(match => match[1]);
