@@ -101,7 +101,7 @@ const path = require("path");
     assert.ok(Date.now() - started < 1000 && slow.every(item => !item.page), "a slow site never holds the answer");
     assert.match(sigmundSource, /readPage = null/); assert.match(sigmundSource, /From the page:/);
     assert.match(sigmundSource, /clean\(classify\.json\?\.search, 200\) \|\| \(!aboutDanzStak\(question, history\) && !helpItems\.length \? clean\(question, 200\)/);
-    assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /readPage: safeFetchPage\(/, "the guarded page reader (public addresses, robots.txt)");
+    assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /readPage: withDanzstakEpks\(safeFetchPage\(/, "the guarded page reader (public addresses, robots.txt)");
   }
 
   // A failed answer isn't counted.
