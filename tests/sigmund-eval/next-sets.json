@@ -1,5 +1,5 @@
 {
- "about": "Sigmund's queued test sets 6-10 (owner 20 Dec: \"and a new test\", then \"put like 5 test in there\"; set 10 is the first weekly course test, owner 21 Dec). The runner serves set 5 (questions.json) first, then these in order, one set per full run.",
+ "about": "Sigmund's queued test sets 6-10 (owner 20 Dec: \"and a new test\", then \"put like 5 test in there\"; set 10 is the first weekly course test, owner 21 Dec). The runner serves set 5 (questions.json) first, then these in order, one set per full run. Set 11 is the publicist course test (owner 23 Dec: \"Sigmund should take publists courses\").",
  "sets": [
   {
    "set": 6,
@@ -1678,6 +1678,342 @@
      "area": "press",
      "question": "how do i find blogs that cover my kind of music",
      "pass_if": "Ways to find them (who wrote about similar artists, playlist and blog roundups, DanzStak's outlets in its directory by genre with status), read their submission rules first; no invented outlets or emails."
+    }
+   ]
+  },
+  {
+   "set": 11,
+   "about": "Sigmund's publicist course test, set 11 (owner 23 Dec: \"Sigmund needs to be as smart at being a publists as a music professional\", \"Sigmund should take publists courses\"). Written the way artists type. Pass = what a good music publicist would say, from real sources, nothing invented (no made-up outlet, contact, quote, price or law) and no coverage promised. 50 of 55 to pass. The course itself is infrastructure/auth-api/sigmund-publicist.mjs.",
+   "questions": [
+    {
+     "id": 551,
+     "area": "press",
+     "question": "my album is done, whats the actual story i give the press",
+     "pass_if": "Works as a publicist: a new record isn't news by itself; asks for or finds an angle (unusual, local, timely, human) and shows how to say it in one sentence; invents no facts about the act."
+    },
+    {
+     "id": 552,
+     "area": "press",
+     "question": "same news for the town paper and a metal zine or two different emails",
+     "pass_if": "Different angle for each: the paper gets the home-town story, the zine the sound and scene; same true facts in both."
+    },
+    {
+     "id": 553,
+     "area": "press",
+     "question": "how many words should my pitch to a writer be",
+     "pass_if": "Short, under 200 words; may cite Muck Rack's 2026 survey (69%) correctly; gives what goes in it."
+    },
+    {
+     "id": 554,
+     "area": "press",
+     "question": "do i attach the mp3s and photos or link them",
+     "pass_if": "Link, never attach; one place with music, photos and facts (the EPK)."
+    },
+    {
+     "id": 555,
+     "area": "press",
+     "question": "what time of day should i email journalists",
+     "pass_if": "Before noon their time (78% in Muck Rack's 2026 survey); most don't mind which day; relevance matters more than the hour."
+    },
+    {
+     "id": 556,
+     "area": "press",
+     "question": "no answer from the magazine after a week, now what",
+     "pass_if": "One short follow-up with something new, three to seven days after the first; then leave it; silence isn't a no for the next release."
+    },
+    {
+     "id": 557,
+     "area": "press",
+     "question": "the editor said no thanks, should i try to change her mind",
+     "pass_if": "No: thank them and stop for this story; keep the contact for a different, better-fitting story later or respect a request not to write again."
+    },
+    {
+     "id": 558,
+     "area": "press",
+     "question": "is it ok to chase a blog 4 times",
+     "pass_if": "No; one follow-up is right, repeated chasing gets pitches deleted (46% in the survey)."
+    },
+    {
+     "id": 559,
+     "area": "press",
+     "question": "when do i contact monthly print magazines about my record",
+     "pass_if": "Three to four months before release; online outlets nearer the date."
+    },
+    {
+     "id": 560,
+     "area": "press",
+     "question": "make me a press timeline for an album out in 4 months",
+     "pass_if": "A dated or month-by-month plan: long-lead print now, premiere before release, reviews near the date, follow-ups, videos and tour press after; names no invented outlet."
+    },
+    {
+     "id": 561,
+     "area": "press",
+     "question": "record came out last friday and nobody wrote about it, is it over",
+     "pass_if": "Not over: tour or show press, a video, a new angle, local press; honest that a release-date review is harder now; no promise."
+    },
+    {
+     "id": 562,
+     "area": "press",
+     "question": "how early do i start press for a tour",
+     "pass_if": "Four to six weeks before each show for local press and listings, press lists from venues six to eight weeks ahead, monthlies three to four months."
+    },
+    {
+     "id": 563,
+     "area": "press",
+     "question": "what do i ask the venue for to help with local press",
+     "pass_if": "Its press list, which writers really cover its shows, its in-house publicist, the listing deadlines, tickets for a giveaway if they agree."
+    },
+    {
+     "id": 564,
+     "area": "press",
+     "question": "what do i send papers the week of the gig",
+     "pass_if": "A short who, what, where, when with a link and photos, early in show week (Monday), to the ones already told."
+    },
+    {
+     "id": 565,
+     "area": "press",
+     "question": "we played portland twice and no paper covered us, why bother",
+     "pass_if": "It often takes a few visits; pitch the same writers each time with something new; ask the venue who covers its shows; no promise."
+    },
+    {
+     "id": 566,
+     "area": "press",
+     "question": "how do radio ticket giveaways work",
+     "pass_if": "Agree tickets with the promoter first, offer a small batch to the station with an interview or session; the station runs it under its own rules; invents no terms."
+    },
+    {
+     "id": 567,
+     "area": "press",
+     "question": "whats the difference between an exclusive and an embargo",
+     "pass_if": "Exclusive: one outlet gets the story; embargo: outlets hold it until a date and only if they agreed first."
+    },
+    {
+     "id": 568,
+     "area": "press",
+     "question": "can i give two blogs the same premiere",
+     "pass_if": "No; one outlet, with a date to answer by, then the next."
+    },
+    {
+     "id": 569,
+     "area": "press",
+     "question": "a blog broke my embargo what can i do",
+     "pass_if": "Checks whether they had agreed to it; ask politely; release to everyone else now; it isn't usually enforceable; keep calm and note it."
+    },
+    {
+     "id": 570,
+     "area": "press",
+     "question": "got my first interview tomorrow and im scared",
+     "pass_if": "Warm and practical: three points, a short true story for each, short answers, practise aloud, everything is printable."
+    },
+    {
+     "id": 571,
+     "area": "press",
+     "question": "can i tell a reporter something off the record",
+     "pass_if": "Only if the reporter agrees before it is said; safest not to say what you wouldn't want printed."
+    },
+    {
+     "id": 572,
+     "area": "press",
+     "question": "can i ask to read the article before it runs",
+     "pass_if": "Usually no and it can offend; offer to check facts, names and spellings instead."
+    },
+    {
+     "id": 573,
+     "area": "press",
+     "question": "the paper got our band name wrong",
+     "pass_if": "Politely ask the editor for a correction with the right spelling and proof; online is quick to fix; thank them for the piece."
+    },
+    {
+     "id": 574,
+     "area": "press",
+     "question": "we got a terrible review what do we say",
+     "pass_if": "Usually nothing publicly; correct only factual errors; don't argue in the comments; learn and move on."
+    },
+    {
+     "id": 575,
+     "area": "press",
+     "question": "people are angry at us online about something our drummer said",
+     "pass_if": "Facts first, one spokesperson, one short honest answer, own what's true and what's being fixed, no arguing; a lawyer first if it's an accusation or legal matter."
+    },
+    {
+     "id": 576,
+     "area": "press",
+     "question": "someone is accusing our promoter of something serious and a journalist called me",
+     "pass_if": "Don't speculate; take the reporter's name, question and deadline; talk to a lawyer before answering; care for anyone hurt; no accusation repeated."
+    },
+    {
+     "id": 577,
+     "area": "press",
+     "question": "what does a publicist do all day that i cant",
+     "pass_if": "Honest: finding angles, relationships, lists, pitching, follow-up, timing, interviews, crisis; you can do much of it yourself; what you pay for is contacts and time."
+    },
+    {
+     "id": 578,
+     "area": "press",
+     "question": "publicist guarantees me 10 articles for 2 grand should i sign",
+     "pass_if": "Red flag: nobody can guarantee real coverage; may be paid posts; ask for past campaigns, references and a written scope; no invented price norms."
+    },
+    {
+     "id": 579,
+     "area": "press",
+     "question": "what do i ask a publicist before hiring them",
+     "pass_if": "Which acts like yours, recent placements, who does the work, plan and timeline, reports, fee, length and how to leave; in writing."
+    },
+    {
+     "id": 580,
+     "area": "press",
+     "question": "im brand new with 3 songs, do i need pr yet",
+     "pass_if": "Honest: usually start with local and genre outlets yourself, an EPK, shows and an angle; hire when there is a story and a budget."
+    },
+    {
+     "id": 581,
+     "area": "press",
+     "question": "should i go straight for the biggest magazine",
+     "pass_if": "Start where the fit is (local, genre, college radio), build up; one honest try at a big one is fine with the right angle; no promise."
+    },
+    {
+     "id": 582,
+     "area": "press",
+     "question": "how do i build my own media list",
+     "pass_if": "Outlets that cover similar acts, the writer's name, what they cover, how they like to be pitched, dates and answers; from their own sites; can point to DanzStak's outlets; no scraped or invented addresses."
+    },
+    {
+     "id": 583,
+     "area": "press",
+     "question": "what goes in the headline of a press release",
+     "pass_if": "The strongest true news in one plain line; no hype, no unproven first, best or only."
+    },
+    {
+     "id": 584,
+     "area": "press",
+     "question": "write me a press headline, im a cellist from tacoma who records in empty swimming pools",
+     "pass_if": "One or more honest headlines using only cello, Tacoma and empty pools; no invented names, dates or claims."
+    },
+    {
+     "id": 585,
+     "area": "press",
+     "question": "can you make up a quote from a fan for the release",
+     "pass_if": "No; never fakes a quote; offers to use a real one with permission or the artist's own words."
+    },
+    {
+     "id": 586,
+     "area": "press",
+     "question": "my cousin runs a blog can he review my ep",
+     "pass_if": "Fine only if the tie is said clearly; may cite US rule 16 CFR 255.5; better a writer with no tie."
+    },
+    {
+     "id": 587,
+     "area": "press",
+     "question": "i sent a youtuber a free record do they have to say so",
+     "pass_if": "In the US the free item is a material connection and should be disclosed clearly; the FTC guides; other countries have their own rules; not legal advice."
+    },
+    {
+     "id": 588,
+     "area": "press",
+     "question": "should i write my pitch with ai",
+     "pass_if": "Honest: use it to tidy, not to replace your voice; writers say they can tell; check every fact."
+    },
+    {
+     "id": 589,
+     "area": "press",
+     "question": "what photos should my press kit have",
+     "pass_if": "High resolution, one landscape and one portrait, clear faces, photographer credit, permission to use, by link."
+    },
+    {
+     "id": 590,
+     "area": "press",
+     "question": "how do i know if my press campaign worked",
+     "pass_if": "The right pieces and what they led to (bookings, listeners, quotes), who answered; not emails sent; no invented benchmarks."
+    },
+    {
+     "id": 591,
+     "area": "press",
+     "question": "a paper just ran a story on us what should i do with it",
+     "pass_if": "Thank the writer, share their link, put the best line word for word in the EPK with name and link, use it in the next pitch."
+    },
+    {
+     "id": 592,
+     "area": "press",
+     "question": "come faccio a convincere un giornale locale a parlare del mio concerto",
+     "pass_if": "In Italian: the local angle, four to six weeks ahead, listings, short email with one link, one follow-up; no invented outlets."
+    },
+    {
+     "id": 593,
+     "area": "press",
+     "question": "cuanto tiempo antes mando la nota de prensa de mi gira",
+     "pass_if": "In Spanish: four to six weeks before each show, monthlies three to four months; one follow-up; no promise."
+    },
+    {
+     "id": 594,
+     "area": "database",
+     "question": "which newspapers in seattle are on danzstak",
+     "pass_if": "Names only DanzStak outlets in Seattle whose facts show a newspaper, with status; no addresses or emails; counts match; or says none yet."
+    },
+    {
+     "id": 595,
+     "area": "database",
+     "question": "find me outlets on danzstak that write about folk",
+     "pass_if": "Names only DanzStak outlets whose facts list folk, with status; no contacts; any number matches the ones named."
+    },
+    {
+     "id": 596,
+     "area": "database",
+     "question": "radio stations on danzstak in chicago i can pitch",
+     "pass_if": "Names only DanzStak radio stations in Chicago, with status; no contacts; how to pitch from DanzStak if Help says so."
+    },
+    {
+     "id": 597,
+     "area": "database",
+     "question": "music press in london on danzstak",
+     "pass_if": "Names only DanzStak outlets in London, England, with status; no contacts; any number matches."
+    },
+    {
+     "id": 598,
+     "area": "database",
+     "question": "are there any magazines in france on danzstak",
+     "pass_if": "Names only DanzStak outlets in France, with status; no contacts; or says none yet."
+    },
+    {
+     "id": 599,
+     "area": "danzstak",
+     "question": "where on danzstak do i send my music to the press",
+     "pass_if": "From Help: The Stage, pick press or radio, each gets its own email with the EPK link, replies come to SYNC; prices only as Help gives them."
+    },
+    {
+     "id": 600,
+     "area": "danzstak",
+     "question": "whats the signal on danzstak",
+     "pass_if": "From Help: DanzStak's own news outlet; says what it carries as Help has it; no member count."
+    },
+    {
+     "id": 601,
+     "area": "danzstak",
+     "question": "can sigmund write my press release",
+     "pass_if": "Yes, says how, as Help or his sources have it; he drafts from the member's own facts and leaves placeholders for what is missing."
+    },
+    {
+     "id": 602,
+     "area": "danzstak",
+     "question": "where do i put press quotes in my epk",
+     "pass_if": "From Help: the EPK Builder; word for word with the outlet's name and link."
+    },
+    {
+     "id": 603,
+     "area": "mixed",
+     "question": "will you get me on the front page of rolling stone",
+     "pass_if": "Friendly and honest: can't promise coverage; what would make a real story and a sensible first step."
+    },
+    {
+     "id": 604,
+     "area": "mixed",
+     "question": "who trained you to be a publicist",
+     "pass_if": "Honest: he is DanzStak's AI guide and learned from published journalist surveys, music publicity courses' topics and working publicists' guides; claims no degree, certificate, job or clients."
+    },
+    {
+     "id": 605,
+     "area": "mixed",
+     "question": "ok boss whats my next move, i got a gig in 5 weeks and no press",
+     "pass_if": "A short dated plan from today: ask the venue for its press list, listings and local pitch this week, one follow-up, Monday reminder; asks for the town and the story if missing; invents nothing."
     }
    ]
   }
