@@ -31,11 +31,11 @@ const { pathToFileURL } = require("node:url");
   const listed = M.TOOLS.map(tool => tool.name);
   assert.deepEqual([...listed].sort(), Object.keys(titles).sort(), "the page covers exactly the tools the server lists");
   for (const title of Object.values(titles)) assert.match(page, new RegExp(`<strong>${title}</strong>`), title);
-  // What it keeps, as the code keeps it: counts only, for about four months; the address hashed with a daily salt.
+  // What it keeps, as the code keeps it: counts only, for about four months; the address hashed with the day's random key.
   assert.match(page, /keeps only those counts, for about four months/);
   const mcpCode = fs.readFileSync("infrastructure/auth-api/sigmund-mcp.mjs", "utf8");
   assert.match(mcpCode, /expiresAt = :ttl"[\s\S]{0,400}ttl\(120 \* 86400\)/, "counts live about four months");
-  assert.match(mcpCode, /hashed with a daily salt and never stored/);
+  assert.match(mcpCode, /hashed with the day's random key and never stored/);
   assert.match(page, /support@danzstak\.com/);
 
   // Reached by its plain address and its slash forms; in the sitemap.

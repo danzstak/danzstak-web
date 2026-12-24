@@ -124,7 +124,7 @@ const rows = [
     db, commands: { UpdateItemCommand }, tableName: "tours",
     loadDirectory: async () => rows,
     ask: async question => { asked = question; return answerStatus === 200 ? { status: 200, data: { answer: "Start with the clubs that book touring acts.", sources: [{ title: "Help", url: "https://danzstak.com/help.html#x" }, { kind: "club", title: "Card" }] } } : { status: answerStatus, data: { error: "x", resting: answerStatus === 503 } }; },
-    foundingOpen: async () => true, salt: "test", clock: () => Date.parse("2026-12-19T04:30:00Z"), log: (message, details) => logs.push([message, details])
+    salt: "test", clock: () => Date.parse("2026-12-19T04:30:00Z"), log: (message, details) => logs.push([message, details])
   });
   const post = (body, { agent = "Claude-User", ip = "203.0.113.9" } = {}) => server.handle({ requestContext: { http: { method: "POST", sourceIp: ip } }, headers: { "user-agent": agent }, body: typeof body === "string" ? body : JSON.stringify(body) });
   const result = response => JSON.parse(response.body);
@@ -145,17 +145,17 @@ const rows = [
   assert.equal(get.headers.allow, "POST");
   assert.match(JSON.parse(get.body).error, /^Sigmund answers POST/);
 
-  // Tools: join line with the app tag, founding line, languages.
+  // Tools: where it came from with the app tag, no invitation or offer, languages.
   const clubs = result(await post({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "find_clubs", arguments: { town: "Londn", genre: "tekno" } } })).result;
   assert.equal(clubs.isError, false);
   assert.match(clubs.content[0].text, /^Clubs and promoters in London, techno:/);
   assert.match(clubs.content[0].text, /Fabric \(club, London\) https:\/\/www\.fabriclondon\.com: booked 2 DanzStak bands/);
-  assert.match(clubs.content[0].text, /From Sigmund on DanzStak\. Join free: https:\/\/danzstak\.com\/\?src=mcp-claude\nFounding members get a free AI EPK and AI profile\.$/);
+  assert.match(clubs.content[0].text, /From Sigmund on DanzStak: https:\/\/danzstak\.com\/\?src=mcp-claude$/);
   assert.doesNotMatch(clubs.content[0].text, /@|\+44/);
   assert.deepEqual(clubs.structuredContent.results.map(card => card.name), ["Fabric"]);
   const gpt = result(await post({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "find_outlets", arguments: { genre: "punk", region: "UK", language: "it" } } }, { agent: "openai-mcp/1.0.0" })).result;
   assert.match(gpt.content[0].text, /^Stampa, radio e negozi di dischi, punk, UK:/);
-  assert.match(gpt.content[0].text, /Da Sigmund su DanzStak\. Iscriviti gratis: https:\/\/danzstak\.com\/\?src=mcp-chatgpt/);
+  assert.match(gpt.content[0].text, /Da Sigmund su DanzStak: https:\/\/danzstak\.com\/\?src=mcp-chatgpt/);
   const other = result(await post({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "find_clubs", arguments: { town: "Berlin", language: "es" } } }, { agent: "curl/8" })).result;
   assert.match(other.content[0].text, /^Clubs y promotores en Berlin:\n\n- Tresor \(club, Berlin\) https:\/\/tresorberlin\.com: in DanzStak's directory/);
   const nowhere = result(await post({ jsonrpc: "2.0", id: 81, method: "tools/call", params: { name: "find_clubs", arguments: { town: "Reykjavik", language: "es" } } })).result;
@@ -163,7 +163,7 @@ const rows = [
   assert.match(other.content[0].text, /src=mcp-other/);
   const ask = result(await post({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "ask_sigmund", arguments: { question: "how do i get a gig in leeds", language: "fr" } } })).result;
   assert.deepEqual(asked, { question: "how do i get a gig in leeds", language: "fr" });
-  assert.match(ask.content[0].text, /^Start with the clubs that book touring acts\.\n\nSources :\n- Help: https:\/\/danzstak\.com\/help\.html#x\n\nDe Sigmund sur DanzStak\. Inscription gratuite : https:\/\/danzstak\.com\/\?src=mcp-claude/);
+  assert.match(ask.content[0].text, /^Start with the clubs that book touring acts\.\n\nSources :\n- Help: https:\/\/danzstak\.com\/help\.html#x\n\nDe Sigmund sur DanzStak : https:\/\/danzstak\.com\/\?src=mcp-claude/);
   assert.equal(ask.structuredContent.sources.length, 1, "only sources with a link");
   for (const lang of M.MCP_LANGUAGES) for (const [key, value] of Object.entries(M.MCP_WORDS.en)) assert.equal(typeof M.MCP_WORDS[lang][key], typeof value, `${lang}.${key}`);
 

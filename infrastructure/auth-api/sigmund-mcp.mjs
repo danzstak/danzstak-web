@@ -11,7 +11,7 @@
 // unlock sells; never a held or rejected row). Every answer ends with the join line tagged with the app it came from.
 // Limits: 30 calls an hour and 200 a day per network address (hashed, never stored plain); ask_sigmund also shares
 // Ask Sigmund's daily cost cap. Logs and counts: tool, app, outcome; never the question, an address or a token.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { searchText } from "./epk-search.mjs";
 import { DACH_PLACE, hostOf, isDachPlace } from "./sigmund-finder.mjs";
 import { WWW_AUTHENTICATE } from "./sigmund-oauth.mjs";
@@ -37,16 +37,11 @@ export function appOf(headers = {}) {
   return "other";
 }
 
-// The join line under every answer (owner 18 Dec: "to get new members"). The founding line only while places are open.
-const JOIN = {
-  en: { join: "From Sigmund on DanzStak. Join free:", founding: "Founding members get a free AI EPK and AI profile." },
-  it: { join: "Da Sigmund su DanzStak. Iscriviti gratis:", founding: "I membri fondatori ricevono gratis un AI EPK e un profilo AI." },
-  fr: { join: "De Sigmund sur DanzStak. Inscription gratuite :", founding: "Les membres fondateurs reçoivent un EPK IA et un profil IA gratuits." },
-  es: { join: "De Sigmund en DanzStak. Únete gratis:", founding: "Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA." }
-};
-export function joinLine(app, lang, foundingOpen) {
-  const words = JOIN[language(lang)];
-  return `${words.join} https://danzstak.com/?src=mcp-${MCP_APPS.includes(app) ? app : "other"}${foundingOpen ? `\n${words.founding}` : ""}`;
+// Where the answer came from, under every answer: no invitation and no offer (owner 24 Dec: "take out join free"). The
+// link's tag counts, in Admin, the sign-ups that came from each app.
+const FROM = Object.freeze({ en: "From Sigmund on DanzStak:", it: "Da Sigmund su DanzStak:", fr: "De Sigmund sur DanzStak :", es: "De Sigmund en DanzStak:" });
+export function fromLine(app, lang) {
+  return `${FROM[lang] || FROM.en} https://danzstak.com/?src=mcp-${MCP_APPS.includes(app) ? app : "other"}`;
 }
 
 // Errors are one plain sentence saying what to do next (spec section 2: never "Internal Server Error").
@@ -389,8 +384,8 @@ export function draftRequest(name, args = {}) {
 
 const DRAFT_TOOLS = new Set(["review_epk", "plan_run", "write_press_release", "plan_promo"]);
 // loadDirectory: the directory rows (index.mjs gives a cached read). ask: Ask Sigmund's answer ({ question, language }) →
-// { status, data }. foundingOpen: whether founding places are open. db/commands/tableName: limits and counts.
-export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, write = null, foundingOpen = async () => false, member = null, salt = "", clock = Date.now, log = () => {} }) {
+// { status, data }. db/commands/tableName: limits and counts.
+export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, write = null, member = null, salt = "", clock = Date.now, log = () => {} }) {
   const { UpdateItemCommand } = commands;
   // Signed-in tools: member = { enabled(), bearer(event) -> { userId, scopes } | null, epks(userId), pitches(userId) -> rows }.
   const memberOn = () => Boolean(member?.enabled?.());
@@ -402,10 +397,24 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
   const ttl = seconds => ({ N: String(Math.floor(clock() / 1000) + seconds) });
   const key = tourId => ({ userId: { S: PARTITION }, tourId: { S: tourId } });
 
-  // One counter per network address an hour and a day; the address is hashed with a daily salt and never stored.
+  // The day's own random key: made by the first call of the day, shared by every copy of the server through one row,
+  // and gone with it. Until that row can be read, a copy uses a random key of its own, never a guessable one.
+  const ownKey = randomBytes(32).toString("hex");
+  let dayKey = { day: "", value: "" };
+  async function keyOf(day) {
+    if (dayKey.day === day) return dayKey.value;
+    try {
+      const row = await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(`DAYKEY#${day}`), UpdateExpression: "SET dayKey = if_not_exists(dayKey, :new), expiresAt = if_not_exists(expiresAt, :ttl)", ExpressionAttributeValues: { ":new": { S: randomBytes(32).toString("hex") }, ":ttl": ttl(2 * 86400) }, ReturnValues: "ALL_NEW" }));
+      const value = row?.Attributes?.dayKey?.S || "";
+      if (value) { dayKey = { day, value }; return value; }
+    } catch (error) { log("sigmund mcp day key unavailable", { reason: error?.name || "error" }); }
+    return ownKey;
+  }
+
+  // One counter per network address an hour and a day; the address is hashed with the day's random key and never stored.
   async function underLimit(address) {
     const at = iso(), day = at.slice(0, 10), hour = at.slice(0, 13);
-    const who = createHash("sha256").update(`${salt}|${day}|${address || "unknown"}`).digest("hex").slice(0, 24);
+    const who = createHash("sha256").update(`${salt}|${await keyOf(day)}|${day}|${address || "unknown"}`).digest("hex").slice(0, 24);
     for (const [window, cap, life] of [[`RATE#${who}#${hour}`, MCP_LIMITS.hour, 2 * 3600], [`RATE#${who}#${day}`, MCP_LIMITS.day, 2 * 86400]]) {
       try {
         await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(window), UpdateExpression: "ADD calls :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(calls) OR calls < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(cap) }, ":ttl": ttl(life) } }));
@@ -427,7 +436,7 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
 
   async function callTool(name, args, app) {
     const lang = language(args?.language), say = SAY[lang];
-    const join = async () => joinLine(app, lang, await foundingOpen().catch(() => false));
+    const from = fromLine(app, lang);
     if (name === "ask_sigmund") {
       const question = clean(args?.question, 1000);
       if (question.length < 2) return { result: text(say.question, null, true), outcome: "bad_input" };
@@ -436,7 +445,7 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
       if (out.status !== 200) return { result: text(out.data?.resting ? say.busy : out.status === 400 ? say.question : say.cantWrite, null, true), outcome: out.data?.resting ? "resting" : "failed" };
       const sources = (out.data.sources || []).filter(source => source?.url).map(source => ({ title: clean(source.title, 160), url: source.url }));
       const answer = String(out.data.answer || "").trim().slice(0, 6000);
-      const body = [answer, sources.length ? `${say.sources}\n${sources.map(source => `- ${source.title}: ${source.url}`).join("\n")}` : "", await join()].filter(Boolean).join("\n\n");
+      const body = [answer, sources.length ? `${say.sources}\n${sources.map(source => `- ${source.title}: ${source.url}`).join("\n")}` : "", from].filter(Boolean).join("\n\n");
       return { result: text(body, { answer, sources }), outcome: "ok" };
     }
     if (name === "find_clubs" || name === "find_outlets") {
@@ -447,7 +456,7 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
       const head = name === "find_clubs"
         ? (found.results.length ? (found.genreMissing ? say.noGenre(found.town, found.genre) : say.clubs(found.town, found.genre)) : say.none(found.town))
         : (found.results.length ? say.outlets([found.genre, found.region].filter(Boolean).join(", ")) : say.noneAnywhere);
-      const body = [head, found.results.map(lineOf).join("\n"), found.next ? say.more : "", await join()].filter(Boolean).join("\n\n");
+      const body = [head, found.results.map(lineOf).join("\n"), found.next ? say.more : "", from].filter(Boolean).join("\n\n");
       return { result: text(body, { results: found.results, total: found.total, next: found.next }), outcome: found.results.length ? "ok" : "empty" };
     }
     if (DRAFT_TOOLS.has(name)) {
@@ -458,7 +467,7 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
       if (out.status === 422) return { result: text(say.unreadable, null, true), outcome: "unreadable" };
       if (out.status !== 200) return { result: text(out.data?.resting ? say.busy : say.cantWrite, null, true), outcome: out.data?.resting ? "resting" : "failed" };
       const draft = String(out.data.text || "").trim().slice(0, 8000);
-      const body = [draft, name === "review_epk" || name === "plan_run" ? "" : say.draft, await join()].filter(Boolean).join("\n\n");
+      const body = [draft, name === "review_epk" || name === "plan_run" ? "" : say.draft, from].filter(Boolean).join("\n\n");
       return { result: text(body, { text: draft }), outcome: "ok" };
     }
     return { result: text(say.unknown, null, true), outcome: "unknown" };
