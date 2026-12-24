@@ -32,3 +32,11 @@
 .sigmund-check-share{border:2px solid #ff5a1f}
 .sigmund-check-words{display:grid;gap:6px;justify-items:start}
 #profileCheckRow img{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover}
+/* Several at once: the one that stays, the others behind one tap, and a tick for each post with no picture. */
+.sigmund-work button.sigmund-check-go.is-remove{background:#c62828}
+.sigmund-check-more summary{display:flex;align-items:center;min-height:44px;color:var(--sig-ink);font-size:14px;font-weight:700;cursor:pointer}
+.sigmund-check-more summary:focus-visible,.sigmund-check-pick:focus-within{outline:2px solid #ff5a1f;outline-offset:2px;border-radius:8px}
+.sigmund-check-picks{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.sigmund-check-picks>li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:6px}
+.sigmund-check-pick{display:grid;place-items:center;min-height:44px;cursor:pointer}
+.sigmund-check-pick input{width:24px;height:24px;margin:0;accent-color:#ff5a1f;cursor:pointer}
