@@ -52,7 +52,8 @@ const CALLS = [
         await page.evaluate(() => { window.copied = ""; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async text => { window.copied = text; } } }); });
         await tap(italian.locator(".open-call__pitch button")); const words = italian.locator("textarea"); await words.waitFor(); assert.match(await words.inputValue(), /^Ciao Harbour Arts,[\s\S]*The Stacks, Punk, da Wichita, KS[\s\S]*https:\/\/danzstak\.com\/epk\.html\?id=the-stacks/);
         await words.fill("My own words"); if (lang === "en" && width === 360) { await italian.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(output, "pitch-360.png") }); }
-        const [organiser] = await Promise.all([context.waitForEvent("page"), tap(italian.locator(".open-call__pitch .open-call__apply"))]); assert.equal(organiser.url(), "https://org-b.example/form"); await organiser.close();
+        // The new tab opens blank first: what counts is that it then asks for the organiser's page.
+        const [organiser] = await Promise.all([context.waitForEvent("page"), context.waitForEvent("request", request => request.url() === "https://org-b.example/form"), tap(italian.locator(".open-call__pitch .open-call__apply"))]); await organiser.close();
         assert.equal(await page.evaluate(() => window.copied), "My own words", `${label}: the member's own words are copied`); assert.ok(posts.length === 0, `${label}: nothing is sent: ${posts}`);
         await tap(page.locator(".open-calls__list > .open-calls__more")); assert.equal(await page.locator(".open-call").count(), 26);
         await page.fill("#openCalls input", "bari"); assert.equal(await page.locator(".open-call").count(), 1); await page.fill("#openCalls input", "zzz"); assert.equal(await page.locator(".open-call").count(), 0); await page.fill("#openCalls input", "");
