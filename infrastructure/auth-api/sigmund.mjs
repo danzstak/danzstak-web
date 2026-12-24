@@ -18,7 +18,8 @@ import { dataKnowledge } from "./sigmund-data-map.mjs";
 import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from "./sigmund-docs.mjs";
 // Part 3 (owner 2026-12-08: "A dbase needs to be made so Sigmund does not forget"): with `memory` (sigmund-memory.mjs)
 // he keeps each member's chats and short notes about them, and remembers the pages and searches he read.
-//   POST /sigmund/forget  { note: id } or { all: true } -> { notes }
+//   POST /sigmund/forget  { note: id } or { all: true } -> { notes }; { chat: true } clears the chat and keeps the notes; { saved: id } deletes a saved chat
+//   POST /sigmund/chat { save: true } keeps a copy of the chat, { roast: epkId } roasts one of the member's own EPKs (GET /sigmund?epks=1 lists them); GET /sigmund lists them, ?saved=<id> opens one, ?saved=all adds them all (Download my data)
 // SIGMUND-DOCS part 1 (sigmund-docs.mjs): with `docs` and its connector on, the member attaches up to 3 files to a
 // question (POST /sigmund/upload signs them; /sigmund/chat reads them with the question).
 
@@ -468,7 +469,7 @@ export const DRAFT_TASKS = Object.freeze({
 export const DRAFT_MAX_TOKENS = 2000, DRAFT_PAGE_CHARS = 12000;
 const DRAFT_SCHEMA = { type: "object", additionalProperties: false, required: ["text"], properties: { text: { type: "string" } } };
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, loadPrompt = async () => "", docs = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, loadPrompt = async () => "", docs = null, epks = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -481,28 +482,66 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   const addAsk = (userId, delta) => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), UpdateExpression: "ADD asks :n", ExpressionAttributeValues: { ":n": { N: String(delta) } } }));
   const addCost = cents => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.cost(day())), UpdateExpression: "ADD cents :c SET expiresAt = :ttl", ExpressionAttributeValues: { ":c": { N: String(Math.ceil(cents * 100) / 100) }, ":ttl": ttl() } }));
 
+  const SAVED_ID = /^[a-f0-9]{12}$/;
   async function state(event, userId) {
+    const wanted = String(event.queryStringParameters?.saved || "");
+    if (epks && event.queryStringParameters?.epks) return reply(event, 200, { epks: await epks.list(userId) });
+    if (memory && SAVED_ID.test(wanted)) { const turns = await memory.savedChat(userId, wanted); return turns ? reply(event, 200, { id: wanted, turns }) : reply(event, 404, { error: "Not found" }); }
     const ai = await resolve(llm);
-    const [history, notes] = memory ? await Promise.all([memory.history(userId).catch(() => []), memory.notes(userId).catch(() => [])]) : [null, null];
+    const [history, notes, list] = memory ? await Promise.all([memory.history(userId).catch(() => []), memory.notes(userId).catch(() => []), memory.savedList(userId).catch(() => [])]) : [null, null, null];
+    // Download my data asks for every saved chat's words; a failed read fails the download's part, never drops a chat quietly.
+    const saved = list && wanted === "all" ? await Promise.all(list.map(async chat => ({ ...chat, turns: await memory.savedChat(userId, chat.id) || [] }))) : list;
     const files = docs && await docs.on() ? { ...docs.limits, leftToday: Math.max(0, docs.limits.perDay - await docs.usedToday(userId)) } : null;
-    return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)), ...(memory ? { memory: true, history, notes } : {}), ...(files ? { files } : {}) });
+    return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)), ...(memory ? { memory: true, history, notes, saved } : {}), ...(files ? { files } : {}) });
   }
 
-  // The member clears one note, or every chat and note.
+  // The member clears one note, one saved chat, the chat alone, or every chat and note.
   async function forget(event, userId) {
     if (!memory) return reply(event, 404, { error: "Not found" });
     const body = parse(event) || {};
     if (body.all === true) { await memory.forgetAll(userId); if (docs) await docs.forgetAll(userId); return reply(event, 200, { notes: [], history: [] }); }
+    if (SAVED_ID.test(String(body.saved || ""))) return reply(event, 200, { saved: await memory.forgetSaved(userId, body.saved) });
+    if (body.chat === true) { await memory.forgetChat(userId); return reply(event, 200, { history: [] }); }
     if (/^[a-f0-9]{12}$/.test(String(body.note || ""))) return reply(event, 200, { notes: await memory.forgetNote(userId, body.note) });
     return reply(event, 400, { error: "Bad request." });
   }
 
+  // One of the member's daily questions, taken before the model is asked; false when none is left.
+  async function takeAsk(userId) {
+    try {
+      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), UpdateExpression: "ADD asks :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(asks) OR asks < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(dailyAsks) }, ":ttl": ttl() } }));
+      return true;
+    } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; return false; }
+  }
+
+  // "Roast this EPK" (owner 2026-12-23: "sigmund should open the saved epk so user can choose what epk to roast"): the
+  // member's own EPK by its id, published or not, in the words a visitor would see. One question, like any answer.
+  async function roast(event, userId, body, language, say) {
+    if (!epks) return reply(event, 404, { error: "Not found" });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    const kit = await epks.words(userId, String(body.roast));
+    if (!kit?.text) return reply(event, 404, { error: "EPK not found." });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    const out = await draft({ task: "epk_roast", pageText: kit.text, language, timeZone: body.timeZone });
+    if (out.status !== 200) { await addAsk(userId, -1).catch(() => {}); return reply(event, out.status, out.data); }
+    const asked = cleanQuestion(body.question) || `Roast my EPK: ${kit.name}`;
+    if (memory) await memory.save(userId, asked, { answer: out.data.text }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
+    return reply(event, 200, { answer: out.data.text, sources: [], cards: [], asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+  }
+
   async function chat(event, userId) {
     const body = parse(event) || {};
+    // "Save this chat": a copy of the stored chat, no model and no question spent.
+    if (body.save === true) {
+      if (!memory) return reply(event, 404, { error: "Not found" });
+      const kept = await memory.saveChat(userId);
+      return reply(event, 200, kept.list ? { saved: kept.list } : kept);
+    }
     const language = sigmundLanguage(body.language), say = words(language);
     if (!enabled) return reply(event, 503, { error: say.off, comingSoon: true });
     const ai = await resolve(llm);
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
+    if (typeof body.roast === "string") return roast(event, userId, body, language, say);
     const question = cleanQuestion(body.question);
     if (!question) return reply(event, 400, { error: say.ask });
     // With memory, the talk so far is the member's own stored chat (on any device), not what the page sends.
@@ -525,12 +564,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error });
       files = loaded.files;
     }
-    try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), UpdateExpression: "ADD asks :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(asks) OR asks < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(dailyAsks) }, ":ttl": ttl() } }));
-    } catch (error) {
-      if (error?.name !== "ConditionalCheckFailedException") throw error;
-      return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
-    }
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
     if (files.length) {
       const room = await docs.take(userId, files.length, language);
       if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
@@ -695,15 +729,15 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     return reply(event, 405, { error: "Method not allowed" });
   };
   // brief: the tool's own fields (already checked by the connector); url: the one page an EPK review reads.
-  async function draft({ task, brief = {}, url = "", language: lang, timeZone } = {}) {
+  async function draft({ task, brief = {}, url = "", pageText = "", language: lang, timeZone } = {}) {
     const language = sigmundLanguage(lang), say = words(language);
     if (!Object.hasOwn(DRAFT_TASKS, task)) return { status: 400, data: { error: say.ask } };
     if (!enabled) return { status: 503, data: { error: say.off } };
     const ai = await resolve(llm);
     if (!ai) return { status: 503, data: { error: say.off } };
     if (await spentToday() >= dailyCents) return { status: 503, data: { error: say.busy, resting: true } };
-    let page = "";
-    if (task === "epk_review" || task === "epk_roast") {
+    let page = String(pageText || "").trim().slice(0, DRAFT_PAGE_CHARS);
+    if (!page && (task === "epk_review" || task === "epk_roast")) {
       const reader = await resolve(readPage);
       try {
         const read = reader ? await reader(url) : null;

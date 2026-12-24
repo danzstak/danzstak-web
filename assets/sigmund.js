@@ -18,7 +18,7 @@
     left: n => (n === 1 ? "1 question left today" : `${n} questions left today`),
     soon: "Sigmund is coming soon.", down: "Sigmund isn't available right now. Try again later.", offline: "No connection. Try again when you're online.",
     teaser: "Sigmund is an artist through and through: music, art, crafts, books, film and live shows of every sort.", signup: "Sign up free to ask Sigmund",
-    memory: "What Sigmund remembers", memoryIntro: "Your chats with Sigmund and these notes are kept for you only, on any device.", memoryEmpty: "Nothing yet. Tell Sigmund about your music and he keeps the main points here.", forgetNote: "Forget this", forgetAll: "Forget my chats and notes", forgetAgain: "Tap again to forget everything", forgotten: "Sigmund has forgotten your chats and notes.", backToChat: "Back to the chat",
+    memory: "What Sigmund remembers", memoryIntro: "Your chats with Sigmund and these notes are kept for you only, on any device.", memoryEmpty: "Nothing yet. Tell Sigmund about your music and he keeps the main points here.", forgetNote: "Forget this", roastWhich: "Which one should I roast?", roastNone: "You haven't saved an EPK yet. Make one, then I'll roast it.", roastMake: "Make my EPK", roastOut: "Published", roastDraft: "Not published yet", roastMine: "Roast my EPK", saveFirst: "Save it first", savedNow: "Saved. The notebook button up top opens it.", saveEmpty: "There's nothing to save yet.", saveFull: "You have 20 saved chats, the most there is room for. Delete one in the notebook, then ask me again.", savedChats: "Saved chats", savedDelete: "Delete this chat", savedAgain: "Tap again to delete it", clearAsk: "This erases every message in this chat, on all your devices. What I remember about you stays.", clearNow: "Clear the chat", cleared: "Chat cleared.", forgetAll: "Forget my chats and notes", forgetAgain: "Tap again to forget everything", forgotten: "Sigmund has forgotten your chats and notes.", backToChat: "Back to the chat",
     attach: "Attach a file", remove: "Remove", sending: "Sending your files…", fileType: "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).", fileAudio: "Sigmund doesn't take music or video files.", fileBig: "That file is too big. Up to 4.5 MB and 10 pages each.", fileMany: "Up to 3 files a question.", fileFailed: "That file didn't send. Try again."
   };
   const WORDS = {
@@ -30,7 +30,7 @@
       left: n => (n === 1 ? "1 domanda rimasta oggi" : `${n} domande rimaste oggi`),
       soon: "Sigmund arriva presto.", down: "Sigmund non è disponibile ora. Riprova più tardi.", offline: "Nessuna connessione. Riprova quando sei online.",
       teaser: "Sigmund è un artista fino al midollo: musica, arte, artigianato, libri, film e spettacoli dal vivo di ogni tipo.", signup: "Iscriviti gratis per chiedere a Sigmund",
-      memory: "Cosa ricorda Sigmund", memoryIntro: "Le tue chat con Sigmund e queste note sono conservate solo per te, su ogni dispositivo.", memoryEmpty: "Ancora niente. Racconta a Sigmund della tua musica e lui terrà qui i punti principali.", forgetNote: "Dimentica questa", forgetAll: "Dimentica chat e note", forgetAgain: "Tocca di nuovo per dimenticare tutto", forgotten: "Sigmund ha dimenticato le tue chat e le tue note.", backToChat: "Torna alla chat",
+      memory: "Cosa ricorda Sigmund", memoryIntro: "Le tue chat con Sigmund e queste note sono conservate solo per te, su ogni dispositivo.", memoryEmpty: "Ancora niente. Racconta a Sigmund della tua musica e lui terrà qui i punti principali.", forgetNote: "Dimentica questa", roastWhich: "Quale devo fare a pezzi?", roastNone: "Non hai ancora salvato un EPK. Creane uno e poi lo faccio a pezzi.", roastMake: "Crea il mio EPK", roastOut: "Pubblicato", roastDraft: "Non ancora pubblicato", roastMine: "Fai a pezzi il mio EPK", saveFirst: "Prima salvala", savedNow: "Salvata. La apri dal taccuino in alto.", saveEmpty: "Non c'è ancora niente da salvare.", saveFull: "Hai 20 chat salvate, il massimo. Eliminane una dal taccuino, poi chiedimelo di nuovo.", savedChats: "Chat salvate", savedDelete: "Elimina questa chat", savedAgain: "Tocca di nuovo per eliminarla", clearAsk: "Così cancelli tutti i messaggi di questa chat, su ogni tuo dispositivo. Quello che ricordo di te resta.", clearNow: "Cancella la chat", cleared: "Chat cancellata.", forgetAll: "Dimentica chat e note", forgetAgain: "Tocca di nuovo per dimenticare tutto", forgotten: "Sigmund ha dimenticato le tue chat e le tue note.", backToChat: "Torna alla chat",
       attach: "Allega un file", remove: "Rimuovi", sending: "Invio dei file…", fileType: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", fileAudio: "Sigmund non accetta file musicali o video.", fileBig: "Il file è troppo grande. Fino a 4,5 MB e 10 pagine ciascuno.", fileMany: "Fino a 3 file per domanda.", fileFailed: "Il file non è partito. Riprova."
     },
     fr: {
@@ -41,7 +41,7 @@
       left: n => (n === 1 ? "1 question restante aujourd'hui" : `${n} questions restantes aujourd'hui`),
       soon: "Sigmund arrive bientôt.", down: "Sigmund n'est pas disponible pour le moment. Réessaie plus tard.", offline: "Pas de connexion. Réessaie une fois en ligne.",
       teaser: "Sigmund est artiste jusqu'au bout des ongles : musique, art, artisanat, livres, cinéma et spectacles de toutes sortes.", signup: "Inscris-toi gratuitement pour demander à Sigmund",
-      memory: "Ce dont Sigmund se souvient", memoryIntro: "Tes conversations avec Sigmund et ces notes sont gardées pour toi seul, sur tous tes appareils.", memoryEmpty: "Rien pour l'instant. Parle de ta musique à Sigmund et il garde ici l'essentiel.", forgetNote: "Oublier", forgetAll: "Oublier mes conversations et notes", forgetAgain: "Touche encore pour tout oublier", forgotten: "Sigmund a oublié tes conversations et tes notes.", backToChat: "Retour à la conversation",
+      memory: "Ce dont Sigmund se souvient", memoryIntro: "Tes conversations avec Sigmund et ces notes sont gardées pour toi seul, sur tous tes appareils.", memoryEmpty: "Rien pour l'instant. Parle de ta musique à Sigmund et il garde ici l'essentiel.", forgetNote: "Oublier", roastWhich: "Je charrie lequel ?", roastNone: "Tu n'as pas encore enregistré d'EPK. Fais-en un et je le charrie.", roastMake: "Créer mon EPK", roastOut: "Publié", roastDraft: "Pas encore publié", roastMine: "Charrie mon EPK", saveFirst: "L'enregistrer d'abord", savedNow: "C'est enregistré. Le bouton carnet en haut l'ouvre.", saveEmpty: "Il n'y a rien à enregistrer pour l'instant.", saveFull: "Tu as 20 conversations enregistrées, le maximum. Supprimes-en une dans le carnet, puis redemande-moi.", savedChats: "Conversations enregistrées", savedDelete: "Supprimer cette conversation", savedAgain: "Touche encore pour la supprimer", clearAsk: "Cela efface tous les messages de cette conversation, sur tous tes appareils. Ce dont je me souviens de toi reste.", clearNow: "Effacer la conversation", cleared: "Conversation effacée.", forgetAll: "Oublier mes conversations et notes", forgetAgain: "Touche encore pour tout oublier", forgotten: "Sigmund a oublié tes conversations et tes notes.", backToChat: "Retour à la conversation",
       attach: "Joindre un fichier", remove: "Retirer", sending: "Envoi de tes fichiers…", fileType: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", fileAudio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", fileBig: "Ce fichier est trop lourd. Jusqu'à 4,5 Mo et 10 pages chacun.", fileMany: "Jusqu'à 3 fichiers par question.", fileFailed: "Ce fichier n'est pas parti. Réessaie."
     },
     es: {
@@ -52,7 +52,7 @@
       left: n => (n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`),
       soon: "Sigmund llega pronto.", down: "Sigmund no está disponible ahora. Inténtalo más tarde.", offline: "Sin conexión. Inténtalo cuando tengas conexión.",
       teaser: "Sigmund es artista hasta la médula: música, arte, artesanía, libros, cine y espectáculos en vivo de todo tipo.", signup: "Regístrate gratis para preguntar a Sigmund",
-      memory: "Lo que recuerda Sigmund", memoryIntro: "Tus chats con Sigmund y estas notas se guardan solo para ti, en cualquier dispositivo.", memoryEmpty: "Nada todavía. Cuéntale a Sigmund sobre tu música y él guardará aquí lo principal.", forgetNote: "Olvidar esto", forgetAll: "Olvidar mis chats y notas", forgetAgain: "Toca otra vez para olvidarlo todo", forgotten: "Sigmund ha olvidado tus chats y notas.", backToChat: "Volver al chat",
+      memory: "Lo que recuerda Sigmund", memoryIntro: "Tus chats con Sigmund y estas notas se guardan solo para ti, en cualquier dispositivo.", memoryEmpty: "Nada todavía. Cuéntale a Sigmund sobre tu música y él guardará aquí lo principal.", forgetNote: "Olvidar esto", roastWhich: "¿Cuál critico con humor?", roastNone: "Todavía no has guardado un EPK. Haz uno y lo critico con humor.", roastMake: "Crear mi EPK", roastOut: "Publicado", roastDraft: "Sin publicar", roastMine: "Critica mi EPK con humor", saveFirst: "Guardarlo primero", savedNow: "Guardado. Lo abres con el botón de la libreta, arriba.", saveEmpty: "Todavía no hay nada que guardar.", saveFull: "Tienes 20 chats guardados, el máximo. Borra uno en la libreta y pídemelo otra vez.", savedChats: "Chats guardados", savedDelete: "Borrar este chat", savedAgain: "Toca otra vez para borrarlo", clearAsk: "Esto borra todos los mensajes de este chat, en todos tus dispositivos. Lo que recuerdo de ti se queda.", clearNow: "Borrar el chat", cleared: "Chat borrado.", forgetAll: "Olvidar mis chats y notas", forgetAgain: "Toca otra vez para olvidarlo todo", forgotten: "Sigmund ha olvidado tus chats y notas.", backToChat: "Volver al chat",
       attach: "Adjuntar un archivo", remove: "Quitar", sending: "Enviando tus archivos…", fileType: "Sigmund lee PDF, texto, CSV y fotos (JPEG, PNG, WebP).", fileAudio: "Sigmund no acepta archivos de música ni de vídeo.", fileBig: "Ese archivo es demasiado grande. Hasta 4,5 MB y 10 páginas cada uno.", fileMany: "Hasta 3 archivos por pregunta.", fileFailed: "Ese archivo no se envió. Inténtalo de nuevo."
     }
   };
@@ -241,18 +241,28 @@
       rows.append(row);
     }
     if (notes.length) box.append(rows);
+    const saved = Array.isArray(state?.saved) ? state.saved : [];
+    if (saved.length) {
+      const chats = el("ul", "sigmund-notes");
+      for (const chat of saved) {
+        const row = el("li"), open = el("button", "sigmund-saved-open", chat.title); open.type = "button";
+        const when = new Date(chat.at); if (!Number.isNaN(when.getTime())) open.append(el("span", "sigmund-saved-date", when.toLocaleDateString(language(), { day: "numeric", month: "short", year: "numeric" })));
+        open.addEventListener("click", () => openSaved(chat)); row.append(open); chats.append(row);
+      }
+      box.append(el("h3", "sigmund-memory-title", words.savedChats), chats);
+    }
     const all = el("button", "sigmund-forget-all", words.forgetAll); all.type = "button";
     let armed = false;
     all.addEventListener("click", async () => {
       if (!armed) { armed = true; all.textContent = words.forgetAgain; return; }
       all.disabled = true;
       const { status: code } = await call("/sigmund/forget", { method: "POST", body: JSON.stringify({ all: true }) });
-      if (code === 200) { history.length = 0; state.notes = []; renderStart(); setStatus(words.forgotten); }
+      if (code === 200) { history.length = 0; state.notes = []; state.saved = []; renderStart(); setStatus(words.forgotten); }
       else { all.disabled = false; armed = false; all.textContent = words.forgetAll; setStatus(code === 0 ? words.offline : words.down); }
     });
     const back = el("button", "sigmund-back", words.backToChat); back.type = "button";
     back.addEventListener("click", () => { renderStart(); input.focus(); });
-    if (history.length || notes.length) box.append(all);
+    if (history.length || notes.length || saved.length) box.append(all);
     box.append(back);
     list.append(box);
     back.focus();
@@ -276,6 +286,91 @@
     renderStart();
   }
 
+  // "Clear this chat" (owner 23 Dec 2026: "Sigmund should know to erase the chat") isn't a question: nothing is sent and none of the
+  // day's questions is used. The whole message has to be the ask, and one tap erases. His notes have their own buttons.
+  const CLEAR_ASK = new RegExp("^(?:(?:ok|okay|hey|please|sigmund|can|could|you|puoi|peux|tu|puedes|per favore|s il te plait|por favor) )*(?:"
+    + "(?:clear|erase|delete|wipe|reset|empty|remove)(?: (?:out|this|the|my|our|all|whole|entire|of))* (?:chats?|conversations?)(?: (?:history|log|messages))?"
+    + "|(?:cancella|cancellare|elimina|eliminare|svuota|svuotare|pulisci|azzera)(?: (?:questa|la|mia|nostra|tutta))* (?:chat|conversazione)"
+    + "|(?:efface|effacer|supprime|supprimer|vide|vider)(?: (?:cette|ce|la|le|ma|mon|notre|toute|tout))* (?:chat|conversation|discussion)"
+    + "|(?:borra|borrar|elimina|eliminar|limpia|limpiar|vacia|vaciar)(?: (?:este|esta|el|la|mi|nuestro|nuestra|todo|toda))* (?:chat|conversacion)"
+    + ")(?: (?:please|now|sigmund|per favore|ora|s il te plait|maintenant|por favor|ahora))*$");
+  const plainAsk = text => String(text).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const asksToClear = text => CLEAR_ASK.test(plainAsk(text));
+  const SAVE_ASK = new RegExp("^(?:(?:ok|okay|hey|please|sigmund|can|could|you|puoi|peux|tu|puedes|per favore|s il te plait|por favor) )*(?:"
+    + "(?:save|keep|store)(?: (?:this|the|my|our|all|whole|entire|of))* (?:chat|conversation)(?: (?:history|log))?"
+    + "|(?:salva|salvare|conserva|conservare)(?: (?:questa|la|mia|nostra|tutta))* (?:chat|conversazione)"
+    + "|(?:enregistre|enregistrer|sauvegarde|sauvegarder|garde|garder)(?: (?:cette|ce|la|le|ma|mon|notre|toute|tout))* (?:chat|conversation|discussion)"
+    + "|(?:guarda|guardar|salva|salvar)(?: (?:este|esta|el|la|mi|nuestro|nuestra|todo|toda))* (?:chat|conversacion)"
+    + ")(?: (?:please|now|for me|for later|sigmund|per favore|ora|s il te plait|maintenant|por favor|ahora))*$");
+  const asksToSave = text => SAVE_ASK.test(plainAsk(text));
+  // "or save a chat" (owner, same evening): a copy he keeps until the member deletes it, opened from the notebook.
+  async function saveChat() {
+    if (busy) return;
+    const words = say(); busy = true;
+    const { status: code, data } = await call("/sigmund/chat", { method: "POST", body: JSON.stringify({ save: true }) });
+    busy = false;
+    if (code === 200 && Array.isArray(data.saved)) { state.saved = data.saved; bubble("sigmund", words.savedNow); }
+    else if (code === 200) bubble("sigmund", data.full ? words.saveFull : words.saveEmpty);
+    else bubble("sigmund", code === 0 ? words.offline : words.down).classList.add("sigmund-error");
+  }
+  async function openSaved(chat) {
+    const words = say(), { status: code, data } = await call(`/sigmund?saved=${chat.id}`);
+    if (code !== 200 || !Array.isArray(data.turns)) { setStatus(code === 0 ? words.offline : words.down); return; }
+    setStatus(""); list.replaceChildren();
+    for (const turn of data.turns) if (turn?.text) bubble(turn.role === "sigmund" ? "sigmund" : "member", turn.text, turn.sources, turn.cards, turn.confidence);
+    const row = el("li", "sigmund-memory"), back = el("button", "sigmund-back", words.backToChat), remove = el("button", "sigmund-forget-all sigmund-saved-delete", words.savedDelete);
+    back.type = remove.type = "button"; let armed = false;
+    back.addEventListener("click", () => { renderStart(); input.focus(); });
+    remove.addEventListener("click", async () => {
+      if (!armed) { armed = true; remove.textContent = words.savedAgain; return; }
+      remove.disabled = true;
+      const { status: done, data: left } = await call("/sigmund/forget", { method: "POST", body: JSON.stringify({ saved: chat.id }) });
+      if (done === 200) { state.saved = left.saved || []; renderMemory(); }
+      else { remove.disabled = false; armed = false; remove.textContent = words.savedDelete; setStatus(done === 0 ? words.offline : words.down); }
+    });
+    row.append(remove, back); list.append(row); list.scrollTop = 0; back.focus({ preventScroll: true });
+  }
+  // "Roast this EPK" (owner 23 Dec 2026): he opens the member's saved EPKs and roasts the one tapped. Choosing costs no question.
+  const ROAST_ASK = new RegExp("^(?:(?:ok|okay|hey|please|sigmund|can|could|will|you|puoi|peux|tu|puedes|per favore|s il te plait|por favor) )*(?:"
+    + "roast(?: (?:this|the|my|our|an|a|one|of|saved))* (?:epks?|press ?kits?)"
+    + "|(?:fai a pezzi|stronca|critica)(?: (?:questo|il|un|mio|nostro))* (?:epk|press ?kit)"
+    + "|(?:charrie|clashe|critique)(?: (?:cet|ce|l|le|un|mon|notre))* (?:epk|press ?kit|dossier de presse)"
+    + "|(?:critica|destroza)(?: (?:este|el|un|mi|nuestro))* (?:epk|press ?kit|dossier)(?: con humor)?"
+    + ")(?: (?:please|now|for me|sigmund|per favore|ora|s il te plait|maintenant|por favor|ahora))*$");
+  const asksToRoast = text => ROAST_ASK.test(plainAsk(text));
+  async function offerRoast() {
+    const words = say(); busy = true; sendButton.disabled = true;
+    const { status: code, data } = await call("/sigmund?epks=1", { timeout: 15000 });
+    busy = false; sendButton.disabled = false;
+    if (code !== 200 || !Array.isArray(data.epks)) { bubble("sigmund", code === 0 ? words.offline : words.down).classList.add("sigmund-error"); return; }
+    const item = bubble("sigmund", data.epks.length ? words.roastWhich : words.roastNone), rows = el("div", "sigmund-roast-pick");
+    if (!data.epks.length) { const make = el("a", "sigmund-join", words.roastMake); make.href = "/epk.html"; rows.append(make); }
+    for (const epk of data.epks) {
+      const name = epk.artistName && epk.label && epk.label !== epk.artistName ? `${epk.artistName}: ${epk.label}` : epk.label || epk.artistName || "EPK", pick = el("button", "sigmund-saved-open", name);
+      pick.type = "button"; const when = new Date(epk.updatedAt), date = Number.isNaN(when.getTime()) ? "" : ` · ${when.toLocaleDateString(language(), { day: "numeric", month: "short", year: "numeric" })}`;
+      pick.append(el("span", "sigmund-saved-date", `${epk.published ? words.roastOut : words.roastDraft}${date}`));
+      pick.addEventListener("click", () => { if (!busy) void send(`${words.roastMine}: ${name}`, { roast: epk.id }); });
+      rows.append(pick);
+    }
+    item.append(rows); list.scrollTop = list.scrollHeight;
+  }
+  function offerClear() {
+    const words = say(), item = bubble("sigmund", words.clearAsk), row = el("div", "sigmund-drive-pick"), clear = el("button", "sigmund-drive-button sigmund-clear", words.clearNow);
+    clear.type = "button";
+    clear.addEventListener("click", async () => {
+      if (busy) return;
+      busy = true; clear.disabled = true;
+      const { status: code } = state?.memory ? await call("/sigmund/forget", { method: "POST", body: JSON.stringify({ chat: true }) }) : { status: 200 };
+      busy = false;
+      if (code === 200) { history.length = 0; renderStart(); if (!input.disabled) { setStatus(words.cleared); input.focus(); } }
+      else { clear.disabled = false; setStatus(code === 0 ? words.offline : words.down); }
+    });
+    const save = el("button", "sigmund-drive-button sigmund-save", words.saveFirst); save.type = "button";
+    save.addEventListener("click", async () => { save.disabled = true; await saveChat(); if (state?.saved?.length) item.scrollIntoView({ block: "nearest" }); else save.disabled = false; });
+    row.append(clear); if (state?.memory && history.length) row.append(save);
+    item.append(row); list.scrollTop = list.scrollHeight;
+  }
+
   let askedWhich = false;
   function driveNow(product) {
     const words = say(), names = words.driveNames || EN.driveNames;
@@ -297,9 +392,16 @@
     // "You drive" isn't a question: he builds the product, and none of the day's questions is used (sigmund-drive.js).
     const drive = picked.length ? null : window.danzstakSigmundDrive?.read(question, { waiting: askedWhich });
     if (drive) { input.value = ""; resize(); bubble("member", question); driveNow(drive.product); return; }
+    if (!picked.length && state?.memory && asksToSave(question)) { input.value = ""; resize(); bubble("member", question); await saveChat(); return; }
+    if (!picked.length && asksToClear(question)) { input.value = ""; resize(); bubble("member", question); offerClear(); return; }
+    if (!picked.length && asksToRoast(question)) { input.value = ""; resize(); bubble("member", question); await offerRoast(); return; }
+    await send(question);
+  }
+  async function send(question, extra = {}) {
+    const words = say();
     askedWhich = false;
     busy = true; input.value = ""; sendButton.disabled = true; resize();
-    const attached = picked.slice();
+    const attached = extra.roast ? [] : picked.slice();
     bubble("member", attached.length ? `${question}\n📎 ${attached.map(entry => entry.file.name || "file").join(", ")}` : question);
     const thinking = bubble("sigmund", words.thinking); thinking.classList.add("sigmund-thinking"); thinking.setAttribute("aria-busy", "true");
     setStatus("");
@@ -316,7 +418,7 @@
       keys = sent.keys; picked = []; renderChips();
       thinking.querySelector(".sigmund-text").textContent = words.thinking;
     }
-    const { status: code, data } = await call("/sigmund/chat", { method: "POST", timeout: attached.length ? 90000 : 45000, body: JSON.stringify({ ...(keys.length ? { files: keys } : {}), question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
+    const { status: code, data } = await call("/sigmund/chat", { method: "POST", timeout: attached.length ? 90000 : 45000, body: JSON.stringify({ ...(keys.length ? { files: keys } : {}), ...extra, question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
     thinking.remove();
     busy = false; sendButton.disabled = false;
     if (code === 200 && data.answer) {
@@ -328,7 +430,7 @@
       if (code === 401) { state = { signedOut: true }; renderStart(); return; }
       bubble("sigmund", data.error || (code === 0 ? words.offline : words.down)).classList.add("sigmund-error");
       if (code === 429) { input.disabled = true; sendButton.disabled = true; setStatus(words.left(0)); }
-      else input.value = question;
+      else if (!extra.roast) input.value = question;
       if (keys.length && code !== 429) { picked = attached; renderChips(); } // the files are there still: ask again with them
     }
     if (!input.disabled) input.focus();

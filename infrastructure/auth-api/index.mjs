@@ -73,7 +73,7 @@ import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
-import { withDanzstakEpks } from "./epk-words.mjs";
+import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
@@ -479,6 +479,15 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   countOnDanzStak: ask => sigmundData().count(ask),
   loadPrompt: sigmundPrompt,
   docs: sigmundDocs(),
+  // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
+  epks: {
+    list: async userId => (await epkSummaries(userId)).map(({ epkId, label, artistName, published, updatedAt }) => ({ id: epkId, label, artistName, published, updatedAt })),
+    words: async (userId, id) => {
+      const epkId = id ? epkIdOf(id) : ""; if (!epkId) return null;
+      const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } }, ConsistentRead: true })), kit = epkKitOf(Item);
+      return kit ? { name: String(Item.label?.S || kit.artistName || "").slice(0, 80), text: epkWords(epkForViewer(kit, true)) } : null;
+    }
+  },
   log: (message, details) => console.log(message, details)
 });
 // The owner's "Run the test" (sigmund-eval.mjs, finder.md Part 24): the 55 listing questions answered as a signed-in

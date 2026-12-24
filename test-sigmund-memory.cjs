@@ -96,9 +96,24 @@ class UpdateItemCommand extends Command {}
   state = body(await call("GET", "/sigmund"));
   assert.equal(state.history.length, 4, "the chat comes back on any device");
   assert.equal((await call("POST", "/sigmund/forget", { note: "nope" })).statusCode, 400);
+  // Owner 2026-12-23: "Sigmund should know to erase the chat". The chat goes, the notes stay.
+  // "or save a chat": a copy, once, opened by its member only; no model, no question.
+  const before = calls.length, get = (saved, who = handler) => who({ requestContext: { http: { method: "GET" } }, rawPath: "/sigmund", queryStringParameters: { saved }, headers: { origin: "https://danzstak.com" } });
+  const kept = body(await call("POST", "/sigmund/chat", { save: true })).saved;
+  assert.equal(kept.length, 1); assert.equal(kept[0].title, "How do royalties work?"); assert.equal(calls.length, before, "no model");
+  assert.equal(body(await call("POST", "/sigmund/chat", { save: true })).saved.length, 1, "the same chat isn't saved twice");
+  assert.equal(body(await get(kept[0].id)).turns.length, 4); assert.equal((await get("000000000000")).statusCode, 404);
+  assert.equal(body(await get("all")).saved[0].turns.length, 4, "Download my data has its words");
+  assert.deepEqual(body(await call("POST", "/sigmund/forget", { chat: true })), { history: [] });
+  assert.deepEqual(body(await call("POST", "/sigmund/chat", { save: true })), { empty: true });
+  const cleared = body(await call("GET", "/sigmund"));
+  assert.deepEqual(cleared.history, []); assert.equal(cleared.notes.length, 1, "what he remembers stays"); assert.equal(cleared.saved.length, 1, "the saved copy stays");
+  for (let n = 0; n < M.SAVED_MAX; n++) { await memory.save("u9", `Question ${n}`, { answer: "a" }); assert.ok((await memory.saveChat("u9")).list); }
+  await memory.save("u9", "One more", { answer: "a" }); assert.deepEqual(await memory.saveChat("u9"), { full: true }); assert.equal((await memory.savedList("u9")).length, M.SAVED_MAX);
+  const gone = (await memory.savedList("u9"))[0].id; assert.equal((await memory.forgetSaved("u9", gone)).length, M.SAVED_MAX - 1); assert.equal(await memory.savedChat("u9", gone), null);
   assert.deepEqual(body(await call("POST", "/sigmund/forget", { note: state.notes[0].id })).notes, []);
   assert.deepEqual(body(await call("POST", "/sigmund/forget", { all: true })), { notes: [], history: [] });
-  assert.deepEqual(body(await call("GET", "/sigmund")).history, []);
+  assert.deepEqual(body(await call("GET", "/sigmund")).history, []); assert.deepEqual(body(await call("GET", "/sigmund")).saved, [], "forget everything takes the saved chats too");
 
   // Wiring: the Lambda gives him memory, the route is deployed, the panel shows it, the download includes it.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
@@ -106,9 +121,16 @@ class UpdateItemCommand extends Command {}
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"POST \/sigmund\/forget"/);
   const panel = fs.readFileSync("assets/sigmund.js", "utf8");
   assert.match(panel, /\/sigmund\/forget/); assert.match(panel, /function renderMemory/);
+  // Typed, "clear this chat" is an ask in every language; a question about clearing something else goes to Sigmund.
+  const source = /new RegExp\("\^\(\?:\(\?:ok[\s\S]*?\)\*\$"\)/.exec(panel)[0], norm = /const plainAsk = [^\n]+/.exec(panel)[0], saving = /const SAVE_ASK = [\s\S]*?\)\*\$"\);/.exec(panel)[0];
+  const asksToClear = new Function(`const CLEAR_ASK = ${source}; ${norm} return text => CLEAR_ASK.test(plainAsk(text));`)(), asksToSave = new Function(`${saving} ${norm} return text => SAVE_ASK.test(plainAsk(text));`)();
+  for (const text of ["Save this chat", "keep this conversation", "Can you save the chat for me?", "Salva questa chat", "Enregistre cette conversation", "Guarda este chat"]) assert.ok(asksToSave(text) && !asksToClear(text), text);
+  for (const text of ["How do I save money on tour?", "Save this chat and email it to Ana", "Save my EPK", "Keep a chat going with a promoter?"]) assert.equal(asksToSave(text), false, text);
+  for (const text of ["Clear this chat", "clear chat", "Erase the chat.", "Can you delete this conversation?", "sigmund please clear my chat history", "Cancella questa chat", "puoi svuotare la chat?", "Efface cette conversation", "Supprime la discussion s'il te plaît", "Borra este chat", "vacía la conversación"]) assert.equal(asksToClear(text), true, text);
+  for (const text of ["How do I clear a sample?", "How do I delete a group chat?", "Delete my profile", "Clear my profile posts", "Delete my messages", "delete my account", "Clear this chat and book me a gig", "Don't clear this chat", "Can I delete a chat with a promoter?", "Cancella il mio profilo", "chat"]) assert.equal(asksToClear(text), false, text);
   for (const words of ["What Sigmund remembers", "Cosa ricorda Sigmund", "Ce dont Sigmund se souvient", "Lo que recuerda Sigmund"]) assert.ok(panel.includes(words), words);
-  assert.match(fs.readFileSync("assets/account-export.js", "utf8"), /sigmund: "\/sigmund"/);
-  assert.match(fs.readFileSync("assets/account-export-core.js", "utf8"), /sigmund: \{ chats:/);
+  assert.match(fs.readFileSync("assets/account-export.js", "utf8"), /sigmund: "\/sigmund\?saved=all"/);
+  assert.match(fs.readFileSync("assets/account-export-core.js", "utf8"), /sigmund: \{ chats:[^\n]*savedChats:/);
   // Owner 2026-12-08: "Sigmund played bass in the gills from the bayarea" (in his rules, so the private prompt can't lose it).
   assert.match(S.RULES, /played bass in The Gills, a band from the San Francisco Bay Area/);
   assert.match(S.RULES, /host The Fishbowl Report with your sidekick Shredder/);
