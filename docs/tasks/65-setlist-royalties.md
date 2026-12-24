@@ -69,6 +69,43 @@ Still to confirm: whether non-member DJs can use the PRS portal, the date of the
 what GMR, PPL and SENA accept. No US route was found that takes a DJ's list of other people's tracks, with or without the
 venue's confirmation. No society was found with an open way for other software to file directly.
 
+Also to confirm:
+
+- Does Muzooka's Buma reporter for DJs still run? If it stopped, why? (The owner asks BumaStemra.)
+- Does BMI accept DJ lists through Muzooka?
+- Songview: is there an API, what do the terms allow, and may results be stored?
+
+## Who already does this (checked 22 Dec 2026)
+
+"Not re-read" means the owner's research gives the point, but the page could not be opened again when this was written.
+
+**Muzooka**
+
+- Set list reporting for artists and managers; its team contacts them before a society's deadline. Free, according to the owner's research; the page itself gives no price. https://muzooka.com/artist/live-performance-royalties
+- BMI partner since February 2020, for BMI songwriters' concert set lists (not re-read). https://www.bmi.com/press/entry/584326
+- Its BMI help page covers each quarter's top-grossing concerts and doesn't mention DJs or clubs. https://muzooka.com/support/not-with-bmi
+- No longer takes lists for SOCAN. https://www.muzooka.com/performing-rights-organization/socan
+- Launched a reporter with Buma where DJs could upload a history file (not re-read). The page had no date and now answers "Page not found", so whether it still runs is not known. https://muzooka.com/post/buma-muzooka
+- Not found: any US route through Muzooka for a DJ's list of other people's tracks. Not found is not proof that there isn't one.
+
+**KUVO powered by DJ Monitor**
+
+- Recognises tracks automatically and reports to societies. It needs a device in the venue, or CDJ-3000 players set up for it. It does not record which DJ played. https://ekko.nl/wp-content/uploads/2024/04/Artist_DJ_Agent-KUVO-info-sheet.pdf
+- Its makers say that asking DJs to report set lists by hand doesn't work. Step 0 and the five-minute gate in Step 1 test that.
+- Track lists can cover rooms without it.
+
+**How DanzStak differs:** clubs and small rooms; DJs playing other people's tracks; the venue confirms the night; the producer is told they were played.
+
+Never write "first", "only" or "nobody does this" in the product, the site or a pitch.
+
+## Songview, a possible lookup source
+
+Shared song ownership data from ASCAP, BMI, SESAC and GMR (not re-read): https://www.ascap.com/press/2025/09/09-29-songview-expansion
+
+- Before any code uses it, find out: is there an official API or data licence, do the terms allow automated lookups, and may results be stored?
+- Until that is answered: no scraping and no automated queries. A link that opens a Songview search for the member is fine if the terms allow it.
+- Where it would fit: after an ISRC or MusicBrainz match, to check the writers and their society. It never turns an uncertain match into a confirmed one.
+
 ## Step 0: one real filing by hand (before any build)
 
 Collect 20 real track lists. Put one Dutch club night through BumaStemra's Excel import by hand.
