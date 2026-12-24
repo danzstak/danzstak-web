@@ -51,6 +51,8 @@ async function open(browser, { width, lang, start, status = 200 }) {
 }
 async function centreTap(page, locator, touch) {
   const handle = await locator.elementHandle();
+  // The kit shrinks a pressed button a little (.97) and springs it back: measure it at rest, as a person meets it.
+  await handle.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished.catch(() => {}))));
   const at = await handle.evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y); return { x, y, w: r.width, h: r.height, ok: Boolean(hit && (hit === node || node.contains(hit))) }; });
   assert.ok(at.ok, "its centre reaches it"); assert.ok(hundredth(at.w) >= 44 && hundredth(at.h) >= 44, `44px: ${at.w}x${at.h}`);
   if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
