@@ -9,8 +9,9 @@
 //   7. the call is answered on a page the service worker doesn't control (after a hard reload): the notification closes and
 //      the worker's re-ring (every 4 s) doesn't bring it back.
 //
-// Why it failed now and then until 2026-12-23: the browser holds a notification back until its icon has loaded, and a busy
-// CI machine served the icon late. The worker now carries the icon (test-notice-icons.cjs), so the call shows at once.
+// Why it failed now and then until 2026-12-23: the check asked the browser for the notification while the browser was
+// still putting it up. Chromium then drops it from its own list (143 of 300 when asked in that instant, 0 of 300 once it
+// is up), though it had been shown. The check now lets the worker finish showing before it asks.
 //
 // The push is delivered the way the browser's push service does it (DevTools ServiceWorker.deliverPushMessage), with no
 // DanzStak page open, so the worker wakes up on its own. The payload is built by call-signaling's own localizedPush, in
@@ -115,6 +116,8 @@ function serverPushCopy() {
         try {
           last = await (await latestWorker()).evaluate(async ({ tag, want, ms }) => {
             const end = Date.now() + ms;
+            // Expecting one: ask only once the worker has finished showing it (2 s if this worker wasn't the one watched).
+            for (const until = Math.min(end, Date.now() + 2000); want && !self.__shown && Date.now() < until;) await new Promise(resolve => setTimeout(resolve, 50));
             let list = await self.registration.getNotifications({ tag });
             while (list.length !== want && Date.now() < end) { await new Promise(resolve => setTimeout(resolve, 100)); list = await self.registration.getNotifications({ tag }); }
             return list.map(n => ({ title: n.title, body: n.body, tag: n.tag, requireInteraction: n.requireInteraction, actions: n.actions.map(a => ({ action: a.action, title: a.title })), data: n.data }));
@@ -126,6 +129,10 @@ function serverPushCopy() {
     };
 
     // 3. A call comes in while the app is closed: the push wakes the worker and the call shows with Accept and Decline.
+    await (await latestWorker()).evaluate(() => {
+      const show = ServiceWorkerRegistration.prototype.showNotification;
+      ServiceWorkerRegistration.prototype.showNotification = async function (...args) { await show.apply(this, args); self.__shown = (self.__shown || 0) + 1; };
+    });
     workerLog.push(`${stamp()} call push delivered`);
     await cdp.send("ServiceWorker.deliverPushMessage", { origin, registrationId: registration.registrationId, data: JSON.stringify(callPush) });
     const [call] = await waitForCount(1, "the call notification shows with every page closed");
