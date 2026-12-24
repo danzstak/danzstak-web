@@ -176,7 +176,13 @@
       const node = boxNamed(step.field); if (!node) return refuse(current);
       if (node.tagName === "SELECT" && ![...node.options].some(option => option.value === step.text)) return refuse(current);
       if (node.value === step.text) return;
-      if (node.value.trim()) return offer(current, node, step.text);
+      if (node.value.trim()) {
+        if (!current.replace) return offer(current, node, step.text);
+        // The member asked for this change (assets/sigmund-fix.js): his words go in whole, and one tap puts the old ones back.
+        await show(current, frameOf(node)); if (current.stopped) return;
+        touch(current, node); ring(frameOf(node)); node.value = step.text; changed(node); current.filled += 1;
+        return pause(current, 700 * current.pace);
+      }
       await show(current, frameOf(node)); ring(frameOf(node));
       if (current.stopped) return;
       if (await write(current, node, step.text)) current.filled += 1;
@@ -216,12 +222,12 @@
     }
   };
 
-  async function run(plan, { pace = 1 } = {}) {
+  async function run(plan, { pace = 1, replace = false } = {}) {
     if (job?.running) return { ok: false, busy: true };
     openPanel();
     if (!check(plan)) { buttons(); tell(words().refused); return { ok: false, refused: 1, filled: 0 }; }
     // A second plan in the same panel keeps the first one's Undo all.
-    const current = { start: snapshot(), before: job?.before || new Map(), offers: job?.offers || new Map(), rows: new Set(), running: true, stopped: false, undone: false, refused: 0, filled: 0, pace: still() ? 0 : pace, wake: null };
+    const current = { start: snapshot(), before: job?.before || new Map(), offers: job?.offers || new Map(), rows: new Set(), running: true, stopped: false, replace, undone: false, refused: 0, filled: 0, pace: still() ? 0 : pace, wake: null };
     job = current; buttons(); tell(words().start);
     await pause(current, 500 * current.pace);
     for (const step of plan) { if (current.stopped) break; await DO[step.do](current, step); }
@@ -236,6 +242,12 @@
     job.stopped = true; job.wake?.(); tell(words().stopped);
     const halt = panel?.querySelector(".sigmund-work-stop"); if (halt) halt.disabled = true;
   }
+  // One box goes back to what it held; false when he hadn't changed it.
+  function putBack(name) {
+    const node = boxNamed(name); if (!node || !job?.before.has(node)) return false;
+    node.value = job.before.get(node); job.before.delete(node); changed(node); reveal(node); ring(frameOf(node)); buttons(); return true;
+  }
+  const wrote = name => { const node = boxNamed(name); return Boolean(node && job?.before.has(node) && job.before.get(node) !== node.value); };
   // Every box he changed goes back to what it held before he started. A box he never touched keeps what the member typed.
   function undoAll() {
     const current = job; if (!current) return;
@@ -254,5 +266,5 @@
     setTimeout(back, 0);
   }
 
-  window.danzstakSigmundDriver = { run, stop, undoAll, check, open: openPanel, close: () => shut(false), say: value => tell(translate(value)), slot: () => panel?.querySelector(".sigmund-work-slot") || null, actions: Object.freeze(Object.keys(ACTIONS)) };
+  window.danzstakSigmundDriver = { run, stop, undoAll, putBack, wrote, label: name => { const node = boxNamed(name); return node ? labelOf(node) : name; }, check, open: openPanel, close: () => shut(false), say: value => tell(translate(value)), slot: () => panel?.querySelector(".sigmund-work-slot") || null, actions: Object.freeze(Object.keys(ACTIONS)) };
 })();

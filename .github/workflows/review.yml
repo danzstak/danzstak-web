@@ -341,6 +341,7 @@ jobs:
           NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
         run: |
           .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\sigmund-fixes-epk.cjs'
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\ops-publicity.cjs'
             '.\browser-checks\ops-sigmund.cjs'
