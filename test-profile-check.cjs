@@ -3,7 +3,7 @@
 // what may be offered for everyone, who is waiting for an answer, what is typed to ask for it, and that he never acts by himself.
 const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm");
 const source = fs.readFileSync("assets/profile-check.js", "utf8"), win = { addEventListener() {} };
-vm.runInNewContext(source, { window: win, document: { documentElement: { lang: "en" } }, location: { pathname: "/feed.html", search: "" }, Intl, Date, console });
+vm.runInNewContext(source, { window: win, document: { documentElement: { lang: "en" } }, location: { pathname: "/feed.html", search: "" }, Intl, Date, URL, console });
 const C = win.danzstakProfileCheck, now = Date.parse("2026-12-23T20:00:00Z"), ago = days => new Date(now - days * 86400000).toISOString();
 let n = 0; const post = (content, days, extra = {}) => ({ postId: `p${n += 1}`, isOwner: true, audience: "public", content, createdAt: ago(days), ...extra }), ids = list => list.map(item => item.postId);
 
@@ -18,6 +18,13 @@ none("a Tribe and the profile", post("Live at the Chapel", 2, { groupId: "g" }),
 none("someone else's", post("Live at the Chapel", 2, { isOwner: false }), post("Live at the Chapel", 1));
 none("different links", post("Listen here https://x.example/one", 2), post("Listen here https://x.example/two", 1));
 assert.equal(C.doubles([post("Three of the same thing", 5), post("Three of the same thing", 4), post("Three of the same thing", 3)])[0].length, 3);
+
+// A Facebook download brings one share in twice, with the member's words and as "Shared source" (owner's own posts, 24 Dec 2026).
+const share = (words, days, link = "https://x.example/p/one?fbclid=a", extra = {}) => post(`${words}\n\nShared source: ${link}`, days, { importSource: "facebook", ...extra });
+const own1 = share("Check it out", 2), own2 = share("Shared source", 2, "https://www.x.example/p/one"), own3 = share("Shared source", 2, "https://x.example/p/one");
+assert.equal(C.doubles([own1, own3]).length, 1, "the same share, twice"); assert.equal(C.best([own3, own1]).postId, own1.postId, "the member's own words stay"); assert.equal(C.best([own3, own1], item => item === own3 ? 2 : 0).postId, own3.postId, "likes first");
+none("the same link another day", share("Tonight's mix", 6), share("One more time for this one", 2)); none("two links at once", share("Shared source", 2), share("Shared source", 2, "https://x.example/p/two"));
+assert.deepEqual([...ids(C.bare([post("Happy birthday bud", 3, { importSource: "facebook" }), post("Happy birthday bud", 3), own2, post("A photo", 1, { importSource: "facebook", mediaType: "image", mediaUrl: "x" }), post("Hers", 1, { importSource: "facebook", isOwner: false }), post("In the Tribe", 1, { importSource: "facebook", groupId: "g" })]))].length, 1, "only words brought over: never what was written here, a photo, a link, or someone else's");
 
 const offered = (content, extra = {}) => C.couldBePublic([post(content, 5, { audience: "friends", ...extra })], now).length === 1;
 for (const text of ["Playing Saturday night, doors at 10", "New EP is out now", "Il nostro concerto è sabato", "Nouveau vinyle en boutique", "Concierto en Madrid"]) assert.equal(offered(text), true, text);

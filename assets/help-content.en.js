@@ -146,8 +146,8 @@
       { id: "shareprofile", q: "How do I share my profile?", a: [
         "Open your profile → Share. Tap an app (Facebook, WhatsApp, X and more), or copy the link and send it anywhere. You decide whether your photo and name show in the link's preview." ] },
       { id: "cleanup", q: "How do I clean up my profile?", a: [
-        "Tap Clean up my profile in Edit profile, or type \"clean up my profile\" to Sigmund. He looks through your own posts and profile and shows what is worth fixing: a post you made twice, a comment waiting for a reply, what your profile is missing, a music post only friends can see, and a show you haven't posted about. Each one shows the post it is about.",
-        "It's free. Sigmund never deletes, posts or makes anything public himself: you tap each change, and Remove asks you first. When the list is done, he offers to share your profile. Asking him to rewrite your bio and story is the AI profile, and uses 1 of its 3 drafts every 24 hours." ] },
+        "Tap Clean up my profile in Edit profile, or type \"clean up my profile\" to Sigmund. He looks through your own posts and profile and shows what is worth fixing: posts you made twice or more, posts with no picture (only words, or a link that shows nothing), a comment waiting for a reply, what your profile is missing, a music post only friends can see, and a show you haven't posted about. Each one shows the post it is about.",
+        "It's free. Sigmund never deletes, posts or makes anything public himself: you tap each change, and Remove asks you first, also when you clear several at once. When the list is done, he offers to share your profile. Asking him to rewrite your bio and story is the AI profile, and uses 1 of its 3 drafts every 24 hours." ] },
       { id: "aiprofile", q: "What is \"Write it with AI\"?", a: [
         "It drafts your bio and profile details from a few questions. You check every word before you save. Pay once, then draft as often as you like, 3 every 24 hours.",
         "It costs $6.30 once ($5 + fee). Payments are real: your card is charged." ] },
