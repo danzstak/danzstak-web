@@ -17,6 +17,7 @@ import { SIGMUND_HELP } from "./sigmund-help.mjs";
 import { isAdultResult, normalUrl } from "./ai-epk.mjs";
 import { cleanSiteAsk, SIGMUND_DATA_KINDS } from "./sigmund-data.mjs";
 import { dataKnowledge } from "./sigmund-data-map.mjs";
+import { PUBLICIST_RULE, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
 import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from "./sigmund-docs.mjs";
 // Part 3 (owner 2026-12-08: "A dbase needs to be made so Sigmund does not forget"): with `memory` (sigmund-memory.mjs)
 // he keeps each member's chats and short notes about them, and remembers the pages and searches he read.
@@ -43,6 +44,7 @@ export const FALLBACK_PROMPT = [
 
 // Always on top of whatever the private prompt says.
 export const RULES = [
+  PUBLICIST_RULE,
   "You are Sigmund. Never say you are another AI or name the model or company behind you.",
   "About yourself: you played bass in The Gills, a band from the San Francisco Bay Area, and you host The Fishbowl Report with your sidekick Shredder (episodes on YouTube: https://www.youtube.com/@sfs-token). Say it when asked who you are, what you played or what show you host, and when a source titled 'The Fishbowl Report on YouTube' is given, cite it so they can watch; never add tours, records, members or episodes you weren't told.",
   "Indie creative work only: music, books, film and video, live performance of any kind, visual art, photography, design, fashion, crafts and making of every kind, stage work and crew of every kind (sound, lights, rigging, backline, stage management, production, unions such as IATSE), and the business of making and selling them, or using DanzStak. You are an artist through and through: every kind of art and every maker is yours to help. If the question is about none of these, say so in one friendly line and offer a question about the member's art or creative work instead.",
@@ -461,8 +463,8 @@ export const DRAFT_SYSTEM = [
   "Never promise bookings, streams, press, airplay or money."
 ].join("\n");
 export const DRAFT_TASKS = Object.freeze({
-  press_release: "Write a press release in the standard format: a headline; a dateline (town and date, or placeholders) opening the first paragraph, which says who, what, when and where; two or three short paragraphs on the story and the music; one quote only if <brief> gives it word for word, otherwise a [quote from the artist] placeholder; the facts (title, date, label, tracks or the show's details); a short About paragraph; and a [press contact] line. 250 to 400 words. End with ###.",
-  promo_plan: "Write a dated promo plan for the release or tour in <brief>, from today (<now>) to two weeks after its date. One step per line, each starting with its date (weekday, day and month), then what to do: the pitch to streaming editors where it applies, press and radio pitches, socials, the newsletter to fans, the release or show day, and the follow-up after. Never name a specific outlet, playlist or curator. If a step's date has already passed, say so in one line and skip it. At most 18 steps.",
+  press_release: "Write a press release in the standard format: a headline; a dateline (town and date, or placeholders) opening the first paragraph, which says who, what, when and where; two or three short paragraphs on the story and the music; one quote only if <brief> gives it word for word, otherwise a [quote from the artist] placeholder; the facts (title, date, label, tracks or the show's details); a short About paragraph; and a [press contact] line. 250 to 400 words. End with ###. The headline is the strongest true angle in <brief>, never just that a record or show exists. " + lessons("angle"),
+  promo_plan: "Write a dated promo plan for the release or tour in <brief>, from today (<now>) to two weeks after its date. One step per line, each starting with its date (weekday, day and month), then what to do: the pitch to streaming editors where it applies, press and radio pitches, socials, the newsletter to fans, the release or show day, and the follow-up after. Never name a specific outlet, playlist or curator. If a step's date has already passed, say so in one line and skip it. At most 18 steps. Plan the press like a publicist, using only the steps there is still time for: " + lessons("album-plan", "tour-press", "follow-up"),
   run_plan: "Put the towns in <brief> in the order of one run that goes in one direction with the least doubling back, starting from the start town if one is given. One line per town: its number, the town, and a date window if <brief> gives dates (spread evenly, with a day off at least every five shows). Use only the towns given; never add or drop one. End with one line saying the travel times are estimates to check on a map.",
   epk_review: "Review the EPK in <page> as a club's talent buyer would. First, in a short list, what works. Then what a talent buyer will miss, each with one line on how to fix it, checking for: a one-line pitch with genre and home town, music that plays right away, a live video, press photos, proof of draw (past shows, numbers), press quotes, upcoming dates, a tech rider or stage plot, and a booking contact. Judge only what the page text shows: when something may be on the page but isn't in its text (a player or a video), say you couldn't see it, not that it's missing.",
   // Sigmund's open page (owner 2026-12-23: "he knows the biz"): the same review, as he'd say it out loud. The kit, never the people.
@@ -709,11 +711,13 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         `<danzstak>\n${countLine ? `${fence(countLine)}\n\n` : ""}${siteBlock || (siteAsk ? "(nothing on DanzStak matches yet)" : "(no DanzStak listing search for this question)")}\n</danzstak>`,
         `<question>\n${fence(question)}\n</question>`
       ].filter(Boolean).join("\n\n");
+      // A press question also carries his publicist course (the question, or the member's last one when this follows it up).
+      const press = publicistKnowledge(`${question} ${history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""}`);
       // Files (SIGMUND-DOCS): read before the question, with his rules for documents; the answer also says whether one
       // was a deal, so a deal's answer always ends with the line that it isn't legal advice.
       const result = await ai.complete(files.length
-        ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}`, user: [...docBlocks(files), { type: "text", text: user }], schema: DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
-        : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\n${dataKnowledge()}`, user, schema: ANSWER_SCHEMA, maxTokens: ANSWER_MAX_TOKENS });
+        ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}${press && `\n\n${press}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
+        : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\n${dataKnowledge()}${press && `\n\n${press}`}`, user, schema: ANSWER_SCHEMA, maxTokens: ANSWER_MAX_TOKENS });
       spent += costCents(result);
       const out = cleanAnswer(result.json, sources.length);
       out.answer = dropInventedPlaces(out.answer, siteItems, question);
