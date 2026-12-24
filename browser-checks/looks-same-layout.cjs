@@ -45,14 +45,14 @@ const LOOKS = ["backstage", "afterhours", "zine", "studio"];
     await context.close(); return got;
   };
   try {
-    for (const [width, locale] of (process.env.WIDTHS ? process.env.WIDTHS.split(",").map(w => [+w, "en-US"]) : [[320, "en-US"], [360, "en-US"], [390, "it-IT"], [430, "en-US"], [1280, "en-US"]])) for (const screen of ["mix", "profile"]) {
+    for (const [width, locale] of (process.env.WIDTHS ? process.env.WIDTHS.split(",").map(w => [+w, "en-US"]) : [[320, "en-US"], [360, "en-US"], [390, "it-IT"], [430, "en-US"], [1280, "en-US"]])) await Promise.all(["mix", "profile"].map(async screen => {
       const all = await Promise.all(LOOKS.map(look => measure(width, locale, look, screen))), right = all[0];
       all.forEach((got, i) => { const label = `${width}px ${screen} ${LOOKS[i]}`;
         if (got.look !== LOOKS[i]) failures.push(`${label}: the page wears ${got.look}`);
         for (const [part, r] of Object.entries(got.rects)) { const want = right.rects[part]; if (!want !== !r || (r && (Math.abs(r.x - want.x) > 1 || Math.abs(r.w - want.w) > 1))) failures.push(`${label}: ${part} sits at ${JSON.stringify(r)}, Backstage has ${JSON.stringify(want)}`); }
         if (got.off.length) failures.push(`${label}: off the screen: ${got.off.join(", ")}`); if (got.edge.length) failures.push(`${label}: not edge to edge: ${got.edge.join(", ")}`); if (got.faint.length) failures.push(`${label}: hard to see: ${got.faint.join(", ")}`); if (got.noIcon) failures.push(`${label}: the search icon is gone`); if (got.cut.length) failures.push(`${label}: words cut off: ${got.cut.join(" | ")}`); });
       if (process.env.SHOW) console.log(width, screen, JSON.stringify(right.rects));
-    }
+    }));
   } finally { await browser.close(); }
   if (failures.length) { console.error(`${failures.length} problem(s)\n- ${failures.join("\n- ")}`); process.exit(1); }
   console.log("Looks: all four share Backstage's layout on Mix and the profile at 320-1280px (en, it); nothing off the screen, no words cut off.");
