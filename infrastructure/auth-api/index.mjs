@@ -537,7 +537,7 @@ const sigmundEval = () => sigmundEvalInstance ||= createSigmundEval({
 });
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
-let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] }, mcpFoundingCache = { at: 0, value: false };
+let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
 const sv = value => value?.S ?? (value?.SS ? value.SS : value?.L ? value.L.map(item => item.S).filter(Boolean) : value?.N !== undefined ? Number(value.N) : "");
 const directoryRows = () => sigmundCached(mcpDirectoryCache, async () => (await scanAll({
   TableName: venueDirectoryTable,
@@ -556,7 +556,6 @@ const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
   loadDirectory: () => directoryRows(),
   ask: question => sigmundHandler().answer(question),
   write: request => sigmundHandler().draft(request),
-  foundingOpen: () => sigmundCached(mcpFoundingCache, async () => Boolean((await signupCap.status()).open)),
   // Sign-in, part B: the signed-in tools, only while SIGMUND_SIGNIN=on and only with the sign-in's own access token.
   member: {
     enabled: () => process.env.SIGMUND_SIGNIN === "on",
