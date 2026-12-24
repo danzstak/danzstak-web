@@ -20,11 +20,16 @@ const files = [];
 // The old name in every language it was ever written in. A band's own agent (the EPK's team section) is not matched:
 // those lines say "Agent |" or "Booking agent" as a role, never the product name with a capital A in a sentence.
 const oldNames = [/Booking Agent\b/, /\bagent de booking\b/i, /\bagente de contrataci[oó]n\b/i, /\bagente de booking\b/i, /\bBooking-Agent\b/];
+// Headlines that really went out under the old words, kept word for word only so Sigmund can recognise a pickup that
+// prints them (press-results.mjs PRESS_RELEASES, data/press/*-sent.json). They are records of what was sent, not copy,
+// and nothing shows them to a member. Only these exact strings pass; the old name anywhere else still fails.
+const sentHeadlines = ["DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps"];
 const problems = [];
 for (const file of files) {
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
   lines.forEach((raw, index) => {
-    const line = raw.replace(/(^|[^:"'\\])\/\/.*$/, "$1"); // code comments may quote the owner's old words
+    let line = raw.replace(/(^|[^:"'\\])\/\/.*$/, "$1"); // code comments may quote the owner's old words
+    for (const headline of sentHeadlines) line = line.split(headline).join("");
     for (const pattern of oldNames) if (pattern.test(line)) problems.push(`${path.relative(root, file)}:${index + 1} ${pattern}`);
   });
 }

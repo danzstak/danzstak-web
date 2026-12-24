@@ -19,7 +19,18 @@ export const PRESS_RELEASES = Object.freeze([
     headlines: Object.freeze([
       "DanzStak, the Premier Social Network for Art, Opens Its Doors on Christmas Eve",
       "New Music Social Network DanzStak Opens Dec. 24 for Artists Leaving Billionaire-Owned Platforms",
-      "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"
+      "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands",
+      // The 14 Dec immediate wave (w5now) and the wave dated 24 Dec (v7), added 24 Dec 2026 from the sent record's titles.
+      "DanzStak, a Social Network for Artists and Makers, Opens Dec. 24",
+      "DanzStak Opens Dec. 24 With a Press Kit Builder, Booking Tools and a Shop for Independent Artists"
+    ]) }),
+  // Sigmund opens to other AI apps (21 Dec, FOR IMMEDIATE RELEASE): v1 went to the first outlets, v2 to the rest
+  // (data/press/2026-12-21-sent.json "headlines"). Owner 24 Dec: "and see who publishes".
+  Object.freeze({ id: "2026-12-21", title: "Sigmund opens to other AI apps", distributedBy: "The Signal", distributedOn: "2026-12-21", releaseDate: "2026-12-21",
+    pressTitle: "DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps",
+    headlines: Object.freeze([
+      "DanzStak Opens Its Music Business Assistant, Sigmund, to Other AI Apps",
+      "DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps"
     ]) })
 ]);
 export const PRESS_DAYS = 14;

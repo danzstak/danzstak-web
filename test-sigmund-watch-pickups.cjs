@@ -14,13 +14,25 @@ const fs = require("node:fs");
   const DAY = 86400000;
   const launch = R.pressRelease("2026-12-24");
 
-  // --- The launch release's headlines are the ones in the sent record (v1, v2, v3; v4 and v5 kept v3), nothing added.
+  // --- The launch release's headlines are the ones in the sent record (v1, v2, v3; v4, v5 and v6 kept v3; w5now and v7
+  // added 24 Dec), nothing added.
   const sent = JSON.parse(fs.readFileSync("data/press/launch-2026-12-24-sent.json", "utf8"));
-  const recorded = ["v1", "v2", "v3"].map(version => sent.titles[version].headline.replace(/\s*\(owner's title\)$/, ""));
+  const recorded = ["v1", "v2", "v3", "w5now", "v7"].map(version => sent.titles[version].headline.replace(/\s*\(owner's title\)$/, ""));
   assert.deepEqual([...launch.headlines], recorded, "the release's headlines are the sent record's, in order");
   assert.equal(launch.pressTitle, recorded[2], "the press title is v3's headline");
   assert.equal(sent.titles.v6.headline, recorded[2], "v6 (sent from 14 Dec) kept v3's headline, so the list needs no fourth");
-  assert.equal(W.releaseHeadlines(launch).length, 3, "three distinct headlines, the press title counted once");
+  assert.equal(W.releaseHeadlines(launch).length, 5, "five distinct headlines, the press title counted once");
+
+  // --- The 21 Dec release (Sigmund opens to other AI apps): its two headlines are the sent record's, and a page that
+  // prints one is that release's pickup, not the launch's.
+  const r21 = R.pressRelease("2026-12-21");
+  const sent21 = JSON.parse(fs.readFileSync("data/press/2026-12-21-sent.json", "utf8"));
+  assert.deepEqual([...r21.headlines], [sent21.headlines.v1, sent21.headlines["v2-booking-agent-tool"]]);
+  assert.equal(r21.distributedOn, "2026-12-21");
+  const r21hit = W.pickupFor({ title: "News", text: `Oakland. ${sent21.headlines["v2-booking-agent-tool"]}. More.`, at: "2026-12-23T09:00:00Z" });
+  assert.equal(r21hit.release, "2026-12-21");
+  // The doors-open wave's headline (v7) counts for the launch.
+  assert.equal(W.pickupFor({ title: sent.titles.v7.headline, text: "", at: "2026-12-26T09:00:00Z" }).release, "2026-12-24");
   assert.equal(W.PICKUP_DAYS, 30);
 
   // --- The headline in the article's text, as the page prints it, makes it this release's pickup.

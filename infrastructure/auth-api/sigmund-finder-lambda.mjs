@@ -417,7 +417,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     keepReply: reply => guarded(() => memory.keepReply(reply)),
     // The watch (sigmund-watch.mjs; finder.md Part 13). The touched-hosts snapshot the managing session writes (missing:
     // the step says NO_TOUCHED_LIST), and the owner's names list (missing: only DanzStak is watched).
-    // The sites the weekly web search found (Part 5, "mentioned us") join it from his settings record.
+    // The sites the daily web search found (Part 5, "mentioned us") join it from his settings record.
     async touchedList() {
       const snapshot = await readJson(buckets.contacts, TOUCHED_KEY);
       if (!snapshot || typeof snapshot !== "object") return snapshot;
@@ -468,7 +468,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
         .sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, RECENT_MENTIONS);
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w", ExpressionAttributeValues: { ":w": S(JSON.stringify({ ...summary, recent, pickups: queuePickups(queued, pickups), changes: mergeChanges(flagged, changes, cleared) })) } }));
     },
-    // The weekly web search (Part 5): when it last ran, and what it kept. Read fresh, not from the run's first read, so the
+    // The daily web search (Part 5): when it last ran, and what it kept. Read fresh, not from the run's first read, so the
     // watch summary this run already wrote isn't lost: the new mentions join the list Admin shows, the pickups join the
     // Auth API's queue, and the sites found join the touched list (watchMentioned, host and first day only).
     async webSearchedAt() { return String((await getSettings()).watchWebAt?.S || ""); },
@@ -621,7 +621,7 @@ export function createFinderHandler(deps) {
     }
     // The watch (finder.md Part 13): built only while its switch and the web's are on.
     const watch = on("watch") && on("web") && typeof built.watchPage === "function" ? createWatchStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
-    // The week's web search for mentions (Part 13 point 4): built only while the watch, the web and web search are on.
+    // The day's web search for mentions (Part 13 point 4): built only while the watch, the web and web search are on.
     const webMentions = watch && on("web-search") ? createWebMentionStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
     // The day's lookalike-address check (Part 13 point 5): built only while `brand-watch` and the web are on.
     const brandWatch = on("brand-watch") && on("web") && typeof built.brandPage === "function" ? createBrandStep({ fetchJson: url => built.brandPage(url, { json: true }), store: built.store, clock, log }) : null;

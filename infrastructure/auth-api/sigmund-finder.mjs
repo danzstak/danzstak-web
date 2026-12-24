@@ -721,7 +721,7 @@ export function mergeTaskUpdates(tasks, updates, at) {
 //     the switches are read, and only while the `inbox` connector is on
 //   watch (optional): ({ dryRun, endMs }) → the watch step's counts (sigmund-watch.mjs createWatchStep); run after the
 //     inbox, only while the `watch` and `web` connectors are on, on its own few minutes, before the brain is read
-//   webMentions (optional): ({ search, take, dryRun, endMs }) → the week's web search for mentions (sigmund-watch.mjs
+//   webMentions (optional): ({ search, take, dryRun, endMs }) → the day's web search for mentions (sigmund-watch.mjs
 //     createWebMentionStep); run once the run's budget is made, from that budget, only while the `watch`, `web` and
 //     `web-search` connectors are on and there is a search key
 //   brandWatch (optional): ({ take, dryRun, endMs }) → the day's lookalike-address check (sigmund-brand.mjs
@@ -808,7 +808,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     // search at all: the station directory, map leads, the link crawl and the verify pass still run, and the run says
     // NO_SEARCH_KEY instead of DONE.
     const canSearch = Boolean(search && typeof search.search === "function");
-    // The week's web search for mentions on sites DanzStak never touched (finder.md Part 13 point 4): its searches and
+    // The day's web search for mentions on sites DanzStak never touched (finder.md Part 13 point 4): its searches and
     // page reads come out of this run's budget, so the run's and the day's caps hold. Like the watch, a failure there
     // never stops the hunt.
     if (typeof webMentions === "function" && canSearch) {

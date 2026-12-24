@@ -15,7 +15,7 @@ import { WATCH_QUEUE, feedItems, searchUrl } from "./press-pickup.mjs";
 import { PRESS_RELEASES } from "./press-results.mjs";
 
 // The kinds of touch (Part 13 point 2), in the order they show on Admin → Sigmund.
-// "mentioned": a site DanzStak never touched where the weekly web search found a page naming a watch term (Part 5); it
+// "mentioned": a site DanzStak never touched where the daily web search found a page naming a watch term (Part 5); it
 // joins the list so the nightly watch reads it like any other.
 export const TOUCH_KINDS = Object.freeze(["read", "sent", "replied", "published", "pitched", "directory", "mentioned"]);
 export const WATCH_EVERY_DAYS = 7;          // every site is read at least once a week
@@ -484,15 +484,18 @@ export function mergeChanges(before = [], now = [], cleared = [], cap = CHANGES_
 // searched alone, as most are common words and count only beside DanzStak. A search result is only a pointer: the page
 // itself is read on its own site (the watch's reader: robots.txt, public https, 15 s and 2 MB) and kept only when its
 // own text names a term. The snippet is never kept or used. Every search and page read is taken from the run's budget
-// (60 searches a run, 400 and US$3 a day), so the weekly search never goes past the finder's caps.
-// 9 searches a week is the owner's (16 Dec 2026, "Raise it to 9"), so DanzStak and each of his names gets one. The rest
-// is Claude's choice, not the owner's: 20 results each, 20 pages and 2 minutes, once a week.
-export const WEB_EVERY_DAYS = 7;
+// (60 searches a run, 400 and US$3 a day), so the daily search never goes past the finder's caps.
+// Every morning, not once a week (owner 24 Dec 2026: "sigmud should search every morning for pr that is released from the
+// outlets", "and see who publishes", then "Build it"): the first finder run of each UTC day searches, so with the runs at
+// 2-6 a.m. Pacific (10-14 UTC) it is the 2 a.m. run, and the later ones find it done. 9 searches is the owner's (16 Dec
+// 2026, "Raise it to 9"), so DanzStak and each of his names gets one. The rest is Claude's choice, not the owner's: 20
+// results each, 20 pages and 2 minutes.
+export const WEB_EVERY_DAYS = 1;
 export const WEB_CAPS = Object.freeze({ searches: 9, results: 20, pages: 20, ms: 2 * 60000 });
 export const MENTIONED_KEPT = 500;          // the most "mentioned us" sites kept for the touched list, newest first
 
 const quoted = name => `"${String(name).replace(/"/g, "").replace(/\s+/g, " ").trim()}"`;
-// The week's searches: "DanzStak" first, then each of the owner's names, quoted, without repeats, at most cap.
+// The day's searches: "DanzStak" first, then each of the owner's names, quoted, without repeats, at most cap.
 export function webQueries(ownerNames = [], cap = WEB_CAPS.searches) {
   const out = [], seen = new Set();
   for (const name of ["DanzStak", ...(Array.isArray(ownerNames) ? ownerNames : [])]) {
@@ -504,10 +507,12 @@ export function webQueries(ownerNames = [], cap = WEB_CAPS.searches) {
   }
   return out;
 }
-// Whether the week's search is due: never done, or done WEB_EVERY_DAYS or more ago.
+// Whether the day's search is due: never done, or last done on an earlier UTC day. By the day, not by 24 hours, so a run
+// that ends a minute later than yesterday's still searches in the 2 a.m. run.
 export function webDue(lastAt, now = Date.now()) {
   const last = Date.parse(lastAt || "");
-  return !(Number.isFinite(last) && now - last < WEB_EVERY_DAYS * DAY);
+  if (!Number.isFinite(last)) return true;
+  return Math.floor(now / DAY) - Math.floor(last / DAY) >= WEB_EVERY_DAYS;
 }
 // The pages to read from a search's results: the site's own https page, not DanzStak's own, not GitHub, not a platform,
 // not in DACH, not a site that rests after refusing us, each page once. Returns [{ host, url }].
@@ -540,7 +545,7 @@ export function mergeMentioned(before = [], now = [], cap = MENTIONED_KEPT) {
   return [...rows.values()].sort((a, b) => b.at.localeCompare(a.at) || (a.host < b.host ? -1 : 1)).slice(0, cap);
 }
 
-// The weekly web search, run by the finder after its budget is made, while the `watch`, `web` and `web-search`
+// The daily web search, run by the finder after its budget is made, while the `watch`, `web` and `web-search`
 // connectors are on and it has a search key:
 //   search.search(query, count) → [{ url, title, snippet }] (Brave; pointers only)
 //   fetchPage(url) → { ok, url, body } | { ok: false, reason, status } (the watch's reader, PAGE_RULES)
