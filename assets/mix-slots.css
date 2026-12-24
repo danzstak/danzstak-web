@@ -89,6 +89,8 @@
    it"): one look in light and dark alike, every colour set here so nothing comes from the page, and the present
    (assets/founding-gift.svg) beside the title. */
 .mix-founding-row{padding:12px 16px}
+/* Owner 2026-12-23: "it should go edge to edge". On a phone the present runs the full width, like the posts. */
+@media (max-width:700px){.mix-founding-row{padding:0}.mix-founding-row .mix-founding{border-width:2px 0;border-radius:0}}
 .mix-founding{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"art kicker" "art title" "text text" "go go";column-gap:14px;row-gap:6px;padding:16px;border:2px solid #ff5a1f;border-radius:14px;background:linear-gradient(135deg,#2a1307 0%,#170b05 55%,#111 100%);color:#fff}
 .mix-founding__art{grid-area:art;align-self:center;display:block;width:76px;height:76px}
 .mix-founding__kicker{grid-area:kicker;align-self:end;margin-right:34px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#fb923c}

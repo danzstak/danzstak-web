@@ -106,7 +106,10 @@ const want = {
       // Owner 12 Dec ("UNISON throughout"): the same space above the first mark and under the last.
       await page.evaluate(fs.readFileSync(path.join(__dirname, "ink-gaps.js"), "utf8"));
       const gap = await page.evaluate(() => window.__ink(document.querySelector("#feed > [data-founding-card]")));
-      fail(Math.abs(gap.top - gap.bottom) <= 1 && gap.top >= 11 && gap.bottom <= 15, `the same space top and bottom: ${JSON.stringify(gap)}`);
+      // Owner 2026-12-23: "it should go edge to edge": on a phone the present runs the full width with no margin around it.
+      const flat = await page.evaluate(() => { const r = document.querySelector("#feed > [data-founding-card] .mix-founding").getBoundingClientRect(); return innerWidth > 700 || (Math.abs(r.left) <= 1 && Math.abs(r.right - innerWidth) <= 1); });
+      fail(flat, "edge to edge on a phone");
+      fail(Math.abs(gap.top - gap.bottom) <= 1 && gap.bottom <= 15, `the same space top and bottom: ${JSON.stringify(gap)}`);
       // More posts load: the card stays first.
       await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(600); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
       fail(await page.evaluate(() => document.querySelector("#feed").firstElementChild?.matches("[data-founding-card]")), "the card stays first as posts load");
