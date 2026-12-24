@@ -33,7 +33,7 @@ assert.match(css, /\.artist-hq-tiles\{display:grid;grid-template-columns:repeat\
 assert.match(css, /\.artist-hq-label\{[^}]*white-space:nowrap/, "tile labels stay on one line");
 // Owner 13 Dec 2026: "There is all that space no need to hide a button off to the right", "Make it 2x2".
 // Owner 24 Dec 2026: "put tracklist with the other buttons the stage and records stores anad make the buttons a little smaller".
-assert.match(hq, /\["Record shops", "record-stores\.html"\], \["Track lists", "setlists\.html"\], \["Newsletters", "newsletters\.html"\]/, "Track lists sits with the other shortcuts");
+assert.match(hq, /\["Record shops", "record-stores\.html"\], \["Track lists", "setlists\.html"\], \["Open calls", "booking\.html\?tab=calls"\], \["Newsletters", "newsletters\.html"\]/, "Track lists sits with the other shortcuts, Open calls next to it (owner: \"open calls next to tracklist\")");
 assert.match(css, /\.artist-hq-tools\{display:flex;flex-wrap:wrap/, "Music HQ shortcuts wrap, all in view");
 assert.doesNotMatch(css, /\.artist-hq-tools\{[^}]*overflow-x/, "Music HQ shortcuts never scroll sideways out of view");
 assert.match(hq, /messages\.html\?section=bookings&outreach=/, "one waiting venue must open its exact private SYNC thread");

@@ -78,7 +78,7 @@
     grid.append(tile("Next gigs", "…", "booking-selections.html#selectedVenueCards"), tile("Booking replies", "…", bookingInboxHref()), tile("EPK opens", "…", "epk.html"), tile("Email credits", "…", "booking-selections.html"));
     // Music HQ = EPK, The Stage, Record shops (+ Radio stations once that directory exists): one row of shortcuts.
     const tools = node("nav", "", "artist-hq-tools"); tools.setAttribute("aria-label", tr("Music HQ tools"));
-    for (const [label, href] of [["EPK", "epk.html"], ["The Stage", "booking.html"], ["Record shops", "record-stores.html"], ["Track lists", "setlists.html"], ["Newsletters", "newsletters.html"]]) { const link = node("a", tr(label), "artist-hq-tool"); link.href = href; tools.append(link); }
+    for (const [label, href] of [["EPK", "epk.html"], ["The Stage", "booking.html"], ["Record shops", "record-stores.html"], ["Track lists", "setlists.html"], ["Open calls", "booking.html?tab=calls"], ["Newsletters", "newsletters.html"]]) { const link = node("a", tr(label), "artist-hq-tool"); link.href = href; tools.append(link); }
     // Owner 21 Dec 2026: "make the calendar so that when band s get a gig they can see it on the calendar they should be
     // able to put thier own dates on there as well", "this should go in the hq". Gigs and the band's own dates, one store.
     const calendar = node("section", "", "gig-calendar");

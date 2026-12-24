@@ -19,12 +19,13 @@
 .artist-hq-pivot .artist-hq-action{flex:0 0 auto;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ds-btn-go,#15803d);color:#fff;font-weight:800;cursor:pointer}
 /* Owner 13 Dec 2026: "There is all that space no need to hide a button off to the right", "Make it 2x2": the four
    shortcuts sit 2 by 2 under the tiles on a phone (4 in a row next to 4 tiles on a wide screen), never scrolling out of view. */
-/* Owner 24 Dec 2026: "put tracklist with the other buttons the stage and records stores anad make the buttons a little smaller":
-   five, each as wide as its word needs, filling two rows on a phone and one on a wide screen. The pill draws 36px high; the
-   see-through border keeps the 44px to tap. */
+/* Owner 24 Dec 2026: "put tracklist with the other buttons the stage and records stores anad make the buttons a little smaller",
+   "open calls next to tracklist", "6 buttons make it 2 rows": two rows of three on every screen, a third each, wider only where a
+   word needs it. The pill draws 36px high; the see-through border keeps the 44px to tap. */
 .artist-hq-tools{display:flex;flex-wrap:wrap;gap:0 6px}
-.artist-hq-tools .artist-hq-tool{flex:1 1 auto;justify-content:center;box-sizing:border-box;padding:0 10px;border:solid transparent;border-width:4px 0;background-clip:padding-box;font-size:.875rem;line-height:1.2}
+.artist-hq-tools .artist-hq-tool{flex:1 1 26%;min-width:max-content;justify-content:center;box-sizing:border-box;padding:0 6px;border:solid transparent;border-width:4px 0;background-clip:padding-box;font-size:.875rem;line-height:1.2}
 .artist-hq-tool{display:inline-flex;align-items:center;flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(239,108,32,.12);color:#9a3412;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+@media(max-width:340px){.artist-hq-tools{gap:0 4px}.artist-hq-tools .artist-hq-tool{font-size:.78rem;padding:0 5px}}
 .artist-hq-tool:active{background:rgba(239,108,32,.22);transform:scale(.97)}
 .artist-hq-pivot .artist-hq-action,.artist-hq-tools .artist-hq-tool{width:auto!important}
 /* Gig calendar in Music HQ (OWN-SHOWS; owner 21 Dec 2026: "this should go in the hq"). Gigs and the band's own dates. */
