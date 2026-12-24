@@ -20,10 +20,13 @@ const path = require("node:path");
   assert.equal(W.webQueries(Array.from({ length: 20 }, (_, i) => `Name ${i}`)).length, W.WEB_CAPS.searches);
   assert.ok(!W.webQueries([]).some(query => /Pivot|Tribes|Bazaar/.test(query)), "product names that are common words aren't searched alone");
 
-  // --- Weekly: never searched, or a week or more ago.
+  // --- Every morning (owner 24 Dec): never searched, or last searched on an earlier UTC day.
+  assert.equal(W.WEB_EVERY_DAYS, 1);
   assert.equal(W.webDue("", NOW), true);
-  assert.equal(W.webDue(new Date(NOW - 6 * DAY).toISOString(), NOW), false);
-  assert.equal(W.webDue(new Date(NOW - 7 * DAY).toISOString(), NOW), true);
+  const dayStart = Math.floor(NOW / DAY) * DAY;
+  assert.equal(W.webDue(new Date(dayStart + 10 * 3600000).toISOString(), dayStart + 13 * 3600000), false, "the 5 a.m. run finds the 2 a.m. search done");
+  assert.equal(W.webDue(new Date(dayStart - DAY + 10 * 3600000 + 60000).toISOString(), dayStart + 10 * 3600000), true, "yesterday's run ended a minute later: today's 2 a.m. run still searches");
+  assert.equal(W.webDue(new Date(NOW - 6 * DAY).toISOString(), NOW), true);
 
   // --- A result is only a pointer to the site's own https page: not DanzStak's own, not a platform, not DACH, once each.
   const seen = new Set();
@@ -109,8 +112,8 @@ const path = require("node:path");
   assert.ok(!JSON.stringify(report).includes("far.example"), "counts only: no host, page or query in the report");
   assert.ok(Object.keys(store.kept[0]).every(key => ["host", "path", "page", "title", "term", "foundAt", "pickup"].includes(key)), "a mention row: no quote from the page");
 
-  // Not due: searched six days ago, so nothing is searched or read.
-  const quiet = makeStore({ webSearchedAt: async () => new Date(NOW - 6 * DAY).toISOString() }), quietSearch = makeSearch();
+  // Not due: already searched today, so nothing is searched or read.
+  const quiet = makeStore({ webSearchedAt: async () => new Date(Math.floor(NOW / DAY) * DAY).toISOString() }), quietSearch = makeSearch();
   assert.equal((await W.createWebMentionStep({ fetchPage, store: quiet, clock: () => NOW })({ search: quietSearch, dryRun: false })).stopped, "NOT_DUE");
   assert.equal(quietSearch.asked.length, 0);
   // No search key: nothing at all.
