@@ -7,13 +7,16 @@
 .open-calls{display:grid;gap:12px;min-width:0;padding:20px 16px;border-radius:20px;background:#0b0b0c;color:#ededea}
 .open-calls :is(h1,h2,h3,p){margin:0;overflow-wrap:anywhere}
 .open-calls h1{color:#ededea;font:900 clamp(22px,6.2vw,34px)/1.1 Archivo,system-ui,sans-serif}
-.open-calls h2{margin-top:6px;color:#ff7a45;font:800 15px/1.3 Archivo,system-ui,sans-serif}
+.open-calls .open-calls__title{margin:0;color:#ededea;font:900 22px/1.2 Archivo,system-ui,sans-serif}
+.open-calls__list h2{margin-top:6px;color:#ff7a45;font:800 15px/1.3 Archivo,system-ui,sans-serif}
+.open-calls a.open-calls__more{display:flex;align-items:center;justify-content:center;text-decoration:none}
+#hqOpenCalls .open-call h3{margin:0}
 .open-calls__lead,.open-calls__status{color:#c9ccd1;font-size:15px;line-height:1.45}
 .open-calls input{box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border:1px solid #ffffff55;border-radius:12px;background:#151517;color:#ededea;font-size:16px}
 .open-calls input::placeholder{color:#a5a7ab}
 .open-calls__pills{display:flex;flex-wrap:wrap;gap:8px}
-.booking-main .open-calls :is(.open-calls__pill,.open-calls__more),.booking-main .open-calls :is(.open-calls__pill,.open-calls__more):hover{min-height:44px;padding:0 16px;border:1px solid #ffffff55;border-radius:999px;background:transparent;color:#ededea;font:700 14px/1.2 Archivo,system-ui,sans-serif;cursor:pointer}
-.booking-main .open-calls .open-calls__pill[aria-pressed="true"]{border-color:#ededea;background:#ededea;color:#0b0b0c}
+.open-calls.open-calls :is(.open-calls__pill,.open-calls__more),.open-calls.open-calls :is(.open-calls__pill,.open-calls__more):hover{min-height:44px;padding:0 16px;border:1px solid #ffffff55;border-radius:999px;background:transparent;color:#ededea;font:700 14px/1.2 Archivo,system-ui,sans-serif;cursor:pointer}
+.open-calls.open-calls .open-calls__pill[aria-pressed="true"]{border-color:#ededea;background:#ededea;color:#0b0b0c}
 .open-calls__list{display:grid;gap:12px;min-width:0}
 .open-call{display:grid;align-content:start;gap:6px;min-width:0;padding:14px;border:1px solid #ffffff2e;border-radius:14px;background:#151517}
 .open-call h3{color:#fff;font:800 18px/1.25 Archivo,system-ui,sans-serif}
@@ -22,7 +25,11 @@
 .open-call__soon{padding:0 8px;border-radius:6px;background:#ff5a1f;color:#0b0b0c}
 .open-call .open-call__by{color:#fff;font-weight:700}
 .open-call .open-call__pay{color:#ff9a94;font-weight:700}
-.booking-main .open-call__apply{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:6px;border-radius:999px;background:#15803d;color:#fff;font:800 16px/1.2 Archivo,system-ui,sans-serif;text-decoration:none}
-.booking-main .open-call__from{display:flex;align-items:center;min-height:44px;color:#a5a7ab;font-size:13px;line-height:1.35;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
-.booking-main .stage-tabs button:focus-visible,.booking-main .open-calls :is(a,button,input):focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.open-calls .open-call__apply{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:6px;border-radius:999px;background:#15803d;color:#fff;font:800 16px/1.2 Archivo,system-ui,sans-serif;text-decoration:none}
+.open-calls .open-call__from{display:flex;align-items:center;min-height:44px;color:#a5a7ab;font-size:13px;line-height:1.35;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+.booking-main .stage-tabs button:focus-visible,.open-calls.open-calls :is(a,button,input,textarea):focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.open-call__pitch{display:grid;gap:8px;min-width:0}
+.open-call__pitch label{display:grid;gap:6px;color:#c9ccd1;font-size:15px;line-height:1.4}
+.open-calls textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ffffff55;border-radius:12px;background:#0b0b0c;color:#ededea;font:400 16px/1.45 Archivo,system-ui,sans-serif;resize:vertical}
+.open-call__told:empty{display:none}
 @media(min-width:760px){.stage-tabs{max-width:420px}.open-calls{padding:28px}.open-calls__list{grid-template-columns:repeat(2,minmax(0,1fr))}.open-calls__list>:is(h2,.open-calls__more){grid-column:1/-1}.open-calls__more{justify-self:center}}
