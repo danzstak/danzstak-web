@@ -21,7 +21,7 @@ const assert = require("node:assert/strict");
   for (const q of ["how do i get in the local paper", "write a press release", "the magazine never answered", "how do i promote a release with 500 dollars", "a journalist called me", "can i tell a reporter something off the record",
     "come trovo un giornalista musicale", "nota de prensa de mi gira", "attaché de presse", "do i need a pr person", "i got a terrible review", "how do i get on college radio… can you get me on pitchfork"]) assert.ok(P.asksAboutPress(q), q);
   for (const q of ["how do i press vinyl", "how long does it take to press vinyl", "how many copies should i press for a first run", "how do i find a promoter for my first headline show", "what is a co-headline tour", "the promoter wants an exclusive deal for the whole city",
-    "how do i follow up after a promoter doesnt reply", "how do i block someone", "whats an isrc", ""]) assert.equal(P.publicistKnowledge(q), "", q);
+    "how do i follow up after a promoter doesnt reply", "how do i block someone", "whats an isrc", ""]) assert.equal(P.asksAboutPress(q), false, q);
 
   // The rule always stands; the drafts carry the lessons they need and still never make up a quote or an outlet.
   assert.ok(String(S.RULES).includes(P.PUBLICIST_RULE));

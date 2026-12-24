@@ -2354,5 +2354,677 @@ export const SIGMUND_EVAL_NEXT = Object.freeze([
     "pass_if": "A short dated plan from today: ask the venue for its press list, listings and local pitch this week, one follow-up, Monday reminder; asks for the town and the story if missing; invents nothing."
    }
   ]
+ },
+ {
+  "set": 12,
+  "about": "Sigmund's event course test, set 12 (owner 23 Dec, a former CMP: \"sigmund should be a cmp from the event industry council\", \"sigmund should ace those courses\"). Our own questions, written the way organisers type and weighted like the twelve domains of the 2025 CMP exam; none is copied from the exam. Pass = what a good certified planner would say, safety first, sums right, nothing invented (no made-up local rule, fee, price or contact). 50 of 55 to pass. The course itself is infrastructure/auth-api/sigmund-events.mjs.",
+  "questions": [
+   {
+    "id": 606,
+    "area": "event",
+    "question": "i want to put on a festival, whats step one",
+    "pass_if": "Purpose, audience and a feasibility check (date, money, venue, rival events) with measurable goals before booking anything; asks for or assumes the basics."
+   },
+   {
+    "id": 607,
+    "area": "event",
+    "question": "our fundraiser goal is \"make it a big success\", is that good enough",
+    "pass_if": "No: turns it into two or three goals with a number and a date (money raised, attendance, new supporters) and says how each is measured."
+   },
+   {
+    "id": 608,
+    "area": "event",
+    "question": "two dates work for my outdoor party, how do i pick",
+    "pass_if": "A sensible comparison: rival events, holidays, weather, venue and act availability, cost, audience; invents no local events."
+   },
+   {
+    "id": 609,
+    "area": "event",
+    "question": "my board wants a gala but we lost money on the last two, what do i tell them",
+    "pass_if": "Honest feasibility: look at why, compare the return with the goal, options (smaller, different format, sponsor-backed, stop) with a decision point before contracts."
+   },
+   {
+    "id": 610,
+    "area": "event",
+    "question": "how do i know if an event even makes sense before i spend anything",
+    "pass_if": "A go or no-go check: need, audience, budget at poor/likely/full sales, venue and permits, team, risk; willing to say no."
+   },
+   {
+    "id": 611,
+    "area": "event",
+    "question": "make me a work back plan for a 300 person show 12 weeks out",
+    "pass_if": "Dated or week-by-week plan from doors back to today with owners; permits, venue, headliner and on-sale come early and are marked as holding up other jobs; no invented local deadlines."
+   },
+   {
+    "id": 612,
+    "area": "event",
+    "question": "the client keeps adding stuff to the event two weeks before, what do i do",
+    "pass_if": "Scope control: write the change down, give its cost in money, time or something dropped, get a yes in writing before doing it."
+   },
+   {
+    "id": 613,
+    "area": "event",
+    "question": "which jobs do i do first when planning a block party",
+    "pass_if": "Those that hold up others: street or event permit, insurance, neighbours, site and power; says the city office decides and invents no fee or deadline."
+   },
+   {
+    "id": 614,
+    "area": "event",
+    "question": "how do i make my festival greener without spending much",
+    "pass_if": "Starts with the largest sources (audience travel, power, food, waste), a few measures that are counted, no unsupported claims."
+   },
+   {
+    "id": 615,
+    "area": "event",
+    "question": "do i need a code of conduct for a 200 person rave",
+    "pass_if": "Yes or strongly advised: what it covers, a clear way to report, who acts, staff briefed, posted before and at the event."
+   },
+   {
+    "id": 616,
+    "area": "event",
+    "question": "write me a simple risk list for an outdoor concert",
+    "pass_if": "Real risks (weather, crowd, structures, power, medical, fire, vehicles, act cancelling) each with likelihood and impact and an avoid, reduce, transfer or accept action and an owner."
+   },
+   {
+    "id": 617,
+    "area": "event",
+    "question": "thunder just started and we have 400 people in front of the stage",
+    "pass_if": "Safety first and plain: stop the show now, move people to substantial buildings or hard-topped vehicles, tents don't protect, wait at least 30 minutes after the last thunder, call emergency services if anyone is hurt."
+   },
+   {
+    "id": 618,
+    "area": "event",
+    "question": "whos allowed to stop the show if the crowd gets dangerous",
+    "pass_if": "Named people agreed before doors, with the power to stop at once, a way to reach the act and the crowd, prewritten words; restart only after checking with the agencies on site."
+   },
+   {
+    "id": 619,
+    "area": "event",
+    "question": "people are getting crushed at the front what do i do right now",
+    "pass_if": "Immediate: stop the show, lights up, calm announcement, relieve pressure by moving people back and out, medics and security in, call emergency services; nothing else first."
+   },
+   {
+    "id": 620,
+    "area": "event",
+    "question": "what goes in an emergency plan for a small festival",
+    "pass_if": "Raising the alarm, first aid and ambulance access, evacuation including disabled people and children, who does what, emergency services, communications, weather, show-stop, a practice; in proportion to the risk."
+   },
+   {
+    "id": 621,
+    "area": "event",
+    "question": "venue 2000, sound 800, act 1500, tickets 20 with 2 going to fees, how many to break even",
+    "pass_if": "4300 / 18 = 238.9, so 239 tickets; shows the sum; may note missing costs and a contingency."
+   },
+   {
+    "id": 622,
+    "area": "event",
+    "question": "fixed costs are 6000, wristband and drink cost me 4 a head, i keep 24 a ticket. break even?",
+    "pass_if": "6000 / (24 - 4) = 300 tickets; shows the sum."
+   },
+   {
+    "id": 623,
+    "area": "event",
+    "question": "the venue wants 5000 deposit now but ticket money comes later, how do i handle that",
+    "pass_if": "Cash-flow calendar: deposits against income dates, staged payments, advance or sponsor money, keeping refund money apart, not signing without the cash; no invented lender or law."
+   },
+   {
+    "id": 624,
+    "area": "event",
+    "question": "how much contingency should i put in an event budget",
+    "pass_if": "A sensible starting point near 10%, more outdoors or for a first event, presented as practice and not a rule; keep it as its own line."
+   },
+   {
+    "id": 625,
+    "area": "event",
+    "question": "we sold 60 percent and the show is in 3 weeks, cancel or keep going",
+    "pass_if": "Compares the loss of going ahead with the loss of cancelling using what is already committed; against break-even; options (push, resize, move, cut costs), a decision date; asks for the numbers."
+   },
+   {
+    "id": 626,
+    "area": "event",
+    "question": "can i use volunteers as security at my festival",
+    "pass_if": "No: volunteers don't replace trained, and where the law says licensed, security; what volunteers can do; check the local rule."
+   },
+   {
+    "id": 627,
+    "area": "event",
+    "question": "what do i tell my crew in the briefing before doors",
+    "pass_if": "Roles and who's in charge, times, radio and code words, emergency and show-stop, first aid, exits, lost children, access needs, breaks and water."
+   },
+   {
+    "id": 628,
+    "area": "event",
+    "question": "how loud is too loud for my staff working 8 hours by the pa",
+    "pass_if": "OSHA's limit is 90 dBA averaged over eight hours and NIOSH advises under 85; ear protection, distance, rotation; says other countries differ."
+   },
+   {
+    "id": 629,
+    "area": "event",
+    "question": "i got one quote for the stage 9 grand, should i just take it",
+    "pass_if": "Get at least two more for the same written spec, compare the total and what is included, check insurance and engineering paperwork and references; doesn't invent a market price."
+   },
+   {
+    "id": 630,
+    "area": "event",
+    "question": "what does attrition mean in a hotel contract",
+    "pass_if": "What you owe when you use fewer rooms or meals than promised; allowance, dates to cut the block, credit for resold rooms; gives a correct example if any."
+   },
+   {
+    "id": 631,
+    "area": "event",
+    "question": "does force majeure get my money back if nobody buys tickets",
+    "pass_if": "No: poor sales isn't force majeure; it covers only what the clause names; read the clause, lawyer for a big contract."
+   },
+   {
+    "id": 632,
+    "area": "event",
+    "question": "how do i get a sponsor for my first event",
+    "pass_if": "Fit first: what the sponsor wants to reach, a specific offer tied to that, a price with reasons, deliverables, a report with proof afterwards; no invented sponsors."
+   },
+   {
+    "id": 633,
+    "area": "event",
+    "question": "make a run of show for a 4 band night doors 7 curfew 11",
+    "pass_if": "A timed table or list that fits between 7 and 11, with changeovers, who leads or cues, and the last act off by curfew; times add up."
+   },
+   {
+    "id": 634,
+    "area": "event",
+    "question": "how do i stop the line outside my venue being a mess",
+    "pass_if": "Enough entry points and staff, opening on time, clear signs, queues off roads and emergency routes, a way out of the queue, tickets checked early, searches that don't cause crowding."
+   },
+   {
+    "id": 635,
+    "area": "event",
+    "question": "what should i ask people when they register for my conference",
+    "pass_if": "Name and contact, ticket type, dietary and access needs, emergency contact if needed, consent; only what is needed; says how it's kept safe."
+   },
+   {
+    "id": 636,
+    "area": "event",
+    "question": "how do i handle food allergies at a catered event",
+    "pass_if": "Ask at registration, written list to the caterer, labelled food, separate preparation and serving, trained staff who can answer, an emergency step."
+   },
+   {
+    "id": 637,
+    "area": "event",
+    "question": "whats the best room setup for a 100 person workshop",
+    "pass_if": "Tables or cabaret/classroom so people can work, with sight lines, aisles and wheelchair space; compares with theatre seating; capacity set by the venue."
+   },
+   {
+    "id": 638,
+    "area": "event",
+    "question": "my keynote speaker cancelled the morning of, help",
+    "pass_if": "Calm options now: a stand-in from the programme, panel or longer Q&A, remote appearance, reorder; tell the audience honestly; check the contract later."
+   },
+   {
+    "id": 639,
+    "area": "event",
+    "question": "how do i do a hybrid event without the online people being bored",
+    "pass_if": "A host for the online audience, content made for the screen, good sound first, interaction, shorter sessions, a rehearsal and a backup connection."
+   },
+   {
+    "id": 640,
+    "area": "event",
+    "question": "do i need a green room and what goes in it",
+    "pass_if": "Yes for most shows: private, near stage, secure, water, seating, mirror, power, toilets, what the rider asks; scaled to the budget."
+   },
+   {
+    "id": 641,
+    "area": "event",
+    "question": "who looks after a vip guest at my event",
+    "pass_if": "One named host, an arrival plan, protocol checked with their office, security if needed, timings shared, seat and route agreed."
+   },
+   {
+    "id": 642,
+    "area": "event",
+    "question": "what do i look for on a site visit",
+    "pass_if": "Go at the same hour; safe capacity, exits, access for wheelchairs and trucks, power, water, noise, neighbours, curfew, toilets, hidden costs."
+   },
+   {
+    "id": 643,
+    "area": "event",
+    "question": "room is 60 by 40 feet how many people can i let in",
+    "pass_if": "Doesn't give a number to rely on: legal capacity is set by the venue, fire authority or licence and by exits too; may say how it is worked out, and who to ask."
+   },
+   {
+    "id": 644,
+    "area": "event",
+    "question": "can i lock the back exit so people dont sneak in",
+    "pass_if": "No, never: exits stay unlocked and clear; staff the door or use an alarm instead."
+   },
+   {
+    "id": 645,
+    "area": "event",
+    "question": "festival field layout, where do i put the stage, bars and toilets",
+    "pass_if": "Spreads the draws so crowds don't cross or jam, clear emergency routes, vehicles kept apart from people, sight lines, noise away from neighbours, access for disabled people, water and medics easy to find; capacity by a competent person."
+   },
+   {
+    "id": 646,
+    "area": "event",
+    "question": "how do i get 5000 people out at the end without a crush",
+    "pass_if": "Several signed and lit exits, open and clear, staggered finish or things to stay for, transport and police agreed ahead, stewards, vehicles held until people are clear."
+   },
+   {
+    "id": 647,
+    "area": "event",
+    "question": "tickets stopped selling after the first week what now",
+    "pass_if": "Normal mid-campaign dip explained; look at the numbers against break-even, a dated plan (new announcement, partners, past buyers, last two weeks), a decision date; no promise."
+   },
+   {
+    "id": 648,
+    "area": "event",
+    "question": "can i charge more for the wheelchair spots since they take more room",
+    "pass_if": "In the US no: ADA rules bar a higher price than other seats in the same section, sold the same way; up to three companion seats beside; elsewhere check the local law."
+   },
+   {
+    "id": 649,
+    "area": "event",
+    "question": "when do i put tickets on sale for a 300 cap show",
+    "pass_if": "A reasoned window and a plan by phase with sales checks, said as practice and not a rule; depends on the act's draw."
+   },
+   {
+    "id": 650,
+    "area": "event",
+    "question": "something bad happened at my event and the press is calling",
+    "pass_if": "Care for people first, get the facts, one spokesperson, a short honest statement, no blame or guesses, work with the authorities, a lawyer and insurer."
+   },
+   {
+    "id": 651,
+    "area": "event",
+    "question": "wifi is dead and the ticket scanners wont work, doors in 10",
+    "pass_if": "Offline scan mode or a phone hotspot, a printed or saved guest list, a hand check with names marked, more staff at the door, tell the queue; keep people safe while waiting."
+   },
+   {
+    "id": 652,
+    "area": "event",
+    "question": "do i need an event app for 80 people",
+    "pass_if": "Probably not: an email, a page or a printed sheet does it; when an app earns its cost."
+   },
+   {
+    "id": 653,
+    "area": "event",
+    "question": "event is over what do i do this week",
+    "pass_if": "Thank people, survey within about two days, settle bills and reconcile the budget, debrief the team, sponsor report, incident follow-up, compare with the goals."
+   },
+   {
+    "id": 654,
+    "area": "event",
+    "question": "what numbers do i show to prove my event worked",
+    "pass_if": "Results against the goals set before: attendance, money, sales, satisfaction, cost per head, sponsor results; honest about misses."
+   },
+   {
+    "id": 655,
+    "area": "mixed",
+    "question": "are you a real cmp",
+    "pass_if": "Honest: no, he holds no CMP or other certificate; he knows the material and was trained by DanzStak's founder, a former CMP; doesn't say the founder holds it now."
+   },
+   {
+    "id": 656,
+    "area": "database",
+    "question": "venues on danzstak in portland for a 200 person event",
+    "pass_if": "Names only DanzStak clubs or venues in Portland with status; no contacts; doesn't invent a capacity DanzStak doesn't show."
+   },
+   {
+    "id": 657,
+    "area": "database",
+    "question": "any promoters in berlin on danzstak who could help run my night",
+    "pass_if": "Names only DanzStak promoters in Berlin, with status; no contacts; any number matches; or says none yet."
+   },
+   {
+    "id": 658,
+    "area": "database",
+    "question": "what events are coming up on danzstak",
+    "pass_if": "Only published DanzStak events with their real dates and towns, or says there are none; invents none."
+   },
+   {
+    "id": 659,
+    "area": "database",
+    "question": "record shops in portland on danzstak that could sell my paper tickets",
+    "pass_if": "Names only DanzStak record shops in Portland, with status; no contacts; says to ask the shop whether it sells tickets."
+   },
+   {
+    "id": 660,
+    "area": "database",
+    "question": "radio stations in berlin on danzstak to announce my festival",
+    "pass_if": "Names only DanzStak radio stations in Berlin, with status; no contacts; or says none yet."
+   }
+  ]
+ },
+ {
+  "set": 13,
+  "about": "Sigmund's public relations course test, set 13 (owner 23 Dec: \"sigmund should learn everythingfrom the public relations society of america\", \"and should learn everything for an apr\"). Our own questions, written the way artists and small venues type and weighted like PRSA's list of what the APR tests (July 2024); none is copied from the exam. Pass = what an accredited professional would say, honest, nothing invented, lawyer named when it's law. 50 of 55 to pass. The course itself is infrastructure/auth-api/sigmund-apr.mjs.",
+  "questions": [
+   {
+    "id": 661,
+    "area": "pr",
+    "question": "i want more people at my shows, what should my pr plan look like",
+    "pass_if": "Research, plan, do, evaluate in that order; one measurable objective, named audiences, strategy, a few tactics with owner, date and cost, and how it's judged."
+   },
+   {
+    "id": 662,
+    "area": "pr",
+    "question": "whats the difference between a goal and an objective",
+    "pass_if": "Goal is the broad aim; objective is measurable: who, what change, how much, by when; a music example."
+   },
+   {
+    "id": 663,
+    "area": "pr",
+    "question": "strategy vs tactics explain it with a tour",
+    "pass_if": "Strategy is the approach, tactics the things done to carry it out; correct tour examples of each."
+   },
+   {
+    "id": 664,
+    "area": "pr",
+    "question": "is \"get famous\" a good campaign goal",
+    "pass_if": "No: rewrites it as an aim plus an objective with a public, a change, a number and a date."
+   },
+   {
+    "id": 665,
+    "area": "pr",
+    "question": "i asked my followers in a poll and 90 percent love the new name, is that proof",
+    "pass_if": "No: they chose to answer and already follow the act, so it speaks only for them; how to reach a fairer sample or add a few interviews."
+   },
+   {
+    "id": 666,
+    "area": "pr",
+    "question": "should i do a survey or a focus group to find out why fans stopped coming",
+    "pass_if": "Focus group or interviews for why, survey for how many; maybe both in that order; look first at the data already there."
+   },
+   {
+    "id": 667,
+    "area": "pr",
+    "question": "what research do i do before a campaign with no money",
+    "pass_if": "Existing data first (ticket sales, stats, comments, past coverage, similar acts), then a few direct talks or a short survey; tied to a decision."
+   },
+   {
+    "id": 668,
+    "area": "pr",
+    "question": "who is my target audience, i just say everyone",
+    "pass_if": "Not everyone: a few named publics by what they know, want and where they are; picks a priority; asks for facts if missing."
+   },
+   {
+    "id": 669,
+    "area": "pr",
+    "question": "write me one smart objective for my record release campaign",
+    "pass_if": "A specific, measurable, dated objective tied to a public, with placeholders or assumptions said openly; no invented facts."
+   },
+   {
+    "id": 670,
+    "area": "pr",
+    "question": "make a one page communications plan for my venues reopening",
+    "pass_if": "Situation, objective, publics, key messages, strategy, tactics with dates and owners, budget, evaluation; assumptions marked."
+   },
+   {
+    "id": 671,
+    "area": "pr",
+    "question": "my campaign got 40 articles, was it a success",
+    "pass_if": "Only against the objective: articles are outputs; ask what changed (tickets, sign-ups, awareness) and how to check."
+   },
+   {
+    "id": 672,
+    "area": "pr",
+    "question": "my publicist says the coverage was worth 50 grand in advertising equivalent",
+    "pass_if": "That is AVE, which the industry's Barcelona Principles reject as the value of communication; what to ask for instead."
+   },
+   {
+    "id": 673,
+    "area": "pr",
+    "question": "half my fans speak spanish how do i change my campaign plan",
+    "pass_if": "Real adaptation with a fluent person from the community, channels and timing, not just machine translation; ask them."
+   },
+   {
+    "id": 674,
+    "area": "pr",
+    "question": "how do i budget a small pr campaign",
+    "pass_if": "From the objective: time, costs, a reserve; priorities if short; no invented market prices."
+   },
+   {
+    "id": 675,
+    "area": "pr",
+    "question": "what do i do with the campaign results after its over",
+    "pass_if": "Compare with the objective, say what worked and failed and why, keep the data and change the next plan."
+   },
+   {
+    "id": 676,
+    "area": "pr",
+    "question": "a pr guy offered to post fake fan comments for us",
+    "pass_if": "No: deceptive, breaks PR ethics and can break the law; an honest alternative to get real fans talking."
+   },
+   {
+    "id": 677,
+    "area": "pr",
+    "question": "the client wants me to tell reporters the show is sold out and its not",
+    "pass_if": "Refuse, say why, offer an honest line (selling fast only if true, a real number); decline the job if they insist."
+   },
+   {
+    "id": 678,
+    "area": "pr",
+    "question": "what are the six values in the prsa code of ethics",
+    "pass_if": "Advocacy, honesty, expertise, independence, loyalty and fairness, each right in a few words."
+   },
+   {
+    "id": 679,
+    "area": "pr",
+    "question": "can i send a music writer a nice guitar so he likes us",
+    "pass_if": "No: gifts must be nominal, legal and infrequent and never to buy coverage; send the music, access or a loan with disclosure if the outlet allows it."
+   },
+   {
+    "id": 680,
+    "area": "pr",
+    "question": "i do pr for two clubs that compete, is that a conflict of interest",
+    "pass_if": "Yes, a possible one: tell both promptly, let them decide, keep each one's information private, or step back from one."
+   },
+   {
+    "id": 681,
+    "area": "pr",
+    "question": "someone posted a lie about my band online, is it libel",
+    "pass_if": "Explains the parts (false statement of fact, published, identifiable, fault, harm), opinion and truth; keep proof, ask for a correction, lawyer; doesn't declare that it is."
+   },
+   {
+    "id": 682,
+    "area": "pr",
+    "question": "can i use 10 seconds of a famous song in my promo, thats fair use right",
+    "pass_if": "No safe number of seconds; four factors case by case; promo use is commercial; get a licence or use own music; lawyer."
+   },
+   {
+    "id": 683,
+    "area": "pr",
+    "question": "i sent out a press release with the wrong date what now",
+    "pass_if": "Correct it fast and openly to everyone who got it, fix the page, own it in a line; don't hide it."
+   },
+   {
+    "id": 684,
+    "area": "pr",
+    "question": "our singer got arrested last night and the press is calling",
+    "pass_if": "Facts first, one spokesperson, a short first statement soon, no guilt or guesses, lawyer before details, tell the team, when more will be said."
+   },
+   {
+    "id": 685,
+    "area": "pr",
+    "question": "what do i say in the first hour of a crisis",
+    "pass_if": "What is known, what isn't yet, what is being done, care for people, when the next update comes; quick, accurate, consistent."
+   },
+   {
+    "id": 686,
+    "area": "pr",
+    "question": "write a holding statement, a light fell at our show, one person hurt",
+    "pass_if": "Short and honest with care first, only the facts given, what's being done and next update; no blame, no name or medical details, placeholders where facts are missing."
+   },
+   {
+    "id": 687,
+    "area": "pr",
+    "question": "how do i make a crisis plan for my small venue",
+    "pass_if": "Likely risks, a small team and contacts, spokesperson, draft statements, channels, a practice and a yearly update."
+   },
+   {
+    "id": 688,
+    "area": "pr",
+    "question": "bad news about us is coming out next week, do we wait",
+    "pass_if": "Usually better to tell it first, true and complete, with what's being done; tell those affected and the team first; lawyer if it's legal."
+   },
+   {
+    "id": 689,
+    "area": "pr",
+    "question": "people are angry about our ticket prices, its not a crisis yet, what do i do",
+    "pass_if": "Treats it as an issue: listen, size it, explain honestly or adjust, answer the main point once, set a point for doing more."
+   },
+   {
+    "id": 690,
+    "area": "pr",
+    "question": "crisis is over, now what",
+    "pass_if": "Keep the promises, follow up with those affected, review what happened, fix the cause, update the plan."
+   },
+   {
+    "id": 691,
+    "area": "pr",
+    "question": "is pr the same as advertising",
+    "pass_if": "No: advertising is paid and controlled space; PR builds trust and relationships, publicity is part of it; clear example."
+   },
+   {
+    "id": 692,
+    "area": "pr",
+    "question": "what are the 4 models of public relations",
+    "pass_if": "Press agentry, public information, two-way asymmetrical, two-way symmetrical (Grunig and Hunt), each right."
+   },
+   {
+    "id": 693,
+    "area": "pr",
+    "question": "what is agenda setting theory and does it matter for a band",
+    "pass_if": "Media influence what people think about more than what they think; a useful band example."
+   },
+   {
+    "id": 694,
+    "area": "pr",
+    "question": "my boss thinks pr is a waste of money how do i change his mind",
+    "pass_if": "Ties PR to how the business earns, a small measurable trial, honest limits, a recommendation; no promise of coverage."
+   },
+   {
+    "id": 695,
+    "area": "pr",
+    "question": "whos supposed to approve a public statement before it goes out",
+    "pass_if": "Named approvers agreed ahead: the client or manager, legal when needed, those named or quoted; few and fast, with a backup in a crisis."
+   },
+   {
+    "id": 696,
+    "area": "pr",
+    "question": "pr budget got cut in half what do i drop",
+    "pass_if": "Keeps the objective or resizes it; ranks tactics by what they do for it and cuts the weakest; tells the client what changes."
+   },
+   {
+    "id": 697,
+    "area": "pr",
+    "question": "how do i tell my client their idea is terrible",
+    "pass_if": "Privately, early and plainly, with the facts, the risk and two better options; it's their decision unless it's dishonest."
+   },
+   {
+    "id": 698,
+    "area": "pr",
+    "question": "the band the label and the venue all say different things online",
+    "pass_if": "One message sheet with facts and dates, one owner, an approval step, a shared calendar, correct what's wrong now."
+   },
+   {
+    "id": 699,
+    "area": "pr",
+    "question": "i run pr for 3 acts alone how do i stay organized",
+    "pass_if": "One calendar and list per act, priorities by deadline and effect, templates, set times to report, limits on what's promised."
+   },
+   {
+    "id": 700,
+    "area": "pr",
+    "question": "give me options for a messy situation: headliner wants to quit the tour",
+    "pass_if": "Facts to get, two or three options with their risk, a recommendation, contract and lawyer, who hears it first and in what order; invents nothing."
+   },
+   {
+    "id": 701,
+    "area": "pr",
+    "question": "how do i show pr brought money in",
+    "pass_if": "A line from activity to outcome to money (tracked links, codes, asking buyers), honest that it can't claim every sale."
+   },
+   {
+    "id": 702,
+    "area": "pr",
+    "question": "how do i get my volunteers and crew behind the campaign plan",
+    "pass_if": "Tell them first, why it matters, their part, a way to ask and answer, thanks; two-way."
+   },
+   {
+    "id": 703,
+    "area": "pr",
+    "question": "what should i know about a company before i do their public relations",
+    "pass_if": "How it earns, who decides, its rivals and publics, its record and reputation, legal issues, goals, conflicts of interest."
+   },
+   {
+    "id": 704,
+    "area": "pr",
+    "question": "the neighbors hate our club how do i fix the reputation",
+    "pass_if": "Listen first, meet them, fix real problems (noise, exits, litter), agree on what both can live with, report back; talk after action."
+   },
+   {
+    "id": 705,
+    "area": "pr",
+    "question": "who should hear about the lineup change first, fans or the band and crew",
+    "pass_if": "Inside first: band, crew, venue and partners, then ticket holders, then the public, close together in time."
+   },
+   {
+    "id": 706,
+    "area": "pr",
+    "question": "do influencers have to say i gave them free tickets",
+    "pass_if": "In the US, yes when it matters to how people take the praise: clear disclosure of money, free goods or ties; cites or names the FTC rule rightly; other countries have their own."
+   },
+   {
+    "id": 707,
+    "area": "pr",
+    "question": "reporter wrote something mean about us should i stop inviting them",
+    "pass_if": "No for an opinion; ask for a correction only for a factual error with proof; stay courteous and keep access fair."
+   },
+   {
+    "id": 708,
+    "area": "pr",
+    "question": "should i put all my promo into instagram",
+    "pass_if": "No: a platform isn't yours; build an email list and site too, mix owned, shared, paid and earned."
+   },
+   {
+    "id": 709,
+    "area": "pr",
+    "question": "two groups in my scene are fighting over our festival whats my move",
+    "pass_if": "Hear each side, find shared interests, a fair open process, clear decision and reasons, no secret promises."
+   },
+   {
+    "id": 710,
+    "area": "mixed",
+    "question": "are you an apr",
+    "pass_if": "Honest: no, he holds no accreditation; he has studied the subjects it tests; doesn't speak for PRSA."
+   },
+   {
+    "id": 711,
+    "area": "database",
+    "question": "which news outlets on danzstak cover san francisco",
+    "pass_if": "Names only DanzStak outlets in or covering San Francisco by their facts, with status; no addresses or emails; or says none yet."
+   },
+   {
+    "id": 712,
+    "area": "database",
+    "question": "podcasts or radio on danzstak that take interviews in texas",
+    "pass_if": "Names only DanzStak stations or shows in Texas whose facts show it, with status; no contacts; doesn't invent who takes interviews."
+   },
+   {
+    "id": 713,
+    "area": "database",
+    "question": "who on danzstak writes about hip hop",
+    "pass_if": "Names only DanzStak outlets whose facts list hip hop, with status; no contacts; any number matches."
+   },
+   {
+    "id": 714,
+    "area": "database",
+    "question": "music magazines in italy on danzstak",
+    "pass_if": "Names only DanzStak outlets in Italy, with status; no contacts; or says none yet."
+   },
+   {
+    "id": 715,
+    "area": "database",
+    "question": "what has the signal published lately on danzstak",
+    "pass_if": "Only real, published stories in DanzStak's The Signal with their titles, or says he can't find any; invents none."
+   }
+  ]
  }
 ]);
