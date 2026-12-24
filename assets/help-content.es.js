@@ -232,8 +232,8 @@
         { steps: ["Menú → El Escenario. Di dónde quieres tocar, en una frase, y toca Planear mi gira.", "Toca Buscar salas y añade las que te gusten a tu lista de contratación.", "Abre Revisar las salas elegidas. Para cada sala, aplica una propuesta, rellénala y toca Vista previa del correo exacto.", "Toca Aprobar y enviar. Cada correo lleva un enlace privado a tu EPK para esa sala."] },
         "Necesitas un EPK publicado con un nombre, una foto, una bio, un enlace de música, un video o una foto en directo y un contacto de contratación. Nunca se envía nada sin tu aprobación." ] },
       { id: "opencalls", q: "¿Dónde encuentro conciertos a los que apuntarme?", a: [
-        "Menú → El Escenario → Convocatorias. Cada noche Sigmund busca festivales, salas, micros abiertos y concursos que buscan bandas y DJ, y lee cada uno en la página del organizador. Ves la fecha límite y, en rojo, cuándo hay que pagar.",
-        "Inscribirme abre la página del organizador, y te inscribes allí. DanzStak no envía nada por ti. Una convocatoria sale de la lista cuando pasa su fecha o su página deja de mostrarla." ] },
+        "Music HQ → Convocatorias, o Menú → El Escenario → Convocatorias. Cada noche Sigmund busca festivales, salas, micros abiertos y concursos que buscan bandas y DJ, y lee cada uno en la página del organizador. Ves la fecha límite y, en rojo, cuándo hay que pagar.",
+        "Inscribirme abre la página del organizador, y te inscribes allí. Proponerte es gratis: Proponerme gratis escribe una propuesta corta con el enlace de tu EPK, cambias lo que quieras y la copia para el formulario del organizador. DanzStak no envía nada por ti. Una convocatoria sale de la lista cuando pasa su fecha o su página deja de mostrarla." ] },
       { id: "credits", q: "¿Cuánto cuesta un correo de contratación?", a: [
         "Un correo de contratación usa un crédito. Un crédito cuesta $3.65 con todo incluido ($2.50 más la comisión de DanzStak). Toca Comprar créditos arriba en el Escenario o en tu panel de contratación para comprar 1, 5, 10 o 20.",
         "Si la sala no abre tu EPK en 30 días, o la dirección rebota, el crédito vuelve a tu saldo." ] },

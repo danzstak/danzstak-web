@@ -84,10 +84,10 @@ function fixture(pathname) {
       assert.ok(state.scrollWidth <= width && state.bodyWidth <= width, `${width}px HQ overflow: ${JSON.stringify(state)}`);
       assert.ok(state.targets.every(item => item.width >= 44 && item.height >= 44), `${width}px HQ touch target failure: ${JSON.stringify(state.targets)}`);
       // Owner 13 Dec 2026: "There is all that space no need to hide a button off to the right", "Make it 2x2": every shortcut in view.
-      assert.equal(state.tools.length, 4, `${width}px Music HQ shortcuts: ${JSON.stringify(state.tools)}`);
+      assert.equal(state.tools.length, 6, `${width}px Music HQ shortcuts: ${JSON.stringify(state.tools)}`);
       assert.ok(state.tools.every(item => item.left >= 0 && item.right <= width && item.height >= 44 && !item.clipped), `${width}px a Music HQ shortcut is cut off or hidden: ${JSON.stringify(state.tools)}`);
       const rows = [...new Set(state.tools.map(item => item.top))].length;
-      assert.equal(rows, width <= 760 ? 2 : 1, `${width}px Music HQ shortcuts must be 2 by 2 on a phone, one row on a wide screen: ${JSON.stringify(state.tools)}`);
+      assert.equal(rows, 2, `${width}px Music HQ shortcuts are two rows of three (owner 24 Dec: "6 buttons make it 2 rows"): ${JSON.stringify(state.tools)}`);
       assert.ok(state.navs <= 1, `${width}px duplicate mobile navigation`);
       if (captureDir) { fs.mkdirSync(captureDir,{recursive:true}); await page.screenshot({ path:path.join(captureDir,`artist-hq-${width}.png`), fullPage:true }); }
       await Promise.all([

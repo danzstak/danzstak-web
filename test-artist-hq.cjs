@@ -14,8 +14,8 @@ const worker = read("service-worker.js");
 assert.match(feed, /href="#hq" data-feature="HQ"/);
 assert.match(feed, /Music HQ/);
 assert.match(feed, /booking-selections\.html#tourManagerTitle/);
-assert.match(feed, /assets\/artist-hq\.css\?v=8/);
-assert.match(feed, /assets\/artist-hq\.js\?v=9/);
+assert.match(feed, /assets\/artist-hq\.css\?v=9/);
+assert.match(feed, /assets\/artist-hq\.js\?v=10/);
 assert.match(enhancements, /\["HQ", "Friends"/);
 assert.match(enhancements, /danzstakArtistHq\?\.render/);
 assert.match(hq, /get\("\/epk"\)/);
@@ -32,7 +32,9 @@ assert.match(hq, /\["Record shops", "record-stores\.html"\]/, "Record shops are 
 assert.match(css, /\.artist-hq-tiles\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "2-column tiles on phones");
 assert.match(css, /\.artist-hq-label\{[^}]*white-space:nowrap/, "tile labels stay on one line");
 // Owner 13 Dec 2026: "There is all that space no need to hide a button off to the right", "Make it 2x2".
-assert.match(css, /\.artist-hq-tools\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "Music HQ shortcuts sit 2 by 2 on a phone");
+// Owner 24 Dec 2026: "put tracklist with the other buttons the stage and records stores anad make the buttons a little smaller".
+assert.match(hq, /\["Record shops", "record-stores\.html"\], \["Track lists", "setlists\.html"\], \["Open calls", "booking\.html\?tab=calls"\], \["Newsletters", "newsletters\.html"\]/, "Track lists sits with the other shortcuts, Open calls next to it (owner: \"open calls next to tracklist\")");
+assert.match(css, /\.artist-hq-tools\{display:flex;flex-wrap:wrap/, "Music HQ shortcuts wrap, all in view");
 assert.doesNotMatch(css, /\.artist-hq-tools\{[^}]*overflow-x/, "Music HQ shortcuts never scroll sideways out of view");
 assert.match(hq, /messages\.html\?section=bookings&outreach=/, "one waiting venue must open its exact private SYNC thread");
 assert.match(hq, /messages\.html\?section=bookings/, "the HQ fallback must open the SYNC Bookings inbox");
@@ -44,7 +46,7 @@ assert.match(css, /@media\(max-width:760px\)/);
 assert.match(booking, /assets\/booking-selections\.js\?v=49/);
 assert.match(bookingJs, /searchParams\.get\("focusVenue"\)/);
 assert.match(bookingJs, /focusFollowUpVenue\(followUpFocusVenue\)/);
-assert.match(worker, /danzstak-shell-v1429/);
+assert.match(worker, /danzstak-shell-v1430/);
 assert.match(worker, /\/assets\/artist-hq\.js/);
 assert.match(worker, /\/assets\/artist-hq\.css/);
 

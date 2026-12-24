@@ -3,26 +3,28 @@
 // them to a aopen calls tab for users to fnd gigs"). Festivals, support slots, open mics and contests looking for acts, found by
 // Sigmund's night runs on the organisers' own pages (sigmund-gigs.mjs). Each shows its closing date, where it was checked, and in
 // red when an act has to pay. Apply opens the organiser's own page: DanzStak sends nothing. ?tab=calls opens it.
+// Music HQ shows the first three (owner, same day: "open calls should go in the hq"), with See all to the full tab.
 (() => {
-  const main = document.getElementById("bookingMain"); if (!main || window.danzstakOpenCalls) return;
+  if (window.danzstakOpenCalls) return;
+  const main = document.getElementById("bookingMain");
   const API = "https://api.danzstak.com", STEP = 20, DAY = 86400000;
   const EN = { label: "The Stage", clubs: "Find clubs", tab: "Open calls", title: "Open calls for bands and DJs", lead: "Festivals, venues and open mics looking for acts. Sigmund checks the organisers' own pages every night.", search: "Town, country or style", all: "All", free: "Free to apply",
     kinds: { festival: "Festival", support: "Support slot", residency: "Residency", showcase: "Showcase", open_mic: "Open mic", band_night: "Band night", contest: "Contest", other: "Gig" },
     reading: "Getting the open calls…", home: "In your town", rest: "Everywhere", by: "Apply by {date}", today: "Closes today", one: "1 day left", left: "{n} days left", noDate: "No closing date given", when: "When: {words}", pay: "You have to pay", nopay: "Free to apply", unsaid: "The page doesn't mention a fee. Ask before you agree.", pays: "Pay: {words}",
-    checked: "Checked {date} on {site}", apply: "Apply", open: "Opens {site}", more: "Show more", none: "Nothing open matches that. Try another town or style.", empty: "No open calls yet. Sigmund looks every night, so check back tomorrow.", failed: "Open calls didn't load.", again: "Try again", signin: "Sign in to see the open calls.", count: "{n} open calls", countOne: "1 open call" };
+    checked: "Checked {date} on {site}", apply: "Apply", open: "Opens {site}", more: "Show more", none: "Nothing open matches that. Try another town or style.", empty: "No open calls yet. Sigmund looks every night, so check back tomorrow.", failed: "Open calls didn't load.", again: "Try again", signin: "Sign in to see the open calls.", count: "{n} open calls", countOne: "1 open call", see: "See all open calls", pitch: "Pitch for free", yours: "Your pitch. Change anything you like.", copy: "Copy and open {site}", copied: "Copied. Paste it into their form or message.", hand: "Select the words and copy them, then open the page.", noEpk: "Publish your EPK and its link goes in here.", writing: "Writing your pitch…" };
   const WORDS = {
     it: { label: "Il Palco", clubs: "Trova locali", tab: "Bandi aperti", title: "Bandi aperti per band e DJ", lead: "Festival, locali e open mic che cercano artisti. Sigmund controlla ogni notte le pagine degli organizzatori.", search: "Città, paese o genere", all: "Tutti", free: "Iscrizione gratis",
       kinds: { festival: "Festival", support: "Apertura", residency: "Residenza", showcase: "Showcase", open_mic: "Open mic", band_night: "Serata band", contest: "Concorso", other: "Concerto" },
       reading: "Cerco i bandi aperti…", home: "Nella tua città", rest: "Ovunque", by: "Iscriviti entro il {date}", today: "Chiude oggi", one: "Resta 1 giorno", left: "Restano {n} giorni", noDate: "Nessuna scadenza indicata", when: "Quando: {words}", pay: "Bisogna pagare", nopay: "Iscrizione gratis", unsaid: "La pagina non parla di costi. Chiedi prima di accettare.", pays: "Compenso: {words}",
-      checked: "Controllato il {date} su {site}", apply: "Iscriviti", open: "Apre {site}", more: "Mostra altri", none: "Nessun bando corrisponde. Prova un'altra città o un altro genere.", empty: "Ancora nessun bando aperto. Sigmund cerca ogni notte, torna domani.", failed: "I bandi non si sono caricati.", again: "Riprova", signin: "Accedi per vedere i bandi aperti.", count: "{n} bandi aperti", countOne: "1 bando aperto" },
+      checked: "Controllato il {date} su {site}", apply: "Iscriviti", open: "Apre {site}", more: "Mostra altri", none: "Nessun bando corrisponde. Prova un'altra città o un altro genere.", empty: "Ancora nessun bando aperto. Sigmund cerca ogni notte, torna domani.", failed: "I bandi non si sono caricati.", again: "Riprova", signin: "Accedi per vedere i bandi aperti.", count: "{n} bandi aperti", countOne: "1 bando aperto", see: "Vedi tutti i bandi", pitch: "Proponiti gratis", yours: "La tua proposta. Cambia quello che vuoi.", copy: "Copia e apri {site}", copied: "Copiato. Incollalo nel loro modulo o messaggio.", hand: "Seleziona il testo e copialo, poi apri la pagina.", noEpk: "Pubblica il tuo EPK e qui entra il suo link.", writing: "Scrivo la tua proposta…" },
     fr: { label: "La Scène", clubs: "Trouver des clubs", tab: "Appels ouverts", title: "Appels ouverts aux groupes et DJ", lead: "Des festivals, des salles et des scènes ouvertes cherchent des artistes. Sigmund vérifie chaque nuit les pages des organisateurs.", search: "Ville, pays ou style", all: "Tous", free: "Candidature gratuite",
       kinds: { festival: "Festival", support: "Première partie", residency: "Résidence", showcase: "Showcase", open_mic: "Scène ouverte", band_night: "Soirée groupes", contest: "Concours", other: "Concert" },
       reading: "Je cherche les appels ouverts…", home: "Dans ta ville", rest: "Partout", by: "Candidature avant le {date}", today: "Se termine aujourd'hui", one: "Il reste 1 jour", left: "Il reste {n} jours", noDate: "Pas de date limite indiquée", when: "Quand : {words}", pay: "Il faut payer", nopay: "Candidature gratuite", unsaid: "La page ne parle pas de frais. Demande avant d'accepter.", pays: "Cachet : {words}",
-      checked: "Vérifié le {date} sur {site}", apply: "Postuler", open: "Ouvre {site}", more: "En voir plus", none: "Aucun appel ne correspond. Essaie une autre ville ou un autre style.", empty: "Pas encore d'appel ouvert. Sigmund cherche chaque nuit, reviens demain.", failed: "Les appels ouverts ne se sont pas chargés.", again: "Réessayer", signin: "Connecte-toi pour voir les appels ouverts.", count: "{n} appels ouverts", countOne: "1 appel ouvert" },
+      checked: "Vérifié le {date} sur {site}", apply: "Postuler", open: "Ouvre {site}", more: "En voir plus", none: "Aucun appel ne correspond. Essaie une autre ville ou un autre style.", empty: "Pas encore d'appel ouvert. Sigmund cherche chaque nuit, reviens demain.", failed: "Les appels ouverts ne se sont pas chargés.", again: "Réessayer", signin: "Connecte-toi pour voir les appels ouverts.", count: "{n} appels ouverts", countOne: "1 appel ouvert", see: "Voir tous les appels", pitch: "Se proposer gratuitement", yours: "Ta proposition. Change ce que tu veux.", copy: "Copier et ouvrir {site}", copied: "Copié. Colle-le dans leur formulaire ou message.", hand: "Sélectionne le texte et copie-le, puis ouvre la page.", noEpk: "Publie ton EPK et son lien s'ajoute ici.", writing: "J'écris ta proposition…" },
     es: { label: "El Escenario", clubs: "Buscar salas", tab: "Convocatorias", title: "Convocatorias para bandas y DJ", lead: "Festivales, salas y micros abiertos que buscan artistas. Sigmund revisa cada noche las páginas de los organizadores.", search: "Ciudad, país o estilo", all: "Todas", free: "Inscripción gratis",
       kinds: { festival: "Festival", support: "Telonero", residency: "Residencia", showcase: "Showcase", open_mic: "Micro abierto", band_night: "Noche de bandas", contest: "Concurso", other: "Concierto" },
       reading: "Buscando las convocatorias…", home: "En tu ciudad", rest: "En todas partes", by: "Inscríbete antes del {date}", today: "Se cierra hoy", one: "Queda 1 día", left: "Quedan {n} días", noDate: "Sin fecha límite indicada", when: "Cuándo: {words}", pay: "Hay que pagar", nopay: "Inscripción gratis", unsaid: "La página no habla de costes. Pregunta antes de aceptar.", pays: "Pago: {words}",
-      checked: "Revisado el {date} en {site}", apply: "Inscribirme", open: "Abre {site}", more: "Ver más", none: "Ninguna convocatoria coincide. Prueba otra ciudad u otro estilo.", empty: "Aún no hay convocatorias. Sigmund busca cada noche, vuelve mañana.", failed: "Las convocatorias no se han cargado.", again: "Probar otra vez", signin: "Inicia sesión para ver las convocatorias.", count: "{n} convocatorias", countOne: "1 convocatoria" }
+      checked: "Revisado el {date} en {site}", apply: "Inscribirme", open: "Abre {site}", more: "Ver más", none: "Ninguna convocatoria coincide. Prueba otra ciudad u otro estilo.", empty: "Aún no hay convocatorias. Sigmund busca cada noche, vuelve mañana.", failed: "Las convocatorias no se han cargado.", again: "Probar otra vez", signin: "Inicia sesión para ver las convocatorias.", count: "{n} convocatorias", countOne: "1 convocatoria", see: "Ver todas las convocatorias", pitch: "Proponerme gratis", yours: "Tu propuesta. Cambia lo que quieras.", copy: "Copiar y abrir {site}", copied: "Copiado. Pégalo en su formulario o mensaje.", hand: "Selecciona el texto y cópialo, luego abre la página.", noEpk: "Publica tu EPK y su enlace aparecerá aquí.", writing: "Escribiendo tu propuesta…" }
   };
   const lang = () => { const base = String(document.documentElement.lang || "").slice(0, 2).toLowerCase(); return WORDS[base] ? base : "en"; }, say = () => WORDS[lang()] || EN;
   const el = (tag, className = "", text = "") => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
@@ -30,6 +32,48 @@
   const day = (value, year = true) => new Date(value).toLocaleDateString(document.documentElement.lang || "en", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
   const safe = value => { try { const url = new URL(value); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } };
   const siteOf = value => { try { return new URL(value).hostname.replace(/^www\./, ""); } catch { return ""; } };
+
+  const town = value => plain(value).split(",")[0].trim();
+  // A pitch costs nothing here (owner 24 Dec 2026: "and free for member to pitch"): the act's own details and EPK link in a few plain
+  // lines, theirs to change, copied for the organiser's form. No booking email is used and DanzStak sends nothing. It is written in
+  // the organiser's language where the page's country tells it, else in English.
+  const TEXTS = {
+    en: a => [`Hi ${a.to},`, `We're ${a.act}${a.genre ? `, ${a.genre}` : ""}${a.home ? ` from ${a.home}` : ""}. We'd like to play ${a.title}.`, a.epk && `Our music, video and press kit: ${a.epk}`, "Thanks for listening,", a.act],
+    it: a => [`Ciao ${a.to},`, `siamo ${a.act}${a.genre ? `, ${a.genre}` : ""}${a.home ? `, da ${a.home}` : ""}. Vorremmo suonare a ${a.title}.`, a.epk && `La nostra musica, i video e il press kit: ${a.epk}`, "Grazie per l'ascolto,", a.act],
+    fr: a => [`Bonjour ${a.to},`, `Nous sommes ${a.act}${a.genre ? `, ${a.genre}` : ""}${a.home ? `, de ${a.home}` : ""}. Nous aimerions jouer à ${a.title}.`, a.epk && `Notre musique, nos vidéos et notre dossier de presse : ${a.epk}`, "Merci de votre écoute,", a.act],
+    es: a => [`Hola, ${a.to}:`, `Somos ${a.act}${a.genre ? `, ${a.genre}` : ""}${a.home ? `, de ${a.home}` : ""}. Nos gustaría tocar en ${a.title}.`, a.epk && `Nuestra música, vídeos y dossier de prensa: ${a.epk}`, "Gracias por escucharnos,", a.act]
+  };
+  const SPOKEN = { italy: "it", italia: "it", france: "fr", spain: "es", espana: "es", mexico: "es", argentina: "es", colombia: "es", chile: "es" };
+  let mine = null;
+  async function myAct() {
+    const read = async path => { const response = await fetch(API + path, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(12000) }); if (!response.ok) throw new Error("Unavailable"); return response.json(); };
+    const [epk, book] = await Promise.all([read("/epk").catch(() => ({})), read("/booking-pipeline").catch(() => ({}))]), kit = epk.kit || {}, artist = book.artist || {}, id = String(epk.publicId || "");
+    const link = epk.published === true ? safe(epk.shareUrl) || (/^[a-z0-9-]{3,64}$/.test(id) ? `https://danzstak.com/epk.html?id=${id}` : "") : "";
+    return { act: String(artist.name || kit.artistName || "").trim(), genre: String(artist.genre || (Array.isArray(kit.genres) ? kit.genres.slice(0, 2).join(" / ") : "")).trim(), home: String(artist.hometown || kit.hometown || "").trim(), epk: link };
+  }
+  function pitchBox(call, go) {
+    const box = el("div", "open-call__pitch"), button = el("button", "open-calls__more", say().pitch); button.type = "button"; button.setAttribute("aria-expanded", "false"); box.append(button);
+    button.addEventListener("click", async () => {
+      const w = say(); button.disabled = true; button.textContent = w.writing; const act = await (mine ||= myAct()); if (!act.act || !act.epk) mine = null; // ask again once they've added it
+      const label = el("label", "", w.yours), words = el("textarea"), open = el("a", "open-call__apply", w.copy.replace("{site}", siteOf(go))), told = el("p", "open-call__told"); told.setAttribute("role", "status");
+      words.rows = 9; words.maxLength = 3000; words.value = (TEXTS[SPOKEN[plain(call.country)]] || TEXTS.en)({ ...act, act: act.act || "…", to: call.organiser, title: call.title }).filter(Boolean).join("\n\n"); label.append(words);
+      open.href = go; open.target = "_blank"; open.rel = "noopener noreferrer"; open.addEventListener("click", () => { Promise.resolve().then(() => navigator.clipboard.writeText(words.value)).then(() => { told.textContent = w.copied; }, () => { told.textContent = w.hand; words.focus(); words.select(); }); });
+      box.replaceChildren(label); if (!act.epk) { const build = el("a", "open-call__from", w.noEpk); build.href = "epk.html"; box.append(build); } box.append(open, told); words.focus({ preventScroll: true });
+    });
+    return box;
+  }
+  const countLine = n => n === 1 ? say().countOne : say().count.replace("{n}", n);
+  // Music HQ's block: `found` is the list, or null when it couldn't be read; `home` is the member's own town.
+  function hq(root, found, home = "") {
+    root.classList.add("open-calls"); root.id = "hqOpenCalls"; root.setAttribute("translate", "no"); root.dataset.noTranslate = "";
+    const paint = () => {
+      const w = say(), here = town(home), all = Array.isArray(found) ? found : [], own = here ? all.filter(call => town(call.town) === here) : [], line = el("p", "open-calls__status", found === null ? w.failed : all.length ? countLine(all.length) : w.empty), cards = el("div", "open-calls__list");
+      cards.append(...[...own, ...all.filter(call => !own.includes(call))].slice(0, 3).map(card)); root.replaceChildren(el("h2", "open-calls__title", w.tab), line);
+      if (all.length) root.append(cards);
+      if (all.length > 3 || found === null) { const see = el("a", "open-calls__more", w.see); see.href = "booking.html?tab=calls"; root.append(see); }
+    };
+    paint(); new MutationObserver((_, watcher) => { if (root.isConnected) paint(); else watcher.disconnect(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  }
 
   let calls = null, loading = false, trouble = "", kind = "", free = false, shown = STEP;
   const tabs = el("div", "stage-tabs"), panel = el("section", "open-calls"); tabs.setAttribute("role", "tablist"); panel.id = "openCalls"; panel.hidden = true; panel.setAttribute("role", "tabpanel"); panel.setAttribute("aria-labelledby", "openCallsTab");
@@ -41,7 +85,7 @@
 
   const daysLeft = value => { const now = new Date(), [y, m, d] = value.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY); };
   // The member's own town comes first; the page never says how far a call is, because the organisers' pages don't.
-  const homeTown = () => plain(document.getElementById("startCity")?.value).split(",")[0].trim();
+  const homeTown = () => town(document.getElementById("startCity")?.value);
   function card(call) {
     const w = say(), node = el("article", "open-call"), head = el("div", "open-call__head"), place = [call.town, call.country].filter(Boolean).join(", "), page = safe(call.page), go = safe(call.apply) || page;
     head.append(el("span", "open-call__kind", w.kinds[call.kind] || w.kinds.other));
@@ -52,7 +96,7 @@
     if (call.genres?.length) node.append(el("p", "", call.genres.join(" · ")));
     if (call.pays) node.append(el("p", "", w.pays.replace("{words}", `“${call.pays}”`)));
     node.append(call.fee === "yes" ? el("p", "open-call__pay", call.feeWords ? `${w.pay}: “${call.feeWords}”` : w.pay) : el("p", "", call.fee === "no" ? w.nopay : w.unsaid));
-    if (go) { const link = el("a", "open-call__apply", w.apply); link.href = go; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("aria-label", `${w.apply}: ${call.title}. ${w.open.replace("{site}", siteOf(go))}`); node.append(link); }
+    if (go) { const link = el("a", "open-call__apply", w.apply); link.href = go; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("aria-label", `${w.apply}: ${call.title}. ${w.open.replace("{site}", siteOf(go))}`); node.append(link, pitchBox(call, go)); }
     const from = el("a", "open-call__from", w.checked.replace("{date}", day(call.seenAt)).replace("{site}", siteOf(page))); if (page) { from.href = page; from.target = "_blank"; from.rel = "noopener noreferrer"; } node.append(from);
     return node;
   }
@@ -64,8 +108,8 @@
     const kinds = [...new Set(calls.map(call => call.kind))];
     pills.append(pill(w.all, !kind && !free, () => { kind = ""; free = false; shown = STEP; draw(); }), ...(calls.some(call => call.fee === "no") ? [pill(w.free, free, () => { free = !free; shown = STEP; draw(); })] : []), ...kinds.map(name => pill(w.kinds[name] || w.kinds.other, kind === name, () => { kind = kind === name ? "" : name; shown = STEP; draw(); })));
     const words = plain(search.value).split(/\s+/).filter(Boolean), fits = calls.filter(call => (!kind || call.kind === kind) && (!free || call.fee === "no") && (!words.length || (text => words.every(word => text.includes(word)))(plain([call.title, call.organiser, call.town, call.country, w.kinds[call.kind], ...(call.genres || [])].join(" ")))));
-    status.textContent = !fits.length ? w.none : fits.length === 1 ? w.countOne : w.count.replace("{n}", fits.length); if (!fits.length) return;
-    const town = homeTown(), near = town ? fits.filter(call => plain(call.town) === town) : [], ordered = [...near, ...fits.filter(call => !near.includes(call))];
+    status.textContent = !fits.length ? w.none : countLine(fits.length); if (!fits.length) return;
+    const here = homeTown(), near = here ? fits.filter(call => town(call.town) === here) : [], ordered = [...near, ...fits.filter(call => !near.includes(call))];
     ordered.slice(0, shown).forEach((call, i) => { if (near.length && (i === 0 || i === near.length)) list.append(el("h2", "", i ? w.rest : w.home)); list.append(card(call)); });
     if (ordered.length > shown) { const more = el("button", "open-calls__more", w.more); more.type = "button"; more.addEventListener("click", () => { const from = shown; shown += STEP; draw(); list.querySelectorAll(".open-call")[from]?.querySelector("a")?.focus({ preventScroll: true }); }); list.append(more); }
   }
@@ -82,11 +126,11 @@
     if (keep) { const url = new URL(location.href); if (open) url.searchParams.set("tab", "calls"); else url.searchParams.delete("tab"); history.replaceState(history.state, "", url); }
     if (open && !calls) void load(); else draw();
   }
+  window.danzstakOpenCalls = { show, hq }; if (!main) return;
   clubsTab.addEventListener("click", () => show(false)); callsTab.addEventListener("click", () => show(true));
   tabs.addEventListener("keydown", event => { if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return; event.preventDefault(); const open = panel.hidden; show(open); (open ? callsTab : clubsTab).focus(); });
   search.addEventListener("input", () => { shown = STEP; draw(); });
   document.getElementById("startCity")?.addEventListener("change", draw); document.getElementById("saveBookingIdentity")?.addEventListener("click", draw);
   main.prepend(tabs, panel); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  window.danzstakOpenCalls = { show };
   show(new URLSearchParams(location.search).get("tab") === "calls", false);
 })();
