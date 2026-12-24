@@ -141,5 +141,8 @@ const crypto = require("node:crypto");
   assert.ok(!/Messages|Conversations|MessageTable/i.test((template + code).replace(/messages\//g, "").match(/table\/[\w-]+|TableName: "[^"]+"/g).join(" ")), "no message table");
   assert.ok(!/log\([^)]*\bkey\b|console\.\w+\([^)]*\bname\b/.test(fs.readFileSync("infrastructure/safety/media-check.mjs", "utf8")), "a file's name is never logged");
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /Sid = "SafetyDecision"[\s\S]{0,300}lambda:InvokeFunction[\s\S]{0,120}function:DANZSTAK-Safety"/);
+  // The two lines the owner said yes to (24 Dec 2026: "yes add").
+  assert.ok(fs.readFileSync("terms.html", "utf8").includes("Post pornography or sexually explicit images or videos, or offer illegal drugs or sexual services."));
+  assert.ok(fs.readFileSync("privacy.html", "utf8").includes("Photos and videos you upload, including in private messages, are checked automatically for sexually explicit content by our hosting provider. If something is flagged, it is hidden and a person at DanzStak may look at it."));
   console.log("Media safety: ok");
 })().catch(error => { console.error(error); process.exit(1); });
