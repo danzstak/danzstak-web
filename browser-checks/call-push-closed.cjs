@@ -9,6 +9,9 @@
 //   7. the call is answered on a page the service worker doesn't control (after a hard reload): the notification closes and
 //      the worker's re-ring (every 4 s) doesn't bring it back.
 //
+// Why it failed now and then until 2026-12-23: the browser holds a notification back until its icon has loaded, and a busy
+// CI machine served the icon late. The worker now carries the icon (test-notice-icons.cjs), so the call shows at once.
+//
 // The push is delivered the way the browser's push service does it (DevTools ServiceWorker.deliverPushMessage), with no
 // DanzStak page open, so the worker wakes up on its own. The payload is built by call-signaling's own localizedPush, in
 // Italian (the Bologna and Italy testers), exactly as notifyCall sends it. Which subscriptions get a call push is covered
