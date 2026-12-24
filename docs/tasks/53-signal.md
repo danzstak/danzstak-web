@@ -733,6 +733,15 @@ Every 7 days DanzStak publishes "What's new on DanzStak" on The Signal as the of
 - **Checks:** `test-signal-official-update.cjs` (publishes as the official account, refuses a second within 6 days, refuses outside links and an HTTP request carrying the same shape, appears with the DanzStak byline, take-down works).
 - Until this ships and is deployed, the weekly task sends the story to the owner as a draft to publish by hand.
 
+**Built 23 Dec 2026 (SIGNAL-OFFICIAL; owner: "Sigmund should be doing danzstak publicity"), `infrastructure/auth-api/official-publicity.mjs`.** What differs from the plan above and below:
+- Byline "Sigmund for DanzStak". `town` is the story's town. Every field is needed. The body may run to 8,000 characters. Answers: `{id, url}` or `{refused: true, why}`.
+- Both invokes also refuse a number of members or places (public words never print one); the answer quotes the words it found. Bare addresses (example.com, bit.ly/x) and email addresses other than support@danzstak.com count as outside links.
+- The newsletter needs `"approvedBy": "owner"`; without it Admin shows "Waiting for you" and nothing is sent. The answer adds `status`, `sentTo` and `total`: a long list carries on after the answer, in batches.
+- `"draft": true` on either checks everything and shows "Drafted" in Admin without publishing or sending.
+- The six days count from the last one published or sent, taken down or stopped ones too, and a DanzStak News sent by hand.
+- Stop halts a send within ten emails. Nobody after that gets it, and it doesn't start again.
+- Checks: `test-signal-official.cjs`, `test-newsletter-official.cjs`, `browser-checks/ops-publicity.cjs`.
+
 ### Part 4e. DanzStak's own newsletter goes out the same way (owner 9 Dec: "yes you design the newsletter and code publishes it")
 
 Claude designs and writes DanzStak News every week (the same scheduled task as Part 4d); the system sends it. This replaces "You OK each one" for DanzStak's own newsletter.

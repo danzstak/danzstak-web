@@ -173,7 +173,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   const onSignupAt = index.indexOf("await foundingGift.onSignup(user.sub, seat);"), seatAt = index.lastIndexOf("const seat = await signupCap.claim(", onSignupAt);
   assert.ok(seatAt > 0 && onSignupAt - seatAt < 800, "right after the place is claimed");
   assert.ok(index.indexOf("if (!seat.ok)", seatAt) < onSignupAt, "after a refused place has already left");
-  assert.match(index, /export const handler = async event => isFoundingInvoke\(event\) \? await foundingGift\.backfill\(/, "a direct invoke runs the pass");
+  assert.match(index, /export const handler = async event => isPublicityInvoke\(event\) \? await publicity\.invoke\(event\) : isFoundingInvoke\(event\) \? await foundingGift\.backfill\(/, "a direct invoke runs the pass");
   assert.match(index, /if \(path === "\/founding"\) \{ const foundingResponse = await foundingGift\.handle\(event, method, path\);/, "GET and POST /founding");
   assert.match(index, /foundingBackfill: \(\{ by \}\) => foundingGift\.backfill\(\{ by, deadline: Date\.now\(\) \+ \d+ \}\)/, "the owner's button runs the pass");
   assert.match(index, /product: FOUNDING_NOTICE_PRODUCT, quantity: 1, requestId: foundingNoticeId\(accountId\)/, "one bell notice per account");

@@ -8611,6 +8611,11 @@ async function removePersonalPhone(event) {
   }
 }
 
+// API GATEWAY ROUTES
+// Every reply passes the error mapper: no AWS, Stripe or stack details ever reach a member (directive L1).
+// The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
+// seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
+const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
 // SIGNAL-OFFICIAL (official-publicity.mjs): Sigmund publishes DanzStak's weekly update and sends DanzStak News as the
 // official account. Two IAM-only invokes; Admin → Sigmund → Publicity reads and stops through /ops/sigmund.
 const publicityKey = kind => ({ userId: { S: PUBLICITY_PARTITION }, tourId: { S: kind } });
@@ -8631,12 +8636,6 @@ const publicity = createPublicity({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, log: (message, name) => console.error(message, { errorName: name })
 });
-
-// API GATEWAY ROUTES
-// Every reply passes the error mapper: no AWS, Stripe or stack details ever reach a member (directive L1).
-// The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
-// seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
-const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
 // The hourly schedule: the account eraser first (it carries on next hour), then Bazaar and ticket payouts, then stuck sign-ups
 // over 24 hours old (signup-timeout.mjs), then once a day the tight
 // database count (read only; from 11:00 UTC), then press pickup in the time left. The function's 30 s timeout leaves a
