@@ -3,6 +3,8 @@
 // 320/360/390/430 (touch) and 1280, English and Italian, fixtures only: closed on load; nobody holds the username; one tap
 // says which account is his and sends that one id; his last and next post; Pause and Start; Remove takes two taps; hidden
 // for anyone who isn't an owner; 44px, nothing off the screen, no page errors.
+// Edge can measure a 44px button as 43.99995: compare to the hundredth of a pixel.
+const hundredth = value => Math.round(value * 100) / 100;
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -50,7 +52,7 @@ async function open(browser, { width, lang, start, status = 200 }) {
 async function centreTap(page, locator, touch) {
   const handle = await locator.elementHandle();
   const at = await handle.evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y); return { x, y, w: r.width, h: r.height, ok: Boolean(hit && (hit === node || node.contains(hit))) }; });
-  assert.ok(at.ok, "its centre reaches it"); assert.ok(at.w >= 44 && at.h >= 44, `44px: ${at.w}x${at.h}`);
+  assert.ok(at.ok, "its centre reaches it"); assert.ok(hundredth(at.w) >= 44 && hundredth(at.h) >= 44, `44px: ${at.w}x${at.h}`);
   if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
 }
 const settle = async (page, test) => { for (let tries = 0; tries < 60; tries += 1) { if (await test()) return true; await page.waitForTimeout(50); } return false; };
@@ -71,7 +73,7 @@ async function one(browser, width, lang) {
   if ([320, 390, 1280].includes(width)) await page.locator("#opsSigOwn").screenshot({ path: path.join(output, `ask-${width}-${lang}.png`) });
   await tapOn(say("Yes, this is Sigmund", "Sì, è Sigmund")); await shows(say("Friend requests sent: 12", "Richieste di amicizia inviate: 12")); await shows("Riverside Fest"); await wide(page, "his posts");
   assert.equal(await box.locator("a").first().getAttribute("href"), `/profile.html?member=${ID}`);
-  for (const node of await box.locator("a, button").all()) assert.ok((await node.boundingBox()).height >= 44, `${label}: 44px`);
+  for (const node of await box.locator("a, button").all()) assert.ok(hundredth((await node.boundingBox()).height) >= 44, `${label}: 44px`);
   if ([320, 390, 1280].includes(width)) await page.locator("#opsSigOwn").screenshot({ path: path.join(output, `on-${width}-${lang}.png`) });
   await tapOn(say("Remove post", "Rimuovi il post")); await page.waitForTimeout(80); assert.equal(posts.length, 1, `${label}: one tap removes nothing`); await wide(page, "the second-tap words");
   await tapOn(say("Tap again to remove it", "Tocca di nuovo per rimuoverlo")); assert.ok(await settle(page, async () => await box.locator("a").count() === 1));
