@@ -11,7 +11,7 @@
 // unlock sells; never a held or rejected row). Every answer ends with the join line tagged with the app it came from.
 // Limits: 30 calls an hour and 200 a day per network address (hashed, never stored plain); ask_sigmund also shares
 // Ask Sigmund's daily cost cap. Logs and counts: tool, app, outcome; never the question, an address or a token.
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { searchText } from "./epk-search.mjs";
 import { DACH_PLACE, hostOf, isDachPlace } from "./sigmund-finder.mjs";
 import { WWW_AUTHENTICATE } from "./sigmund-oauth.mjs";
@@ -402,10 +402,24 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
   const ttl = seconds => ({ N: String(Math.floor(clock() / 1000) + seconds) });
   const key = tourId => ({ userId: { S: PARTITION }, tourId: { S: tourId } });
 
-  // One counter per network address an hour and a day; the address is hashed with a daily salt and never stored.
+  // The day's own random key: made by the first call of the day, shared by every copy of the server through one row,
+  // and gone with it. Until that row can be read, a copy uses a random key of its own, never a guessable one.
+  const ownKey = randomBytes(32).toString("hex");
+  let dayKey = { day: "", value: "" };
+  async function keyOf(day) {
+    if (dayKey.day === day) return dayKey.value;
+    try {
+      const row = await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(`DAYKEY#${day}`), UpdateExpression: "SET dayKey = if_not_exists(dayKey, :new), expiresAt = if_not_exists(expiresAt, :ttl)", ExpressionAttributeValues: { ":new": { S: randomBytes(32).toString("hex") }, ":ttl": ttl(2 * 86400) }, ReturnValues: "ALL_NEW" }));
+      const value = row?.Attributes?.dayKey?.S || "";
+      if (value) { dayKey = { day, value }; return value; }
+    } catch (error) { log("sigmund mcp day key unavailable", { reason: error?.name || "error" }); }
+    return ownKey;
+  }
+
+  // One counter per network address an hour and a day; the address is hashed with the day's random key and never stored.
   async function underLimit(address) {
     const at = iso(), day = at.slice(0, 10), hour = at.slice(0, 13);
-    const who = createHash("sha256").update(`${salt}|${day}|${address || "unknown"}`).digest("hex").slice(0, 24);
+    const who = createHash("sha256").update(`${salt}|${await keyOf(day)}|${day}|${address || "unknown"}`).digest("hex").slice(0, 24);
     for (const [window, cap, life] of [[`RATE#${who}#${hour}`, MCP_LIMITS.hour, 2 * 3600], [`RATE#${who}#${day}`, MCP_LIMITS.day, 2 * 86400]]) {
       try {
         await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(window), UpdateExpression: "ADD calls :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(calls) OR calls < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(cap) }, ":ttl": ttl(life) } }));
