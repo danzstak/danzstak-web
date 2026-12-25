@@ -106,15 +106,21 @@ export function releaseMail({ story, link, to, outletName = "", boundary = "danz
 }
 
 // One pass: pick, brake-check, claim each slot, send, record. store and send are injected (tests use fakes).
-export async function runPress({ store, send, now = () => Date.now(), log = () => {} }) {
+// countOnly (the dry run): picks and counts who would get it, even before the story is out, and sends nothing.
+export async function runPress({ store, send, now = () => Date.now(), log = () => {}, countOnly = false }) {
   const report = { release: RELEASE.id, at: new Date(now()).toISOString(), stopped: "", sent: 0, fresh: 0, backlog: 0, failed: 0, waiting: 0, skipped: {} };
   const story = await store.story();
-  if (!releaseOpen(story, now())) { report.stopped = "NOT_PUBLISHED"; return report; }
+  const open = releaseOpen(story, now());
+  if (!open && !countOnly) { report.stopped = "NOT_PUBLISHED"; return report; }
   const counts = await store.counts();
   const brake = brakeReason(counts);
-  if (brake) { report.stopped = brake; return report; }
+  if (brake && !countOnly) { report.stopped = brake; return report; }
   const picked = pickRecipients({ outlets: await store.outlets(), rows: await store.rows(), sent: await store.sent(), suppressed: await store.suppressed(), sentToday: await store.sentToday(sfDay(now())), now: now() });
   Object.assign(report, { waiting: picked.waiting, skipped: picked.skipped });
+  if (countOnly) {
+    Object.assign(report, { stopped: open ? (brake || "COUNT_ONLY") : "NOT_PUBLISHED", wouldSendNow: Math.min(BATCH, picked.fresh.length + picked.backlog.length), freshReady: picked.fresh.length, backlogToday: picked.backlog.length, eligible: picked.fresh.length + picked.backlog.length + picked.waiting });
+    return report;
+  }
   const queue = [...picked.fresh.map(o => ({ ...o, lane: "fresh" })), ...picked.backlog.map(o => ({ ...o, lane: "backlog" }))].slice(0, BATCH);
   for (const outlet of queue) {
     if (!(await store.claim(outlet.host, outlet.lane, sfDay(now())))) continue;

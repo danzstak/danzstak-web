@@ -82,6 +82,11 @@ const assert = require("node:assert/strict");
   assert.equal(report.stopped, "NOT_PUBLISHED"); assert.equal(sentMail.length, 0);
   report = await P.runPress({ store: fakeStore({ counts: async () => ({ complaints: 1, bounces: 0, sent: 10 }) }), send, now: () => NOW });
   assert.equal(report.stopped, "COMPLAINT"); assert.equal(sentMail.length, 0);
+  // The dry run counts, even before the story is out, and sends and claims nothing.
+  const dryStore = fakeStore({ story: async () => null });
+  report = await P.runPress({ store: dryStore, send, now: () => NOW, countOnly: true });
+  assert.equal(report.stopped, "NOT_PUBLISHED"); assert.equal(report.eligible, 5); assert.equal(report.freshReady, 1); assert.equal(report.sent, 0);
+  assert.equal(sentMail.length, 0); assert.equal(dryStore.claimed.size, 0);
   const s = fakeStore();
   report = await P.runPress({ store: s, send, now: () => NOW });
   assert.deepEqual(sentMail, ["a.com", "f.com", "g.com", "h.com"]); assert.equal(report.sent, 4); assert.equal(report.fresh, 1); assert.equal(report.backlog, 3); assert.equal(report.failed, 1);

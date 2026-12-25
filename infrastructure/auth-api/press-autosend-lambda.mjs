@@ -115,7 +115,7 @@ export async function handler() {
     if (dry) return;
     await ses.send(new SES.SendEmailCommand({ ConfigurationSetName: process.env.CONFIGURATION_SET || undefined, FromEmailAddress: "press@danzstak.com", EmailTags: [{ Name: "DanzStakPress", Value: meta.release.replace(/[^A-Za-z0-9_-]/g, "_") }], Content: { Raw: { Data: Buffer.from(raw) } } }));
   };
-  const report = await runPress({ store, send, log: (...parts) => console.log(parts.join(" ")) });
+  const report = await runPress({ store, send, countOnly: dry, log: (...parts) => console.log(parts.join(" ")) });
   report.dryRun = dry;
   console.log(JSON.stringify(report));
   return report;
