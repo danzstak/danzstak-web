@@ -1,0 +1,145 @@
+"use strict";
+// Sigmund sends the press release to every verified outlet (owner 25 Dec 2026), infrastructure/auth-api/press-autosend.mjs.
+const assert = require("node:assert/strict");
+
+(async () => {
+  const P = await import("./infrastructure/auth-api/press-autosend.mjs");
+  const NOW = Date.parse("2026-12-31T18:00:00.000Z");
+
+  // Every valid address goes (owner 25 Dec: "Deliver to all addresses").
+  assert.equal(P.deskAddress("News@Example.com"), "news@example.com");
+  assert.equal(P.deskAddress("redaktion@example.de"), "redaktion@example.de");
+  assert.equal(P.deskAddress("not an address"), "");
+  assert.equal(P.deskAddress("bad\n@x.com"), "");
+
+  // Picking.
+  const outlets = {
+    "a.com": { to: "news@a.com", verdict: "verified" },
+    "b.com": { to: "press@b.com", verdict: "verified" },
+    "c.com": { to: "editor@c.com", verdict: "maybe-person" },
+    "d.com": { to: "news@d.com", verdict: "verified" },
+    "e.com": { to: "news@e.com", verdict: "verified" },
+    "f.com": { to: "news@f.com", verdict: "verified" },
+    "g.com": { to: "news@g.com", verdict: "verified" },
+    "h.com": { to: "john@h.com", verdict: "verified" },
+    "i.com": { to: "news@i.com", verdict: "verified" }
+  };
+  const row = (extra = {}) => ({ verdict: "verified", verifiedAt: "2026-12-20T00:00:00.000Z", ...extra });
+  const rows = new Map([
+    ["a.com", row({ verifiedAt: "2026-12-31T10:00:00.000Z" })], ["b.com", row()], ["c.com", row()],
+    ["d.com", row({ verdict: "held" })], ["e.com", row({ status: "rejected" })], ["f.com", row()], ["g.com", row()], ["h.com", row()]
+  ]);
+  const picked = P.pickRecipients({ outlets, rows, sent: new Set(["g.com"]), suppressed: new Set(["news@f.com"]), held: new Set(), now: NOW });
+  assert.deepEqual(picked.fresh.map(o => o.host), ["a.com"]);
+  assert.deepEqual(picked.backlog.map(o => o.host), ["b.com", "h.com"]);
+  assert.deepEqual(picked.skipped, { notVerified: 1, rowNotVerified: 2, rowOut: 1, suppressed: 1, sent: 1 });
+  // Daily backlog cap; new outlets aren't held back by it.
+  const many = {}, manyRows = new Map();
+  for (let i = 0; i < 350; i++) { many[`o${i}.com`] = { to: `news@o${i}.com`, verdict: "verified" }; manyRows.set(`o${i}.com`, row()); }
+  many["new.com"] = { to: "news@new.com", verdict: "verified" }; manyRows.set("new.com", row({ verifiedAt: "2026-12-31T17:00:00.000Z" }));
+  const capped = P.pickRecipients({ outlets: many, rows: manyRows, sentToday: 250, now: NOW });
+  assert.equal(capped.backlog.length, 50); assert.equal(capped.waiting, 300); assert.equal(capped.fresh.length, 1);
+  assert.equal(P.pickRecipients({ outlets: many, rows: manyRows, sentToday: 300, now: NOW }).backlog.length, 0);
+
+  // Brakes.
+  assert.equal(P.brakeReason({ complaints: 1, sent: 5 }), "COMPLAINT");
+  assert.equal(P.brakeReason({ bounces: 2, sent: 19 }), "");
+  assert.equal(P.brakeReason({ bounces: 2, sent: 25 }), "");
+  assert.equal(P.brakeReason({ bounces: 3, sent: 25 }), "BOUNCES");
+
+  // Not before the story is published and not before 30 Dec 9:25 a.m. PT.
+  const story = { headline: "DanzStak test headline for the Signal", body: "First paragraph.\n\nSecond paragraph.", status: "published", link: "https://danzstak.com/signal/abc" };
+  assert.equal(P.releaseOpen(null, NOW), false);
+  assert.equal(P.releaseOpen({ ...story, status: "draft" }, NOW), false);
+  assert.equal(P.releaseOpen(story, Date.parse("2026-12-30T17:00:00.000Z")), false);
+  assert.equal(P.releaseOpen(story, NOW), true);
+
+  // The email.
+  const mail = P.releaseMail({ story, link: story.link, to: "news@a.com", outletName: "A <b>" });
+  assert.match(mail.raw, /^From: DanzStak Press <press@danzstak\.com>\r\n/);
+  assert.match(mail.raw, /\r\nList-Unsubscribe: <mailto:press@danzstak\.com\?subject=unsubscribe>\r\n/);
+  assert.match(mail.raw, /\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n/);
+  assert.match(mail.raw, /\r\nPrecedence: bulk\r\n/);
+  assert.match(mail.text, /2063 Main St/);
+  assert.match(mail.html, /A &lt;b&gt;/);
+  assert.doesNotMatch(mail.html, /<img/);
+
+  // A pass: nothing before publish; brakes stop it; one claim per outlet; a failed send gives the slot back.
+  function fakeStore(over = {}) {
+    const claimed = new Set(), ok = new Set();
+    return Object.assign({
+      claimed, ok,
+      story: async () => story, counts: async () => ({ complaints: 0, bounces: 0, sent: 0 }),
+      outlets: async () => outlets, rows: async () => rows, sent: async () => new Set(), suppressed: async () => new Set(),
+      sentToday: async () => 0,
+      claim: async host => claimed.has(host) ? false : (claimed.add(host), true),
+      sentOk: async host => { ok.add(host); }, release: async host => { claimed.delete(host); }
+    }, over);
+  }
+  const sentMail = [];
+  const send = async (raw, meta) => { if (meta.host === "b.com") throw Object.assign(new Error("x"), { name: "Throttling" }); sentMail.push(meta.host); };
+  let report = await P.runPress({ store: fakeStore({ story: async () => null }), send, now: () => NOW });
+  assert.equal(report.stopped, "NOT_PUBLISHED"); assert.equal(sentMail.length, 0);
+  report = await P.runPress({ store: fakeStore({ counts: async () => ({ complaints: 1, bounces: 0, sent: 10 }) }), send, now: () => NOW });
+  assert.equal(report.stopped, "COMPLAINT"); assert.equal(sentMail.length, 0);
+  // The dry run counts, even before the story is out, and sends and claims nothing.
+  const dryStore = fakeStore({ story: async () => null });
+  report = await P.runPress({ store: dryStore, send, now: () => NOW, countOnly: true });
+  assert.equal(report.stopped, "NOT_PUBLISHED"); assert.equal(report.eligible, 5); assert.equal(report.freshReady, 1); assert.equal(report.sent, 0);
+  assert.equal(sentMail.length, 0); assert.equal(dryStore.claimed.size, 0);
+  const s = fakeStore();
+  report = await P.runPress({ store: s, send, now: () => NOW });
+  assert.deepEqual(sentMail, ["a.com", "f.com", "g.com", "h.com"]); assert.equal(report.sent, 4); assert.equal(report.fresh, 1); assert.equal(report.backlog, 3); assert.equal(report.failed, 1);
+  assert.ok(!s.claimed.has("b.com"), "a failed send gives the slot back");
+
+  // The AWS store (press-autosend-lambda.mjs): switches, the public story, the ledger with hashes only.
+  const L = await import("./infrastructure/auth-api/press-autosend-lambda.mjs");
+  class Cmd { constructor(input) { this.input = input; } }
+  const D = Object.fromEntries(["GetItemCommand", "QueryCommand", "BatchGetItemCommand", "PutItemCommand", "UpdateItemCommand", "DeleteItemCommand"].map(n => [n, class extends Cmd { get kind() { return n; } }]));
+  const S3 = { GetObjectCommand: class extends Cmd { get kind() { return "GetObject"; } } };
+  const SES = { ListSuppressedDestinationsCommand: class extends Cmd { get kind() { return "List"; } } };
+  const writes = [];
+  let settings = { enabled: { BOOL: true }, storyId: { S: "0mxgs0szb-31f097f6" } };
+  const ledger = [{ pk: { S: "press#signal-2026-12-30" }, sk: { S: "a.com" }, state: { S: "sent" }, toHash: { S: L.addressHash("news@a.com") } }, { pk: { S: "press#signal-2026-12-30" }, sk: { S: "b.com" }, state: { S: "sent" }, toHash: { S: L.addressHash("press@b.com") } }];
+  const db = { send: async c => {
+    if (c.kind === "GetItemCommand") return { Item: c.input.Key.sk.S === "press" ? settings : undefined };
+    if (c.kind === "QueryCommand") return { Items: ledger };
+    if (c.kind === "BatchGetItemCommand") return { Responses: { "DANZSTAK-VenueDirectory": c.input.RequestItems["DANZSTAK-VenueDirectory"].Keys.map(k => ({ venueKey: k.venueKey, contactVerdict: { S: "verified" } })) } };
+    writes.push(c); return {};
+  } };
+  const s3 = { send: async () => ({ Body: { transformToString: async () => JSON.stringify({ "a.com": { to: "news@a.com", verdict: "verified" } }) } }) };
+  const ses = { send: async () => ({ SuppressedDestinationSummaries: [{ EmailAddress: "News@a.com", Reason: "COMPLAINT" }] }) };
+  let fetched = "";
+  const fetcher = async url => { fetched = url; return { ok: true, json: async () => ({ story }) }; };
+  const env = { MEMORY_TABLE: "DANZSTAK-Sigmund", DIRECTORY_TABLE: "DANZSTAK-VenueDirectory", CONTACTS_BUCKET: "private" };
+  let st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
+  assert.ok(await st.story()); assert.match(fetched, /^https:\/\/api\.danzstak\.com\/signal\/story\/0mxgs0szb-31f097f6\?original=1$/);
+  assert.deepEqual(await st.counts(), { sent: 2, bounces: 0, complaints: 1 });
+  assert.equal((await st.rows()).get("a.com").verdict, "verified");
+  assert.ok((await st.sent()).has("a.com"));
+  assert.ok(await st.claim("a.com", "fresh", "2026-12-31"));
+  const put = writes.find(c => c.kind === "PutItemCommand");
+  assert.equal(put.input.ConditionExpression, "attribute_not_exists(sk)");
+  assert.doesNotMatch(JSON.stringify(put.input), /@/, "the ledger never holds an address");
+  settings = { enabled: { BOOL: false }, storyId: { S: "0mxgs0szb-31f097f6" } };
+  st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
+  assert.equal(await st.story(), null, "switch off: no story, nothing sends");
+  settings = { enabled: { BOOL: true } };
+  st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
+  assert.equal(await st.story(), null, "no story id: nothing sends");
+  const notPublic = L.createPressStore({ db, s3, ses, D, S3, SES, env: env, fetcher: async () => ({ ok: false }) });
+  settings = { enabled: { BOOL: true }, storyId: { S: "0mxgs0szb-31f097f6" } };
+  assert.equal(await notPublic.story(), null, "a story not public yet: nothing sends");
+
+  // The stack: the sender's own role sends only From press@, reads one contacts file, starts in a dry run.
+  const fs = require("node:fs");
+  const t = fs.readFileSync("infrastructure/sigmund-press/template.yaml", "utf8").replace(/\r\n/g, "\n");
+  const press = t;
+  assert.match(press, /ses:FromAddress: press@danzstak\.com/);
+  assert.match(press, /contacts\/outlets\.json'/);
+  assert.doesNotMatch(press, /dynamodb:(?:Scan|PutItem|UpdateItem)[^\n]*\n[^\n]*VenueDirectory/);
+  assert.match(t, /DryRun:\n    Type: String\n    Default: '1'/);
+  const finder = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "utf8");
+  assert.doesNotMatch(finder, /ses:Send/, "the finder still can't send");
+  console.log("press autosend: all checks passed");
+})().catch(error => { console.error(error); process.exit(1); });

@@ -922,13 +922,14 @@ const ticketOrders = createTicketOrders({
   signMedia: key => signedMediaUrl(key, 3600),
   otherStripeEvents: payload => shopOrders.stripeEvent(payload),
   ticketDispute: payload => ticketRelease.dispute(payload),
-  ticketRefund: payload => ticketRelease.refund(payload)
+  ticketRefund: payload => ticketRelease.refund(payload),
+  paused: async userId => Boolean(await accountRestriction(userId))
 });
 // Bazaar payouts (PAYOUT part 2a): run by the hourly schedule, never by a web request.
-const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey, refund: payload => shopOrders.stripeEvent(payload) });
+const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey, paused: async userId => Boolean(await accountRestriction(userId)), refund: payload => shopOrders.stripeEvent(payload) });
 // Ticket payouts (task 01; STRIPE-LIVE): promoters are paid from the held ticket money 3 days after the event, by the same
 // hourly schedule, never by a web request.
-const ticketRelease = createTicketRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
+const ticketRelease = createTicketRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey, paused: async userId => Boolean(await accountRestriction(userId)) });
 // Bazaar checkout (PAYOUT part 1): its Stripe events arrive on the ticket webhook, which checks the signature first.
 const shopOrders = createShopOrders({
   db,
@@ -939,6 +940,7 @@ const shopOrders = createShopOrders({
   getStripeKey: payoutStripeKey,
   emailForUser: userId => accountForSub(userId),
   signMedia: key => signedMediaUrl(key, 3600),
+  paused: async userId => Boolean(await accountRestriction(userId)),
   notifySeller: ({ sellerId, orderId, title, quantity, at, test }) => tellMember({ type: "shop_sale", userId: sellerId, id: orderId, title, quantity, at, test }),
   notifyMember: tellMember
 });
@@ -8949,7 +8951,7 @@ async function routeRequest(event) {
       return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: campaign.length + outreach.length + news.length };
     }
     // A paused account can't post, message or sell (spec 49 part 2). Only those writes read the pause record.
-    if (blockedWhenPaused(method, path)) {
+    if (blockedWhenPaused(method, path, method === "PATCH" ? parseJsonBody(event) : null)) {
       const held = await getAuthenticatedSession(event, { touch: false });
       if (held && await accountRestriction(held.userId)) return { statusCode: 403, headers: corsHeaders(event.headers?.origin), body: JSON.stringify({ error: pausedWords(requestLanguage(event)), code: "ACCOUNT_PAUSED" }) };
     }

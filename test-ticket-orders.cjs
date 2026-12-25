@@ -23,13 +23,18 @@ const crypto = require("node:crypto");
   };
   const db = { async send(c) { if (c.constructor.name === "GetItemCommand") return { Item: items[c.input.Key.pk.S + "|" + c.input.Key.sk.S] }; throw new Error("unexpected write " + c.constructor.name); } };
   class GetItemCommand { constructor(i) { this.input = i; } }
-  const orders = m.createTicketOrders({ db, commands: { GetItemCommand }, authenticate: async e => e.user, corsHeaders: o => o === "https://danzstak.com" ? { "access-control-allow-origin": o } : {}, tableName: "T", getStripeKey: async () => "sk_test_x", getWebhookSecret: async () => secret, emailForUser: async () => "fan@example.com", sendTicketEmail: async () => {}, renderQr: async () => Buffer.from(""), fetchImpl: async () => { throw new Error("no stripe in this test"); }, clock: () => t * 1000, env: {} });
+  const pausedOrganizers = new Set();
+  const orders = m.createTicketOrders({ db, commands: { GetItemCommand }, paused: async id => pausedOrganizers.has(id), authenticate: async e => e.user, corsHeaders: o => o === "https://danzstak.com" ? { "access-control-allow-origin": o } : {}, tableName: "T", getStripeKey: async () => "sk_test_x", getWebhookSecret: async () => secret, emailForUser: async () => "fan@example.com", sendTicketEmail: async () => {}, renderQr: async () => Buffer.from(""), fetchImpl: async () => { throw new Error("no stripe in this test"); }, clock: () => t * 1000, env: {} });
   const ev = (b, user = "buyer-12345", origin = "https://danzstak.com") => ({ requestContext: { http: { method: "POST" } }, rawPath: "/marketplace/events/11111111-1111-4111-8111-111111111111/checkout", headers: { origin }, body: JSON.stringify(b), user });
   const tier = "22222222-2222-4222-8222-222222222222";
   let r = await orders(ev({ tierId: tier, quantity: 2 }, "buyer-12345", "https://evil.example")); assert.equal(r.statusCode, 403);
   r = await orders(ev({ tierId: tier, quantity: 2 }, "")); assert.equal(r.statusCode, 401);
   r = await orders(ev({ tierId: tier, quantity: 11 })); assert.equal(r.statusCode, 400, "max 10 per order");
   r = await orders(ev({ tierId: tier, quantity: 2, attendees: ["Ana Rossi"] })); assert.equal(r.statusCode, 400, "every named ticket needs a legal name");
+  pausedOrganizers.add("promoter-1234");
+  r = await orders(ev({ tierId: tier, quantity: 2, attendees: ["Ana Rossi", "Luca Bianchi"] })); assert.equal(r.statusCode, 404, "a paused promoter sells no tickets");
+  assert.equal(JSON.parse(r.body).error, "Tickets are not on sale for this event.");
+  pausedOrganizers.delete("promoter-1234");
   r = await orders(ev({ tierId: tier, quantity: 2, attendees: ["Ana Rossi", "Luca Bianchi"] })); assert.equal(r.statusCode, 409, "unverified promoters cannot sell");
   assert.match(JSON.parse(r.body).error, /payout verification/);
   // Tickets sell until the event ends (owner 2026-12-22: "Sell until it ends"); without an end time, 6 hours after the start.

@@ -4,8 +4,8 @@
 // shipping with no problem opened. The seller gets their full price plus their shipping (orderTotals.payoutCents);
 // DanzStak's fee stays with DanzStak and pays Stripe. The money moves as a Stripe transfer from the order's own charge
 // (separate charges and transfers), with an idempotency key per order, so a run that repeats can never pay twice.
-// Never paid out: a disputed order, an order without a charge, or a seller Stripe doesn't report as verified (that
-// order waits and is tried again next hour).
+// Never paid out: a disputed or refunded order, an order without a charge, a paused seller, or a seller Stripe doesn't
+// report as verified (a paused or unverified seller's order waits and is tried again next hour).
 import { orderKey, releaseKey } from "./shop-orders.mjs";
 import { sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
 
@@ -27,7 +27,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createShopRelease({ db, commands, tableName, getStripeKey, refund = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createShopRelease({ db, commands, tableName, getStripeKey, refund = async () => false, paused = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand } = commands;
   const get = async key => (await db.send(new GetItemCommand({ TableName: tableName, Key: key, ConsistentRead: true }))).Item;
   const drop = key => db.send(new DeleteItemCommand({ TableName: tableName, Key: key })).catch(() => {});
@@ -53,6 +53,8 @@ export function createShopRelease({ db, commands, tableName, getStripeKey, refun
     // never move real money, so on a live key its row leaves the queue; a live order waits through any return to test.
     const environment = stripeKeyEnvironment(await getStripeKey().catch(() => "")), paidIn = text(order, "environment") || "test";
     if (paidIn !== environment) { if (paidIn === "test" && env.MARKETPLACE_PAYOUTS_LIVE === "approved") await drop({ pk: row.pk, sk: row.sk }); return "otherMode"; }
+    // A paused seller (spec 49 part 2) can't sell, so their held money waits until the owner lifts the pause.
+    if (await paused(text(order, "sellerId"))) return "waiting";
     const seller = await get(sellerPayoutKey(text(order, "sellerId"), environment));
     if (!sellerReady(seller, environment)) return "waiting";
     const amount = num(order, "payoutCents");

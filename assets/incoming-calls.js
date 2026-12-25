@@ -249,7 +249,18 @@
     await api("/calls/ack", { method: "POST", body: JSON.stringify({ eventIds: [eventId] }) });
   }
 
-  answer.addEventListener("click", () => {
+  // SYNC answers by itself (microphone and camera on) only with a one-time token this phone wrote in its own storage
+  // for this call, here or by the lock-screen Accept (service-worker.js, CALL_ANSWERS). A link made anywhere else rings.
+  async function answerToken(callId) {
+    if (!/^[a-f0-9-]{36}$/.test(String(callId || "")) || !globalThis.caches || !globalThis.crypto?.getRandomValues) return "";
+    try {
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+      await (await caches.open("danzstak-call-answers")).put(`/call-answer/${token}`, new Response(JSON.stringify({ callId, at: Date.now() })));
+      return token;
+    } catch { return ""; }
+  }
+
+  answer.addEventListener("click", async () => {
     if (!current) return;
     if (current.register || window.danzstakSyncDeviceRegistered?.() !== true) {
       handledCalls.set(current.callId, Date.now() + 120000);
@@ -272,7 +283,7 @@
       navigator.vibrate?.(0);
       popup.hidden = true;
       current = null;
-      window.openMessageDrawer(event.senderEmail, true, event.callId);
+      window.openMessageDrawer(event.senderEmail, true, event.callId, await answerToken(event.callId));
       return;
     }
     const destination = new URL("messages.html", location.href);
@@ -282,6 +293,8 @@
     stopRingtone();
     ringtoneDeadline = 0;
     navigator.vibrate?.(0);
+    const token = await answerToken(event.callId);
+    if (token) destination.searchParams.set("answerToken", token);
     location.assign(destination.href);
   });
 

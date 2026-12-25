@@ -1,0 +1,121 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  DANZSTAK-Sigmund-Press. Sigmund sends the press release to every verified outlet, once each (owner 25 Dec 2026:
+  "Every time Sigmund verify a news out Sigmund needs to send a press release to that outlet", "Deliver to all
+  addresses"; infrastructure/auth-api/press-autosend.mjs). Its own stack, apart from the finder, which still can't
+  send. Hourly. Sends nothing until Sigmund's table holds settings/press with enabled true and the published story's id,
+  and starts in a dry run that reads everything and writes and sends nothing.
+
+Parameters:
+  CodeBucket:
+    Type: String
+    Default: danzstak-sigmund-private
+    Description: Private bucket that holds the function's zip (under deploy/).
+  CodeKey:
+    Type: String
+    Description: The zip of infrastructure/auth-api (*.mjs), e.g. deploy/sigmund-press-<commit>.zip
+  ContactsBucket:
+    Type: String
+    Description: The private mailer bucket that holds contacts/ (never written in this repository).
+  DryRun:
+    Type: String
+    Default: '1'
+    AllowedValues: ['1', '0']
+    Description: '1 = reads everything, writes and sends nothing. Only the owner sets 0.'
+
+Resources:
+  PressRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: DANZSTAK-Sigmund-Press-Role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: DanzStakSigmundPress
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # The outlet desks, read only: the one file.
+              - Sid: OutletDesks
+                Effect: Allow
+                Action: ['s3:GetObject']
+                Resource: !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/outlets.json'
+              # Each outlet's row, read only: is it still verified, not rejected or left.
+              - Sid: DirectoryRead
+                Effect: Allow
+                Action: ['dynamodb:BatchGetItem']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-VenueDirectory'
+              # The switches (settings / press) and the send ledger (press#<release>), in Sigmund's table only.
+              - Sid: SwitchAndLedger
+                Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem', 'dynamodb:Query']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Sigmund'
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: ['settings', 'press#*']
+              # The suppression list, read only: never mail an address that unsubscribed, bounced or complained, and
+              # the brakes count bounces and complaints from it.
+              - Sid: ReadSuppression
+                Effect: Allow
+                Action: ['ses:ListSuppressedDestinations']
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: us-east-1
+              # Send, and only From press@danzstak.com.
+              - Sid: SendFromPress
+                Effect: Allow
+                Action: ['ses:SendEmail', 'ses:SendRawEmail']
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: us-east-1
+                    ses:FromAddress: press@danzstak.com
+
+  PressFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: DANZSTAK-Sigmund-Press
+      Description: Sigmund sends the press release to verified outlets, once each (press-autosend.mjs).
+      Runtime: nodejs22.x
+      Handler: press-autosend-lambda.handler
+      Role: !GetAtt PressRole.Arn
+      Timeout: 300
+      MemorySize: 256
+      ReservedConcurrentExecutions: 1
+      Code:
+        S3Bucket: !Ref CodeBucket
+        S3Key: !Ref CodeKey
+      Environment:
+        Variables:
+          DRY_RUN: !Ref DryRun
+          CONTACTS_BUCKET: !Ref ContactsBucket
+          DIRECTORY_TABLE: DANZSTAK-VenueDirectory
+          MEMORY_TABLE: DANZSTAK-Sigmund
+          CONFIGURATION_SET: DanzStakTourManager
+
+  # Every hour at :05. A new outlet gets the release within the hour; the rest go 300 a San Francisco day.
+  PressSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: DANZSTAK-Sigmund-Press
+      Description: Sigmund's press sender, hourly. Sends nothing until settings/press is on with a published story.
+      ScheduleExpression: cron(5 * ? * * *)
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt PressFunction.Arn
+          Id: DanzStakSigmundPress
+
+  PressSchedulePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PressFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt PressSchedule.Arn

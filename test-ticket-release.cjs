@@ -34,7 +34,8 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
     throw new Error("unexpected Stripe call " + url);
   };
   const secret = "whsec_tickets";
-  const releaser = (key = "sk_test_abc", env = {}) => release.createTicketRelease({ db, commands, tableName: "T", getStripeKey: async () => key, fetchImpl, clock, env });
+  const pausedPromoters = new Set();
+  const releaser = (key = "sk_test_abc", env = {}) => release.createTicketRelease({ db, commands, tableName: "T", getStripeKey: async () => key, paused: async id => pausedPromoters.has(id), fetchImpl, clock, env });
   const hooks = tickets.createTicketOrders({ db, commands, authenticate: async () => "", corsHeaders: () => ({}), tableName: "T", getStripeKey: async () => "sk_test_abc", getWebhookSecret: async () => secret, emailForUser: async () => "", sendTicketEmail: async () => {}, renderQr: async () => Buffer.from(""), ticketDispute: payload => releaser().dispute(payload), ticketRefund: payload => releaser().refund(payload), fetchImpl, clock });
   const signed = payload => { const raw = JSON.stringify(payload), ts = Math.floor(clockMs / 1000); return { requestContext: { http: { method: "POST" } }, rawPath: "/marketplace/stripe/webhook", headers: { "stripe-signature": `t=${ts},v1=${crypto.createHmac("sha256", secret).update(`${ts}.${raw}`).digest("hex")}` }, body: raw }; };
   const job = (key, env) => releaser(key, env).releaseDue({ deadline: Date.now() + 60000 });
@@ -173,12 +174,53 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   assert.deepEqual(queued(), []);
   db.put({ ...db.get({ pk: S(`EVENT#${eventId}`), sk: S("META") }), status: S("published") });
 
+  // The hold follows the event as it is now, not as it was at checkout. Moved to a later date
+  // after tickets sold, the payout moves too: 3 days after the new end, never on the old date.
+  const eventKey = { pk: S(`EVENT#${eventId}`), sk: S("META") }, original = db.get(eventKey);
+  const moved = await paidOrder();
+  db.put({ ...original, startsAt: S("2027-01-09T22:00:00.000Z"), endsAt: S("2027-01-10T04:00:00.000Z") });
+  const beforeMove = transfers.length;
+  counts = await job();
+  assert.equal(counts.moved, 1, "a postponed event moves the payout date");
+  assert.equal(transfers.length, beforeMove, "nothing is paid on the old date");
+  assert.equal(order(moved.orderId).releaseAfter.S, "2027-01-13T04:00:00.000Z", "3 days after the new end");
+  assert.ok(db.get(release.ticketReleaseKey("2027-01-13T04:00:00.000Z", moved.orderId)), "the queue row moves with it");
+  assert.ok(!db.get(release.ticketReleaseKey(releaseAfter, moved.orderId)), "and the old row is gone");
+  assert.equal((await job()).released, 0, "a second run before the new date pays nothing");
+  assert.equal(transfers.length, beforeMove);
+  const keepClock = clockMs;
+  clockMs = Date.parse("2027-01-13T05:00:00Z");
+  assert.equal((await job()).released, 1, "paid 3 days after the event really ends");
+  clockMs = keepClock;
+  db.put(original);
+  // An event taken off sale (back to draft) is not paid out while it stays so; it is looked at again a day later.
+  const drafted = await paidOrder();
+  db.put({ ...original, status: S("draft") });
+  const beforeDraft = transfers.length;
+  counts = await job();
+  assert.equal(counts.moved, 1);
+  assert.equal(transfers.length, beforeDraft, "an unpublished event's money is not paid out");
+  assert.equal(order(drafted.orderId).releaseAfter.S, new Date(clockMs + 24 * 3600000).toISOString(), "checked again in a day");
+  db.put(original);
+  clockMs += 25 * 3600000;
+  assert.equal((await job()).released, 1, "paid once it is published again");
+  // A paused promoter (spec 49 part 2) is not paid while the pause lasts; the order keeps its row.
+  const pausedOrder = await paidOrder();
+  pausedPromoters.add(promoter);
+  const beforePause = transfers.length;
+  assert.equal((await job()).waiting, 1);
+  assert.equal(transfers.length, beforePause, "a paused promoter's money waits");
+  assert.deepEqual(queued(), [pausedOrder.orderId]);
+  pausedPromoters.delete(promoter);
+  assert.equal((await job()).released, 1, "paid once the pause is lifted");
+
   // The amount must be the ticket price recorded at checkout, never more than Stripe collected.
   const h = await paidOrder();
   db.put({ ...order(h.orderId), payoutCents: N(2600) });
+  const beforeAmount = transfers.length;
   counts = await job();
   assert.equal(counts.refused, 1);
-  assert.equal(transfers.length, beforeCancel, "a wrong amount is refused");
+  assert.equal(transfers.length, beforeAmount, "a wrong amount is refused");
   db.put({ ...order(h.orderId), payoutCents: N(2500) });
   counts = await job();
   assert.equal(counts.released, 1);
@@ -239,5 +281,6 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   assert.match(hourly, /return \{ erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, pickup \}/);
   assert.match(index, /ticketRefund: payload => ticketRelease\.refund\(payload\)/);
   assert.match(index, /ticketDispute: payload => ticketRelease\.dispute\(payload\)/);
+  assert.match(index, /createTicketRelease\(\{[^\n]*paused: async userId => Boolean\(await accountRestriction\(userId\)\)/, "the live job reads the promoter's pause");
   console.log("Ticket payout checks passed: held until 3 days after the event, the full ticket price to the verified promoter from the order's own charge, once; disputes freeze, refunds and cancelled events never pay; test and live never mix.");
 })().catch(error => { console.error(error); process.exit(1); });

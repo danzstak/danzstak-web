@@ -6,7 +6,10 @@
 // can never pay twice. Never paid out: a disputed or refunded order, an order whose event was cancelled, an order
 // without a charge, or a promoter Stripe doesn't report as verified (that order waits and is tried again next hour).
 // An order is paid out only in the Stripe mode it was paid in, exactly like Bazaar payouts (shop-release.mjs).
+// The hold follows the event as it is now, not as it was at checkout: an event moved to a later
+// date moves its orders' payout with it, and an event taken off sale (back to draft) is not paid out while it stays so.
 import { sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
+import { releaseAfter as eventReleaseAfter } from "./ticket-orders.mjs";
 
 const S = value => ({ S: String(value) });
 const N = value => ({ N: String(value) });
@@ -31,7 +34,9 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketRelease({ db, commands, tableName, getStripeKey, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export const UNPUBLISHED_RECHECK_HOURS = 24;
+
+export function createTicketRelease({ db, commands, tableName, getStripeKey, paused = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand } = commands;
   const get = async key => (await db.send(new GetItemCommand({ TableName: tableName, Key: key, ConsistentRead: true }))).Item;
   const drop = key => db.send(new DeleteItemCommand({ TableName: tableName, Key: key })).catch(() => {});
@@ -57,6 +62,15 @@ export function createTicketRelease({ db, commands, tableName, getStripeKey, fet
     // order stays held for the refund.
     const event = await get({ pk: S(`EVENT#${text(order, "eventId")}`), sk: S("META") });
     if (text(event, "status") === "cancelled") { await drop({ pk: row.pk, sk: row.sk }); return "cancelled"; }
+    // The payout waits for the event as it stands today: moved later, the order's date moves too; not published (taken
+    // back to draft), it is looked at again a day later. Both move the order's own row, so a waiting order never blocks
+    // the ones behind it in the queue.
+    const was = text(order, "releaseAfter");
+    const current = Date.parse(text(event, "endsAt") || text(event, "startsAt")) ? eventReleaseAfter({ startsAt: text(event, "startsAt"), endsAt: text(event, "endsAt") }) : "";
+    if (current && current > was) return reschedule(orderId, was, current);
+    if (text(event, "status") !== "published") return reschedule(orderId, was, new Date(clock() + UNPUBLISHED_RECHECK_HOURS * 3600000).toISOString());
+    // A paused promoter (spec 49 part 2) is not paid while the pause lasts.
+    if (await paused(text(order, "organizerId"))) return "waiting";
     // STRIPE-LIVE: an order is paid out with the key of the mode it was paid in (no environment = test). A test order can
     // never move real money, so on a live key its row leaves the queue; a live order waits through any return to test.
     const environment = stripeKeyEnvironment(await getStripeKey().catch(() => "")), paidIn = text(order, "environment") || "test";
@@ -85,9 +99,20 @@ export function createTicketRelease({ db, commands, tableName, getStripeKey, fet
     return "released";
   }
 
+  // Moves a held order's payout date (and its queue row) to a later one. The order must still be held on the date the
+  // row was for, so a run that repeats, or a dispute that arrives meanwhile, never leaves two rows or pays early.
+  async function reschedule(orderId, was, due) {
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Update: { TableName: tableName, Key: ticketOrderKey(orderId), UpdateExpression: "SET releaseAfter = :due, updatedAt = :at", ConditionExpression: "#s = :held AND releaseAfter = :was", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":due": S(due), ":at": S(new Date(clock()).toISOString()), ":held": S("held"), ":was": S(was) } } },
+      { Delete: { TableName: tableName, Key: ticketReleaseKey(was, orderId) } },
+      { Put: { TableName: tableName, Item: { ...ticketReleaseKey(due, orderId), orderId: S(orderId) } } }
+    ] }));
+    return "moved";
+  }
+
   // Due rows only (sorted by date); stops before the deadline and carries on next hour.
   async function releaseDue({ deadline = Date.now() + 10000 } = {}) {
-    const counts = { released: 0, waiting: 0, skipped: 0, cancelled: 0, refunded: 0, refused: 0, bad: 0, otherMode: 0, failed: 0 };
+    const counts = { released: 0, waiting: 0, moved: 0, skipped: 0, cancelled: 0, refunded: 0, refused: 0, bad: 0, otherMode: 0, failed: 0 };
     const now = new Date(clock()).toISOString();
     const result = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "pk = :pk AND sk <= :now", ExpressionAttributeValues: { ":pk": S("TICKET_RELEASE"), ":now": S(`${now}#~`) }, Limit: TICKET_RELEASE_BATCH, ConsistentRead: true }));
     for (const row of result.Items || []) {
