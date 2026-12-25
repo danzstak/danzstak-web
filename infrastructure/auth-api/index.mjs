@@ -487,7 +487,7 @@ const sigmundNow = () => createSigmundNow({
   shows: async () => JSON.parse((await ticketing({ requestContext: { http: { method: "GET" } }, rawPath: "/marketplace/events/upcoming", headers: {} })).body || "{}").events || [],
   stories: () => signalService().latest(6),
   epks: async () => (await queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: epkPublicPartition } }, ProjectionExpression: "tourId, #name, updatedAt", ExpressionAttributeNames: { "#name": "name" } }))
-    .map(item => ({ id: item.tourId?.S || "", name: item.name?.S || "", updatedAt: item.updatedAt?.S || "" })).filter(item => validEpkId(item.id) && item.name),
+    .map(item => ({ id: item.tourId?.S || "", name: item.name?.S || "", updatedAt: item.updatedAt?.S || "" })).filter(item => validEpkId(item.id) && item.name && !/\(test\)/i.test(item.name)), // one marked (TEST) isn't news
   calls: stageOpenCalls,
   // Public posts only (publicPostPreview's rule), never one from a paused account.
   posts: async () => {

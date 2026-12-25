@@ -78,6 +78,7 @@ const { execFileSync } = require("node:child_process");
   assert.ok(!/PutMetricData/.test(index), "metrics go through the log, not an API call");
   const deploy = read("aws-deploy-auth-api.ps1");
   assert.match(deploy, /Sid = "AlarmStates"; Effect = "Allow"; Action = @\("cloudwatch:DescribeAlarms"\); Resource = "\*" \}/, "DescribeAlarms only works on every alarm (AWS can't narrow it), and it only reads states");
+  assert.match(deploy, /\$_\.Sid -eq 'AlarmStates'[\s\S]{0,120}\$opsAlarms\.Resource\)" -ne '\*'/, "a live role still on the old narrow grant gets this one");
   assert.ok(!/AlarmStates[^\n]*:alarm:DanzStak-\*/.test(deploy), "no narrow alarm grant: AWS cannot scope this read");
   const page = read("assets/ops.js");
   for (const name of names) assert.ok(page.includes(`"${name}"`), `the page has plain words for ${name}`);

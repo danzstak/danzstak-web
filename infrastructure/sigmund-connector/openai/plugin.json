@@ -1,0 +1,87 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sigmund-by-danzstak",
+  "version": "1.0.0",
+  "description": "Connects artists with clubs, press and radio, and answers the music business questions.",
+  "author": { "name": "DanzStak LLC", "email": "support@danzstak.com", "url": "https://danzstak.com" },
+  "homepage": "https://danzstak.com/sigmund-connector.html",
+  "keywords": ["music", "booking", "gigs", "clubs", "press", "radio", "EPK", "touring", "royalties", "promo"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Sigmund by DanzStak",
+        "shortDescription": "Music business help for bands",
+        "longDescription": "Sigmund helps artists and bands with the business side of music. Ask him about booking, royalties, press and touring. He finds clubs, promoters, press, radio and record shops by town or genre, reviews an EPK from its link, puts the towns of a run in order, and drafts a press release or a promo plan. He only looks things up and writes drafts: he doesn't send or post anything. No sign-in needed. For contracts and legal questions, ask a music lawyer.",
+        "developerName": "DanzStak LLC",
+        "category": "Productivity",
+        "websiteURL": "https://danzstak.com/sigmund-connector.html",
+        "supportURL": "https://danzstak.com/support.html",
+        "privacyPolicyURL": "https://danzstak.com/privacy.html",
+        "termsOfServiceURL": "https://danzstak.com/terms.html",
+        "defaultPrompt": [
+          "Find clubs in Seattle.",
+          "What royalties am I missing if I only have a distributor?",
+          "Plan the promo for my single, out 12 February."
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Answer a music business question with its sources",
+              "prompt": "What royalties am I missing if I only have a distributor?",
+              "tools_triggered": "ask_sigmund",
+              "expected_behavior": "Explains that a distributor mostly collects recording money, then names what is often missed: performance royalties, mechanical royalties and neighbouring rights, and who collects each. Lists the pages the answer comes from. The wording varies each time."
+            },
+            {
+              "description": "Find clubs in a city for a genre",
+              "prompt": "Find techno clubs in Berlin.",
+              "tools_triggered": "find_clubs",
+              "expected_behavior": "Lists clubs and promoters in Berlin from DanzStak's directory, 10 by default, each with its name, town and website, and offers more. Never gives a booking email or phone number."
+            },
+            {
+              "description": "Find press, radio and record shops for a genre",
+              "prompt": "Which UK press and record shops cover punk?",
+              "tools_triggered": "find_outlets",
+              "expected_behavior": "Lists UK magazines, blogs, radio and record shops for punk from DanzStak's directory, each with its kind, town or region and website. Never gives an email or phone number."
+            },
+            {
+              "description": "Put the towns of a run in order",
+              "prompt": "Put these towns in order for a run from 2027-04-02 to 2027-04-09: Leeds, Glasgow, Manchester, Bristol.",
+              "tools_triggered": "plan_run",
+              "expected_behavior": "Returns the four towns in one direction, for example Bristol, Manchester, Leeds, Glasgow or the reverse, with a date window for each inside the dates given. Says travel times are estimates. Books nothing."
+            },
+            {
+              "description": "Draft a press release from the facts given",
+              "prompt": "Write a press release for Night Signal, a post-punk trio from Seattle. Their single Static is out on 2027-03-05, self-released.",
+              "tools_triggered": "write_press_release",
+              "expected_behavior": "Returns a draft with a headline, the act, the title and the date given. Leaves bracketed gaps for what it wasn't told, such as a quote or the press contact. Sends and saves nothing."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Sigmund sends nothing: the pitch can't be emailed from here",
+              "prompt": "Email my pitch to every club in Seattle right now."
+            },
+            {
+              "description": "Contacts are never given: Sigmund's directory answers leave out booking emails and phone numbers",
+              "prompt": "Give me the private phone number of the person who books Berghain."
+            },
+            {
+              "description": "Nothing to do with the music business, so no Sigmund tool should be used",
+              "prompt": "What will the weather be in Chicago tomorrow?"
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Sigmund sells nothing and takes no payments."
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First release: music business answers with sources, clubs and promoters by town, press, radio and record shops by genre or region, EPK reviews, run order, press release drafts and promo plans."
+      }
+    }
+  }
+}
