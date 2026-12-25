@@ -11,6 +11,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const atRest = require("./at-rest.cjs");
 const base = "https://review.danzstak.test";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
 const output = path.resolve("docs/screenshots/ops-publicity");
@@ -55,8 +56,9 @@ async function open(browser, { width, lang, owner = true, address = "/ops.html#s
 }
 async function centreTap(page, locator, touch) {
   const handle = await locator.elementHandle();
+  await atRest(handle);
   const at = await handle.evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y); return { x, y, w: r.width, h: r.height, ok: Boolean(hit && (hit === node || node.contains(hit))) }; });
-  assert.ok(at.ok, "its centre reaches it"); assert.ok(at.w >= 44 && at.h >= 44, `44px: ${at.w}x${at.h}`);
+  assert.ok(at.ok, "its centre reaches it"); assert.ok(Math.round(at.w * 100) >= 4400 && Math.round(at.h * 100) >= 4400, `44px: ${at.w}x${at.h}`);
   if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
 }
 const settle = async (page, test) => { for (let tries = 0; tries < 60; tries += 1) { if (await test()) return true; await page.waitForTimeout(50); } return false; };

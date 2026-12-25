@@ -76,6 +76,7 @@ const fs = require("node:fs");
   for (const kind of ["show", "story", "call", "post", "new", "office"]) assert.equal((page.match(new RegExp(`kinds: \\{[^}]*\\b${kind}: "`, "g")) || []).length, 4, kind);
   // The sources: public posts only, never a message, a friends-only post or a test payment.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), wiring = index.slice(index.indexOf("const sigmundNow = ()"), index.indexOf("const sigmundHandler = ()"));
+  assert.match(wiring, /\\\(test\\\)\/i\.test\(item\.name\)/, "an EPK marked (TEST) isn't news");
   assert.match(wiring, /audience = :public/); assert.match(wiring, /publicPostPreview\(item\)/); assert.match(wiring, /isBlockedPair/); assert.match(wiring, /!== "test"/);
   assert.ok(!/message/i.test(wiring.replace(/\(message, details\)|\bmessage, details/g, "")), "no message is read");
   console.log("Sigmund knows what's happening: ok");

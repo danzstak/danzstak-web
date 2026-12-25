@@ -139,6 +139,8 @@ export function townMatches(wanted, place) {
 // Liechtenstein show like any other (owner 19 Dec: "show europe clubs too"); no contact ever leaves for any row, and
 // isDach marks them so nothing else here ever offers a DACH contact. Only these fields ever leave.
 const textOf = value => Array.isArray(value) ? value.join(" ") : String(value ?? "");
+// A language's name can help find an outlet; its two-letter code can't: "uk" is Ukrainian, not the United Kingdom.
+export const languageNames = row => textOf(row.languages).split(/[\s,;]+/).filter(word => word.length > 3).join(" ");
 export function publicRow(row) {
   if (!row?.name || !row?.kind) return null;
   if (row.status === "rejected" || row.rejectedWhy || row.tier === "removed" || String(row.venueKey || "").startsWith("google-")) return null;
@@ -204,7 +206,7 @@ export function findOutlets(rows, { genre, region, kind = "any", limit, cursor }
   const terms = name ? genreTerms(name) : [];
   const list = rows.map(publicRow).filter(row => {
     if (!row || !kinds.includes(row.kind)) return false;
-    if (wanted.length && !townMatches(wanted, `${textOf(row.regions)} ${row.locality || ""} ${row.address || ""} ${row.country || ""} ${textOf(row.languages)}`)) return false;
+    if (wanted.length && !townMatches(wanted, `${textOf(row.regions)} ${row.locality || ""} ${row.address || ""} ${row.country || ""} ${languageNames(row)}`)) return false;
     if (!terms.length) return true;
     const text = ` ${searchText(`${textOf(row.genres)} ${textOf(row.categories)} ${row.name} ${row.outletKind || ""}`)} `;
     return terms.some(term => text.includes(` ${term}`));
@@ -216,12 +218,27 @@ export function findOutlets(rows, { genre, region, kind = "any", limit, cursor }
 // The tools, with every hint explicit (Anthropic: title + hints; OpenAI: all three). Descriptions say what the tool does,
 // when to use it and its limits, and never tell the model how to behave or point to other tools (spec section 2).
 const LANGUAGE_FIELD = { type: "string", enum: [...MCP_LANGUAGES], description: "Language for the answer: en, it, fr or es. Defaults to en." };
+// What each tool's answer holds beside its words (OpenAI's directory asks for it, read 25 Dec 2026).
+const shape = (properties, required) => ({ type: "object", properties, required });
+const WORDS = description => ({ type: "string", description });
+const PLACES_OUT = shape({
+  results: { type: "array", description: "The places found, up to the limit.", items: shape({ name: WORDS("Name."), kind: WORDS("Club, promoter, press, radio or record shop."), type: WORDS("A closer kind, when known."), town: WORDS("Town or region; empty when not known."), website: WORDS("Public website; empty when not known."), standing: WORDS("What DanzStak knows about the place.") }, ["name", "kind", "town", "website", "standing"]) },
+  total: { type: "integer", description: "How many places match in all." },
+  next: { type: ["string", "null"], description: "The cursor for more; empty when there are none." }
+}, ["results", "total", "next"]);
+const TEXT_OUT = shape({ text: WORDS("The draft, plan or review, in the artist's language.") }, ["text"]);
+const ANSWER_OUT = shape({
+  answer: WORDS("Sigmund's answer."),
+  sources: { type: "array", description: "The pages the answer comes from.", items: shape({ title: WORDS("Page title."), url: WORDS("Page address.") }, ["title", "url"]) }
+}, ["answer", "sources"]);
+
 export const TOOLS = Object.freeze([
   {
     name: "ask_sigmund",
     title: "Ask Sigmund a music business question",
     description: "Answers a music business question for artists, bands, managers, labels and promoters: booking gigs, touring, press, radio, royalties, distribution and contracts in general. The answer comes from DanzStak's Help and real web pages, with the sources listed, and says when to ask a music lawyer. It gives no legal or tax advice and never makes up a contact, a price or a law. Example: \"how do i get a gig in berlin\".",
     inputSchema: { type: "object", properties: { question: { type: "string", minLength: 2, maxLength: 1000, description: "The question, as the artist wrote it." }, language: LANGUAGE_FIELD }, required: ["question"], additionalProperties: false },
+    outputSchema: ANSWER_OUT,
     annotations: { title: "Ask Sigmund a music business question", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true }
   },
   {
@@ -229,6 +246,7 @@ export const TOOLS = Object.freeze([
     title: "Find clubs and promoters",
     description: "Lists clubs and promoters in a town from DanzStak's own directory, optionally for a genre: name, kind, town, website and how they answer DanzStak bands. Use it to see who puts on shows in a place. It never gives a booking email or phone number. Up to 25 a time, 10 by default; a next cursor gives more. Example: town \"Berlin\", genre \"techno\".",
     inputSchema: { type: "object", properties: { town: { type: "string", minLength: 2, maxLength: 80, description: "Town or city, any spelling (Koln, Cologne)." }, genre: { type: "string", maxLength: 40, description: "Optional genre, like techno, punk or dnb." }, kind: { type: "string", enum: ["both", "club", "promoter"], description: "Clubs, promoters or both. Defaults to both." }, limit: { type: "integer", minimum: 1, maximum: LIST_MAX }, cursor: { type: "string", maxLength: 40, description: "The next value from the last answer." }, language: LANGUAGE_FIELD }, required: ["town"], additionalProperties: false },
+    outputSchema: PLACES_OUT,
     annotations: { title: "Find clubs and promoters", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
   },
   {
@@ -236,6 +254,7 @@ export const TOOLS = Object.freeze([
     title: "Find press, radio and record shops",
     description: "Lists music press, radio stations and shows, and record shops from DanzStak's own directory, by genre and region: name, kind, town or region, website and whether DanzStak checked it. Use it to see who covers or plays a kind of music. It never gives an email or phone number. Up to 25 a time, 10 by default; a next cursor gives more. Example: genre \"punk\", region \"UK\".",
     inputSchema: { type: "object", properties: { genre: { type: "string", maxLength: 40, description: "Genre, like techno or metal." }, region: { type: "string", maxLength: 80, description: "Town, region or country." }, kind: { type: "string", enum: ["any", "press", "radio", "record_shop"], description: "Defaults to any." }, limit: { type: "integer", minimum: 1, maximum: LIST_MAX }, cursor: { type: "string", maxLength: 40, description: "The next value from the last answer." }, language: LANGUAGE_FIELD }, additionalProperties: false },
+    outputSchema: PLACES_OUT,
     annotations: { title: "Find press, radio and record shops", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
   },
   {
@@ -243,6 +262,7 @@ export const TOOLS = Object.freeze([
     title: "Review an EPK",
     description: "Reads one electronic press kit page (on DanzStak or elsewhere) and says what works and what a club's talent buyer will miss, with a line on how to fix each. It reads only that one public page, as a browser would without signing in, and respects the site's robots rules; a private or blocked page can't be reviewed. Example: review the EPK at danzstak.com/e/your-act.",
     inputSchema: { type: "object", properties: { url: { type: "string", minLength: 10, maxLength: 500, description: "The EPK's full public link, starting with https://." }, language: LANGUAGE_FIELD }, required: ["url"], additionalProperties: false },
+    outputSchema: TEXT_OUT,
     annotations: { title: "Review an EPK", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true }
   },
   {
@@ -250,6 +270,7 @@ export const TOOLS = Object.freeze([
     title: "Plan the order of a run",
     description: "Puts the towns an artist names in the order of one run that goes in one direction, with date windows when a first and last date are given and a day off at least every five shows. It uses only the towns given and books nothing; travel times are estimates to check on a map. Example: order a run through Leeds, Glasgow, Manchester and Bristol from 2027-04-02 to 2027-04-09.",
     inputSchema: { type: "object", properties: { towns: { type: "array", minItems: 2, maxItems: 15, items: { type: "string", minLength: 2, maxLength: 80 }, description: "The towns to play, any spelling, in any order." }, start: { type: "string", maxLength: 80, description: "Optional town the run starts from." }, from: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Optional first date, year-month-day." }, to: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Optional last date, year-month-day." }, language: LANGUAGE_FIELD }, required: ["towns"], additionalProperties: false },
+    outputSchema: TEXT_OUT,
     annotations: { title: "Plan the order of a run", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
   },
   {
@@ -257,6 +278,7 @@ export const TOOLS = Object.freeze([
     title: "Write a press release",
     description: "Drafts a press release for a release or a show from what the artist describes, in the standard press format and in their language. It uses only the facts given and leaves a bracketed gap for any it needs but wasn't told (a quote, a date, the press contact). A draft only: nothing is sent or saved. Example: a press release for a punk EP called Static out on 2027-03-06 on a small Leeds label.",
     inputSchema: { type: "object", properties: { act: { type: "string", minLength: 1, maxLength: 120, description: "The artist or band name." }, about: { type: "string", minLength: 10, maxLength: 2000, description: "What it's about: the release or show, its title, date, place, label, the story, and any quote word for word." }, language: LANGUAGE_FIELD }, required: ["act", "about"], additionalProperties: false },
+    outputSchema: TEXT_OUT,
     annotations: { title: "Write a press release", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
   },
   {
@@ -264,6 +286,7 @@ export const TOOLS = Object.freeze([
     title: "Plan the promo for a release or tour",
     description: "Drafts a dated promo plan for a release or a tour, from today to two weeks after its date: editorial pitches where they apply, press and radio, socials, the fan newsletter, the day itself and the follow-up. It names no specific outlet or playlist and skips steps whose date has passed. A draft only: nothing is sent, scheduled or saved. Example: a promo plan for a single out on 2027-03-06.",
     inputSchema: { type: "object", properties: { what: { type: "string", minLength: 2, maxLength: 300, description: "What is being promoted: a single, EP, album or tour, and its name." }, date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "The release or first show date, year-month-day." }, details: { type: "string", maxLength: 1500, description: "Optional: genre, home town, what's already planned." }, language: LANGUAGE_FIELD }, required: ["what", "date"], additionalProperties: false },
+    outputSchema: TEXT_OUT,
     annotations: { title: "Plan the promo for a release or tour", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
   }
 ]);
