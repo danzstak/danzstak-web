@@ -240,7 +240,7 @@ const versions = prefix => [...table.values()].filter(item => item.userId.S === 
   assert.ok(table.get(`${userId}|epk#${shared}`), "the other EPKs stay");
 
   // Wiring.
-  assert.match(source, /!id\.startsWith\(epkRecordPrefix\) && !id\.startsWith\("EPK#"\)/, "EPKs and venue links never show up as tours");
+  const tours = /async function listTourPlans[^]*?\n\}/.exec(source)[0], isTour = new RegExp(/filter\(item => \/(.+?)\/i\.test/.exec(tours)[1], "i"); assert.ok(!["epk#abc", "EPK#OUTREACH#abc", "epk-workspace-v1"].some(id => isTour.test(id)), "EPKs and venue links never show up as tours");
   const verify = fs.readFileSync(path.join(__dirname, "infrastructure/auth-api/artist-verification.mjs"), "utf8");
   assert.match(verify, /epkTourId: publicItem\.epkTourId\?\.S/, "a report holds the EPK that was reported");
   const page = fs.readFileSync(path.join(__dirname, "epk.html"), "utf8");

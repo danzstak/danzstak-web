@@ -236,7 +236,7 @@ const kit = (bio, mediaNumbers) => ({ artistName: "Eroticon", bio, media: mediaN
 
   // The member's own partition holds no versions (the Tour list reads it whole, 1 MB per read).
   assert.equal([...table.values()].filter(item => item.userId.S === userId && /^epkv|^main#/.test(item.tourId.S)).length, 0);
-  assert.match(source, /async function listTourPlans[^]*?KeyConditionExpression: "userId = :userId", ExpressionAttributeValues: \{ ":userId": \{ S: userId \} \}/, "GET /tours still reads only the member's own partition");
+  assert.match(source, /async function listTourPlans[^]*?KeyConditionExpression: "userId = :userId AND tourId BETWEEN :from AND :to", ExpressionAttributeValues: \{ ":userId": \{ S: userId \}/, "GET /tours still reads only the member's own partition");
   assert.match(source, /const epkVersionPartition = userId => `epkv#\$\{userId\}`;/);
 
   // Wiring: the builder asks for the actions; older pages keep working.
