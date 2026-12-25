@@ -175,7 +175,7 @@ export function placeCard(row) {
   };
 }
 
-const cursorOf = value => { const n = Number.parseInt(Buffer.from(String(value || ""), "base64url").toString("utf8"), 10); return Number.isFinite(n) && n >= 0 && n < 10000 ? n : 0; };
+const cursorOf = value => { const n = Number.parseInt(Buffer.from(String(value || ""), "base64url").toString("utf8"), 10); return Number.isFinite(n) && n >= 0 && n < 1000000 ? n : 0; };
 const nextOf = (offset, size, total) => offset + size < total ? Buffer.from(String(offset + size)).toString("base64url") : null;
 const limitOf = value => Math.min(LIST_MAX, Math.max(1, Number.parseInt(value, 10) || LIST_DEFAULT));
 const TIER_ORDER = { verified: 0, replied: 1, found: 2, quiet: 3 };

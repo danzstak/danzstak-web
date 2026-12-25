@@ -344,7 +344,7 @@
     document.body.append(dialog);
     const close = () => { dialog.close?.(); dialog.remove(); picks.forEach(({ tile }) => URL.revokeObjectURL(tile.querySelector("img").src)); };
     cancel.addEventListener("click", close);
-    dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+    dialog.addEventListener("cancel", event => { if (event.target !== dialog) return; event.preventDefault(); close(); });
     add.addEventListener("click", async () => {
       const chosen = picks.filter(pick => pick.tile.getAttribute("aria-pressed") === "true");
       const chosenVideos = videoTicks.filter(input => input.checked).map(input => videoFiles[Number(input.dataset.video)]);
