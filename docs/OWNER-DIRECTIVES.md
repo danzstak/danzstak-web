@@ -25,14 +25,14 @@ When two directives conflict, the newer dated one wins; if unclear, stop and ask
 
 ## Faxing the room — owner's quality gate for every PR
 
-Nothing reaches the owner until the room has been faxed: the builder walks every screen they touched like a technical director walks the room before doors.
+Owner, 18 Dec 2026: "Faxing the room does not need screenshot just the system check before security check and then save". Nothing reaches the owner until the room has been faxed, in this order:
 
-- **Text:** spelling, names and labels match the specification, including Take, Pivot, Mix, SYNC and StakGuard.
-- **Layout:** nothing is cut off, overlapping, misaligned or badly spaced at 320, 360, 390, 414 and 430px or on desktop.
-- **Proof:** the PR contains screenshots of every changed screen, and the builder has personally inspected them before requesting review.
-- **No leftovers:** no placeholders, retired names, TODOs or fake "done" claims remain.
-- **Tests:** existing tests and new tests for changed behavior are green.
-- **PR description:** every PR description ends with a **Room faxed** checklist recording each item above. For a documentation-only PR, state honestly that no product screen changed; do not invent screenshot evidence.
+1. **System check:** the full suite (`node scripts/run-all-tests.cjs`) passes, with new tests for any changed behavior, then the 8 GitHub checks pass.
+2. **Security check:** read the change for secrets, keys or account numbers; anything it makes public; untrusted input (escaping, queries, uploads); and permissions and routes. Fix whatever it finds before saving.
+3. **Save:** commit and merge. Deploy only with the owner's go. (What "save" means for a PR is Claude's reading.)
+
+- No screenshots are needed.
+- **PR description:** every PR description ends with a **Room faxed** section that records the three steps, and says plainly what isn't verified yet.
 
 The owner then performs the walkthrough and decides go or no-go. No go, no show.
 
