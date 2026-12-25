@@ -113,7 +113,7 @@ const savedLine = (page, words) => page.waitForFunction(text => document.querySe
       assert.equal(seen.stats[4][3], "", `${who}: no arrow against 0`);
       assert.equal(seen.stats[3][3], "▼ 3%", `${who}: reactions down 3%`);
       for (const stat of seen.stats.slice(-2)) { assert.equal(stat[1], "--", `${who}: not counted shows --`); assert.equal(stat[2], L.notCounted, `${who}: and says why`); }
-      assert.deepEqual(seen.rows.map(row => row[0]), ["profile.html?edit=privacy", "messages.html", "feed.html#settings", "newsletters.html", "profile.html?edit=1", "feed.html#settings"], `${who}: Manage opens the screens that hold each setting`);
+      assert.deepEqual(seen.rows.map(row => row[0]), ["profile.html?edit=privacy", "messages.html", "feed.html#settings", "numbers.html", "newsletters.html", "profile.html?edit=1", "feed.html#settings"], `${who}: Manage opens the screens that hold each setting`);
       for (const [href, height] of seen.rows) assert.ok(height >= 44, `${who}: ${href} row is 44px (${height})`);
       assert.ok(seen.overflow <= 0, `${who}: no sideways scroll (${seen.overflow}px)`);
       assert.equal(seen.email, false, `${who}: no email in the page`);

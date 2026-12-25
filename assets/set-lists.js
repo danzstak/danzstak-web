@@ -302,7 +302,7 @@
       const actions = el("div", "set-actions");
       if (society) actions.append(link("ds-btn ds-btn--go", t("Open {portal}", names), society.portal));
       actions.append(button("ds-btn ds-btn--quiet", t("Download Excel"), async () => { tell(""); if (await download(sorted ? { ...list, tracks: [...sorted.catalog, ...sorted.unlisted, ...sorted.covers] } : list, mapping)) { const next = await step(list, "exported"); if (next) review(next); } }));
-      if (document.documentElement.dataset.sigmundExtension) actions.append(button("ds-btn ds-btn--quiet", t("Send to the Sigmund extension"), () => { window.postMessage({ type: "danzstak:track-list", list: JSON.parse(JSON.stringify(list)) }, location.origin); tell(t("Sigmund's extension has your list. Open {portal}, then the extension.", { portal: names.portal || "" })); }));
+      if (document.documentElement.dataset.sigmundExtension && window.danzstakSigmundExtension) actions.append(button("ds-btn ds-btn--quiet", t("Send to the Sigmund extension"), async () => { tell(await window.danzstakSigmundExtension.send({ type: "danzstak:track-list", list }) || t("Sigmund's extension has your list. Open {portal}, then the extension.", { portal: names.portal || "" })); }));
       send.append(actions);
       if (society?.id === "bumastemra") {
         send.append(el("p", "set-tip", t("The Excel has the same tables as the sheet {society} publishes: the show on the first tab, the works on Repertoire A. Add your own name, address and member number, and check it.", names)));

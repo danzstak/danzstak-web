@@ -547,7 +547,8 @@
     input.addEventListener("input", resize);
     input.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing && matchMedia("(hover: hover)").matches) { event.preventDefault(); void ask(); } });
     close.addEventListener("click", () => shut(false));
-    dialog.addEventListener("cancel", event => { event.preventDefault(); shut(false); });
+    // A file picker the member backs out of sends its own "cancel" up here: only the panel's own one (Escape, Back) closes it.
+    dialog.addEventListener("cancel", event => { if (event.target !== dialog) return; event.preventDefault(); shut(false); });
     dialog.addEventListener("click", event => { if (event.target === dialog) shut(false); }); // the dimmed page beside the panel
     // A swipe down from the panel's head closes it on a phone.
     const head = dialog.querySelector(".sigmund-head");

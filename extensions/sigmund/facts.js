@@ -1,17 +1,17 @@
 "use strict";
 // What Sigmund may put in a form: one act (the member's own saved EPK) and one release (their own Signal story), as plain
-// text and https links only. Handed over by DanzStak's page when the member taps; nothing here is ever made up or cut short.
+// text and https links, and the photos they ticked. Handed over by DanzStak's page when the member taps; nothing here is ever made up or cut short.
 (root => {
   const line = (value, max) => typeof value === "string" && value.trim().length <= max ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim() : "";
   const block = (value, max) => typeof value === "string" && value.trim().length <= max ? value.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim() : "";
   const https = value => { try { const url = new URL(line(value, 600)); return url.protocol === "https:" && !url.username && !url.password ? url.href : ""; } catch { return ""; } };
   const email = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(line(value, 254)) ? line(value, 254) : "";
   const lines = (value, max, each) => Array.isArray(value) ? value.slice(0, max).map(each).filter(Boolean) : [];
-  const links = value => lines(value, 60, item => { const url = https(item?.url); return url ? { label: line(item.label, 100), url } : null; });
+  const links = value => lines(value, 60, item => { const url = https(item?.url); return url ? { url } : null; });
   function act(kit, epkUrl) {
     if (!kit || typeof kit !== "object" || Array.isArray(kit) || !line(kit.artistName, 120)) return null;
     return {
-      artistName: line(kit.artistName, 120), hometown: line(kit.hometown, 160), genres: lines(kit.genres, 8, item => line(item, 60)),
+      artistName: line(kit.artistName, 120), actType: ["band", "dj", "electronic", "solo"].includes(kit.actType) ? kit.actType : "", hometown: line(kit.hometown, 160), genres: lines(kit.genres, 8, item => line(item, 60)),
       shortPitch: block(kit.shortPitch, 300), shortBio: block(kit.shortBio, 1000), bio: block(kit.bio, 5000),
       lineup: lines(kit.lineup, 16, item => line(item, 160)), releases: lines(kit.releases, 20, item => line(item, 300)), notableShows: lines(kit.notableShows, 20, item => line(item, 240)),
       achievements: lines(kit.achievements, 20, item => line(item, 300)), fansOf: lines(kit.fansOf, 8, item => line(item, 60)),
@@ -26,8 +26,11 @@
     const headline = line(story.headline, 300), body = block(story.body, 20000), deck = block(story.deck, 1000);
     if (!headline || !body) return null;
     // The Signal shortens a long first line with "…": half a sentence is no summary, so it is left out.
-    return { headline, body, summary: /(…|\.\.\.)$/.test(deck) ? "" : deck, act: line(story.act, 160), city: line(story.city, 160), genres: lines(story.genres, 4, item => line(item, 60)), link: https(story.link), url: https(story.url) };
+    return { headline, body, summary: /(…|\.\.\.)$/.test(deck) ? "" : deck, city: line(story.city, 160), genres: lines(story.genres, 4, item => line(item, 60)), url: https(story.url) };
   }
-  const api = { act, release };
+  // The photos the member ticked on My EPK: JPEG or PNG, three at most, small enough for the browser's session memory.
+  const START = { "image/jpeg": "/9j/", "image/png": "iVBORw0KGgo" };
+  const photos = value => lines(value, 3, item => Object.hasOwn(START, item?.type) && typeof item.data === "string" && item.data.length <= 3000000 && item.data.startsWith(START[item.type]) && /^[A-Za-z0-9+/]+={0,2}$/.test(item.data) ? { name: `${line(item.name, 100).replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[^\p{L}\p{N} _-]+/gu, " ").replace(/ +/g, " ").trim() || "photo"}${item.type === "image/png" ? ".png" : ".jpg"}`, type: item.type, data: item.data } : null);
+  const api = { act, release, photos };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);

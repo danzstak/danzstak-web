@@ -25,6 +25,7 @@ async function open(browser, width, { available = true, owned = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 820 }, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760, deviceScaleFactor: 2 });
   const page = await ctx.newPage(), state = { errors: [], bodies: {}, saves: 0 };
   page.on("pageerror", error => state.errors.push(error.message));
+  page.on("filechooser", () => {}); // caught from the start: a picker nobody catches is backed out of at once in a headless browser
   await page.route("https://checkout.stripe.com/**", route => route.fulfill({ status: 200, contentType: "text/html", body: "<p>Stripe Checkout (test)</p>" }));
   await page.route("https://api.danzstak.com/**", route => {
     const request = route.request(), p = new URL(request.url()).pathname, method = request.method();
@@ -140,6 +141,13 @@ const geometry = (page, root) => page.evaluate(root => ({
         const pick = sheet.getByRole("button", { name: "Add my Facebook download" });
         const box = await pick.boundingBox();
         assert.ok(box.height >= 44, `${label}: the Facebook button is 44px tall`);
+        // Backing out of the picker keeps the sheet and what was typed (the file box's "cancel" reached the sheet and closed it).
+        await sheet.locator("input[name=oneLine]").fill("Loud and fast");
+        await sheet.locator("input[type=file]").evaluate(node => node.dispatchEvent(new Event("cancel", { bubbles: true })));
+        await page.waitForTimeout(100);
+        assert.ok(await sheet.isVisible(), `${label}: backing out of the file picker keeps the sheet open`);
+        assert.equal(await sheet.locator("input[name=oneLine]").inputValue(), "Loud and fast", `${label}: and the answers`);
+        await sheet.locator("input[name=oneLine]").fill("");
         const chooser = page.waitForEvent("filechooser");
         if (width < 760) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         const enc = value => Buffer.from(JSON.stringify(value));
