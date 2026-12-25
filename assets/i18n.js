@@ -687,13 +687,13 @@
  };
  for(const [language,values] of Object.entries(saleNotices))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(saleNoticeKeys.map((key,index)=>[key,values[index]])));
  // Track lists for royalties (set-lists.mjs): the bell the day after a gig, and the Music HQ shortcut.
- const setListKeys=["You played {item}. Add your track list for royalties.","Track lists","Open calls"];
+ const setListKeys=["You played {item}. Add your track list for royalties.","Track lists","Open calls","My Numbers","My Numbers: records sold"];
  const setLists={
-  it:["Hai suonato a {item}. Aggiungi la lista dei brani per i diritti.","Liste brani","Bandi aperti"],
-  fr:["Tu as joué à {item}. Ajoute ta liste de titres pour les droits.","Listes de titres","Appels ouverts"],
-  es:["Tocaste en {item}. Añade tu lista de temas para los derechos.","Listas de temas","Convocatorias"],
-  de:["Du hast im {item} gespielt. Füge deine Trackliste für die Tantiemen hinzu.","Tracklisten","Ausschreibungen"],
-  pt:["Você tocou em {item}. Adicione sua lista de faixas para os direitos.","Listas de faixas","Chamadas abertas"]
+  it:["Hai suonato a {item}. Aggiungi la lista dei brani per i diritti.","Liste brani","Bandi aperti","I miei numeri","I miei numeri: dischi venduti"],
+  fr:["Tu as joué à {item}. Ajoute ta liste de titres pour les droits.","Listes de titres","Appels ouverts","Mes chiffres","Mes chiffres : disques vendus"],
+  es:["Tocaste en {item}. Añade tu lista de temas para los derechos.","Listas de temas","Convocatorias","Mis números","Mis números: discos vendidos"],
+  de:["Du hast im {item} gespielt. Füge deine Trackliste für die Tantiemen hinzu.","Tracklisten","Ausschreibungen","Meine Zahlen","Meine Zahlen: verkaufte Platten"],
+  pt:["Você tocou em {item}. Adicione sua lista de faixas para os direitos.","Listas de faixas","Chamadas abertas","Meus números","Meus números: discos vendidos"]
  };
  for(const [language,values] of Object.entries(setLists))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(setListKeys.map((key,index)=>[key,values[index]])));
  // Each step of a purchase in the bell (owner 2026-12-22, order-notices.mjs).
