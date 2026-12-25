@@ -84,6 +84,7 @@
         tours: "/tours",
         bookingWorkspace: "/booking-pipeline",
         trackLists: "/set-lists",
+        numbers: "/me/numbers?days=90",
         albums: "/albums?full=1",
         sigmund: "/sigmund?saved=all"
       };
