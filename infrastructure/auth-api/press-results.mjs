@@ -38,7 +38,7 @@ export const GOOD_GRADES = Object.freeze(["publisher", "verified"]);
 export const NOT_GOOD_GRADES = Object.freeze(["mirror", "dead", "no", "ignored"]);
 export const GRADES = Object.freeze([...GOOD_GRADES, ...NOT_GOOD_GRADES, "silent"]);
 // The wire numbers the monitor writes on "ops#press#<release>"; anything else on that record is left out.
-export const WIRE_FIELDS = Object.freeze(["sent", "delivered", "deliveredPct", "bounced", "complaints", "yes", "published", "pickupPct", "mirror", "pickupChecked", "pickupLeft"]);
+export const WIRE_FIELDS = Object.freeze(["sent", "delivered", "deliveredPct", "bounced", "complaints", "yes", "published", "pickupPct", "mirror", "pickupChecked", "pickupLeft", "pickupFirstLeft", "pickupSecondLeft"]);
 
 export const pressRelease = id => PRESS_RELEASES.find(release => release.id === String(id || "")) || null;
 export const sendsPartition = id => `press-${id}`;
