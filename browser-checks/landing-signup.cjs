@@ -6,11 +6,12 @@ const server = http.createServer((request, response) => {
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404).end(); return; }
   response.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" }).end(fs.readFileSync(file));
 });
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const words = { "en-US": ["Sign Up", "Tick this box first, then tap Sign Up."], "it-IT": ["Iscriviti", "Prima spunta questa casella, poi tocca Iscriviti."], "fr-FR": ["S'inscrire", "Coche d'abord cette case, puis touche S'inscrire."], "es-ES": ["Regístrate", "Marca primero esta casilla y luego toca Regístrate."] };
 const english = /Get booked|What it is|Forgot password|Read our|I have read|Required to|Social Networking|What DanzStak is|All rights/;
 (async () => {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  const origin = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch();
+  const origin = `http://127.0.0.1:${server.address().port}`, browser = await launch();
   try {
     await Promise.all(Object.entries(words).map(async ([locale, [signUp, hint]]) => {
       for (const width of [320, 360, 390, 430]) {
