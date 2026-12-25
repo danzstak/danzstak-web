@@ -575,11 +575,13 @@ const sigmundEval = () => sigmundEvalInstance ||= createSigmundEval({
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
 const sv = value => value?.S ?? (value?.SS ? value.SS : value?.L ? value.L.map(item => item.S).filter(Boolean) : value?.N !== undefined ? Number(value.N) : "");
-const directoryRows = () => sigmundCached(mcpDirectoryCache, async () => (await scanAll({
+// Every row, whatever the directory grows to: a cap of 20,000 hid 6,058 places on 25 Dec 2026, so the cap is far above the
+// directory, and scanAll says so in the log if a read ever reaches it.
+const directoryRows = () => sigmundCached(mcpDirectoryCache, async () => (await scanSegments({
   TableName: venueDirectoryTable,
   ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, genres, regions, languages, country, tier, #status, outletStatus, outletKind, rejectedWhy, contactVerdict, checkedAt, lastSeenAt, bookings, replies, payToPlayTickets, payToPlayFee",
   ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
-}, 20000)).map(item => Object.fromEntries(Object.entries(item).map(([field, value]) => [field, sv(value)]))));
+}, DIRECTORY_MAX)).map(item => Object.fromEntries(Object.entries(item).map(([field, value]) => [field, sv(value)]))));
 // Sigmund's open page (sigmund-guest.mjs): a few questions or a press kit roast for anyone, before joining.
 let sigmundGuestInstance = null;
 const sigmundGuest = () => sigmundGuestInstance ||= createSigmundGuest({
@@ -963,7 +965,14 @@ async function scanAll(request, maximumItems = 5000) {
     items.push(...(page.Items || []));
     ExclusiveStartKey = page.LastEvaluatedKey;
   } while (ExclusiveStartKey && items.length < maximumItems);
+  if (ExclusiveStartKey || items.length > maximumItems) console.warn("Scan stopped at its cap", { table: request.TableName, cap: maximumItems });
   return items.slice(0, maximumItems);
+}
+// The whole club directory in four parts at once, so reading every row stays quick. The same cap holds for all of it.
+const DIRECTORY_MAX = 200000, DIRECTORY_SEGMENTS = 4;
+async function scanSegments(request, maximumItems) {
+  const parts = await Promise.all(Array.from({ length: DIRECTORY_SEGMENTS }, (_, Segment) => scanAll({ ...request, Segment, TotalSegments: DIRECTORY_SEGMENTS }, Math.ceil(maximumItems / DIRECTORY_SEGMENTS))));
+  return parts.flat();
 }
 
 async function queryAll(request, maximumItems = 5000) {
@@ -5614,7 +5623,7 @@ const CLUB_STATS_META = "meta-club-stats", CLUB_STATS_EVERY_MS = 30 * 60 * 1000;
 async function clubRecords() {
   if (clubRecordCache.expiresAt > Date.now()) return clubRecordCache.records;
   try {
-    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "attribute_exists(tier)", ProjectionExpression: "venueKey, tier, pitches, replies, bookings, medianReplyHours, payToPlayTickets, payToPlayFee" }, 20000);
+    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "attribute_exists(tier)", ProjectionExpression: "venueKey, tier, pitches, replies, bookings, medianReplyHours, payToPlayTickets, payToPlayFee" }, DIRECTORY_MAX);
     clubRecordCache = { records: new Map(items.map(clubRecordFromItem).filter(Boolean).map(record => [record.venueKey, record])), expiresAt: Date.now() + 300000 };
   } catch (error) {
     console.error("Club records unavailable:", error.name);
@@ -5672,7 +5681,7 @@ let outletReader = null;
 function outletOps() { return {
   readOutlet: website => (outletReader ||= createOutletReader())(website),
   async listOutlets() {
-    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "#kind = :outlet", ExpressionAttributeNames: { "#kind": "kind" }, ExpressionAttributeValues: { ":outlet": { S: "outlet" } } }, 20000);
+    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "#kind = :outlet", ExpressionAttributeNames: { "#kind": "kind" }, ExpressionAttributeValues: { ":outlet": { S: "outlet" } } }, DIRECTORY_MAX);
     return items.map(item => outletView(item));
   },
   get searchWeb() { return async (query, count) => { await aiEpkHandler(); if (!sigmundSearch) throw new Error("no search"); return sigmundSearch.search(query, count); }; },
@@ -5792,18 +5801,18 @@ function assetOps() { return {
   },
   // One kind of the directory, read when the owner opens its tile (rows with no kind are clubs saved before kinds).
   async listAssets(kind) {
-    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: (kind === "club" ? "(attribute_not_exists(#kind) OR #kind = :kind)" : "#kind = :kind") + " AND (attribute_not_exists(#status) OR #status <> :rejected) AND NOT begins_with(venueKey, :meta)", ExpressionAttributeNames: { "#kind": "kind", "#status": "status" }, ExpressionAttributeValues: { ":kind": { S: kind }, ":rejected": { S: "rejected" }, ":meta": { S: "meta-" } } }, 20000);
+    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: (kind === "club" ? "(attribute_not_exists(#kind) OR #kind = :kind)" : "#kind = :kind") + " AND (attribute_not_exists(#status) OR #status <> :rejected) AND NOT begins_with(venueKey, :meta)", ExpressionAttributeNames: { "#kind": "kind", "#status": "status" }, ExpressionAttributeValues: { ":kind": { S: kind }, ":rejected": { S: "rejected" }, ":meta": { S: "meta-" } } }, DIRECTORY_MAX);
     return items.map(assetRow);
   },
   // What Sigmund saved for one Admin task (finder.md Part 4, "See what he found"): every kind, rows held or rejected left out.
   async listTaskAssets(taskId) {
-    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "foundForTask = :task AND (attribute_not_exists(#status) OR #status <> :rejected) AND NOT begins_with(venueKey, :meta)", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":task": { S: taskId }, ":rejected": { S: "rejected" }, ":meta": { S: "meta-" } } }, 20000);
+    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "foundForTask = :task AND (attribute_not_exists(#status) OR #status <> :rejected) AND NOT begins_with(venueKey, :meta)", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":task": { S: taskId }, ":rejected": { S: "rejected" }, ":meta": { S: "meta-" } } }, DIRECTORY_MAX);
     return items.map(assetRow);
   },
   // Count again (the one backfill, and the owner's check any time): read the directory once, set every running total
   // and the club splits, and count shops, fans on lists and Tribes, which have no running total yet.
   async recountAssets() {
-    const items = await scanAll({ TableName: venueDirectoryTable, ProjectionExpression: "venueKey, #kind, #status, tier, email, website, payToPlayTickets, payToPlayFee", ExpressionAttributeNames: { "#kind": "kind", "#status": "status" } }, 50000);
+    const items = await scanAll({ TableName: venueDirectoryTable, ProjectionExpression: "venueKey, #kind, #status, tier, email, website, payToPlayTickets, payToPlayFee", ExpressionAttributeNames: { "#kind": "kind", "#status": "status" } }, DIRECTORY_MAX);
     const { totals, clubs } = countDirectory(items);
     const [shops, fans, tribes] = await Promise.all([
       countScan({ TableName: marketplaceTable, FilterExpression: "entityType = :shop AND #status = :live", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":shop": { S: "shop" }, ":live": { S: "published" } } }).catch(() => null),
