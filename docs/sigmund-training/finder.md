@@ -1542,7 +1542,7 @@ The GitHub deploy role can't create this function (see the notes above), so it i
 - the switch off on Admin → Sigmund, or step 3 with `{\"BOOL\":false}`.
 
 ## Part 26: Open calls for bands (owner 24 Dec 2026: "in sigmud nightly search he also needs to find the open calls for bands and add them to a aopen calls tab for users to fnd gigs")
-- Each night run starts with 8 searches of its own for calls that take bands and DJs, one a city, in the city's language (`infrastructure/auth-api/sigmund-gigs.mjs`). The day's search and money caps still hold.
+- Each night run starts with 8 searches of its own for calls that take bands and DJs, each in another country (owner 25 Dec 2026: "Mix the countries"), in the city's language (`infrastructure/auth-api/sigmund-gigs.mjs`). A night of 24 reaches every country with several cities on his list; the ones with a single city take turns. The day's search and money caps still hold.
 - Only the organiser's own page or its own application form. News about a call, a list of calls and paid listing sites don't count.
 - A call is kept only when the page's own words say it is open and give the date he reads. A fee to apply or play is always flagged. No address, phone or person's name is kept.
 - He re-reads each call within the week. Closed, past its date, or not seen on its page for 14 days: off the list. He applies for nobody and writes to no one.

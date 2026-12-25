@@ -30,16 +30,21 @@ const WORDS = {
   EN: ["music festival {city} {year} band applications open", "open call for bands {city} {year}", "battle of the bands {city} {year} apply", "open mic night {city} sign up venue", "venue {city} opening act submissions local bands"]
 };
 const LANG_OF = { IT: "IT", FR: "FR", ES: "ES", MX: "ES", AR: "ES", CO: "ES", CL: "ES", DE: "DE", AT: "DE" };
+// Every search is in another country (owner 25 Dec 2026: "Mix the countries"): the cities' own order is a tour, and its first 25 are
+// nearly all German. Countries with several cities and countries with one take turns, so a night of 24 searches reaches each of
+// the big ones and the small ones follow within two. A country goes through its cities, then round again with the next words.
+export const CALL_ORDER = "countries";
 export function gigQueries(brain, count, cursor = 0, nowMs = Date.now()) {
-  const now = new Date(nowMs), year = now.getUTCMonth() >= 8 ? now.getUTCFullYear() + 1 : now.getUTCFullYear(), rounds = [];
-  // One search a city, then round again with the next words, so a week's runs reach many towns rather than five searches in one.
-  const cities = cityOrder(brain), most = Math.max(...Object.values(WORDS).map(list => list.length));
-  for (let round = 0; round < most; round += 1) for (const city of cities) {
-    const list = WORDS[LANG_OF[String(city.cc || "").toUpperCase()] || "EN"]; if (!list[round]) continue;
-    rounds.push(list[round].replace("{city}", city.name).replace("{year}", year));
+  const now = new Date(nowMs), year = now.getUTCMonth() >= 8 ? now.getUTCFullYear() + 1 : now.getUTCFullYear(), countries = new Map();
+  for (const city of cityOrder(brain)) { const key = String(city.cc || city.country || "").trim().toUpperCase(); if (!countries.has(key)) countries.set(key, []); countries.get(key).push(city); }
+  const groups = [[...countries].filter(([, list]) => list.length > 1), [...countries].filter(([, list]) => list.length === 1)].filter(group => group.length), out = [];
+  if (!groups.length) return out;
+  for (let at = cursor; at < cursor + count; at += 1) {
+    const group = groups[at % groups.length], turn = Math.floor(at / groups.length), [key, cities] = group[turn % group.length], visit = Math.floor(turn / group.length);
+    const words = WORDS[LANG_OF[key] || "EN"], city = cities[visit % cities.length];
+    out.push(words[Math.floor(visit / cities.length) % words.length].replace("{city}", city.name).replace("{year}", year));
   }
-  const out = []; for (let i = 0; i < Math.min(count, rounds.length); i += 1) out.push(rounds[(cursor + i) % rounds.length]);
-  return { queries: out, total: rounds.length };
+  return out;
 }
 
 // ---------- the page ----------
@@ -186,7 +191,7 @@ export function createGigStep({ fetchPage, ask, store, clock = Date.now, caps = 
       else old.checkedAt = at(); // couldn't be read, or unsure today: it stays until 14 days without being seen
     }
     // Then the night's searches.
-    const { queries, total } = gigQueries(brain, caps.searches, Number(file.cursor) || 0, startMs), hosts = new Map(), tried = new Set(); let searched = 0;
+    const from = file.order === CALL_ORDER ? Number(file.cursor) || 0 : 0, queries = gigQueries(brain, caps.searches, from, startMs), hosts = new Map(), tried = new Set(); let searched = 0;
     for (const query of queries) {
       if (stopped !== "DONE" || !room()) break;
       if (!take("brave")) { stopped = "CAP"; break; }
@@ -207,7 +212,7 @@ export function createGigStep({ fetchPage, ask, store, clock = Date.now, caps = 
     }
     report.open = calls.length; report.stopped = stopped;
     if (!dryRun) {
-      const next = { version: 1, at: at(), cursor: total ? ((Number(file.cursor) || 0) + searched) % total : 0, calls: calls.sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, KEPT_CALLS), seen: Object.fromEntries(Object.entries(seen).slice(-SEEN_KEPT)) };
+      const next = { version: 1, at: at(), order: CALL_ORDER, cursor: from + searched, calls: calls.sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, KEPT_CALLS), seen: Object.fromEntries(Object.entries(seen).slice(-SEEN_KEPT)) };
       await store.saveOpenCalls(next).catch(error => { log("Open calls not kept", error?.name || "Error"); report.stopped = "NOT_KEPT"; });
     }
     return report;

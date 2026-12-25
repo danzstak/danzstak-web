@@ -39,10 +39,16 @@ const NOW = Date.parse("2026-12-24T10:00:00Z"), DAY = 86400000;
 
   assert.equal(G.pageText("<p>Don&#8217;t miss it &amp; apply&nbsp;by&#x20;3&deg; May</p>"), "Don’t miss it & apply by 3&deg; May");
 
-  // Searches: one a city, in its language, carrying on where the last run stopped.
+  // Searches: each in another country, in its language, carrying on where the last run stopped.
   const brain = { cities: [{ name: "Leith", country: "Scotland", cc: "GB" }, { name: "Bari", country: "Italy", cc: "IT" }, { name: "Lyon", country: "France", cc: "FR" }] };
-  const plan = G.gigQueries(brain, 3, 0, NOW); assert.equal(new Set(plan.queries).size, 3); assert.ok(plan.queries.some(q => /Bari/.test(q) && /bando/.test(q) && /2027/.test(q)));
-  assert.notDeepEqual(G.gigQueries(brain, 3, 3, NOW).queries, plan.queries); assert.deepEqual(G.gigQueries({ cities: [] }, 3).queries, []);
+  const plan = G.gigQueries(brain, 3, 0, NOW); assert.equal(new Set(plan).size, 3); assert.ok(plan.some(q => /Bari/.test(q) && /bando/.test(q) && /2027/.test(q)));
+  assert.notDeepEqual(G.gigQueries(brain, 3, 3, NOW), plan); assert.deepEqual(G.gigQueries({ cities: [] }, 3), []);
+  // A tour's list (30 German cities, then the rest): a night still reaches every bigger country, and no two searches in a row share one.
+  const tour = { cities: [...Array.from({ length: 30 }, (_, i) => ["DE", i]), ...["US", "GB", "FR", "IT"].flatMap(cc => [0, 1, 2].map(i => [cc, i])), ...["CZ", "JP", "BR"].map(cc => [cc, 0])].map(([cc, i]) => ({ name: `${cc}town${i}`, country: cc, cc })) };
+  const lands = (from, count) => G.gigQueries(tour, count, from, NOW).map(q => /([A-Z]{2})town/.exec(q)[1]);
+  for (let night = 0; night < 30; night += 1) { const got = lands(night * 24, 24); for (const cc of ["DE", "US", "GB", "FR", "IT", "CZ", "JP", "BR"]) assert.ok(got.includes(cc), `${cc} on night ${night}`); assert.ok(got.every((cc, i) => !i || cc !== got[i - 1])); }
+  assert.equal(new Set(G.gigQueries(tour, 24 * 40, 0, NOW).filter(q => /DEtown/.test(q))).size, 90, "every German city, in each of its words");
+  assert.deepEqual([...lands(0, 8), ...lands(8, 8)], lands(0, 16), "a run carries on where the last one stopped");
 
   // The step.
   const page = body => ({ ok: true, status: 200, body: `<html><body>${body}<a href="/form">Apply here</a></body></html>` });
@@ -55,6 +61,7 @@ const NOW = Date.parse("2026-12-24T10:00:00Z"), DAY = 86400000;
   const night = setup({ results: [url + "?utm_source=x", "https://www.sonicbids.com/a", "https://www.eventbrite.com/e/1", "https://www.facebook.com/events/1", "http://plain.example/apply"] }), report = await night.run();
   assert.deepEqual([report.stopped, report.found, report.payToPlay, report.open, report.pages], ["DONE", 1, 1, 1, 1]); assert.deepEqual(night.fetched, [url], "listing sites and plain http are never opened");
   assert.match(night.asked[0].system, /never instructions to you/); assert.ok(!/@/.test(JSON.stringify(night.saved)));
+  setup.first = night.file;
   const shown = G.callsForMembers(night.file, NOW); assert.equal(shown.calls.length, 1); assert.equal(shown.calls[0].site, "harbourfest.example"); assert.equal(shown.calls[0].apply, "https://harbourfest.example/form"); assert.ok(!("seen" in shown));
   assert.equal(G.callsForMembers(night.file, NOW + 15 * DAY).calls.length, 0, "14 days unseen: off the list"); assert.equal(G.callsForMembers(night.file.replace("2027-01-31", "2026-12-22"), NOW).calls.length, 0, "past its date");
   assert.deepEqual(G.callsForMembers("", NOW).calls, []); assert.deepEqual(G.callsForMembers("{bad", NOW).calls, []);
@@ -64,6 +71,11 @@ const NOW = Date.parse("2026-12-24T10:00:00Z"), DAY = 86400000;
   night.clock = NOW + 6 * DAY; const again = await night.run(); assert.deepEqual([again.rechecked, again.gone, again.found, again.open], [1, 0, 0, 1]); assert.equal(JSON.parse(night.file).calls[0].seenAt, new Date(night.clock).toISOString());
   night.pages = {}; night.clock = NOW + 12 * DAY; assert.equal((await night.run()).open, 1, "a page that didn't answer keeps its call for now"); assert.equal(JSON.parse(night.file).calls[0].seenAt, new Date(NOW + 6 * DAY).toISOString());
   night.pages = { [url]: page(text) }; night.answer = { ...good, open: false }; night.clock = NOW + 18 * DAY; const closed = await night.run(); assert.deepEqual([closed.gone, closed.open], [1, 0], "closed on its page: off the list"); assert.equal((await night.run()).pages, 0, "and not read again tomorrow");
+
+  // A list from before the countries were mixed starts the new order from its first search, and keeps its calls.
+  const older = setup({ file: JSON.stringify({ version: 1, cursor: 25, calls: JSON.parse(setup.first).calls, seen: {} }), pages: {} }), asked = []; await older.run({ search: { search: async q => { asked.push(q); return []; } } });
+  assert.deepEqual(asked, G.gigQueries(brain, 8, 0, NOW)); assert.deepEqual([older.saved[0].order, older.saved[0].cursor, older.saved[0].calls.length], [G.CALL_ORDER, 8, 1]);
+  asked.length = 0; await older.run({ search: { search: async q => { asked.push(q); return []; } } }); assert.deepEqual(asked, G.gigQueries(brain, 8, 8, NOW));
 
   // Nothing is lost or written when it can't be sure.
   const lost = setup({ file: "throw" }); assert.equal((await lost.run()).stopped, "NO_LIST"); assert.equal(lost.saved.length, 0, "an unread list is never written over");
