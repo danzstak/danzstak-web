@@ -1,7 +1,7 @@
 "use strict";
 // Owner 24 Dec 2026: "Gonna need Sigmund the browser ext to fill out forms", "And pr sites as well", "Yes a around browser
 // control" (docs/tasks/67-sigmund-browser.md, step 1). What the extension may ask for, may fill, and never does.
-const assert = require("node:assert/strict"), fs = require("node:fs"), read = file => fs.readFileSync(`${__dirname}/${file}`, "utf8");
+const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), read = file => fs.readFileSync(`${__dirname}/${file}`, "utf8");
 const facts = require("./extensions/sigmund/facts.js"), sites = require("./extensions/sigmund/sites.js"), match = require("./extensions/sigmund/match.js");
 const kit = { artistName: "Night Shift", hometown: "Seattle, WA", genres: ["House", "Techno"], shortPitch: "Late-night house from Seattle.", shortBio: "Night Shift play house.", bio: "Night Shift are two DJs from Seattle. ".repeat(20).trim(), lineup: ["Ana, decks", "Bo, keys"], musicLinks: [{ label: "Spotify", url: "https://open.spotify.com/artist/1" }], socialLinks: [{ label: "Instagram", url: "https://www.instagram.com/nightshift" }, { label: "bad", url: "javascript:alert(1)" }], videoLinks: [], bookingName: "Ana Diaz", bookingEmail: "book@nightshift.example", bookingPhone: "+1 555 0100", website: "https://nightshift.example/" };
 const act = facts.act(kit, "https://danzstak.com/e/night-shift"), story = { headline: "Night Shift announce tour", body: "First paragraph.\n\nSecond paragraph.", deck: "Six dates in March.", act: "Night Shift", city: "Seattle", genres: ["House"], url: "https://danzstak.com/signal/1", ownerId: "x" }, release = facts.release(story);
@@ -26,7 +26,7 @@ assert.equal(most.words, 50); assert.equal(match.fits(bio[0], most), false); ass
 assert.equal(match.limit("At least 50 words", -1).words, Infinity); assert.equal(match.limit("minimum 50, maximum 200 words", -1).words, 200); assert.equal(match.limit("Up to 300 characters", 200).characters, 200); assert.equal(bio.find(value => match.fits(value, { words: 1, characters: 5 })), undefined);
 
 // Sites: off where the terms say no or weren't read, only https, subdomains too, no look-alikes.
-for (const [url, want] of Object.entries({ "https://www.einpresswire.com/submit": "terms", "https://admin.pr.com/x": "terms", "https://www.bmi.com/": "terms", "https://m.facebook.com/x": "unread", "https://mail.google.com/": "unread", "https://danzstak.com/epk.html": "home", "http://club.example/": "page", "chrome://extensions": "page", "": "page", "https://www.prlog.org/submit": "", "https://www.openpr.com/": "", "https://club.example/book": "", "https://notpr.com/": "" })) assert.equal(sites.reason(url), want, url);
+for (const [url, want] of Object.entries({ "https://www.einpresswire.com/submit": "terms", "https://admin.pr.com/x": "terms", "https://www.bmi.com/": "terms", "https://m.facebook.com/x": "unread", "https://mail.google.com/": "unread", "https://danzstak.com/epk.html": "home", "http://club.example/": "page", "chrome://extensions": "page", "": "page", "https://www.prlog.org/submit": "", "https://form.jotform.com/1": "terms", "https://notjotform.com/": "", "https://docs.google.com/forms/d/e/1/viewform": "", "https://www.openpr.com/": "", "https://club.example/book": "", "https://notpr.com/": "" })) assert.equal(sites.reason(url), want, url);
 for (const site of sites.off) { assert.ok(["terms", "unread", "home"].includes(site.why)); if (site.why === "terms") assert.match(site.readOn, /^\d{4}-\d{2}-\d{2}$/); }
 
 // What it asks Chrome for, and what its code can't do.
@@ -34,10 +34,51 @@ const manifest = JSON.parse(read("extensions/sigmund/manifest.json")), code = na
 assert.deepEqual(manifest.permissions, ["storage", "activeTab", "scripting"]); assert.equal(manifest.host_permissions, undefined); assert.equal(manifest.optional_host_permissions, undefined); assert.equal(manifest.externally_connectable, undefined); assert.ok(manifest.description.length <= 132);
 for (const at of manifest.content_scripts.flatMap(script => script.matches)) assert.match(at, /^https:\/\/danzstak\.com\/(setlists|epk|signal)/);
 assert.doesNotMatch(code("form") + code("match"), /\.click\(|\.submit\(|requestSubmit|\.checked\s*=|selectedIndex\s*=[^=]|\.files\s*=|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|innerHTML|eval\(|new Function|location\s*=|chrome\./);
-for (const name of ["form", "match", "facts", "sites", "popup-form", "popup", "background", "handoff", "list"]) assert.doesNotMatch(code(name), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|innerHTML|eval\(|new Function|storage\.(local|sync)|cookies/, name);
+const SHIPPED = ["agreed", "consent", "form", "match", "facts", "sites", "popup-form", "popup", "background", "handoff", "list", "adapters"];
+for (const name of SHIPPED) { assert.doesNotMatch(code(name), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|innerHTML|eval\(|new Function|import\(|storage\.sync|cookies|console\./, name); if (name !== "agreed") assert.doesNotMatch(code(name), /storage\.local/, `${name}: only the yes is kept past the browser's close`); }
+assert.deepEqual([...new Set(SHIPPED.flatMap(name => [...code(name).matchAll(/\bchrome\.(\w+)/g)].map(hit => hit[1])))].sort(), ["runtime", "scripting", "storage", "tabs"], "every Chrome API it touches; tabs needs no permission for the open tab or a new one");
+assert.match(manifest.content_security_policy.extension_pages, /^default-src 'none'; script-src 'self';/); assert.equal(manifest.manifest_version, 3);
+
+// Nothing is taken before the member's yes (Chrome Web Store User Data Policy), and taking it back forgets everything.
+(async () => {
+  const local = {}, session = {}, opened = [], hear = {}, area = kept => ({ get: async key => key in kept ? { [key]: kept[key] } : {}, set: async values => { Object.assign(kept, values); }, remove: async key => { delete kept[key]; }, clear: async () => { for (const key of Object.keys(kept)) delete kept[key]; } });
+  const box = vm.createContext({ URL, chrome: { runtime: { id: "x", getURL: file => `chrome-extension://x/${file}`, onInstalled: { addListener: run => { hear.installed = run; } }, onMessage: { addListener: run => { hear.message = run; } } }, storage: { local: area(local), session: area(session) }, tabs: { create: async ({ url }) => { opened.push(url); } } } });
+  box.self = box; box.importScripts = (...files) => files.forEach(file => vm.runInContext(read(`extensions/sigmund/${file}`), box)); vm.runInContext(code("background"), box);
+  const say = (message, url, id = "x") => new Promise(done => { if (hear.message(message, { id, url }, value => done({ ...value })) === false) done("ignored"); });
+  const EPK = "https://danzstak.com/epk.html", sent = { type: "act", kit, epkUrl: "" };
+  hear.installed({ reason: "update" }); assert.equal(opened.length, 0); hear.installed({ reason: "install" }); assert.deepEqual(opened, ["chrome-extension://x/welcome.html"]);
+  assert.deepEqual(await say(sent, EPK), { ok: false, reason: "consent" }); assert.deepEqual(session, {}, "nothing kept before the yes"); assert.equal(opened.length, 2, "the question is shown instead");
+  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 1 }, "only the yes itself outlives the browser");
+  assert.deepEqual(await say(sent, EPK), { ok: true, reason: "" }); assert.equal(session.act.artistName, "Night Shift");
+  for (const [message, url] of [[sent, "https://danzstak.com/shows.html"], [sent, "https://danzstak.com/setlists.html"], [sent, "https://evil.example/epk.html"], [{ type: "act", kit: {} }, EPK], [{ type: "constructor" }, EPK], [null, EPK]]) assert.deepEqual(await say(message, url), { ok: false, reason: "nothing" });
+  assert.equal(await say(sent, EPK, "another-extension"), "ignored");
+  await box.sigmundAgreed.no(); assert.deepEqual([local, session], [{}, {}]); assert.equal(await box.sigmundAgreed.has(), false);
+  local.agreed = 0; assert.equal(await box.sigmundAgreed.has(), false, "a changed text is asked again");
+
+  // The page's side: before the yes, not even the details leave the page.
+  const passed = [], answers = [], page = vm.createContext({ location: { origin: "https://danzstak.com" }, CustomEvent: class {}, document: { documentElement: { dataset: {} }, dispatchEvent() {} }, sigmundAgreed: { has: async () => page.yes }, chrome: { runtime: { sendMessage: async message => { passed.push(message); if (page.gone) throw new Error("Extension context invalidated."); return { ok: page.yes, reason: page.yes ? "" : "consent" }; } } } });
+  page.window = page; page.addEventListener = (_, run) => { page.hear = run; }; page.postMessage = message => answers.push({ ...message }); page.yes = false; vm.runInContext(code("handoff"), page);
+  const tap = data => page.hear({ source: vm.runInContext("window", page), origin: "https://danzstak.com", data });
+  await tap({ type: "danzstak:act", kit, epkUrl: "" }); assert.equal(JSON.stringify(passed), '[{"type":"ask"}]'); assert.deepEqual(answers.pop(), { type: "danzstak:sigmund-answer", ok: false, reason: "consent" });
+  page.yes = true; await tap({ type: "danzstak:act", kit, epkUrl: "" }); assert.equal(passed.pop().kit.artistName, "Night Shift"); assert.equal(answers.pop().ok, true);
+  page.gone = true; await tap({ type: "danzstak:act", kit, epkUrl: "" }); assert.equal(answers.pop().reason, "failed"); const before = passed.length; await tap({ type: "danzstak:sigmund-answer" }); await page.hear({ source: {}, origin: "https://danzstak.com", data: sent }); assert.equal(passed.length, before);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+
+// The Privacy Policy's section, as the code keeps it, beside the one for other AI apps.
+{
+  const policy = read("privacy.html"), part = policy.slice(policy.indexOf('<h3 id="sigmund-extension">'), policy.indexOf("<h2>2. How We Use")); assert.ok(policy.indexOf('<h3 id="sigmund-connector">') < policy.indexOf('<h3 id="sigmund-extension">'));
+  for (const words of ["Until you agree, it takes nothing", "sends nothing to DanzStak, to AI or search providers, or to anyone else", "even before you press Submit", "until you close the browser, tap Forget, or take back your agreement", "Chrome Web Store User Data Policy</a>, including the Limited Use requirements"]) assert.ok(part.includes(words), words);
+  assert.match(policy, /Sigmund browser extension added December \d+, 2026/); assert.ok(code("consent").includes("https://danzstak.com/privacy.html#sigmund-extension")); for (const label of ["What Sigmund handles", "Take back my yes and forget everything"]) { assert.ok(part.includes(label), label); assert.ok(code("consent").includes(`"${label}"`)); }
+}
+// The store zip: only what runs, every file the extension names, the 128px icon the store asks for.
+{
+  const { FILES } = require("./scripts/build-sigmund-extension.cjs"), named = [manifest.background.service_worker, manifest.action.default_popup, ...Object.values(manifest.icons), ...manifest.content_scripts.flatMap(script => script.js), ...["popup.html", "welcome.html"].flatMap(page => [...read(`extensions/sigmund/${page}`).matchAll(/(?:src|href)="([^"]+)"/g)].map(hit => hit[1])), ...[...code("background").matchAll(/"([\w-]+\.(?:js|html))"/g)].map(hit => hit[1]), "match.js", "form.js", "manifest.json"];
+  assert.deepEqual([...FILES].sort(), [...new Set(named)].sort()); for (const file of FILES) assert.ok(fs.existsSync(`${__dirname}/extensions/sigmund/${file}`), file); for (const file of ["README.md", "fill.js"]) assert.ok(!FILES.includes(file), file);
+  for (const size of [16, 32, 48, 128]) { const png = fs.readFileSync(`${__dirname}/extensions/sigmund/icons/${size}.png`); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]); }
+}
 
 // Every word in the popup and on the page, in Italian, French and Spanish.
-for (const file of ["extensions/sigmund/popup-form.js", "assets/sigmund-extension.js"]) {
+for (const file of ["extensions/sigmund/popup-form.js", "extensions/sigmund/popup.js", "extensions/sigmund/consent.js", "assets/sigmund-extension.js"]) {
   const source = read(file), words = JSON.parse(source.match(/WORDS = (\{.*\});/)[1]), used = new Set([...source.matchAll(/\bt\("((?:[^"\\]|\\.)+)"/g)].map(hit => hit[1]));
   for (const block of source.matchAll(/(?:WHY = \{([\s\S]*?)\n  \})/g)) for (const [, text] of block[1].matchAll(/: "([^"]{12,})"/g)) used.add(text);
   for (const [, name] of source.matchAll(/\["([A-Z][^"]+)", (?:act|release)\./g)) used.add(name);
@@ -45,6 +86,6 @@ for (const file of ["extensions/sigmund/popup-form.js", "assets/sigmund-extensio
   for (const code of ["it", "fr", "es"]) for (const [key, value] of Object.entries(words[code])) assert.deepEqual((value.match(/\{\w+\}/g) || []).sort(), (key.match(/\{\w+\}/g) || []).sort(), `${code}: ${key}`);
 }
 // Wiring: before the scripts that use it.
-for (const [page, script] of [["epk.html", "assets/epk.js?v="], ["signal.html", "/assets/signal.js?v="]]) { const html = read(page); assert.ok(html.indexOf("assets/sigmund-extension.js?v=") > 0 && html.indexOf("assets/sigmund-extension.js?v=") < html.indexOf(script), page); }
+for (const [page, script] of [["epk.html", "assets/epk.js?v="], ["signal.html", "/assets/signal.js?v="], ["setlists.html", "assets/set-lists.js?v="]]) { const html = read(page); assert.ok(html.indexOf("assets/sigmund-extension.js?v=") > 0 && html.indexOf("assets/sigmund-extension.js?v=") < html.indexOf(script), page); }
 assert.match(read("assets/signal.js"), /danzstakSigmundExtension\?\.release\(story/);
 console.log("PASS Sigmund's extension: known labels only, the member's own boxes left alone, sites that say no, permissions, words");
