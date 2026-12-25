@@ -160,7 +160,10 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
     assert.match(html, new RegExp(`<html lang="${code}">`));
     assert.ok(html.includes(cards.block(code)), `${file}: its preview block is what the script makes (rerun scripts/make-help-share-card.cjs)`);
     // The other pages are help.html with only the preview, lang and one comment changed: nothing else can drift.
-    const strip = text => text.replace(/<!-- link-preview:[\s\S]*?<!-- \/link-preview -->/, "").replace(/<html lang="[a-z]+">/, "").replace(/<!-- help-[a-z]+\.html:[^\n]*-->\n/, "");
+    const strip = text => text.replace(/<!-- link-preview:[\s\S]*?<!-- \/link-preview -->/, "").replace(/<html lang="[a-z]+">/, "").replace(/<title>[^<]*<\/title>/, "").replace(/<meta name="description" content="[^"]*">/, "").replace(/<!-- help-[a-z]+\.html:[^\n]*-->\n/, "");
+    const plain = text => text.replace(/&amp;/g, "&");
+    assert.equal(plain((html.match(/<title>([^<]*)<\/title>/) || [])[1]), cards.SEARCH[code][0], `${file}: its own title`);
+    assert.equal(plain((html.match(/<meta name="description" content="([^"]*)">/) || [])[1]), cards.SEARCH[code][1], `${file}: its own description`);
     assert.equal(strip(html), strip(page), `${file} is help.html with its own preview only (rerun scripts/make-help-share-card.cjs)`);
     assert.doesNotMatch(robots, new RegExp(`Disallow: /${file.replace(".", "\\.")}`), `crawlers may read ${file}`);
     const card = fs.readFileSync(path.join(__dirname, "assets", cards.cardFile(code)));
