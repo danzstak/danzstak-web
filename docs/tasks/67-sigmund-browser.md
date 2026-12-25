@@ -1,6 +1,15 @@
 # 67. SIGMUND-BROWSER: Sigmund in the member's own browser
 
-**Status: PLAN. Not built. Waits for the owner's OK.**
+**Status: step 1 built 24 Dec 2026 (owner: "Build step 1"). Steps 2 to 4: not built.**
+
+## Built: step 1
+
+- `extensions/sigmund/`: `facts.js`, `match.js`, `form.js`, `sites.js`, `popup-form.js`; DanzStak's side is `assets/sigmund-extension.js` on My EPK and The Signal, shown only in a browser with the extension.
+- No sign-in and no server call: DanzStak's own page hands over the saved EPK or one story when the member taps. No new route, no deploy.
+- **No AI yet.** Labels are matched in the extension (English, Italian, French, Spanish). A label he doesn't know is the member's.
+- Tried on real forms on 24 Dec 2026 (loaded, then cut off from the network before filling; nothing sent): club and festival forms on Google Forms and Jotform. They changed the build: a phone split over an area code, "First name" boxes, a mailing address or an event's city are left to the member; a form in pages keeps page one when Fill is tapped on page two.
+- Only one PR site's kind of form was tried, and it was made up: PRLog, openPR and PR.com show theirs after sign-in.
+- Google's and Jotform's own terms on filling were not read yet: read them before the store.
 
 ## The owner's words (24 Dec 2026)
 
@@ -38,7 +47,7 @@ Chrome's own rules ask for part of this: "We don't allow extensions that send me
 - **Only when tapped, only this tab.** `activeTab` and `scripting`: Chrome gives the extension the open tab when the member taps it, and takes it back when they leave the page. No standing access to anyone's sites, and Chrome shows no install warning for it.
 - **A short list of actions:** read the form's labels, fill, choose, tick, attach a photo, scroll, next page. The server sends those actions by field number, never code. The extension itself refuses anything on the list above, so a page with hidden instructions can't talk him past it.
 - **What leaves the browser:** the form's labels and choices. Never what the member typed, the rest of the page, or their browsing.
-- **Cost:** common labels ("Band name", "Website") are matched in the extension for free. The AI reads only the rest, inside Sigmund's daily limits.
+- **Cost:** common labels ("Band name", "Website") are matched in the extension for free. The AI reads only the rest, inside Sigmund's daily limits (not in step 1).
 - **One purpose for the store** ("narrow and easy to understand"): filling in forms for a music act. The track-list popup already in `extensions/sigmund/` stays, as one more kind of form.
 
 ## Sites that say no

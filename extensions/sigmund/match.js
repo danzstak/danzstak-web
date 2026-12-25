@@ -1,0 +1,62 @@
+"use strict";
+// Which of the member's own facts answers a form's label. No AI and no guess: a label he doesn't know is the member's.
+(root => {
+  const plain = text => String(text || "").replace(/([a-z])([A-Z])/g, "$1 $2").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[_\-*:?()[\]/.,'’"]+/g, " ").replace(/\s+/g, " ").trim();
+  // Only the member's, whatever else the label says: sign-in, checks and codes, money, signatures, ID, tax, bank.
+  const YOURS = /\b(password|passwort|mot de passe|contrasena|passcode|pin|username|user name|captcha|robot|verification|verify|one time|otp|security (question|answer|code)|promo code|card|cardholder|cvv|cvc|iban|bic|swift|sort code|routing|bank|account (number|no)|paypal|venmo|payment|fee|price|budget|signature|sign here|signed|initials|terms|agree|consent|passport|social security|ssn|national insurance|driver s|licen[cs]e|tax|vat|ein|w 9|w9|codice fiscale|partita iva|siret|nif|date of birth|birthday|birth|dob|age|gender|ethnicity|race|nationality|citizenship|visa|disability|insurance)\b/;
+  // Someone else's details, or about this one show: his EPK can't answer.
+  const OTHERS = /\b(emergency|agent|agency|manager|management|publicist|lawyer|reference|referred|referral|friend|venue|promoter|company|organi[sz]ation|label|publisher|sponsor|event|festival name|opponent|co writer|alternate|alternative contact|secondary|second contact|fax|area code|country code|extension|street|address line|hear about|heard about)\b/;
+  const has = (label, words) => new RegExp(`\\b(${words})\\b`).test(label), only = (label, words) => new RegExp(`^(your |the |il tuo |la tua |votre |ton |ta |tu |su )?(${words})( required| optional| obbligatorio| obligatoire| obligatorio)?$`).test(label);
+  const WHO = "band|artist|act|dj|performer|group|project|artista|gruppo|groupe|grupo|artiste|kunstler|interpret";
+  const host = (act, names) => [...act.socialLinks, ...act.musicLinks, ...act.videoLinks].find(link => { const at = new URL(link.url).hostname.replace(/^www\./, ""); return names.some(name => at === name || at.endsWith(`.${name}`)); })?.url || "";
+  const SITES = { instagram: ["instagram.com"], facebook: ["facebook.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"], spotify: ["open.spotify.com"], soundcloud: ["soundcloud.com"], bandcamp: ["bandcamp.com"], "apple music": ["music.apple.com"], mixcloud: ["mixcloud.com"], twitter: ["x.com", "twitter.com"], beatport: ["beatport.com"], bandsintown: ["bandsintown.com"], songkick: ["songkick.com"] };
+  const list = (items, by = "\n") => items.length ? [items.join(by)] : [];
+  // { fact, values }: the values from longest to shortest; the first that fits the box is used whole.
+  function answer(rawLabel, type, act, release, mode) {
+    // "Group Name* as it should appear on the schedule": the question ends at its star, the rest is help.
+    const whole = String(rawLabel || ""), star = whole.indexOf("*"), label = plain((star > 1 ? whole.slice(0, star) : whole).replace(/\((ex|e\.g|eg|example|es|p\. ?ex|p\. ?ej)\b[^)]*\)/i, " ")), none = { fact: "", values: [] }, give = (fact, ...values) => ({ fact, values: values.flat().filter(Boolean) });
+    if (!label || YOURS.test(plain(whole)) || /\b((first|last|given|family|middle) name|surname)\b/.test(plain(whole)) && !/first (name )?(and|&) last/.test(plain(whole))) return none; // one name isn't split in two
+    if (mode === "release" && release) {
+      if (has(label, "sub ?headline|sub ?title|summary|abstract|teaser|lead|sommario|resume|chapeau|resumen|subtitulo")) return give("summary", release.summary);
+      if (has(label, "headline") || only(label, "title|press release title|release title|titolo|titre|titular|titulo|news title")) return give("headline", release.headline);
+      if (has(label, "(press )?release (text|body|content|copy)|body|full text|article text|news text|testo|texte|texto") || only(label, "press release|release|content|text|article|story|comunicato|communique|comunicado")) return give("body", release.body);
+      if (only(label, "city|town|dateline|location|citta|ville|ciudad")) return give("city", release.city);
+      if (has(label, "keywords|tags")) return give("genres", list(release.genres, ", "));
+    }
+    // A count ("Instagram followers", "How many members") is a number his EPK doesn't hold, never a link or a list.
+    if (!act || OTHERS.test(label) || has(label, "how many|number of|followers|following|subscribers|listeners|streams|views|plays|handle|numero di|numero de (miembros|seguidores)|nombre de (membres|musiciens)|cuantos")) return none;
+    if (type === "tel" || only(label, "(contact |booking |mobile |cell )?(phone|telephone|mobile|phone number|telephone number|mobile number|telefono|telefon|numero de telephone)")) return give("bookingPhone", act.bookingPhone);
+    if (type === "email" || only(label, "(contact |booking |confirm |repeat |confirm your )?(e ?mail|e ?mail address|courriel|correo|correo electronico|indirizzo e ?mail|adresse e ?mail)")) return give("bookingEmail", act.bookingEmail);
+    for (const [name, hosts] of Object.entries(SITES)) if (has(label, name)) return give(name, host(act, hosts));
+    if (has(label, "epk|press ?kit|electronic press kit|media kit")) return type === "textarea" || type === "url" || /\b(link|url|epk|kit)\b/.test(label) ? give("epkUrl", act.epkUrl) : none;
+    if (only(label, "website|web site|site|homepage|url|website url|web address|(band|artist) website|sito|sito web|site web|sitio web|pagina web|webseite")) return give("website", act.website, act.epkUrl);
+    if (has(label, "video|videos") && (type === "url" || has(label, "link|links|url") || only(label, "(live |music )?videos?"))) return give("videoLinks", type === "textarea" ? list(act.videoLinks.map(link => link.url)) : [], act.videoLinks[0]?.url);
+    if (has(label, "social|socials") && (type === "url" || has(label, "link|links|url|profiles") || only(label, "socials|social media"))) return give("socialLinks", type === "textarea" ? list(act.socialLinks.map(link => link.url)) : [], act.socialLinks[0]?.url);
+    if (has(label, "music|listen|song|songs|track|tracks|audio|musica|musique") && (type === "url" || has(label, "link|links|url|listen"))) return give("musicLinks", type === "textarea" ? list(act.musicLinks.map(link => link.url)) : [], act.musicLinks[0]?.url);
+    if (type === "url" || has(label, "link|links|url")) return none;
+    if (only(label, `(${WHO})(( or| and| o| ou)? (${WHO}))*( s)?( name)?|(name of|nom du|nom de l|nome del|nome della|nome dell|nombre del|nombre de la) (the |your )?(${WHO})( or (${WHO}|show))?|stage name|nome d arte|nom de scene|nombre artistico|bandname|kunstlername`)) return give("artistName", act.artistName);
+    if (only(label, "(contact|booking contact) ?(name|person)?( name)?|(contact )?full name( first (and )?last name)?|name|nome|nom|nombre|nome e cognome|nombre completo|nom complet")) return give("bookingName", act.bookingName);
+    if (!has(label, "other|which|excluded") && has(label, "genre|genres|style of music|music style|musical style|genere|estilo|genero")) return give("genres", list(act.genres, ", "));
+    if (only(label, "home ?town|city|town|location|based in|where are you (based|from)|city and state|city state|home city|citta|ville|ciudad|origine")) return give("hometown", act.hometown);
+    if (has(label, "short bio|brief bio|short biography|mini bio|short description|biografia breve|bio courte|biografia corta|boilerplate") || mode === "release" && only(label, "about( us)?")) return give("shortBio", act.shortBio, act.shortPitch);
+    if (has(label, "bio|biography|biografia|biographie") || new RegExp(`\\babout (you|yourself|yourselves|your (music|${WHO})|(the |this )?(${WHO}))( required| optional)?$`).test(label) || only(label, `(${WHO}) description|description of (the |your )?(${WHO})`)) return give("bio", act.bio, act.shortBio, act.shortPitch);
+    if (has(label, "sounds like|for fans of|similar artists|similar acts|comparable")) return give("fansOf", list(act.fansOf, ", "));
+    if (only(label, "((full |current )?band |current |our )(line ?up|members)( and instruments)?|names of (all )?(band )?members|membri|membres|miembros|integrantes|formazione")) return give("lineup", list(act.lineup, type === "textarea" ? "\n" : ", "));
+    if (has(label, "past shows|previous shows|notable shows|past performances|previous performances|performance history|live history|shows played")) return give("notableShows", list(act.notableShows));
+    if (only(label, "(key |main |career |notable )?(achievements|awards|highlights|career highlights)( and (awards|achievements))?")) return give("achievements", list(act.achievements));
+    if (only(label, "discography|(past |previous |recent )?releases")) return give("releases", list(act.releases));
+    if (only(label, "(press )?(quotes|reviews)|press quotes and reviews")) return give("pressQuotes", list(act.pressQuotes));
+    if (has(label, "tech rider|technical rider|technical requirements|tech requirements|technical needs|backline")) return give("techRequirements", act.techRequirements);
+    if (has(label, "hospitality")) return give("hospitalityRequirements", act.hospitalityRequirements);
+    if (mode === "act" && (only(label, "message|your message|messaggio|mensaje|nachricht|pitch") || has(label, "pitch|why should we book"))) return give("shortPitch", act.shortPitch);
+    return none;
+  }
+  // The longest box he may fill, from the field and its own words ("max 100 words"). "At least 50 words" is no limit.
+  function limit(text, maxLength) {
+    const words = plain(text), read = unit => { const found = [...words.matchAll(new RegExp(`(at least |minimum |min |minimo |au moins )?(?:of )?(\\d{1,5}) (${unit})\\b`, "g"))].filter(hit => !hit[1]).map(hit => Number(hit[2])); return found.length ? Math.min(...found) : Infinity; };
+    return { words: read("words?|parole|mots|palabras"), characters: Math.min(read("characters?|chars?|caratteri|caracteres|signs"), maxLength > 0 ? maxLength : Infinity) };
+  }
+  const fits = (value, most) => value.length <= most.characters && value.split(/\s+/).filter(Boolean).length <= most.words;
+  const api = { answer, limit, fits, yours: label => YOURS.test(plain(label)), plain };
+  if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundMatch = api;
+})(typeof self === "undefined" ? this : self);

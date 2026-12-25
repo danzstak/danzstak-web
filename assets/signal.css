@@ -344,8 +344,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-mine__pic{grid-area:pic;align-self:start}
 .signal-mine__headline{grid-area:head;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:800 18px/1.2 var(--display,var(--serif));overflow-wrap:normal;word-break:normal;hyphens:manual}
 .signal-mine__date{grid-area:date;align-self:start;color:var(--grey);font:500 12px/1.6 var(--label);letter-spacing:.06em;text-transform:uppercase}
-.signal-mine__acts{grid-area:acts;display:flex;gap:8px;margin-top:10px}
+.signal-mine__acts{grid-area:acts;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .signal-mine__acts .signal-button{flex:1 1 0;min-height:44px;padding:0 10px;border-width:1px;font-size:12px;letter-spacing:.08em;white-space:nowrap}
+.signal-mine__acts .signal-mine__extension{flex:1 0 100%;white-space:normal}
 .signal-about{padding:28px 0 0;border-top:4px solid var(--ink);margin-top:28px}
 .signal-about h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:800 32px/1.08 var(--display);letter-spacing:-.015em;text-transform:uppercase}
 .signal-about h2::before{content:"";width:12px;height:24px;background:var(--red)}
