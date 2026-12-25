@@ -42,6 +42,12 @@
         "Enregistre une fois tes morceaux dans Mes titres. Les auteurs BMI peuvent utiliser le fichier de catalogue de leur compte BMI (Works Catalog, Reports, Export All to CSV). Après une date, touche les titres que tu as joués et DanzStak les met dans l'ordre demandé par BMI Live. DanzStak n'a jamais besoin de ton accès BMI.",
         "Le lendemain d'une date de ton calendrier, DanzStak te le rappelle une fois, puis une autre le troisième jour s'il n'y a pas de liste. Tu peux le désactiver en bas de Listes de titres."
       ] },
+      { id: "numbers", q: "Comment fonctionne Mes chiffres ?", a: [
+        { price: "Gratuit" },
+        "Music HQ → Mes chiffres montre les disques vendus sur 7, 30 ou 90 jours, par sortie, par format et par jour.",
+        "Les deux comptes sont côte à côte et ne sont jamais additionnés. Bazaar compte les commandes payées ; les commandes de test ne comptent pas et un remboursement complet retire la vente. Aux concerts, c'est ce que tu écris après une date, indiqué comme déclaré par l'artiste.",
+        "Ajoute tes sorties, puis associe chaque annonce du Bazaar à l'une d'elles. DanzStak peut proposer une association, et c'est toi qui dis oui. Une annonce pas encore associée n'est pas comptée.",
+        "Un compte que personne n'a donné s'affiche --, pas 0. Toi seul vois tes chiffres. Ils ne sont envoyés à aucun classement, et les écoutes en streaming ne sont pas encore incluses." ] },
       { id: "newsletter", q: "Comment fonctionnent les newsletters ?", a: [
         { price: "Gratuit" },
         "Tout le monde sur DanzStak peut avoir une liste et envoyer des newsletters, avec ou sans EPK : vœux du Nouvel An, un concert, n'importe quelle actu. Les fans rejoignent votre liste d'e-mails avec le bouton courrier de votre profil, ou disent oui juste après vous avoir suivi. Dans Music HQ → Newsletters, vous leur écrivez : partez d'un modèle (nouvelle sortie, concert, dates de tournée, merch, merci) ou d'une page vide, ajoutez une ligne d'aperçu, jusqu'à 4 photos, jusqu'à 4 liens de morceaux, une vidéo et un bouton, envoyez-vous un test, puis envoyez. Elle part en e-mail mis en page de « <votre projet> via DanzStak », avec un numéro et le lien de désabonnement de chaque fan. Écrire et envoyer est gratuit, une newsletter par jour.",
