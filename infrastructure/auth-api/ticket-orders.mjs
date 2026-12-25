@@ -46,7 +46,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, signMedia = () => "", otherStripeEvents = async () => false, ticketDispute = async () => false, ticketRefund = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, signMedia = () => "", otherStripeEvents = async () => false, ticketDispute = async () => false, ticketRefund = async () => false, paused = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -87,6 +87,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const [ev, tier] = await Promise.all([get(eventKey(eventId)), get(tierKey(eventId, tierId))]);
     if (!ev || ev.status?.S !== "published" || ev.ticketSalesEnabled?.BOOL !== true) return json(404, { error: "Tickets are not on sale for this event." }, headers);
     if (!tier || tier.status?.S !== "on_sale") return json(409, { error: "That ticket type is not on sale." }, headers);
+    // A paused promoter can't sell (spec 49 part 2): the event stays readable, but no ticket is sold for it.
+    if (await paused(ev.organizerId?.S || "")) return json(404, { error: "Tickets are not on sale for this event." }, headers);
     if (eventEnd(ev.startsAt?.S, ev.endsAt?.S) <= clock()) return json(409, { error: "This event is over." }, headers);
     if (salesEnd(ev.startsAt?.S, ev.endsAt?.S, ev.salesEndsAt?.S) <= clock()) return json(409, { error: "Ticket sales have closed." }, headers);
     const named = ev.namedTickets?.BOOL !== false;

@@ -1233,15 +1233,16 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     return job;
   }
 
-  async function restoreCredit(userId, job) {
-    if (job.restored) return;
-    const at = nowIso();
-    // A failed redesign gives its use back; a failed build gives its paid credit back.
-    if (job.kind === "redesign") {
-      await limits.giveBack(userId, "epk-redesign", job.usedAt);
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: "ADD restoredRedesigns :one SET updatedAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: at } } }));
-    } else await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: "ADD builds :one, restoredBuilds :one SET updatedAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: at } } }));
+  // A failed redesign gives its use back; a failed build gives its paid credit back. The credit goes back in the same
+  // transaction as the job's own conditional write (revision = before), so it goes back exactly
+  // once. Returns the transaction items; the redesign's use goes back only
+  // after that write succeeds.
+  function restoreCreditItems(userId, job) {
+    if (job.restored) return [];
     job.restored = true;
+    const at = nowIso();
+    const update = expression => ({ Update: { TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: expression, ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: at } } } });
+    return [job.kind === "redesign" ? update("ADD restoredRedesigns :one SET updatedAt = :at") : update("ADD builds :one, restoredBuilds :one SET updatedAt = :at")];
   }
 
   // POST /epk/ai/step — the build screen calls this while it shows progress.
@@ -1251,6 +1252,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     if (["draft_ready", "failed"].includes(job.status)) return reply(event, 200, { job: publicJob(job) });
     if (!llm) return reply(event, 503, { error: "AI builder coming soon", comingSoon: true });
     const before = job.updatedRevision || 0;
+    let restore = [];
     try {
       await runStep(job);
       job.failures = 0;
@@ -1259,7 +1261,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       if (error.budget || job.failures >= 3 || error.retryable === false) {
         job.status = "failed";
         job.error = error.thin ? AI_EPK_THIN_ERROR : error.budget ? "This build hit its size limit before it finished. Your build credit is back — try again with fewer links." : "The AI build didn't finish. Your build credit is back — try again in a few minutes.";
-        await restoreCredit(userId, job);
+        restore = restoreCreditItems(userId, job);
       }
       log("ai-epk step failed", { userId, jobId: job.id, status: job.status, failures: job.failures, reason: error.message });
     }
@@ -1270,8 +1272,10 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     job.updatedRevision = before + 1;
     const writes = [{ Put: { TableName: tableName, Item: { ...key(userId, AI_EPK_KEYS.job(job.id)), data: { S: JSON.stringify(job) }, updatedAt: { S: nowIso() }, revision: { N: String(job.updatedRevision) } }, ...(before ? { ConditionExpression: "revision = :before", ExpressionAttributeValues: { ":before": { N: String(before) } } } : { ConditionExpression: "attribute_not_exists(revision)" }) } }];
     if (job.status === "draft_ready") writes.push({ Put: { TableName: tableName, Item: { ...key(userId, AI_EPK_KEYS.review), data: { S: JSON.stringify({ jobId: job.id, pending: job.draft.aiFields, quotesNeedPermission: job.draft.quotesNeedPermission, confirmedAll: false }) }, updatedAt: { S: nowIso() } } } });
+    writes.push(...restore);
     try { await db.send(new TransactWriteItemsCommand({ TransactItems: writes })); }
     catch { const fresh = await state(userId); return reply(event, 200, { job: publicJob(fresh.job) }); } // another poll moved it on
+    if (restore.length && job.kind === "redesign") await limits.giveBack(userId, "epk-redesign", job.usedAt);
     return reply(event, 200, { job: publicJob(job) });
   }
 

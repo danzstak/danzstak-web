@@ -6,14 +6,14 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const crypto = require("node:crypto");
 
-const template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8");
-const auth = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-const answerPage = fs.readFileSync("answer.html", "utf8");
-const answerJs = fs.readFileSync("assets/answer.js", "utf8");
-const inviteJs = fs.readFileSync("assets/call-invite.js", "utf8");
-const onboarding = fs.readFileSync("assets/signup-onboarding.js", "utf8");
-const messages = fs.readFileSync("messages.html", "utf8");
-const worker = fs.readFileSync("service-worker.js", "utf8");
+const template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8").replace(/\r\n/g, "\n");
+const auth = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8").replace(/\r\n/g, "\n");
+const answerPage = fs.readFileSync("answer.html", "utf8").replace(/\r\n/g, "\n");
+const answerJs = fs.readFileSync("assets/answer.js", "utf8").replace(/\r\n/g, "\n");
+const inviteJs = fs.readFileSync("assets/call-invite.js", "utf8").replace(/\r\n/g, "\n");
+const onboarding = fs.readFileSync("assets/signup-onboarding.js", "utf8").replace(/\r\n/g, "\n");
+const messages = fs.readFileSync("messages.html", "utf8").replace(/\r\n/g, "\n");
+const worker = fs.readFileSync("service-worker.js", "utf8").replace(/\r\n/g, "\n");
 
 // ---- Infrastructure wiring ----
 assert.match(template, /CallInvitesTable:[\s\S]*?TableName: DanzStak-CallInvites[\s\S]*?IndexName: ByCaller[\s\S]*?AttributeName: purgeAt/, "invites need their own table, a by-caller index and a TTL");
@@ -74,6 +74,11 @@ const context = vm.createContext({
   relationshipPair: async (a, b) => [{ Item: tables.friends.get(key(a, b)) }, { Item: tables.friends.get(key(b, a)) }],
   blockedStatus: status => status === "blocked" || status === "blocked_by"
 });
+// The pause gate runs as it does live: the real rule from the template, a stand-in record.
+const pausedMembers = new Set();
+const templateLine = prefix => template.split("\n").find(text => text.startsWith("          " + prefix)).slice(10);
+vm.runInContext(`${templateLine("const pausedRoutes=").split(";const pausedCopy=")[0]};\n${templateLine("function parsedBody(")}\n${templateLine("function heldWhenPaused(")}`, context);
+Object.assign(context, { accountPaused: async user => pausedMembers.has(user.email), pausedReply: () => json(403, { error: "paused", code: "ACCOUNT_PAUSED" }) });
 vm.runInContext(source, context);
 const handler = context.exports.handler;
 const ORIGIN = "https://danzstak.com";
@@ -110,10 +115,18 @@ const call = async (method, rawPath, { session, body, query } = {}) => {
   assert.equal((await call("GET", "/calls/invites/preview", { query: { i: "../etc" } })).status, 404);
 
   // The caller can't answer their own invite.
-  assert.equal((await call("POST", "/calls/invites/redeem", { session: "alice-session", body: { token } })).data.code, "CALL_INVITE_OWN");
+  assert.equal((await call("POST", "/calls/invites/redeem", { session: "alice-session", body: { token, accept: true } })).data.code, "CALL_INVITE_OWN");
 
-  // A new member redeems it (no device needed yet: calls stay gated separately) and becomes friends with the caller.
-  const redeemed = await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token } });
+  // Opening the link is not a yes: without the member's Accept nothing changes.
+  const unasked = await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token } });
+  assert.equal(unasked.status, 400); assert.equal(unasked.data.code, "CALL_INVITE_ACCEPT");
+  assert.equal(tables.friends.size, 0, "no friendship without the member's Accept");
+  assert.equal([...tables.invites.values()][0].status.S, "open", "the invite stays open");
+  assert.equal(pushes.length, 0);
+  assert.equal((await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token, accept: "yes" } })).data.code, "CALL_INVITE_ACCEPT", "only a real true counts");
+
+  // A new member taps Accept (no device needed yet: calls stay gated separately) and becomes friends with the caller.
+  const redeemed = await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token, accept: true } });
   assert.equal(redeemed.status, 200);
   assert.equal(redeemed.data.caller.memberId, "11111111-1111-4111-8111-111111111111");
   assert.equal(redeemed.data.live, true);
@@ -124,9 +137,16 @@ const call = async (method, rawPath, { session, body, query } = {}) => {
   assert.doesNotMatch(JSON.stringify(pushes[0].payload), /bob@example/, "push copy never carries an email");
 
   // Single use: the same member can reopen it (idempotent), nobody else can.
-  assert.equal((await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token } })).status, 200);
+  assert.equal((await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token, accept: true } })).status, 200);
   assert.equal(pushes.length, 1, "reopening does not notify the caller again");
-  assert.equal((await call("POST", "/calls/invites/redeem", { session: "mallory-session", body: { token } })).data.code, "CALL_INVITE_GONE");
+  assert.equal((await call("POST", "/calls/invites/redeem", { session: "mallory-session", body: { token, accept: true } })).data.code, "CALL_INVITE_GONE");
+  // once the caller unfriends, the used invite can't make the friendship again.
+  tables.friends.set(key("alice@example.com", "bob@example.com"), { userEmail: { S: "alice@example.com" }, friendEmail: { S: "bob@example.com" }, status: { S: "removed" } });
+  tables.friends.delete(key("bob@example.com", "alice@example.com"));
+  assert.equal((await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token, accept: true } })).data.code, "CALL_INVITE_GONE", "a used invite never rewrites a friendship");
+  assert.equal(tables.friends.get(key("alice@example.com", "bob@example.com")).status.S, "removed", "the caller's unfriend stands");
+  assert.equal(tables.friends.has(key("bob@example.com", "alice@example.com")), false);
+  for (const [a, b] of [["alice@example.com", "bob@example.com"], ["bob@example.com", "alice@example.com"]]) tables.friends.set(key(a, b), { userEmail: { S: a }, friendEmail: { S: b }, status: { S: "friends" } });
   assert.equal((await call("GET", "/calls/invites/preview", { query: { i: token } })).status, 404, "a used invite stops previewing");
 
   // The caller's waiting screen sees who joined.
@@ -139,7 +159,7 @@ const call = async (method, rawPath, { session, body, query } = {}) => {
   const secondToken = new URL(second.data.url).searchParams.get("i");
   assert.equal((await call("DELETE", "/calls/invites", { session: "mallory-session", body: { inviteId: second.data.inviteId } })).status, 404);
   assert.equal((await call("DELETE", "/calls/invites", { session: "alice-session", body: { inviteId: second.data.inviteId } })).status, 200);
-  assert.equal((await call("POST", "/calls/invites/redeem", { session: "mallory-session", body: { token: secondToken } })).data.code, "CALL_INVITE_CANCELLED");
+  assert.equal((await call("POST", "/calls/invites/redeem", { session: "mallory-session", body: { token: secondToken, accept: true } })).data.code, "CALL_INVITE_CANCELLED");
   assert.equal(tables.friends.has(key("mallory@example.com", "alice@example.com")), false);
 
   // Expired ring window: still connects them, but reports a missed call. After 7 days it's gone.
@@ -147,18 +167,25 @@ const call = async (method, rawPath, { session, body, query } = {}) => {
   const thirdToken = new URL(third.data.url).searchParams.get("i");
   clock += 86401;
   assert.equal((await call("GET", "/calls/invites/preview", { query: { i: thirdToken } })).status, 404);
-  const late = await call("POST", "/calls/invites/redeem", { session: "mallory-session", body: { token: thirdToken } });
+  const late = await call("POST", "/calls/invites/redeem", { session: "mallory-session", body: { token: thirdToken, accept: true } });
   assert.equal(late.status, 200); assert.equal(late.data.live, false);
   const fourth = await call("POST", "/calls/invites", { session: "alice-session", body: {} });
   assert.equal(fourth.data.kind, "audio", "unknown kinds default to a voice call");
   clock += 604800;
-  assert.equal((await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token: new URL(fourth.data.url).searchParams.get("i") } })).data.code, "CALL_INVITE_GONE");
+  assert.equal((await call("POST", "/calls/invites/redeem", { session: "bob-session", body: { token: new URL(fourth.data.url).searchParams.get("i"), accept: true } })).data.code, "CALL_INVITE_GONE");
 
   // Blocked members can't use an invite.
   const fifth = await call("POST", "/calls/invites", { session: "alice-session", body: {} });
   tables.friends.set(key("alice@example.com", "carol@example.com"), { status: { S: "blocked" } });
   sessions["carol-session"] = { email: "carol@example.com", userId: "44444444-4444-4444-8444-444444444444" };
-  assert.equal((await call("POST", "/calls/invites/redeem", { session: "carol-session", body: { token: new URL(fifth.data.url).searchParams.get("i") } })).data.code, "CALL_INVITE_GONE");
+  assert.equal((await call("POST", "/calls/invites/redeem", { session: "carol-session", body: { token: new URL(fifth.data.url).searchParams.get("i"), accept: true } })).data.code, "CALL_INVITE_GONE");
+
+  // A paused member can't hand out call invites: an invite makes a friendship, which a pause stops. Reading stays.
+  pausedMembers.add("alice@example.com");
+  const pausedCreate = await call("POST", "/calls/invites", { session: "alice-session", body: {} });
+  assert.equal(pausedCreate.status, 403); assert.equal(pausedCreate.data.code, "ACCOUNT_PAUSED");
+  assert.equal((await call("GET", "/calls/invites", { session: "alice-session" })).status, 200, "a paused member still sees their invites");
+  pausedMembers.delete("alice@example.com");
 
   // Limits: 10 open, 20 a day.
   clock += 200000; tables.invites.clear();
@@ -185,10 +212,11 @@ const call = async (method, rawPath, { session, body, query } = {}) => {
   assert.doesNotMatch(inviteJs, /phoneNumber|e164/i);
   assert.match(inviteJs, /danzstak:call-device-registered/, "calls wait for real device verification");
   assert.match(inviteJs, /Later — text only/);
+  assert.match(inviteJs, /if \(!\(await agreed\(token\)\)\) \{ cleanUrl\(\[\]\); return; \}\n\s+const result = await api\("\/calls\/invites\/redeem", \{ method: "POST", body: JSON\.stringify\(\{ token, accept: true \}\) \}\);/, "the app asks, by name, before it redeems");
   assert.match(onboarding, /if \(!\/\[\?&\]\(invite\|invited\)=\/\.test\(location\.search\)\) deviceStep\(\);/, "invitees are not asked twice to register");
-  assert.match(messages, /assets\/call-invite\.js\?v=4/); assert.match(messages, /assets\/call-invite\.css\?v=1/);
+  assert.match(messages, /assets\/call-invite\.js\?v=8/); assert.match(messages, /assets\/call-invite\.css\?v=1/);
   for (const asset of ["/answer.html", "/assets/answer.js", "/assets/answer.css", "/assets/call-invite.js", "/assets/call-invite.css"]) assert.ok(worker.includes(`"${asset}"`), `${asset} in the offline shell`);
-  assert.match(worker, /danzstak-shell-v1447/);
+  assert.match(worker, /danzstak-shell-v1453/);
 
   console.log("Call invite checks passed: hashed one-time tokens, 24h ring window, private preview, friendship on redeem, cancel, blocks, limits, safe return path, no storage.");
 })().catch(error => { console.error(error); process.exitCode = 1; });

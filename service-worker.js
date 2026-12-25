@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "danzstak-shell-v1447";
+const CACHE = "danzstak-shell-v1453";
 const SHELL = [
   "/assets/offline.js", "/assets/identity-media.js", "/assets/time-label.js", "/assets/page-missing.js", "/assets/scramble-by-seller.js", "/assets/user-content-links.js", "/assets/user-content-links.css", "/assets/invite-sharing.js", "/assets/invite-sharing.css", "/assets/pivot-card.js", "/assets/referral.js", "/assets/referral.css",
   "/assets/fonts/archivo.woff2", "/assets/fonts/jetbrains-mono.woff2", "/assets/fonts/anton.woff2", "/assets/fonts/special-elite.woff2", "/assets/fonts/work-sans.woff2", "/assets/fonts/pirata-one.woff2", "/assets/fonts/oswald.woff2", "/assets/fonts/source-serif-4.woff2", "/assets/fonts/syne.woff2", "/assets/fonts/dm-sans.woff2",
@@ -35,7 +35,7 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== MEDIA_CACHE && key !== HANDLED_CALLS && key !== SHARE_CACHE).map(key => caches.delete(key))))
+    .then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== MEDIA_CACHE && key !== HANDLED_CALLS && key !== CALL_ANSWERS && key !== SHARE_CACHE).map(key => caches.delete(key))))
     .then(() => caches.open(SHARE_CACHE).then(dropExpiredShares)) // a share in progress survives an update; old ones go
     .then(() => self.clients.claim()));
 });
@@ -300,6 +300,19 @@ function callHandled(event) {
   event.waitUntil?.(Promise.all([markCallHandled(callId), self.registration.getNotifications({ tag: `call-${callId}` }).then(list => list.forEach(notification => notification.close()))]));
 }
 
+// Accept on the lock screen opens SYNC straight into the call, microphone and camera on. SYNC does that only for an
+// address carrying a one-time token that this phone wrote in its own storage for this call (here, or the in-app Accept in
+// incoming-calls.js), so a link made anywhere else just rings. SYNC uses the token up and drops it after 2 minutes.
+const CALL_ANSWERS = "danzstak-call-answers";
+async function callAnswerToken(callId) {
+  if (!/^[a-f0-9-]{36}$/.test(callId) || typeof caches === "undefined" || !self.crypto?.getRandomValues) return "";
+  try {
+    const token = Array.from(self.crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+    await (await caches.open(CALL_ANSWERS)).put(`/call-answer/${token}`, new Response(JSON.stringify({ callId, at: Date.now() })));
+    return token;
+  } catch { return ""; }
+}
+
 // 16-F: Decline from the lock screen. The server refuses the offer (cookie session, no camera or microphone) and tells the
 // caller; open SYNC windows stop ringing. If the network is down the caller's ring simply times out.
 async function declineCallFromNotification(callId) {
@@ -332,12 +345,13 @@ self.addEventListener("notificationclick", event => {
   if (event.action === "dismiss") return;
   if (event.action === "decline") { if (event.notification.data?.type === "call") event.waitUntil(declineCallFromNotification(String(event.notification.data.callId || ""))); return; }
   const destinationUrl = new URL(event.notification.data?.url || "/feed.html", self.location.origin);
-  if (event.action === "answer" && event.notification.data?.type === "call") destinationUrl.searchParams.set("answer", "1");
-  if (event.action === "answer" && event.notification.data?.type === "call" && event.notification.data?.callId) destinationUrl.searchParams.set("callId", event.notification.data.callId);
+  const answering = event.action === "answer" && event.notification.data?.type === "call";
+  if (answering) destinationUrl.searchParams.set("answer", "1");
+  if (answering && event.notification.data?.callId) destinationUrl.searchParams.set("callId", event.notification.data.callId);
   // Task 34: SYNC lives under /sync/ (its own installable app). A SYNC notification opens /sync/, so Android opens the
   // installed SYNC app when there is one; an open SYNC window is reused first.
   if (destinationUrl.origin === self.location.origin && destinationUrl.pathname === "/messages.html") destinationUrl.pathname = "/sync/";
-  const destination = destinationUrl.href;
+  let destination = destinationUrl.href;
   const syncDestination = destinationUrl.pathname.startsWith("/sync/");
   // Owner 2026-11-19: on a phone, tapping a notification "should open the danzstak app … go to sync or open the stand
   // alone sync app", but it left him on the home screen. A phone can't always bring an app window that sits in the
@@ -352,7 +366,12 @@ self.addEventListener("notificationclick", event => {
   // so the openWindow() after it was refused and the tap did nothing. A window is now asked to take the address first
   // (that needs no allowance) and only focused once it has; trying windows stops after 2.5 s so the app still opens.
   const giveUpAt = Date.now() + 2500;
-  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async found => {
+  // SYNC answers by itself only with the one-time token written here, so the token is in storage before SYNC opens.
+  const token = answering ? inTime(callAnswerToken(String(event.notification.data?.callId || "")), 1000) : Promise.resolve("");
+  event.waitUntil(token.then(value => {
+    if (value) { destinationUrl.searchParams.set("answerToken", value); destination = destinationUrl.href; }
+    return self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  }).then(async found => {
     // Owner 2026-12-09: a message notification "should open the app"; it did once every app was closed, not while
     // DanzStak sat in the background. Android can report a backgrounded (frozen) window as still "visible", so the tap
     // spent its time navigating a window nobody could see. On a phone only the window really in front (focused) is

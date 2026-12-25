@@ -5,6 +5,10 @@
  const t=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
  const add={
 "it": {
+"{name} invited you to a call": "{name} ti ha invitato a una chiamata",
+"Someone sent you a call invite": "Qualcuno ti ha mandato un invito a una chiamata",
+"Accept to become friends with {name} on DanzStak and connect the call.": "Accetta per diventare amici di {name} su DanzStak e collegare la chiamata.",
+"Accept to become friends with the caller on DanzStak and connect the call.": "Accetta per diventare amici di chi ti chiama su DanzStak e collegare la chiamata.",
 "Replies from outlets to DanzStak's press releases.": "Risposte delle testate ai comunicati stampa di DanzStak.",
 "Press": "Stampa",
 "No connection. Check your internet, then try again.": "Nessuna connessione. Controlla internet e riprova.",
@@ -356,6 +360,10 @@
 "You can resend once. Try again in 10 minutes.": "Puoi richiedere un nuovo invio una sola volta. Riprova tra 10 minuti."
 },
 "fr": {
+"{name} invited you to a call": "{name} t’a invité à un appel",
+"Someone sent you a call invite": "Quelqu’un t’a envoyé une invitation à un appel",
+"Accept to become friends with {name} on DanzStak and connect the call.": "Accepte pour devenir ami avec {name} sur DanzStak et lancer l’appel.",
+"Accept to become friends with the caller on DanzStak and connect the call.": "Accepte pour devenir ami avec la personne qui t’appelle sur DanzStak et lancer l’appel.",
 "Replies from outlets to DanzStak's press releases.": "Réponses des médias aux communiqués de DanzStak.",
 "Press": "Presse",
 "No connection. Check your internet, then try again.": "Pas de connexion. Vérifie ta connexion internet, puis réessaie.",
@@ -708,6 +716,10 @@
 "You can resend once. Try again in 10 minutes.": "Tu peux renvoyer une seule fois. Réessaie dans 10 minutes."
 },
 "es": {
+"{name} invited you to a call": "{name} te invitó a una llamada",
+"Someone sent you a call invite": "Alguien te envió una invitación a una llamada",
+"Accept to become friends with {name} on DanzStak and connect the call.": "Acepta para ser amigos de {name} en DanzStak y conectar la llamada.",
+"Accept to become friends with the caller on DanzStak and connect the call.": "Acepta para ser amigos de quien te llama en DanzStak y conectar la llamada.",
 "Replies from outlets to DanzStak's press releases.": "Respuestas de los medios a los comunicados de DanzStak.",
 "Press": "Prensa",
 "No connection. Check your internet, then try again.": "Sin conexión. Revisa tu internet y vuelve a intentarlo.",

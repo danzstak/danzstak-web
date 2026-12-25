@@ -20,6 +20,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   let clockMs = Date.parse("2026-12-13T10:00:00Z");
   const clock = () => clockMs;
   const stripeCalls = [];
+  const pausedSellers = new Set();
   let transfers = 0;
   const charges = {};
   const fetchImpl = async (url, options) => {
@@ -44,8 +45,10 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
     return { orderId, pi };
   }
   const status = id => db.get(shop.orderKey(id)).status.S;
+  // The buyer says it arrived, then the 7-day minimum after payment passes.
+  const arrived = async id => { await call("POST", `/marketplace/purchases/${id}/received`, buyer, {}); clockMs += 7 * 86400000; };
   const queued = () => [...db.rows.values()].filter(row => row.pk.S === "SHOP_RELEASE").map(row => row.orderId.S);
-  const job = (env = {}, key = "sk_test_abc") => release.createShopRelease({ db, commands, tableName: "T", getStripeKey: async () => key, fetchImpl, clock, env, refund: payload => orders.stripeEvent(payload) }).releaseDue({ deadline: Date.now() + 60000 });
+  const job = (env = {}, key = "sk_test_abc") => release.createShopRelease({ db, commands, tableName: "T", getStripeKey: async () => key, paused: async id => pausedSellers.has(id), fetchImpl, clock, env, refund: payload => orders.stripeEvent(payload) }).releaseDue({ deadline: Date.now() + 60000 });
 
   // A shipped order waits 21 days; the job pays nobody before then.
   const a = await paidAndShipped();
@@ -54,11 +57,17 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   assert.equal(counts.released, 0, "nothing is due on the day it ships");
   assert.equal(transfers, 0);
 
-  // The buyer says it arrived: paid out on the next run, to the seller's own account, from the order's own charge.
+  // The buyer says it arrived: paid out once 7 days have passed since payment (the buyer's word can't cut the
+  // fraud hold shorter than that), to the seller's own account, from the order's own charge.
   await call("POST", `/marketplace/purchases/${a.orderId}/received`, buyer, {});
   assert.deepEqual(queued(), [a.orderId], "It arrived moves the order's row, never adds a second");
   counts = await job();
-  assert.equal(counts.released, 1);
+  assert.equal(counts.released, 0, "the same day as payment: still held, even though the buyer said it arrived");
+  clockMs += 6 * 86400000;
+  assert.equal((await job()).released, 0, "day 6: still held");
+  clockMs += 86400000;
+  counts = await job();
+  assert.equal(counts.released, 1, "day 7: paid out");
   assert.equal(status(a.orderId), "released");
   const transfer = stripeCalls.filter(c => c.url.endsWith("/v1/transfers")).at(-1);
   const sent = new URLSearchParams(transfer.options.body);
@@ -81,7 +90,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
 
   // A seller Stripe no longer reports as verified: the order waits and is tried again.
   const c = await paidAndShipped();
-  await call("POST", `/marketplace/purchases/${c.orderId}/received`, buyer, {});
+  await arrived(c.orderId);
   db.put({ pk: S(`SELLER#${seller}`), sk: S("PAYOUTS"), accountId: S("acct_test12345678"), status: S("action_required") });
   counts = await job();
   assert.equal(counts.waiting, 1);
@@ -92,7 +101,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
 
   // Live keys are refused until the owner approves.
   const d = await paidAndShipped();
-  await call("POST", `/marketplace/purchases/${d.orderId}/received`, buyer, {});
+  await arrived(d.orderId);
   const before = transfers;
   await job({}, "sk_live_abc");
   assert.equal(transfers, before, "a live key moves no money");
@@ -157,10 +166,20 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   await refunded(hPi); await refunded(hPi);
   assert.deepEqual([status(h.orderId), shelf(), bazaar()], ["refunded", stock + 1, listed + 1]);
   assert.match((await call("POST", `/marketplace/sales/${h.orderId}/ship`, seller, { carrier: "UPS", tracking: "1Z999AA10123456784" })).body, /refunded/);
+  // A paused seller (spec 49 part 2) is not paid while the pause lasts; the order waits in the queue.
+  const j = await paidAndShipped();
+  await arrived(j.orderId);
+  pausedSellers.add(seller);
+  const paidBefore = transfers;
+  assert.equal((await job()).waiting, 1, "a paused seller's order waits");
+  assert.equal(transfers, paidBefore, "and moves no money");
+  assert.ok(queued().includes(j.orderId));
+  pausedSellers.delete(seller);
+  assert.equal((await job()).released, 1, "paid once the pause is lifted");
   // The event never arrived: the payout job sees the charge, pays nothing and closes the order. Part back or a dispute: not paid.
   for (const [charge, count, after, left] of [[{ refunded: true, amount_refunded: 2720 }, "refunded", "refunded", 0], [{ amount_refunded: 100 }, "refunded", "received", 0], [{ disputed: true }, "waiting", "received", 1]]) {
     const o = await paidAndShipped(); charges[o.pi] = charge;
-    await call("POST", `/marketplace/purchases/${o.orderId}/received`, buyer, {});
+    await arrived(o.orderId);
     const sent = transfers, result = await job();
     assert.equal(result[count], 1); assert.equal(transfers, sent, "no transfer for money given back or disputed");
     assert.equal(status(o.orderId), after); assert.equal(queued().length, left);
@@ -170,6 +189,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /refund: payload => shopOrders\.stripeEvent\(payload\)/);
   assert.match(index, /payouts = await shopRelease\.releaseDue\(\{ deadline: start \+ 18000 \}\)/);
+  assert.match(index, /createShopRelease\(\{[^\n]*paused: async userId => Boolean\(await accountRestriction\(userId\)\)/, "the live job reads the seller's pause");
   assert.ok(index.indexOf("accountEraser.eraseDue") < index.indexOf("shopRelease.releaseDue") && index.indexOf("shopRelease.releaseDue") < index.indexOf("pressPickup().run"));
   console.log("Shop payout checks passed: held until It arrived or 21 days after shipping, full price + shipping to the verified seller from the order's charge, once, Test Mode only; disputes freeze the order, a won one releases, a lost one closes.");
 })().catch(error => { console.error(error); process.exit(1); });

@@ -15,6 +15,9 @@ export const FEE_LINE_NAME = "DanzStak fee";
 export const MAX_ITEMS_PER_ORDER = 10;
 export const TRACKING_REQUIRED_OVER_CENTS = 1900; // items + shipping
 export const UNCONFIRMED_RELEASE_DAYS = 21;
+// The buyer's "It arrived" can end the hold early, but never sooner than this after payment, so a card
+// problem can surface before the seller is paid.
+export const MIN_RELEASE_DAYS_AFTER_PAYMENT = 7;
 export const CHECKOUT_MINUTES = 31; // Stripe's minimum session life is 30 minutes
 const ID = /^[a-f0-9-]{36}$/i;
 const MEMBER = /^[A-Za-z0-9_-]{8,128}$/;
@@ -63,7 +66,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createShopOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, emailForUser, signMedia = () => "", notifySeller = async () => {}, notifyMember = async () => {}, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createShopOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, emailForUser, signMedia = () => "", notifySeller = async () => {}, notifyMember = async () => {}, paused = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const nowIso = () => new Date(clock()).toISOString();
@@ -105,6 +108,8 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     const sellerId = text(listing, "ownerId");
     if (!listing || !MEMBER.test(sellerId) || text(listing, "status") !== "published") return json(404, { error: "This item isn't for sale." }, headers);
     if (sellerId === userId) return json(409, { error: "This is your own item." }, headers);
+    // A paused seller can't sell (spec 49 part 2): their listings stay up for reading, but nobody can buy them.
+    if (await paused(sellerId)) return json(404, { error: "This item isn't for sale." }, headers);
     const product = await get(productKey(sellerId, productId));
     if (!product || text(product, "status") !== "published") return json(404, { error: "This item isn't for sale." }, headers);
     if (num(product, "inventory") < quantity) return json(409, { error: num(product, "inventory") ? "Not that many left." : "Sold out." }, headers);
@@ -347,16 +352,21 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     if (text(order, "status") === "refunded") return json(409, { error: "This order was refunded." }, headers);
     if (text(order, "status") !== "shipped") return json(409, { error: text(order, "status") === "received" ? "You already said it arrived." : "The seller hasn't shipped this yet." }, headers);
     const at = nowIso();
+    // The release moves from 21 days after shipping to now, but never earlier than 7 days after payment, and never
+    // later than it already was. The old row goes and the new one takes its place.
+    const paidMs = Date.parse(text(order, "paidAt") || text(order, "createdAt")), was = text(order, "releaseAfter");
+    const floor = new Date((Number.isFinite(paidMs) ? paidMs : clock()) + MIN_RELEASE_DAYS_AFTER_PAYMENT * DAY).toISOString();
+    let releaseAfter = floor > at ? floor : at;
+    if (was && was < releaseAfter) releaseAfter = was;
     try {
-      // The release moves from 21 days after shipping to now: the old row goes, a new one is due at once.
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
-        { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :received, receivedAt = :at, releaseAfter = :at, updatedAt = :at", ConditionExpression: "#s = :shipped AND buyerId = :me", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":received": S("received"), ":shipped": S("shipped"), ":me": S(userId), ":at": S(at) } } },
-        ...(text(order, "releaseAfter") ? [{ Delete: { TableName: tableName, Key: releaseKey(text(order, "releaseAfter"), orderId) } }] : []),
-        { Put: { TableName: tableName, Item: { ...releaseKey(at, orderId), orderId: S(orderId) } } }
+        { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :received, receivedAt = :at, releaseAfter = :r, updatedAt = :at", ConditionExpression: "#s = :shipped AND buyerId = :me", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":received": S("received"), ":shipped": S("shipped"), ":me": S(userId), ":at": S(at), ":r": S(releaseAfter) } } },
+        ...(was && was !== releaseAfter ? [{ Delete: { TableName: tableName, Key: releaseKey(was, orderId) } }] : []),
+        { Put: { TableName: tableName, Item: { ...releaseKey(releaseAfter, orderId), orderId: S(orderId) } } }
       ] }));
     } catch { return json(409, { error: "You already said it arrived." }, headers); }
     await tell("shop_arrived", order, at);
-    return json(200, { order: view({ ...order, status: S("received"), receivedAt: S(at), releaseAfter: S(at) }, "buyer") }, headers);
+    return json(200, { order: view({ ...order, status: S("received"), receivedAt: S(at), releaseAfter: S(releaseAfter) }, "buyer") }, headers);
   }
 
   async function route(event) {

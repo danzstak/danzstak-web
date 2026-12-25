@@ -59,9 +59,26 @@
     return true;
   }
 
+  // a link alone never makes a friendship. The member sees who sent it and taps Accept first; the
+  // server refuses a redeem without that yes.
+  async function agreed(token) {
+    const preview = await api(`/calls/invites/preview?i=${encodeURIComponent(token)}`);
+    const name = preview.ok ? String(preview.data.caller?.name || "").trim() : "";
+    return new Promise(resolve => {
+      const dialog = sheet({
+        title: name ? tf("{name} invited you to a call", { name }) : t("Someone sent you a call invite"),
+        body: name ? tf("Accept to become friends with {name} on DanzStak and connect the call.", { name }) : t("Accept to become friends with the caller on DanzStak and connect the call."),
+        primary: { label: t("Accept"), run: () => resolve(true) },
+        secondary: { label: t("Not now"), run: () => resolve(false) }
+      });
+      dialog.addEventListener("close", () => setTimeout(() => resolve(false), 0), { once: true }); // Esc or Back: no
+    });
+  }
+
   async function redeem(token) {
     if (!(await nameChosen())) return;
-    const result = await api("/calls/invites/redeem", { method: "POST", body: JSON.stringify({ token }) });
+    if (!(await agreed(token))) { cleanUrl([]); return; }
+    const result = await api("/calls/invites/redeem", { method: "POST", body: JSON.stringify({ token, accept: true }) });
     if (result.ok && /^[a-f0-9-]{36}$/.test(result.data.caller?.memberId || "")) {
       const next = new URLSearchParams({ member: result.data.caller.memberId, invited: result.data.kind === "video" ? "video" : "audio" });
       if (result.data.live === false) next.set("missed", "1");
