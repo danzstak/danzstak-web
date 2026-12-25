@@ -350,16 +350,16 @@ export function htmlToText(html) {
     .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
   return { title, text: body };
 }
-// The pictures a page shows of the act: its link-preview picture, and on Bandcamp the record covers in the music grid,
-// the band photo and the page header. Each is a guess at what it is ("jacket", "photo" or "logo") with the release's name
+// The pictures a page shows of the act: its link-preview picture, and SoundCloud's own avatar and artwork. (Bandcamp's
+// pages are never read: offLimits, link-preview.mjs.) Each is a guess at what it is ("jacket", "photo" or "logo") with the release's name
 // when the page gives one. Only https addresses; nothing is fetched here.
 export const AI_EPK_MAX_PICTURES = 60;
 // Digging deeper (owner 2026-12-01: "the image selector should have many more choices you not digging deep enough"): after
-// the confirmed pages, the build opens each record page they link to (every album and track on a Bandcamp page) for its
+// the confirmed pages, the build opens each record page they link to (every track on a SoundCloud page) for its
 // cover, and offers a still from each video the artist ticked as a live photo.
 export const AI_EPK_MAX_RECORD_PAGES = 40, AI_EPK_PER_PAGE_PICTURES = 24;
 // The record, track and mix pages a confirmed page links to (owner 2026-12-01: "All the streaming platform choices all the
-// mix & SoundCloud choices dig deeper"): Bandcamp albums and tracks, SoundCloud tracks and sets of the same account,
+// mix & SoundCloud choices dig deeper"): SoundCloud tracks and sets of the same account,
 // Mixcloud shows of the same account, Spotify / Deezer / Tidal albums and tracks, Apple Music albums, Beatport releases.
 // Same site only, in the order the page lists them. Releases give record jackets; SoundCloud and Mixcloud give artwork.
 const SOUNDCLOUD_NOT_TRACKS = /^(tracks|albums|sets|reposts|likes|followers|following|popular-tracks|comments|spotlight|playlists|stations|you|discover|search|upload|pages|mobile|charts|terms-of-use|imprint)$/i;
@@ -367,7 +367,6 @@ const MIXCLOUD_NOT_SHOWS = /^(uploads|favorites|listens|playlists|followers|foll
 export function recordKind(url) {
   try {
     const u = new URL(url), host = u.hostname.replace(/^www\.|^m\./, "").toLowerCase(), parts = u.pathname.split("/").filter(Boolean);
-    if (/(^|\.)bandcamp\.com$/.test(host)) return /^(album|track)$/.test(parts[0]) && parts.length === 2 ? "jacket" : "";
     if (host === "soundcloud.com") return parts.length === 2 && !SOUNDCLOUD_NOT_TRACKS.test(parts[1]) ? "artwork" : parts.length === 3 && parts[1] === "sets" ? "artwork" : "";
     if (host === "mixcloud.com") return parts.length === 2 && !MIXCLOUD_NOT_SHOWS.test(parts[1]) ? "artwork" : "";
     if (host === "open.spotify.com") return /^(album|track)$/.test(parts[0]) && /^[A-Za-z0-9]{10,40}$/.test(parts[1] || "") ? "jacket" : "";
@@ -402,46 +401,22 @@ const attrOf = (tag, name) => decodeAttr((tag.match(new RegExp(`\\s${name}\\s*=\
 function pictureUrl(raw, base) {
   try { const url = new URL(decodeAttr(raw), base); return url.protocol === "https:" && url.href.length <= 600 ? url.href : ""; } catch { return ""; }
 }
-// Bandcamp serves each picture in several sizes (…_2.jpg is a thumbnail): ask for the 1200px one.
-const fullSize = url => /\/\/[a-z0-9]+\.bcbits\.com\/img\//i.test(url) ? url.replace(/_\d+\.(jpg|png)$/i, "_10.$1") : url;
-// A Bandcamp album or track page carries its own record number (the "bc-page-properties" meta), which Bandcamp's player
-// needs; the EPK shows that player on the release (owner 2026-12-01: "also pull the song preview as well"). Never audio.
-export function bandcampPlayer(html) {
-  const source = String(html || "").slice(0, 400000);
-  const meta = source.match(/<meta[^>]+name=["']bc-page-properties["'][^>]*>/i)?.[0] || "";
-  const content = meta.match(/content=(["'])([\s\S]*?)\1/i)?.[2] || "";
-  try {
-    const data = JSON.parse(content.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
-    const type = { a: "album", t: "track" }[data?.item_type], id = Number(data?.item_id);
-    if (type && Number.isSafeInteger(id) && id > 0) return { type, id };
-  } catch {}
-  return null;
-}
 // Pictures a site shows when it has none of its own (a stock logo, a default avatar): never one of the act's.
 export const STOCK_PICTURE = /placeholder|default[_-]?(avatar|artwork|image|profile|cover)|\/images\/default\/|blank[_-]?(avatar|profile)/i;
 export function pagePictures(html, pageUrl) {
   const source = String(html || "").slice(0, 400000), found = [], seen = new Set();
   let page; try { page = new URL(pageUrl); } catch { return found; }
   const add = (raw, kind, title = "") => {
-    let url = fullSize(pictureUrl(raw, page));
+    let url = pictureUrl(raw, page);
     if (/(^|\.)(sndcdn|soundcloud)\.com$/i.test(hostOf(url))) url = realSoundcloudPicture(url); // only an avatar or artwork, never SoundCloud's own logo
     if (!url || seen.has(url) || found.length >= AI_EPK_PER_PAGE_PICTURES || /\.(svg|gif)(\?|$)/i.test(url) || STOCK_PICTURE.test(url)) return;
     seen.add(url); found.push({ url, kind, title: text(title, 120), pageUrl: page.href });
   };
   const meta = name => { for (const tag of source.match(/<meta\b[^>]*>/gi) || []) if ([attrOf(tag, "property"), attrOf(tag, "name")].includes(name)) return attrOf(tag, "content"); return ""; };
-  const release = /bandcamp\.com$/i.test(page.hostname) ? /^\/(album|track)\//.test(page.pathname) : /discogs\.com$/i.test(page.hostname) ? /\/(release|master)\//.test(page.pathname) : /^music\.(album|song)$/i.test(meta("og:type"));
+  const release = /discogs\.com$/i.test(page.hostname) ? /\/(release|master)\//.test(page.pathname) : /^music\.(album|song)$/i.test(meta("og:type"));
   // "Signal Path, by The Night Circuit" and "Signal Path | The Night Circuit" both name the record first.
   const pageTitle = text(meta("og:title") || decodeHtml((source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ""), 200).replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, "");
   add(meta("og:image") || meta("twitter:image"), release ? "jacket" : "photo", pageTitle); // every picture carries a name the artist can read (owner 2026-12-01)
-  if (/bandcamp\.com$/i.test(page.hostname)) {
-    for (const item of source.match(/<li\b[^>]*music-grid-item[\s\S]*?<\/li>/gi) || []) {
-      const image = (item.match(/<img\b[^>]*>/i) || [])[0] || "", title = text(htmlToText((item.match(/<p\b[^>]*class="[^"]*title[^"]*"[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "").text.split("\n")[0], 120);
-      add(attrOf(image, "data-original") || attrOf(image, "src"), "jacket", title);
-    }
-    for (const tag of source.match(/<img\b[^>]*>/gi) || []) if (/\bband-photo\b/.test(attrOf(tag, "class"))) add(attrOf(tag, "src"), "photo");
-    const header = (source.match(/<div\b[^>]*id="customHeader"[\s\S]*?<img\b[^>]*>/i) || [""])[0];
-    if (header) add(attrOf((header.match(/<img\b[^>]*>/i) || [""])[0], "src"), "logo");
-  }
   // SoundCloud's page carries the act's avatar and each track's artwork in its own data; its og:image is SoundCloud's
   // logo when the act has no avatar (owner 2026-12-06: "Needs the preview from SoundCloud for the placeholder").
   if (/(^|\.)soundcloud\.com$/i.test(page.hostname)) {
@@ -511,7 +486,7 @@ export function safeFetchPage({ fetcher = fetch, resolver = lookup, timeoutMs = 
     const page = await get(safe.href, "text/html,text/plain");
     if (!page) return { ok: false, reason: "unreachable" };
     const { title, text: body } = htmlToText(page.body);
-    return { ok: true, url: normalUrl(page.url) || normalUrl(safe.href), title, text: body, pictures: pagePictures(page.body, page.url), player: bandcampPlayer(page.body), records: recordLinks(page.body, page.url) };
+    return { ok: true, url: normalUrl(page.url) || normalUrl(safe.href), title, text: body, pictures: pagePictures(page.body, page.url), records: recordLinks(page.body, page.url) };
   };
 }
 
@@ -1106,7 +1081,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
           if (mixes.length) job.progress.push(`Found ${mixes.length} mixes on Mixcloud.`);
         } catch (error) { log("ai-epk mixcloud mixes failed", { jobId: job.id, reason: error.message }); }
       }
-      // Every release on the Spotify, Apple Music, Deezer, SoundCloud and Bandcamp pages the artist ticked (owner
+      // Every release on the Spotify, Apple Music, Deezer and SoundCloud pages the artist ticked (owner
       // 2026-12-01: "and spotify as well and other streaming services"): each joins Listen by its name, its cover joins
       // the pictures. Only the ticked pages are followed; no search by name here.
       if (findStreaming && !job.streamingRead) {
@@ -1147,7 +1122,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     }
     if (job.status === "searching") {
       // Extra searches for this act; the AI then opens what they turn up and keeps the pages that are this act.
-      const terms = buildStepQueries(job.input, ["review", "interview", "live", "festival", "release", "bandcamp"], budget.maxSearches);
+      const terms = buildStepQueries(job.input, ["review", "interview", "live", "festival", "release"], budget.maxSearches);
       const known = new Set(job.confirmed.map(normalUrl));
       const results = await Promise.allSettled(terms.map(term => search.search(term, 5)));
       job.usage.searches += terms.length; job.usage.costCents += terms.length * BRAVE_COST_CENTS;

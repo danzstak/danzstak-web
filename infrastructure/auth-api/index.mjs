@@ -7019,7 +7019,7 @@ const epkBestPhotoService = () => async event => {
 };
 const epkMixesService = () => epkMixesInstance ||= createEpkMixes({ fetchJson: safeFetchMixcloud(), findReleases: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })(), authenticate: getAuthenticatedUser, corsHeaders, log: (message, details) => console.warn(message, details) });
 let epkPlayerInstance;
-const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ fetchPage: safeFetchPage(), corsHeaders, log: (message, details) => console.warn(message, details) });
+const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ corsHeaders });
 let epkPreviewInstance;
 const epkPreviewService = () => epkPreviewInstance ||= createEpkPreview({ fetchJson: safeFetchJson(), corsHeaders, log: (message, details) => console.warn(message, details) });
 async function searchEpks(event) {

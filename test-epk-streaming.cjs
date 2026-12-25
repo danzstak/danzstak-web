@@ -14,8 +14,7 @@ const { pathToFileURL } = require("node:url");
   assert.equal(s.appleArtist("https://music.apple.com/us/artist/1745166383"), "1745166383");
   assert.equal(s.spotifyArtist("https://open.spotify.com/artist/2F85YtOlkOJcB0pW7e4M3c"), "2F85YtOlkOJcB0pW7e4M3c");
   assert.equal(s.soundcloudAccount("https://soundcloud.com/eroticon"), "eroticon");
-  assert.equal(s.bandcampAccount("https://eroticon.bandcamp.com/"), "eroticon.bandcamp.com");
-  for (const bad of ["https://evil.com/artist/1", "https://www.deezer.com/us/album/2", "https://daily.bandcamp.com/x", "https://soundcloud.com/discover"]) assert.ok(!s.deezerArtist(bad) && !s.appleArtist(bad) && !s.spotifyArtist(bad) && !s.bandcampAccount(bad) && !s.soundcloudAccount(bad), bad);
+  for (const bad of ["https://evil.com/artist/1", "https://www.deezer.com/us/album/2", "https://daily.bandcamp.com/x", "https://soundcloud.com/discover"]) assert.ok(!s.deezerArtist(bad) && !s.appleArtist(bad) && !s.spotifyArtist(bad) && !s.soundcloudAccount(bad), bad);
 
   // The catalogues' own answers (shapes of api.deezer.com and itunes.apple.com).
   const deezerSearch = { data: [{ id: 49795762, name: "Eroticon" }, { id: 7, name: "Eroticon Tribute" }] };
@@ -30,7 +29,7 @@ const { pathToFileURL } = require("node:url");
   assert.deepEqual(s.appleReleasesFrom(appleAlbums).map(r => [r.title, r.url, r.year, r.format]), [["Scorpio", "https://music.apple.com/us/album/scorpio-ep/222", "2022", "ep"], ["She's a Goddess (feat. Patti X)", "https://music.apple.com/us/album/shes-a-goddess/333", "2023", "single"]], "Apple's ' - EP' and ' - Single' go from the name, its tracking query from the address");
   assert.match(s.appleReleasesFrom(appleAlbums)[0].picture, /600x600bb\.jpg$/, "a bigger Apple cover");
 
-  // findReleases: ids from the listed links first; Spotify, SoundCloud and Bandcamp from the act's own pages.
+  // findReleases: ids from the listed links first; Spotify, SoundCloud from the act's own pages.
   const asked = [], pages = [];
   const fetchJson = async url => {
     asked.push(url);
@@ -46,8 +45,6 @@ const { pathToFileURL } = require("node:url");
     pages.push(url);
     if (url === "https://open.spotify.com/artist/2F85YtOlkOJcB0pW7e4M3c") return { ok: true, records: ["https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy", "https://open.spotify.com/album/0000000000000000000000"] };
     if (url === "https://soundcloud.com/eroticon/tracks") return { ok: true, records: ["https://soundcloud.com/eroticon/brainstem", "https://soundcloud.com/someoneelse/x"] };
-    if (url === "https://eroticon.bandcamp.com/music") return { ok: true, records: ["https://eroticon.bandcamp.com/album/latch-on", "https://other.bandcamp.com/album/x"] };
-    if (url === "https://eroticon.bandcamp.com/album/latch-on") return { ok: true, title: "Latch-On | Eroticon", pictures: [{ url: "https://f4.bcbits.com/img/a1_10.jpg" }] };
     return { ok: false };
   };
   const links = ["https://www.deezer.com/us/artist/49795762", "https://music.apple.com/us/artist/eroticon/1745166383", "https://open.spotify.com/artist/2F85YtOlkOJcB0pW7e4M3c", "https://soundcloud.com/eroticon", "https://eroticon.bandcamp.com/"];
@@ -57,9 +54,8 @@ const { pathToFileURL } = require("node:url");
   assert.deepEqual(by("Apple Music"), ["Scorpio", "She's a Goddess (feat. Patti X)"]);
   assert.deepEqual(by("Spotify"), ["Virtual Cortex"], "a Spotify record without a card is left out");
   assert.deepEqual(by("SoundCloud"), ["Brainstem"], "only the act's own SoundCloud, 'by Eroticon' gone");
-  assert.deepEqual(by("Bandcamp"), ["Latch-On"], "only the act's own Bandcamp");
   assert.ok(!asked.some(url => /search/.test(url)), "listed links are used without searching by name");
-  assert.ok(!pages.some(url => /other\.bandcamp|someoneelse/.test(url)), "no other account's page is read");
+  assert.ok(!pages.some(url => /bandcamp|someoneelse/.test(url)), "no other account's page is read, and never Bandcamp's");
 
   // By name (the builder, nothing listed): exact names only; the AI build (byName false) never searches.
   asked.length = 0;
@@ -81,5 +77,5 @@ const { pathToFileURL } = require("node:url");
   const svc = m.createEpkMixes({ fetchJson: async () => ({ data: [] }), findReleases: options => s.findReleases({ fetchJson, fetchPage }, options), authenticate: async () => "u", corsHeaders });
   const res = JSON.parse((await svc({ requestContext: { http: { method: "POST" } }, rawPath: "/epk/mixes", headers: { origin }, body: JSON.stringify({ links, name: "Eroticon" }) })).body);
   assert.equal(res.releases.length, found.releases.length); assert.equal(res.note, "");
-  console.log("EPK streaming: releases from the act's Deezer, Apple Music, Spotify, SoundCloud and Bandcamp (listed pages first, exact name only when the builder asks, never in the AI build), each by its own name with its cover; the catalogues' hosts only; listed beside the Mixcloud mixes.");
+  console.log("EPK streaming: releases from the act's Deezer, Apple Music, Spotify, SoundCloud (listed pages first, exact name only when the builder asks, never in the AI build), each by its own name with its cover; the catalogues' hosts only; listed beside the Mixcloud mixes.");
 })().catch(error => { console.error(error); process.exit(1); });

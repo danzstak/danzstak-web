@@ -14,7 +14,7 @@
         "Build your electronic press kit step by step: bio, photos, video, releases, shows, stage plot and rider. Publish it and share its link and QR code. Building it, editing it and sending it yourself are free, always." ] },
       { id: "aiEpk", q: "What is the AI EPK?", a: [
         { price: "$6.30" },
-        "DanzStak's AI finds your own pages (Bandcamp, Discogs, YouTube, streaming and more), asks \"Is this you?\" so you tick only yours, and writes a draft EPK from your whole career. You check every word before anything is published. As many AI redesigns of it as you want are included, 3 every 24 hours." ] },
+        "DanzStak's AI finds your own pages (Discogs, YouTube, streaming and more), asks \"Is this you?\" so you tick only yours, and writes a draft EPK from your whole career. You check every word before anything is published. As many AI redesigns of it as you want are included, 3 every 24 hours." ] },
       { id: "aiRedesign", q: "What is the AI redesign?", a: [
         { price: "Free" },
         "The AI rewrites and restyles an EPK it built for you. Nothing changes until you have checked it. It comes with your AI EPK: as many as you want, 3 every 24 hours. Each one opens again 24 hours after you used it, and the screen says when the next one opens. It isn't sold on its own." ] },
@@ -214,10 +214,11 @@
       { id: "build", q: "How do I build my EPK?", a: [
         { steps: ["Menu → EPK Builder. The guide takes five steps: name, pitch or bio, a music link, a press photo, a booking contact.", "Add what else you have: releases, shows, video links, press files, stage plot and riders.", "Pick a look: Techno, Punk, Metal, House / EDM, or a holiday or season look (Seasonal, which changes with the calendar, Christmas, New Year's Eve, Valentine's and more). Changing the look never changes your words.", "Tap Save private draft whenever you like. Nobody sees a draft."] },
         "DanzStak doesn't host music: add links to Bandcamp, SoundCloud, Spotify, YouTube and others.",
-        "Under Releases, Find covers on my links pulls each record's cover from your Bandcamp, Spotify, Apple Music, Tidal, Deezer and other release links. Tick that they're yours and they go on their releases.", "A release whose name matches one of your Listen links gets a play button on its sleeve: it opens that site's own player (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak never stores your music." ] },
+        "Under Releases, Find covers on my links pulls each record's cover from your Spotify, Apple Music, Tidal, Deezer and other release links. Tick that they're yours and they go on their releases.", "A release whose name matches one of your Listen links gets a play button on its sleeve: it opens that site's own player (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak never stores your music.",
+        "For Bandcamp, paste its own player code under Music links: on your record's page there, choose Share / Embed, then Embed, and copy the whole code. Without it your Bandcamp record shows as a link. Add its cover yourself in Press files." ] },
       { id: "verifyAct", q: "Why can't I publish yet?", a: [
         "An act must be verified before its EPK goes public, so nobody can publish under your name. Pick one way:",
-        { list: ["Your own website: add the short tag DanzStak gives you.", "A code on a public page: paste the code into your Bandcamp, SoundCloud, Instagram or YouTube bio.", "Editor review: send a link to a gig listing, a label page or a press mention."] },
+        { list: ["Your own website: add the short tag DanzStak gives you.", "A code on a public page: paste the code into your SoundCloud, Instagram or YouTube bio.", "Editor review: send a link to a gig listing, a label page or a press mention."] },
         "DanzStak never asks for ID or a selfie. A verified EPK shows \"Verified artist on DanzStak\"." ] },
       { id: "publish", q: "How do I publish and share it?", a: [
         "Tap Publish EPK. You get a public link to copy. On the public page you also have Press PDF, Full PDF and a QR code.",
@@ -235,7 +236,7 @@
         "You give your act name and home town. The AI searches the web, opens and reads the pages it finds and the links in your Facebook posts, decides which are really you (not another act with the same name) and writes the whole kit from them. Add your Facebook download too and it also uses your own posts and events. You don't tick anything; every AI section is marked so you can fix anything wrong before you publish.",
         "It includes 3 rewrites, as many redesigns as you want (3 every 24 hours) and one booking email.",
         "It also shows the pictures it found on your pages: record jackets, photos and your logo. Tap any you don't want, tick that they are yours to use, and they go into your kit. You can change them later in Press files.",
-        "It digs past the first page: every record, track and mix your pages link to (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) gives its cover or artwork, and every video you tick gives a still.",
+        "It digs past the first page: every record, track and mix your pages link to (SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) gives its cover or artwork, and every video you tick gives a still.",
         "It also looks on YouTube and Vimeo for your live sets, videos and channel. The ones that are yours fill your EPK's Video section, live sets first.",
         "It looks on Mixcloud and many stores and streaming sites too. To take out a wrong page, tap Something wrong? Check the pages before you build.",
         "It costs $6.30 ($5 + fee). Payments are real: your card is charged." ] }

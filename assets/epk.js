@@ -302,8 +302,8 @@
       else if (host === "open.spotify.com" && /^\/(track|album|playlist|episode|show)\/[A-Za-z0-9]+/.test(url.pathname)) source = `https://open.spotify.com/embed${url.pathname}`;
     } catch {}
     // Listen links that play in their own site's player too (owner 2026-12-01: "The songs should have their preview"):
-    // Apple Music, SoundCloud, Deezer and Tidal from the link; Bandcamp once its record number is looked up.
-    if (!source) { const player = window.danzstakEpkReleasePlayer?.source(item.url); if (player?.src) source = player.src; else if (player?.bandcamp) source = `bandcamp:${player.bandcamp}`; }
+    // Apple Music, SoundCloud, Deezer and Tidal from the link; Bandcamp when the artist pasted its player code.
+    if (!source) { const player = window.danzstakEpkReleasePlayer?.source(item.url); if (player?.src) source = player.src; }
     return source;
   }
   function providerName(value) {
@@ -357,11 +357,6 @@
     if (!card.querySelector(".epk-player-note")) card.querySelector(".epk-media-actions")?.append(text("p", "This video only plays on its own site.", "epk-player-note"));
   }
   function activateProvider(card, item, source, button) {
-    if (source.startsWith("bandcamp:")) { // Bandcamp's player needs the record's number: looked up once, else the record opens on Bandcamp
-      button.disabled = true;
-      window.danzstakEpkReleasePlayer.resolve(source.slice(9)).then(found => { button.disabled = false; if (found) activateProvider(card, item, found.src, button); else window.open(item.url, "_blank", "noopener,noreferrer"); });
-      return;
-    }
     stopProviderEmbeds(card);
     card.querySelector("iframe")?.remove();
     const frame = document.createElement("iframe");
@@ -514,7 +509,7 @@
     if (!items?.length) return null;
     const seenAddress = new Set();
     items = items.filter(item => { const key = shortAddress(item.url || "").toLowerCase().replace(/\/+$/, ""); if (!key || seenAddress.has(key)) return false; seenAddress.add(key); return true; });
-    const playable = items.filter(item => /^https:\/\//i.test(item.url || "") && providerSource(item));
+    const playable = items.filter(item => /^https:\/\//i.test(item.url || "") && (providerSource(item) || window.danzstakEpkReleasePlayer?.bandcampRecord(item.url)));
     // Tiles: records first, then at most 6 that play, one per site and one per song (listenPicks); the rest under More music.
     const tracks = listenPicks([...playable.filter(isRecord), ...playable.filter(item => !isRecord(item))], act);
     const rest = items.filter(item => !tracks.includes(item));
