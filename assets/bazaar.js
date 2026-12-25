@@ -84,7 +84,8 @@
     more.hidden = nextOffset === null;
     list.replaceChildren();
     if (examples.length) {
-      const note = node("p", "Shops open soon. These are examples of what the Bazaar will look like; nothing here is for sale yet.", "bazaar-example-note");
+      // Payments are live (Help, 25 Dec 2026): real items can be bought, so only the tiles marked Example are not for sale.
+      const note = node("p", shown.length ? "Items marked Example show what else the Bazaar will carry. Everything else here is for sale." : "The first shops are stocking up. These are examples and are not for sale.", "bazaar-example-note");
       list.before(note); document.querySelectorAll(".bazaar-example-note").forEach(old => { if (old !== note) old.remove(); });
     } else document.querySelectorAll(".bazaar-example-note").forEach(old => old.remove());
     if (!shown.length && examples.length) {

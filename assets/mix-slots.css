@@ -87,7 +87,7 @@
    the member closes it (founding-card.js). A 44px close button in the corner, its icon centred. Owner 18 Dec, seeing the
    title vanish on a dark phone ("This looks funky. Need to have an image like present wrapped with music instruments on
    it"): one look in light and dark alike, every colour set here so nothing comes from the page, and the present
-   (assets/founding-gift.svg) beside the title. */
+   (assets/founding-gift.svg, then founding-gift-new-year.svg) beside the title. */
 .mix-founding-row{padding:12px 16px}
 /* Owner 2026-12-23: "it should go edge to edge". On a phone the present runs the full width, like the posts. */
 @media (max-width:700px){.mix-founding-row{padding:0}.mix-founding-row .mix-founding{border-width:2px 0;border-radius:0}}

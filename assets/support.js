@@ -8,7 +8,7 @@
   try{
    const response=await supportFetch({method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:document.getElementById("supportCategory").value,subject:document.getElementById("supportSubject").value,message:message.value})});
    const data=await response.json().catch(()=>({}));
-   if(response.status===401){location.href="/?return=support.html";return;}
+   if(response.status===401){status.textContent="Sign in to send this form, or email support@danzstak.com.";return;}
    if(!response.ok)throw Error(data.error||"Your support request could not be sent. Please try again.");
    window.danzstakConversion?.("contact");
    form.reset();count.textContent="0";status.textContent=`Received. Your DanzStak support ticket is ${data.ticketId}. Save this number.`;
