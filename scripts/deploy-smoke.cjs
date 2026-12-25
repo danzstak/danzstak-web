@@ -109,6 +109,16 @@ const checks = [
     expected: "our own 405",
     body: json => /https:\/\/mcp\.danzstak\.com\/mcp/.test(json?.error || ""),
   },
+  // OpenAI's check that mcp.danzstak.com is ours (Sigmund in ChatGPT's directory): the public code and nothing else,
+  // straight from this address, never through a redirect.
+  {
+    name: "Sigmund connector (OpenAI's domain check)",
+    url: "https://mcp.danzstak.com/.well-known/openai-apps-challenge",
+    redirect: "manual",
+    status: 200,
+    expected: "200 with the exact code",
+    body: (json, text) => text === "duXdasngdOvf2JpbBa_shUV3b7v-75LiYVhhSE8Nee4",
+  },
   {
     name: "Call-signaling (signed-out directory)",
     path: "/calls/directory",
@@ -125,6 +135,7 @@ async function once(check) {
     const response = await fetch(check.url || `${apiBase}${check.path}`, {
       headers: { origin: "https://danzstak.com", "user-agent": "DANZSTAK-deploy-smoke/1.0" },
       signal: controller.signal,
+      redirect: check.redirect || "follow",
     });
     const text = await response.text().catch(() => "");
     let json = null;

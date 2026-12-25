@@ -8899,6 +8899,12 @@ async function hourly() {
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
 // Sigmund publishes DanzStak's own update and newsletter the same way (official-publicity.mjs).
+// OpenAI reads this address to check that mcp.danzstak.com is ours, for Sigmund in ChatGPT's directory (owner 24 Dec 2026).
+// The code is public by design: the page gives it to anyone, as plain text and nothing else.
+const OPENAI_APPS_CHALLENGE_PATH = "/.well-known/openai-apps-challenge";
+const OPENAI_APPS_CHALLENGE_TOKEN = "duXdasngdOvf2JpbBa_shUV3b7v-75LiYVhhSE8Nee4";
+const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body: OPENAI_APPS_CHALLENGE_TOKEN });
+
 export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
@@ -8931,6 +8937,7 @@ async function routeRequest(event) {
     }
     // Sigmund, the connector: no cookies, no origin check (AI apps call it from their own servers); see sigmund-mcp.mjs.
     if (path === MCP_PATH) return await sigmundMcp().handle(event);
+    if (method === "GET" && path === OPENAI_APPS_CHALLENGE_PATH) return openaiAppsChallenge();
     if (path?.startsWith("/.well-known/oauth-") || path?.startsWith("/oauth/") || path?.startsWith("/auth/connected-apps")) { const oauthResponse = await sigmundOauth.handle(event, method, path); if (oauthResponse) return oauthResponse; }
     if (path === "/shop/ai" || path?.startsWith("/shop/ai/")) {
       const aiShopResponse = await (await aiShopHandler())(event);
