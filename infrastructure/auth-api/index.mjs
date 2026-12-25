@@ -8441,13 +8441,10 @@ async function listTourPlans(event) {
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
   const userId = await getAuthenticatedUser(event);
   if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
-  const result = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :userId", ExpressionAttributeValues: { ":userId": { S: userId } }, ProjectionExpression: "tourId, #name, #plan, updatedAt", ExpressionAttributeNames: { "#name": "name", "#plan": "plan" }, Limit: 50, ScanIndexForward: false }));
-  const reservedWorkspaceIds = new Set([bookingWorkspaceId, epkWorkspaceId, recordStoreWorkspaceId]);
-  const tours = (result.Items || []).filter(item => {
-    const id = item.tourId?.S || "";
-    // EPKs (epk#<id>, spec 47 Train B) and venue-link records (EPK#OUTREACH#) are not tours.
-    return !reservedWorkspaceIds.has(id) && !id.startsWith(epkRecordPrefix) && !id.startsWith("EPK#") && !id.startsWith("TOUR_MANAGER#") && !id.startsWith("ARTIST_VERIFICATION#");
-  }).map(item => { let plan = {}; try { plan = JSON.parse(item.plan?.S || "{}"); } catch { /* Ignore malformed legacy data. */ } return { tourId: item.tourId?.S || "", name: item.name?.S || "Tour", updatedAt: item.updatedAt?.S || "", plan }; });
+  // A saved tour's id is a UUID. EPKs, track lists, My Numbers, pitches and Sigmund's notes share this partition and are not
+  // tours; with a plain "newest 50 rows" they were listed as tours and pushed real ones out.
+  const saved = (await Promise.all([["0", ":"], ["a", "g"]].map(([from, to]) => queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :userId AND tourId BETWEEN :from AND :to", ExpressionAttributeValues: { ":userId": { S: userId }, ":from": { S: from }, ":to": { S: to } }, ProjectionExpression: "tourId, #name, #plan, updatedAt", ExpressionAttributeNames: { "#name": "name", "#plan": "plan" } })))).flat();
+  const tours = saved.filter(item => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(item.tourId?.S || "")).sort((a, b) => (b.updatedAt?.S || "").localeCompare(a.updatedAt?.S || "")).slice(0, 50).map(item => { let plan = {}; try { plan = JSON.parse(item.plan?.S || "{}"); } catch { /* Ignore malformed legacy data. */ } return { tourId: item.tourId?.S || "", name: item.name?.S || "Tour", updatedAt: item.updatedAt?.S || "", plan }; });
   return { statusCode: 200, headers, body: JSON.stringify({ tours }) };
 }
 

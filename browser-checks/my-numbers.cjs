@@ -22,6 +22,7 @@ const LP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", TEE = "aaaaaaaa-aaaa-4aaa-8aa
       await page.route("https://api.danzstak.com/**", async route => {
         const headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" }, request = route.request(), reply = (body, status = 200) => route.fulfill({ status, contentType: "application/json", headers, body: JSON.stringify(body) });
         if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+        if (request.url().includes("view=streams")) return reply({ sources: [] }); // my-streams.cjs checks that part
         if (request.method() !== "POST") return reply(view(Number(new URL(request.url()).searchParams.get("days"))));
         const data = request.postDataJSON(); sent.push(data); if (refuse) return reply({ error: refuse }, 400);
         if (data.op === "release") { releases.push({ ...data.release, id: "rl_0000000000000001" }); return reply({ id: "rl_0000000000000001" }); }

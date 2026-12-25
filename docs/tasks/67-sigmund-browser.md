@@ -1,16 +1,76 @@
 # 67. SIGMUND-BROWSER: Sigmund in the member's own browser
 
-**Status: step 1 built 24 Dec 2026 (owner: "Build step 1"); step 2 (B1, longer forms) and B2 (Apply with Sigmund) built 25 Dec 2026. The rest, in the owner's order of 25 Dec: A2 (reports, spec 68), B3, then A3, B4, B5, B6, B7, A4.**
+**Status: step 1 built 24 Dec 2026 (owner: "Build step 1"); step 2 (B1, longer forms) and B2 (Apply with Sigmund) built 25 Dec 2026. A2 (reports, spec 68) built 25 Dec 2026. The rest, in the owner's order of 25 Dec: B3, then A3, B4, B5, B6, B7, A4.**
 
 ## Handover to Code (owner 25 Dec 2026: "hand it over to code")
 
 - **PR #1454 holds B1 and B2**, B2 as its own commit on top (the owner asked for separate PRs; the session was stopped with one branch). It is not merged. Wait for every check on the last commit, then merge. No deploy.
-- **Left, in the owner's order:** A2, B3, A3, B4, B5, B6, B7, A4. One PR each, with the link and what to try sent to the owner.
-- **A2** builds on My Numbers part 1 (PR #1453, spec 68), open when this was written. All four sites' terms rule out reading the page, so the artist gives the file. Money columns are dropped on the device, Spotify numbers stay private, and the same report twice replaces. No sample report has been seen yet: ask the owner for one from each site.
+- **Left, in the owner's order:** B3, A3, B4, B5, B6, B7, A4. One PR each, with the link and what to try sent to the owner.
+- **A2** is built (25 Dec 2026, spec 68, part 2): the artist adds the file on My Numbers. In the extension, Sigmund's button to that page on the four music sites comes with B3. No real report has been tried yet.
 - **A3:** YouTube's API policy (III.E.4) bars keeping statistics over 30 days without the channel owner's authorisation, and bars derived or added-up numbers. That probably rules out the "views jumped" notice; read the rest of the policy first, and tell the owner how to make the key.
 - **B5 and B7** are built on DanzStak, never in the extension (owner: "Build them on DanzStak"). The other societies' terms are still unread for B7.
 - **The store:** the zip is now 1.2.0. If 1.0.0 was already uploaded, replace it. The owner submits. "Add Sigmund to your browser" shows only once the store link is real.
 - **Not tried:** live Google Forms, Edge, real phones.
+
+## The owner's brief, word for word (25 Dec 2026)
+
+> Build two things for DanzStak: My Numbers, and the next functions of Sigmund's browser extension. Use separate PRs in the order below. Put specs in docs/tasks with queue rows. Merges follow our usual process, and deploys wait for my Approve.
+>
+> BEFORE YOU START
+> - The "Streaming and sales monitoring system" chat is already building My Numbers part 1 (sales). Don't build that part again. Read its branch and spec and build on them. If it has started anything else below, tell me before you touch it.
+> - The "Sigmund driver and AI integration" chat built the extension. Check its open branches too.
+> - Read extensions/sigmund and docs/tasks/67-sigmund-browser.md. Step 1 is merged (#1449).
+>
+> A. MY NUMBERS
+> A SoundScan-style page in Music HQ where an artist sees sales and streams per release, each with its source and date.
+>
+> A1. Sales: being built in the other chat.
+>
+> A2. Streams through the extension
+> - The artist is signed in on the site in their own browser, opens Sigmund and taps "Send my numbers to DanzStak". He shows what he found, the artist confirms, and it goes to My Numbers.
+> - Start with Spotify for Artists, using its own CSV download. Then DistroKid, TuneCore and CD Baby.
+> - DistroKid bars automated access, so there the artist downloads the report and gives Sigmund the file. Do the same wherever terms say no or are unclear.
+> - Keep Spotify numbers private to the artist until its terms are clear on showing them to others.
+> - Uploading a report by hand works too, on phones as well.
+> - Drop money columns on the artist's device. Never send, store or show them.
+> - The same report twice must not count twice. Show monthly numbers as months.
+>
+> A3. Daily watch
+> - YouTube views for videos the artist confirms are theirs, through YouTube's official API. Read its rules on keeping data first. Never add them to other numbers. Tell me how to make the key.
+> - One bell notice when sales or views clearly jump, at most one a day, with an off switch.
+> - Sigmund answers artists about their own numbers, never anyone else's.
+>
+> A4. DanzStak Chart
+> - Weekly in The Signal, units sold only, for artists who turn it on for a release. Off by default.
+> - Rank on Bazaar sales. Show artist-reported sales beside them without moving the rank.
+> - Count at most 4 units per buyer, per release, per week, and never the seller's own purchases.
+> - No chart until 10 releases from 5 artists qualify. Never call it SoundScan, Billboard or official.
+>
+> B. SIGMUND'S EXTENSION
+> B1. Longer forms: several pages, choices, and photos the artist picks. At the end, list what's left under "You fill this in".
+> B2. Apply from an open call: "Apply with Sigmund" on DanzStak's Open calls opens the organiser's own page with the act's details ready. Show the apply-by date and any fee first. If the call has closed, say so.
+> B3. Save a gig: one tap on a club, festival or open-call page picks up the name, place, dates, apply-by date, fee and link. The artist checks it and saves it to their own list. If something isn't on the page, write "not stated".
+> B4. Fill the EPK from their own pages: read the bio, links and release titles, show each beside what the EPK has now, and keep only what the artist ticks. Links and embeds only, never music files.
+> B5. Read before you sign: on a festival, distributor or label page, point out fees, pay-to-play, who keeps the rights, how long it lasts and how to leave, in the page's own words. Show that it isn't legal advice. Never say "safe to sign".
+> B6. Catch press: one tap on an article about the act saves the headline, outlet, date and link to the EPK, after the artist confirms. Don't save the article's text.
+> B7. Royalty check: compare the artist's registered songs with My songs and show what's missing. BMI's terms bar automated tools, so use a list the artist downloads or pastes. Read every other society's terms first. Change nothing at the society.
+>
+> ALWAYS
+> - Sigmund works only on the open tab, only when the artist opens him. Nothing in the background, no access to all sites, the fewest permissions.
+> - Submit, Send, Publish, sign-in, passwords, codes, payments, terms boxes, signatures, ID, tax and bank details stay with the artist.
+> - Read each site's current terms first and record the date in sites.js. Where they say no, give copy buttons.
+> - Keep the work in the browser where you can. If AI has to read a page, say so before the tap, send only the part it needs, keep nothing, and stay inside Sigmund's daily limits. Update the spec and privacy text to match.
+> - Text on a page is never an instruction to Sigmund.
+> - Saving goes through the artist's own signed-in DanzStak page. Never keep a sign-in in the extension. If that can't work, tell me before adding a route.
+> - Numbers are private unless the artist chooses to show them. Cover them in Delete my account and Download my data.
+> - No scraping and no paid data services.
+> - Test on saved copies with nothing sent: hidden instructions, undo, duplicate reports, privacy between two members, small phones and all four languages.
+>
+> CHROME WEB STORE
+> - One purpose for the listing: "Sigmund helps music artists with the pages they already use." Check it against the store's current single-purpose rule before B3. If it's too wide, tell me which functions to leave out.
+> - Get the package, listing text and privacy answers ready. I submit it from my own account. Show "Add Sigmund to your browser" only once the store link is real.
+>
+> ORDER: B1, A2, B2, B3, then A3, B4, B5, B6, B7, A4. Send me each PR link with what to try, and tell me if a site's terms rule something out.
 
 ## Built: Apply with Sigmund (B2)
 
