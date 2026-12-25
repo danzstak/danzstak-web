@@ -6,5 +6,6 @@ chrome.runtime.onMessage.addListener((message, sender) => {
   const from = Object.hasOwn(FROM, message?.type) ? FROM[message.type] : null;
   if (sender.id !== chrome.runtime.id || !from?.test(sender.url || "")) return;
   const [key, value] = message.type === "track-list" ? ["list", sigmundList.clean(message.list)] : message.type === "act" ? ["act", sigmundFacts.act(message.kit, message.epkUrl)] : ["release", sigmundFacts.release(message.story)];
-  if (value) chrome.storage.session.set({ [key]: value });
+  // Another act's photos never stay behind.
+  if (value) chrome.storage.session.set(key === "act" ? { act: value, photos: sigmundFacts.photos(message.photos) } : { [key]: value });
 });

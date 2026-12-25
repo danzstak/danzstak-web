@@ -10,6 +10,7 @@
   const WHO = "band|artist|act|dj|performer|group|project|artista|gruppo|groupe|grupo|artiste|kunstler|interpret";
   const host = (act, names) => [...act.socialLinks, ...act.musicLinks, ...act.videoLinks].find(link => { const at = new URL(link.url).hostname.replace(/^www\./, ""); return names.some(name => at === name || at.endsWith(`.${name}`)); })?.url || "";
   const SITES = { instagram: ["instagram.com"], facebook: ["facebook.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"], spotify: ["open.spotify.com"], soundcloud: ["soundcloud.com"], bandcamp: ["bandcamp.com"], "apple music": ["music.apple.com"], mixcloud: ["mixcloud.com"], twitter: ["x.com", "twitter.com"], beatport: ["beatport.com"], bandsintown: ["bandsintown.com"], songkick: ["songkick.com"] };
+  const asksGenre = label => !has(label, "other|which|excluded") && has(label, "genre|genres|style of music|music style|musical style|genere|estilo|genero");
   const list = (items, by = "\n") => items.length ? [items.join(by)] : [];
   // { fact, values }: the values from longest to shortest; the first that fits the box is used whole.
   function answer(rawLabel, type, act, release, mode) {
@@ -36,7 +37,7 @@
     if (type === "url" || has(label, "link|links|url")) return none;
     if (only(label, `(${WHO})(( or| and| o| ou)? (${WHO}))*( s)?( name)?|(name of|nom du|nom de l|nome del|nome della|nome dell|nombre del|nombre de la) (the |your )?(${WHO})( or (${WHO}|show))?|stage name|nome d arte|nom de scene|nombre artistico|bandname|kunstlername`)) return give("artistName", act.artistName);
     if (only(label, "(contact|booking contact) ?(name|person)?( name)?|(contact )?full name( first (and )?last name)?|name|nome|nom|nombre|nome e cognome|nombre completo|nom complet")) return give("bookingName", act.bookingName);
-    if (!has(label, "other|which|excluded") && has(label, "genre|genres|style of music|music style|musical style|genere|estilo|genero")) return give("genres", list(act.genres, ", "));
+    if (asksGenre(label)) return give("genres", list(act.genres, ", "));
     if (only(label, "home ?town|city|town|location|based in|where are you (based|from)|city and state|city state|home city|citta|ville|ciudad|origine")) return give("hometown", act.hometown);
     if (has(label, "short bio|brief bio|short biography|mini bio|short description|biografia breve|bio courte|biografia corta|boilerplate") || mode === "release" && only(label, "about( us)?")) return give("shortBio", act.shortBio, act.shortPitch);
     if (has(label, "bio|biography|biografia|biographie") || new RegExp(`\\babout (you|yourself|yourselves|your (music|${WHO})|(the |this )?(${WHO}))( required| optional)?$`).test(label) || only(label, `(${WHO}) description|description of (the |your )?(${WHO})`)) return give("bio", act.bio, act.shortBio, act.shortPitch);
@@ -51,12 +52,39 @@
     if (mode === "act" && (only(label, "message|your message|messaggio|mensaje|nachricht|pitch") || has(label, "pitch|why should we book"))) return give("shortPitch", act.shortPitch);
     return none;
   }
+  // Which of a question's choices his EPK answers: a genre in the act's own words, DJ, solo or band, the country it is from.
+  // Only a choice that says the same thing counts; anything else, and every yes or no, is the member's.
+  const SAME = { usa: "united states", us: "united states", "united states of america": "united states", uk: "united kingdom", england: "united kingdom", scotland: "united kingdom", wales: "united kingdom", italia: "italy", espana: "spain", deutschland: "germany" };
+  const NUMBER = { one: 1, two: 2, three: 3, four: 4, five: 5 };
+  function choose(rawLabel, options, act, many) {
+    const label = plain(rawLabel), none = { fact: "", picks: [] };
+    if (!act || !label || YOURS.test(label) || OTHERS.test(label)) return none;
+    const texts = options.map(option => YOURS.test(plain(option)) ? "" : option), whole = (option, want) => plain(option) === want, part = (option, want) => String(option).split(/[/,|]/).some(piece => plain(piece) === want);
+    const one = want => { for (const test of [whole, part]) { const hits = texts.flatMap((option, at) => option && test(option, want) ? [at] : []); if (hits.length === 1) return hits[0]; if (hits.length) return -1; } return -1; };
+    if (asksGenre(label)) {
+      const hits = [...new Set(act.genres.map(genre => one(plain(genre))).filter(at => at >= 0))], most = label.match(/\b(?:up to|max|maximum|maximum of|pick|choose|select|only|fino a|massimo|jusqu a|maximum de|hasta|maximo)\s+(\d|one|two|three|four|five)\b/)?.[1];
+      return hits.length ? { fact: "genres", picks: hits.slice(0, many ? Number(NUMBER[most] || most) || hits.length : 1) } : none;
+    }
+    if (only(label, "(type|kind) of (act|artist|performer|group|project)|(act|artist|performer|group) (type|category)|tipo di (artista|progetto)|type d artiste|tipo de artista")) {
+      const wants = act.actType === "dj" ? ["dj", "dj producer"] : act.actType === "solo" ? ["solo", "solo artist", "solo act", "solo performer", "solista", "artiste solo"] : act.actType === "band" && act.lineup.length > 1 ? ["band", "group", "gruppo", "groupe", "grupo", "banda"] : [];
+      const at = wants.map(one).find(hit => hit >= 0); return at === undefined ? none : { fact: "actType", picks: [at] };
+    }
+    if (only(label, "country|country of origin|home country|(band|artist) country|paese|nazione|pays|pais")) {
+      const home = plain(act.hometown.split(",").at(-1)), same = text => SAME[text] || text, hits = home ? texts.flatMap((option, at) => option && same(plain(option)) === same(home) ? [at] : []) : [];
+      return hits.length === 1 ? { fact: "country", picks: hits } : none;
+    }
+    return none;
+  }
+  // A box for a picture of the act, by its own words; never one for an ID or a receipt.
+  const photo = label => { const text = plain(label); return has(text, "photo|photos|picture|pictures|image|images|headshot|press shot|logo|foto|fotos|fotografia|immagine|immagini|imagen|imagenes|photographie") && !YOURS.test(text) && !has(text, "id|identity|identification|proof|receipt|contract|documento|identita|identite|identidad"); };
+  // On a page with one of these, only the member goes on to the next.
+  const stops = text => /\b(password|passwort|mot de passe|contrasena|card number|cardholder|cvv|cvc|iban|bank|payment|paypal|signature|sign here|one time code|otp)\b/.test(plain(text));
   // The longest box he may fill, from the field and its own words ("max 100 words"). "At least 50 words" is no limit.
   function limit(text, maxLength) {
     const words = plain(text), read = unit => { const found = [...words.matchAll(new RegExp(`(at least |minimum |min |minimo |au moins )?(?:of )?(\\d{1,5}) (${unit})\\b`, "g"))].filter(hit => !hit[1]).map(hit => Number(hit[2])); return found.length ? Math.min(...found) : Infinity; };
     return { words: read("words?|parole|mots|palabras"), characters: Math.min(read("characters?|chars?|caratteri|caracteres|signs"), maxLength > 0 ? maxLength : Infinity) };
   }
   const fits = (value, most) => value.length <= most.characters && value.split(/\s+/).filter(Boolean).length <= most.words;
-  const api = { answer, limit, fits, yours: label => YOURS.test(plain(label)), plain };
+  const api = { answer, choose, photo, stops, limit, fits, yours: label => YOURS.test(plain(label)), plain };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundMatch = api;
 })(typeof self === "undefined" ? this : self);
