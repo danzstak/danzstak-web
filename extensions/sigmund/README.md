@@ -1,7 +1,8 @@
 # Sigmund, the browser extension
 
-Fills in club, festival and press forms in the member's own browser, from their own DanzStak EPK and Signal stories. Spec: `docs/tasks/67-sigmund-browser.md` (step 1 built). It also keeps a DanzStak track list beside a royalty society's page (`docs/tasks/65-setlist-royalties.md`). Not listed in any store yet.
+Fills in club, festival and press forms in the member's own browser, from their own DanzStak EPK and Signal stories. Spec: `docs/tasks/67-sigmund-browser.md` (step 1 built). It also keeps a DanzStak track list beside a royalty society's page (`docs/tasks/65-setlist-royalties.md`). Not listed in any store yet; the listing, the data table and the build are in `store/LISTING.md`.
 
+- **Agreement first:** `welcome.html` opens after install and says what he handles; until the member agrees, `handoff.js` and `background.js` take nothing (`agreed.js`, `consent.js`). Change what he handles and the text needs a new `VERSION`, so everyone is asked again.
 - **Forms:** on DanzStak (My EPK, or your stories in The Signal) the member taps "Send to the Sigmund extension". On any page with a form they open Sigmund and tap Fill. `match.js` knows the labels, `form.js` types into empty boxes the member can see, `facts.js` holds only the member's own words. No AI, no server call, nothing guessed, nothing cut short. Undo puts the form back.
 - **Never:** Submit, any click, a tick, a choice, a file, a password, a code, money, a signature, ID, tax or bank details; a hidden box; over something already typed.
 - **Sites:** `sites.js` lists where he never fills, with the date the terms were read. There the member gets copy buttons.
