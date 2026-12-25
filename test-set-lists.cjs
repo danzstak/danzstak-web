@@ -160,7 +160,7 @@ const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, 
   // The extension: off for BumaStemra, no access to any society's site, never a password or a submit.
   const manifest = JSON.parse(read("extensions/sigmund/manifest.json")), adapters = require("./extensions/sigmund/adapters.js");
   assert.deepEqual(manifest.permissions, ["storage", "activeTab", "scripting"]); // the open tab, only when tapped: docs/tasks/67-sigmund-browser.md
-  assert.equal(manifest.host_permissions, undefined); assert.deepEqual(manifest.content_scripts.flatMap(script => script.matches), ["https://danzstak.com/setlists.html*", "https://danzstak.com/epk.html*", "https://danzstak.com/signal.html*", "https://danzstak.com/signal", "https://danzstak.com/signal?*"], "only DanzStak's own pages");
+  assert.equal(manifest.host_permissions, undefined); assert.deepEqual(manifest.content_scripts.flatMap(script => script.matches), ["https://danzstak.com/setlists.html*", "https://danzstak.com/epk.html*", "https://danzstak.com/booking.html*", "https://danzstak.com/signal.html*", "https://danzstak.com/signal", "https://danzstak.com/signal?*"], "only DanzStak's own pages");
   for (const [id, adapter] of Object.entries(adapters)) if (adapter.enabled) assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(adapter.termsReadOn) && /^\d{4}-\d{2}-\d{2}$/.test(adapter.formSeenOn) && adapter.row, `${id}: terms read and form seen before it fills`);
   assert.equal(adapters.bumastemra.enabled, false); assert.equal((await require("./extensions/sigmund/fill.js").fill({}, adapters.bumastemra, list)).reason, "off"); assert.doesNotMatch(read("extensions/sigmund/fill.js"), /\.submit\(|requestSubmit/);
   // Wiring.
