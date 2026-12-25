@@ -254,7 +254,7 @@ jobs:
             '.\browser-checks\claim-credit.cjs'
             '.\browser-checks\christmas-page.cjs'
             '.\browser-checks\uk-page.cjs'
-            '.\browser-checks\epk-howto-page.cjs'
+            '.\browser-checks\search-guides.cjs'
             '.\browser-checks\signal-magazine.cjs',
             '.\browser-checks\signal-pdf.cjs'
             '.\browser-checks\signal-advent.cjs'
