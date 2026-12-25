@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = readFileSync(join(__dirname, 'assets/feed-enhancements.js'), 'utf8');
 const start = source.indexOf('const hiddenPostKey = ');
-const code = source.slice(start, source.indexOf('\nif (!isLocalHost()) postActionFetch(', start));
+const code = source.slice(start, source.indexOf('\nif (!isLocalHost()) loadPostSettings()', start));
 let removed = false, cached = '[]';
 const requests = [];
 const context = vm.createContext({ post: { dataset: { postId: 'post-1' }, remove() { removed = true; } }, isLocalHost: () => false,

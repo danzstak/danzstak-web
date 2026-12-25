@@ -41,17 +41,20 @@ function setup() {
   assert.equal(vm.runInContext('readPostPreferences().p1.saved',h.context),false,'confirmed state overrides stale disk cache after quota failure');
   h.context.localStorage.getItem = () => { throw new Error('storage blocked'); };
   assert.equal(vm.runInContext('readPostPreferences().p1.notificationsOff',h.context),true,'confirmed preferences remain available without browser storage');
-  const hydrateStart = source.indexOf('if (!isLocalHost()) postActionFetch("/settings/posts"');
+  const hydrateStart = source.indexOf('async function loadPostSettings(');
   const hydrateCode = source.slice(hydrateStart,source.indexOf('function openPostReportDialog(',hydrateStart));
   let hiddenApplied=0;
   Object.assign(h.context, {
     hiddenPostIds:new Set(),recentlyHiddenPostIds:new Set(),hiddenPostKey:'hidden',
-    postActionFetch:async()=>({ok:true,json:async()=>({hidden:['hidden1'],saved:['p2','notLoadedYet']})}),
+    setTimeout:done=>done(),tries:0,
+    // The first try fails: the list is asked for again (owner 24 Dec 2026, removed posts came back after signing in).
+    postActionFetch:async()=>(h.context.tries+=1)===1?{ok:false}:({ok:true,json:async()=>({hidden:['hidden1'],saved:['p2','notLoadedYet']})}),
     document:{querySelectorAll:()=>[{dataset:{postId:'p2'},querySelector:()=>null}]},
     applyHiddenPosts:()=>hiddenApplied++,addPostDeleteButton:()=>{},
     window:{dispatchEvent:()=>{}},CustomEvent:class {},featurePanel:{querySelector:()=>null,hidden:false}
   });
   await vm.runInContext(hydrateCode,h.context);
+  assert.equal(h.context.tries,2,'a failed try is asked again');
   assert.equal(hiddenApplied,1,'hidden posts still apply when caching account settings fails');
   assert.equal(h.context.hiddenPostIds.has('hidden1'),true);
   assert.equal(vm.runInContext('readPostPreferences().p2.saved',h.context),true,'initial account choices remain readable with blocked storage');

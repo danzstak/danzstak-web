@@ -3820,6 +3820,14 @@ async function loadFeedAuthorNames(items, existingProfiles = null) {
   return new Map([...profiles].map(([email, profile]) => [email, profile.name]));
 }
 
+// Posts the member removed from their own Mix. Kept on their account by call signaling's /settings/posts.
+async function removedFromMix(accountEmail) {
+  try {
+    const found = await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: accountEmail } }, ConsistentRead: true, ProjectionExpression: "hiddenPosts" }));
+    return new Set(found.Item?.hiddenPosts?.SS || []);
+  } catch (error) { console.error("Removed posts could not be read", { name: error?.name }); return new Set(); }
+}
+
 async function getSecurePosts(event) {
   const headers = corsHeaders(event.headers?.origin);
   const userId = await getAuthenticatedUser(event);
@@ -3876,8 +3884,12 @@ async function getSecurePosts(event) {
   const authorName = email => authorNames.get(String(email || "").trim().toLowerCase()) || "DanzStak member";
   const authorPicture = email => authorProfiles.get(String(email || "").trim().toLowerCase())?.picture || "";
   const sharedPreview = item => item ? ({postId:item.postId.S,authorMemberId:item.userId?.S || "",content:item.content.S,authorName:authorName(item.userEmail?.S),authorPicture:authorPicture(item.userEmail?.S),createdAt:item.createdAt.S,mediaType:item.mediaType?.S || "",mediaUrl:item.mediaKey?.S ? signedMediaUrl(item.mediaKey.S,3600) : "",moreMediaUrls:postMoreMedia(item).map(key => signedMediaUrl(key,3600))}) : null;
+  // Mix leaves these out (owner 24 Dec 2026: "log back it that post is back in the mix"). Marked, not dropped: the same
+  // list also draws profiles.
+  const removed = viewerEmail && typeof removedFromMix === "function" ? await removedFromMix(viewerEmail) : new Set();
   const posts = visiblePosts.map(item => ({
       postId: item.postId.S,
+      ...(removed.has(item.postId.S) ? { hidden: true } : {}),
       userId: item.userId?.S ?? null,
       isOwner: item.userId?.S === userId,
       featured: item.featured?.BOOL === true,

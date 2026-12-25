@@ -3279,8 +3279,16 @@ async function hidePostForAccount(post) {
   window.dispatchEvent(new CustomEvent("danzstak:posts-loaded", { detail: { posts: window.danzstakLoadedPosts || [] } }));
 }
 
-if (!isLocalHost()) postActionFetch("/settings/posts", { credentials: "include", cache: "no-store" })
-  .then(response => response.ok ? response.json() : null)
+// After signing in, this list is only on the server: a failed try is asked again, or removed posts come back into Mix.
+async function loadPostSettings(tries = 3) {
+  for (let left = tries; left > 0; left -= 1) {
+    const response = await postActionFetch("/settings/posts", { credentials: "include", cache: "no-store" }).catch(() => null);
+    if (response?.ok) return response.json();
+    if (left > 1) await new Promise(done => setTimeout(done, 2000));
+  }
+  return null;
+}
+if (!isLocalHost()) loadPostSettings()
   .then(data => {
     if (!data) return;
     hiddenPostIds = new Set([...(data.hidden || data.postIds || []).map(String), ...recentlyHiddenPostIds]);
