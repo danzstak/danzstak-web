@@ -346,6 +346,7 @@ jobs:
             '.\browser-checks\profile-check.cjs'
             '.\browser-checks\open-calls.cjs'
             '.\browser-checks\ops-page.cjs'
+            '.\browser-checks\mix-removed-post.cjs'
             '.\browser-checks\ops-publicity.cjs'
             '.\browser-checks\ops-sigmund-profile.cjs'
             '.\browser-checks\ops-safety.cjs'

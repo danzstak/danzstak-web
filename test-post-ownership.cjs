@@ -17,5 +17,17 @@ vm.runInContext(code, context);
   assert.equal(posts.find(post => post.postId === 'other').isOwner, false);
   assert.equal(posts.find(post => post.postId === 'legacy').isOwner, false);
   assert.equal(posts.some(post => post.postId === 'private-other'), false);
-  console.log('Post ownership checks passed: explicit owner flags and private post filtering.');
+  assert.equal(posts.some(post => 'hidden' in post), false);
+  // Owner 24 Dec 2026: a post removed from Mix is marked for that member only; a failed read marks nothing.
+  const helper = source.slice(source.indexOf('async function removedFromMix('), source.indexOf('async function getSecurePosts(event)'));
+  const asked = [];
+  Object.assign(context, { settingsTable: 'settings', console: { error() {} }, GetItemCommand: class { constructor(input) { this.input = input; } }, db: { send: async command => { asked.push(command.input); return { Item: { hiddenPosts: { SS: ['other', 'gone'] } } }; } } });
+  vm.runInContext(helper, context);
+  const marked = JSON.parse((await vm.runInContext('getSecurePosts(event)', context)).body).posts;
+  assert.deepEqual(marked.filter(post => post.hidden).map(post => post.postId), ['other']);
+  assert.equal(marked.length, posts.length, 'marked, not dropped: profiles use the same list');
+  assert.deepEqual([asked[0].TableName, asked[0].Key.userEmail.S], ['settings', 'viewer@example.com']);
+  context.db.send = async () => { throw new Error('busy'); };
+  assert.equal(JSON.parse((await vm.runInContext('getSecurePosts(event)', context)).body).posts.length, posts.length);
+  console.log('Post ownership checks passed: explicit owner flags, private post filtering, and posts removed from Mix.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
