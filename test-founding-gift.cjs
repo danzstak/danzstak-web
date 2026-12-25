@@ -206,7 +206,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
     return JSON.parse(JSON.stringify(box.result));
   };
   const words = table("foundingKeys", "founding");
-  assert.deepEqual(words.keys, [line, "A gift for you", "A free AI EPK and AI profile are waiting for you.", "Build my AI EPK", "Close the founding member gift"]);
+  assert.deepEqual(words.keys, [line, "A gift for you", "Happy New Year!", "A free AI EPK and AI profile are waiting for you.", "Build my AI EPK", "Close the founding member gift"]);
   for (const lang of ["it", "fr", "es", "de"]) {
     const values = words.values[lang];
     assert.equal(values?.length, words.keys.length, `every founding word in ${lang}`);
