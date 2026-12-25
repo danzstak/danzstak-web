@@ -337,6 +337,21 @@ const fs = require("node:fs");
   await vStore.saveVerifyFrom("");
   assert.equal(vAws.sent.at(-1).input.UpdateExpression, "REMOVE verifyFrom");
 
+  // The night list check's open list: a slice from the saved position, the list's own source on each site, and where
+  // the next run starts. No list file, no list pass.
+  const listAws = makeAws({ items: { "ops#sigmund": { listFrom: { N: "1" } } }, objects: { [L.LISTS_KEY]: JSON.stringify({ name: "us-local-news", source: "Local news list", entries: [{ host: "a.example", name: "A", kind: "outlet" }, { host: "b.example", name: "B", kind: "outlet" }, { host: "c.example", name: "C", kind: "outlet", source: "Own source" }] }) } });
+  const listStore = L.createFinderStore({ db: listAws.db, s3: listAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  const slice = await listStore.listEntries(150);
+  assert.deepEqual([slice.name, slice.from, slice.total], ["us-local-news", 1, 3]);
+  assert.deepEqual(slice.entries.map(entry => [entry.host, entry.source]), [["b.example", "Local news list"], ["c.example", "Own source"]]);
+  await listStore.saveListFrom(3);
+  assert.equal(listAws.sent.at(-1).input.Key.sessionId.S, "ops#sigmund");
+  assert.equal(listAws.sent.at(-1).input.ExpressionAttributeValues[":n"].N, "3");
+  const pastEnd = makeAws({ items: { "ops#sigmund": { listFrom: { N: "9" } } }, objects: { [L.LISTS_KEY]: JSON.stringify({ entries: [{ host: "a.example", name: "A", kind: "outlet" }] }) } });
+  assert.equal((await L.createFinderStore({ db: pastEnd.db, s3: pastEnd.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).listEntries(150)).from, 0, "a position past the end starts over");
+  const noListAws = makeAws({});
+  assert.equal(await L.createFinderStore({ db: noListAws.db, s3: noListAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).listEntries(150), null);
+
   // A stale or missing suppression snapshot stops the run before any search.
   const stale = makeAws({ objects: { "contacts/suppressed.json": JSON.stringify({ at: "2026-12-10T00:00:00Z", addresses: [] }) } });
   await assert.rejects(L.createFinderStore({ db: stale.db, s3: stale.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).suppressed());

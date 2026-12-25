@@ -62,6 +62,15 @@ export const STATION_CURSOR = "radio_stations";
 // session's Day Verifier picks by hand. Only these kinds; a verdict is written only where there is none.
 export const VERIFY_KINDS = Object.freeze(["club", "promoter", "record_shop", "radio", "outlet"]);
 export const VERIFIER_BY = "sigmund-verifier";
+// The night list check (owner 24 Dec 2026: "yes let sigmund check lists at night"): an open list of sites (a pointer list
+// the managing session keeps at finder/lists.json in the brain bucket) is read a slice a run, after the verify pass.
+// Each site is read on its own website with the same four-part desk test; only a site with a verified desk becomes a
+// row. The list only ever points to a site and gives its name and region; it is never inserted as it is. A site that
+// fails is remembered with its verdict and looked at again after its recheck, never added. Its own caps, so the hunt
+// keeps its fetches; the run's minutes and the day's US$ still hold.
+export const LIST_CAPS = Object.freeze({ sites: 150, fetches: 600 });
+export const LIST_PARALLEL = 4;
+export const LIST_BY = "sigmund-list-checker";
 // Link pointers (run 4): a place judged OK links to its scene (the promoters on its calendar, the shop that sells the
 // tickets, the station that plays its DJs). Those links are pointers like a search result, at most this many from one
 // page and RUN_CAPS.links a run. Each is read and judged on its own site; nothing is taken from the page that linked it.
@@ -748,6 +757,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
     const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, dach: {}, held: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0, held: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
+      lists: { listed: 0, read: 0, fetches: 0, verdicts: {}, added: {}, flagged: 0, skipped: { bad: 0, platform: 0, dach: 0, seen: 0, known: 0, unread: 0, parked: 0, mxError: 0, taken: 0 } },
       site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } },
       lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [], inbox: null, watch: null, web: null, brand: null, gigs: null }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
@@ -800,7 +810,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     if (!brain || !brain.lanes || !Array.isArray(brain.cities) || !brain.cities.length) return finish("NO_BRAIN");
     const dayUsed = await store.dayUsage().catch(() => null);
     if (!dayUsed) return finish("NO_LEDGER");
-    const budget = createBudget({ dayUsed, endMs, clock, runCaps: { ...RUN_CAPS, brave: RUN_CAPS.brave + (typeof gigs === "function" ? GIG_SEARCHES : 0), places: MAP_CAPS.places, osm: MAP_CAPS.osm }, dayCaps: { ...DAY_CAPS, places: MAP_CAPS.placesDay } });
+    const budget = createBudget({ dayUsed, endMs, clock, runCaps: { ...RUN_CAPS, lists: LIST_CAPS.sites, listFetches: LIST_CAPS.fetches, brave: RUN_CAPS.brave + (typeof gigs === "function" ? GIG_SEARCHES : 0), places: MAP_CAPS.places, osm: MAP_CAPS.osm }, dayCaps: { ...DAY_CAPS, places: MAP_CAPS.placesDay } });
     const supp = suppressed ? await suppressed().catch(() => null) : new Set();
     if (!supp) return finish("NO_SUPPRESSION_LIST");
     // No search key (14 Dec 2026: the key was missing and every search came back empty, which counted searches never
@@ -843,10 +853,10 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const deskContact = deskContactReader({ fetchPage, mx, suppressed: supp, take: () => budget.take("fetches") });
     // A place's home page. When the bare name can't be reached (no address, down), its www name is tried once; a site
     // that refuses us (401, 403, 429, 503) or whose robots.txt says no is left alone.
-    const readHome = async (host, onFetch) => {
+    const readHome = async (host, onFetch, fetchKind = "fetches") => {
       let page = await fetchPage(`https://${host}/`).catch(() => null);
       const unread = !page || page.ok === false || !page.body;
-      if (unread && page?.reason !== "refused" && page?.reason !== "robots" && !host.startsWith("www.") && host === baseDomain(host) && budget.take("fetches")) {
+      if (unread && page?.reason !== "refused" && page?.reason !== "robots" && !host.startsWith("www.") && host === baseDomain(host) && budget.take(fetchKind)) {
         onFetch();
         const www = await fetchPage(`https://www.${host}/`).catch(() => null);
         if (www && www.ok !== false && www.body) page = www;
@@ -967,6 +977,60 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       if (dachRow) { bump("dach", lane.kind); return ""; }
       bump("verified", lane.kind);
       tally(task, "verified");
+      return "";
+    };
+    // One site from the night's list (LIST_CAPS): returns "stop" when the list's caps or the time are used up, else "".
+    const listDesk = deskContactReader({ fetchPage, mx, suppressed: supp, take: () => budget.take("listFetches") });
+    const checkListed = async (entry, listName) => {
+      const L = report.lists;
+      const kind = VERIFY_KINDS.includes(entry?.kind) ? entry.kind : "";
+      const host = hostOf(entry?.host ? `https://${entry.host}/` : entry?.website);
+      const name = cleanName(entry?.name);
+      if (!kind || !host || !name || !ROW_KEY.test(`${kind}:${host}`)) { L.skipped.bad += 1; return ""; }
+      if (notOwnSite(host)) { L.skipped.platform += 1; return ""; }
+      if (coldEmailBlocked(host, entry.country, entry.countryCode, entry.region)) { L.skipped.dach += 1; return ""; }
+      const seen = await store.seen(host);
+      if (seen && (seen.read === false || Date.parse(seen.recheckAfter || "") > clock())) { L.skipped.seen += 1; return ""; }
+      if (await store.exists(host)) { L.skipped.known += 1; return ""; }
+      if (!budget.take("lists")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
+      if (!budget.take("listFetches")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
+      L.read += 1; L.fetches += 1;
+      const look = extra => ({ kind, via: "list", ...extra });
+      const page = await readHome(host, () => { L.fetches += 1; }, "listFetches");
+      if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) {
+        L.skipped.unread += 1;
+        const outcome = SITE_LESSON[page?.reason] || "";
+        if (outcome && !dryRun && typeof store.siteAnswered === "function") await store.siteAnswered(host, outcome).catch(() => null);
+        return "";
+      }
+      const early = preJudge({ host, html: page.body, nowMs: clock() });
+      if (early === "PARKED" || early === "HIJACKED") { L.skipped.parked += 1; if (!dryRun) await store.markSeen(host, early, recheck(early), look()); return ""; }
+      const contact = await listDesk({ page, host, kind, onFetch: () => { L.fetches += 1; } });
+      if (contact.verdict === "held") { L.skipped.mxError += 1; return ""; }
+      L.verdicts[contact.verdict] = (L.verdicts[contact.verdict] || 0) + 1;
+      if (contact.verdict === "maybe-person") { L.flagged += 1; report.flagged += 1; }
+      const checkedAt = new Date(clock()).toISOString();
+      if (contact.verdict !== "verified") {
+        if (!dryRun) await store.markSeen(host, "NO_INTAKE", recheck("NO_INTAKE"), look({ contactVerdict: contact.verdict, contactCheckedAt: checkedAt, readOn: page.url || "" }));
+        return "";
+      }
+      const topics = cleanText(entry.topics, 60);
+      const row = {
+        venueKey: `${kind}:${host}`, kind, name, website: `https://${host}/`, sourceUrl: cleanText(entry.sourceUrl, 300) || page.url || `https://${host}/`,
+        sourceName: `${cleanText(entry.source || listName, 120)}, as a pointer; checked on the place's own website`,
+        regions: cleanText(entry.region, 120), country: cleanText(entry.country, 60), countryCode: /^[A-Z]{2}$/.test(String(entry.countryCode || "")) ? entry.countryCode : "",
+        ...(topics ? { topics } : {}), ...(kind === "outlet" ? { outletStatus: "candidate", ...(cleanText(entry.outletKind, 30) ? { outletKind: cleanText(entry.outletKind, 30) } : {}) } : {}),
+        contactVerdict: "verified", contactCheckedAt: checkedAt, contactCheckedBy: LIST_BY, contactFoundOn: contact.foundOn, verifiedAt: checkedAt,
+        firstFoundBy: LIST_BY, firstFoundAt: checkedAt, firstFoundVia: `list:${cleanText(listName, 60)}`, addedBy: ADDED_BY
+      };
+      if (!dryRun) {
+        if (!(await store.saveRow(row))) { L.skipped.taken += 1; return ""; }
+        await store.saveContact(row.venueKey, { kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
+        await store.bump(kind, true);
+        await store.markSeen(host, "OK", recheck("OK"), look({ contactVerdict: "verified", contactCheckedAt: checkedAt, readOn: contact.foundOn }));
+      }
+      L.added[kind] = (L.added[kind] || 0) + 1;
+      bump("saved", kind); bump("verified", kind);
       return "";
     };
     // One directory row for the verify pass (a check task's or the regular one): read on its own site with the same
@@ -1306,6 +1370,24 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         // Where the next pass starts: after the last row handled, or the scan's own next position when all were handled.
         // A run stopped before its first row keeps the old position.
         if (listed && !dryRun && (!early || lastKey)) await store.saveVerifyFrom(early ? lastKey : String(listed.next || "")).catch(() => {});
+      }
+      // 7. The night list check: the next slice of the open list, a few sites at a time. Where the next run starts: after
+      //    the last group fully handled, or the list's end (then it starts over; seen sites wait for their recheck).
+      if (stopped !== "TIME" && typeof store.listEntries === "function") {
+        const listed = await store.listEntries(LIST_CAPS.sites).catch(() => null);
+        const entries = Array.isArray(listed?.entries) ? listed.entries.slice(0, LIST_CAPS.sites) : [];
+        report.lists.listed = entries.length;
+        let handled = 0, early = false;
+        for (let i = 0; i < entries.length; i += LIST_PARALLEL) {
+          const group = entries.slice(i, i + LIST_PARALLEL);
+          const results = await Promise.all(group.map(entry => checkListed(entry, listed.name || "list")));
+          if (results.includes("stop")) { early = true; break; }
+          handled = i + group.length;
+        }
+        if (listed && entries.length && !dryRun && typeof store.saveListFrom === "function") {
+          const from = Number(listed.from) || 0, end = from + handled;
+          await store.saveListFrom(!early && end >= Number(listed.total || 0) ? 0 : end).catch(() => {});
+        }
       }
     } catch (error) {
       stopped = "ERROR";

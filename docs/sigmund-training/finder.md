@@ -1566,3 +1566,15 @@ The plan:
 4. **What waits on the owner:** his yes to build steps 1 (Sigmund's part) and 2, each deploy's Approve, and the Publisher Center sign-in.
 
 Open question for the owner: should outlets already seen in Google News go first in a release's send list?
+
+## Part 28: Checking whole lists at night (owner 24 Dec 2026: "yes let sigmund check lists at night")
+
+On 24 Dec the managing session checked about 19,000 news sites by hand from open lists (two US news lists and the CC0 Wikidata news outlets list), each on its own website, and found about 3,000 working press desks. Sigmund now does the same work himself, a slice each night run.
+
+1. **The list.** One open list at `finder/lists.json` in his private brain bucket: a name, a source, and entries of `host`, `name`, `kind`, `region`, `country`, `countryCode`, `topics`, `outletKind`, `source`, `sourceUrl`. Sites only, never an address. The managing session writes it from open lists whose terms allow it. A list only ever points to a site: nothing from it goes into the directory as it is.
+2. **Each run, after the verify pass**, he takes the next 150 sites, 4 at a time, with their own 600 page reads, so the hunt keeps its fetches. The run's 15 minutes and the day's US$3 still hold. Where the next run starts is kept on `ops#sigmund` (`listFrom`). At the list's end he starts over, and a site he has already looked at waits for its recheck.
+3. **Passed over without a read:** a platform or listing site, a site already in the directory, a site his memory says rests or isn't due, and an entry with no name or no kind he hunts.
+4. **Read on its own website** with the same four-part desk test as everything else: a role address on the site that day, its domain takes mail, it is not suppressed, and it is not a person's or a free-mail address. A parked or hijacked site is remembered as such. A site that refuses us or whose robots.txt says no rests, like anywhere else.
+5. **Only a verified desk becomes a row.** It gets the name, region and topics from the list, `contactVerdict` verified, `contactCheckedBy` sigmund-list-checker, `contactFoundOn`, and `firstFoundVia` list:<name>. An outlet starts as a candidate for The Signal. The desk goes only to his private contacts file, and the counters move by one verified place.
+6. **Anything else is remembered, not added:** his memory keeps the site with its verdict and looks again after its recheck (60 days).
+7. The run log keeps counts only (`lists`: listed, read, verdicts, added, skipped). Nothing is sent to anyone.
