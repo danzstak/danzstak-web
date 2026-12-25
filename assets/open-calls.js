@@ -106,7 +106,7 @@
   const clubsTab = el("button"), callsTab = el("button"); clubsTab.type = callsTab.type = "button"; callsTab.id = "openCallsTab"; callsTab.setAttribute("aria-controls", "openCalls");
   for (const tab of [clubsTab, callsTab]) tab.setAttribute("role", "tab"); tabs.append(clubsTab, callsTab);
   const title = el("h1"), lead = el("p", "open-calls__lead"), search = el("input"), pills = el("div", "open-calls__pills"), status = el("p", "open-calls__status"), list = el("div", "open-calls__list");
-  search.type = "search"; search.maxLength = 80; search.autocomplete = "off"; status.setAttribute("role", "status"); panel.append(title, lead, search, pills, status, list);
+  search.type = "search"; search.maxLength = 80; search.autocomplete = "off"; status.setAttribute("role", "status"); const mineBox = el("section"); mineBox.id = "savedGigs"; mineBox.hidden = true; panel.append(title, lead, mineBox, search, pills, status, list);
 
   const daysLeft = value => { const now = new Date(), [y, m, d] = value.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY); };
   // The member's own town comes first; the page never says how far a call is, because the organisers' pages don't.
@@ -149,6 +149,7 @@
   function show(open, keep = true) {
     main.classList.toggle("is-calls", open); panel.hidden = !open; clubsTab.setAttribute("aria-selected", String(!open)); callsTab.setAttribute("aria-selected", String(open)); clubsTab.tabIndex = open ? -1 : 0; callsTab.tabIndex = open ? 0 : -1;
     if (keep) { const url = new URL(location.href); if (open) url.searchParams.set("tab", "calls"); else url.searchParams.delete("tab"); history.replaceState(history.state, "", url); }
+    if (open) void window.danzstakSavedGigs?.open(mineBox); // the member's own list (saved-gigs.js)
     if (open && !calls) void load(); else draw();
   }
   window.danzstakOpenCalls = { show, hq }; if (!main) return;

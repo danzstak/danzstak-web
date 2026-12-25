@@ -154,6 +154,7 @@ import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
 import { createMyNumbers } from "./my-numbers.mjs";
+import { createSavedGigs } from "./saved-gigs.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -902,6 +903,7 @@ const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemC
 const setLists = createSetLists({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 // My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.
 const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+const savedGigs = createSavedGigs({ db, commands: { GetItemCommand, PutItemCommand }, tableName: toursTable, newId: length => randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length) });
 const ticketOrders = createTicketOrders({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -8313,21 +8315,22 @@ async function bookingWorkspace(event, method) {
   if (!userId) return reply(401, { error: "Authentication required." });
   const Key = { userId: { S: userId }, tourId: { S: bookingWorkspaceId } };
   if (method === "GET") {
-    const [result, { epk, epks }] = await Promise.all([
+    const [result, { epk, epks }, gigs] = await Promise.all([
       db.send(new GetItemCommand({ TableName: toursTable, Key, ConsistentRead: true })),
-      bookingEpkChoices(userId)
+      bookingEpkChoices(userId), savedGigs.list(userId)
     ]);
     const [sends, opened] = await Promise.all([bookingSendItems(userId), openedOutreachIds(userId)]), bookingEmailCount = sentEmailCount(sends);
-    if (!result.Item) return reply(200, { venues: [], artist: {}, tour: cleanTourBudget({}), estimate: tourBudgetEstimate(cleanTourBudget({}), bookingEmailCount), revision: "", epk, epks, stats: withOpens(pitchStats(sends, opened || new Set(), []), opened) });
+    if (!result.Item) return reply(200, { venues: [], artist: {}, tour: cleanTourBudget({}), estimate: tourBudgetEstimate(cleanTourBudget({}), bookingEmailCount), revision: "", epk, epks, savedGigs: gigs, stats: withOpens(pitchStats(sends, opened || new Set(), []), opened) });
     const saved = JSON.parse(result.Item.plan.S), tour = cleanTourBudget(saved.tour), ownShows = storedOwnShows(saved.ownShows), venues = await withVenueFreshness(withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends)), { sort: false }), clubs = await clubRecords();
     for (const venue of venues) { const club = clubs.get(venue.venueKey); if (club) venue.club = { ...club, label: clubLabel(club) }; }
-    return reply(200, { ...saved, venues, ownShows, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(ownShows)]), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
+    return reply(200, { ...saved, venues, ownShows, savedGigs: gigs, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(ownShows)]), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
   }
   const data = parseJsonBody(event);
   if (data?.action === "venue_report") return await bookingVenueReport(userId, data, reply);
   if (data?.action === "route_dates") return await bookingRouteDates(userId, data, reply);
   if (data?.action === "accept_date") return await bookingAcceptDate(userId, data, reply);
   if (data?.action === "own_show") return await bookingOwnShow(userId, data, reply);
+  if (data?.action === "saved_gig") { const { status = 200, ...answer } = await savedGigs.change(userId, data); return reply(status, answer); }
   if (!data || !Array.isArray(data.venues) || data.venues.length > 100 || typeof data.revision !== "string") return reply(400, { error: "Provide up to 100 venues and the loaded revision." });
   const text = (value, max = 300) => typeof value === "string" ? value.trim().slice(0, max) : "";
   const https = value => /^https:\/\//i.test(text(value, 600)) ? text(value, 600) : "";
