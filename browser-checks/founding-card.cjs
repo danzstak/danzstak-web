@@ -18,16 +18,17 @@ const me = "11111111-1111-4111-8111-111111111111";
 const posts = Array.from({ length: 12 }, (_, i) => ({ postId: `33333333-3333-4333-8333-3333333333${String(i + 10)}`, userId: "22222222-2222-4222-8222-222222222222", authorName: "Night Shift", content: `Post number ${i + 1}.`, createdAt: new Date(Date.UTC(2026, 11, 17, 12 - i)).toISOString(), audience: "public", isOwner: false, viewCount: 1 }));
 const notice = { type: "gift", product: "founding", quantity: 1, name: "DanzStak", memberId: "", picture: "", preview: "", createdAt: new Date(Date.now() - 600e3).toISOString(), unread: true };
 const want = {
-  "en-US": { title: "Happy New Year!", text: "A free AI EPK and AI profile are waiting for you.", go: "Build my AI EPK", close: "Close the founding member gift", bell: "Founding member gift: a free AI EPK and AI profile" },
-  "it-IT": { title: "Buon anno!", text: "Un AI EPK e un profilo AI gratis ti aspettano.", go: "Crea il mio AI EPK", close: "Chiudi il regalo da membro fondatore", bell: "Regalo da membro fondatore: un AI EPK e un profilo AI gratis" }
+  "en-US": { title: "Happy New Year!", before: "A gift for you", text: "A free AI EPK and AI profile are waiting for you.", go: "Build my AI EPK", close: "Close the founding member gift", bell: "Founding member gift: a free AI EPK and AI profile" },
+  "it-IT": { title: "Buon anno!", before: "Un regalo per te", text: "Un AI EPK e un profilo AI gratis ti aspettano.", go: "Crea il mio AI EPK", close: "Chiudi il regalo da membro fondatore", bell: "Regalo da membro fondatore: un AI EPK e un profilo AI gratis" }
 };
 
 (async () => {
   const browser = await launch(), failures = [];
-  const open = async ({ width, locale, answer, hash = "", colorScheme = "light" }) => {
+  const open = async ({ width, locale, answer, hash = "", colorScheme = "light", at = "2026-12-26T08:00:01Z" }) => {
     const context = await browser.newContext({ viewport: { width, height: 844 }, locale, colorScheme, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760 });
     await context.addInitScript(() => { try { localStorage.setItem("danzstak_device_reminder_seen", String(Date.now())); } catch {} });
     const page = await context.newPage(), errors = [], asked = { get: 0, closes: [] };
+    await page.clock.setFixedTime(new Date(at));
     page.on("pageerror", error => errors.push(String(error)));
     await page.route("https://api.danzstak.com/**", route => {
       const request = route.request(), p = new URL(request.url()).pathname, headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true" };
@@ -125,6 +126,16 @@ const want = {
       await page.reload({ waitUntil: "domcontentloaded" }); await page.locator("#feed > article.post").first().waitFor({ timeout: 20000 }).catch(() => {}); await page.waitForTimeout(500);
       fail(!(await page.$("[data-founding-card]")) && asked.get === before, "no card after a reload, and no second ask");
       if (errors.length) fail(false, `page errors ${errors.join(" | ")}`);
+      await context.close();
+    }
+    // Until midnight San Francisco time on 26 Dec 2026 the Christmas present stays (owner: "Change the image at midnight tonight").
+    for (const [locale, words] of Object.entries(want)) {
+      const { context, page } = await open({ width: 390, locale, answer: { gift: true, show: true }, at: "2026-12-26T07:59:50Z" });
+      try {
+        await page.waitForSelector("#feed > [data-founding-card]", { timeout: 20000 });
+        const seen = await page.$eval("[data-founding-card]", node => ({ title: node.querySelector(".mix-founding__title").textContent, src: node.querySelector(".mix-founding__art").getAttribute("src") }));
+        if (seen.title !== words.before || seen.src !== "assets/founding-gift.svg") failures.push(`${locale} before midnight: ${JSON.stringify(seen)}`);
+      } catch { failures.push(`${locale} before midnight: no card`); }
       await context.close();
     }
     // The server says no: no card, nothing moves.
