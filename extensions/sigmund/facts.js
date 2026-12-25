@@ -45,6 +45,12 @@
     const pages = value => (Array.isArray(value) ? value : []).slice(0, 20).map(link => ({ label: line(link?.label, 100), url: https(link?.url) })).filter(link => link.url && !/\.(mp3|wav|flac|aiff?|ogg|m4a|aac|wma)$/i.test(new URL(link.url).pathname)), out = { bio: block(found.bio, 5000), releases: lines(found.releases, 20, item => line(item, 160)), musicLinks: pages(found.musicLinks), videoLinks: pages(found.videoLinks), socialLinks: pages(found.socialLinks), from: https(found.from) };
     return out.from && (out.bio || [out.releases, out.musicLinks, out.videoLinks, out.socialLinks].some(list => list.length)) ? out : null;
   }
-  const api = { act, release, photos, gig, page };
+  // An article as press.js read it: four things, and whether the page calls itself an article. Never its text.
+  function press(found) {
+    if (!found || typeof found !== "object") return null;
+    const out = { headline: line(found.headline, 300), outlet: line(found.outlet, 120), date: /^(19|20)\d{2}-\d{2}-\d{2}$/.test(found.date) ? found.date : "", url: https(found.url), article: found.article === true };
+    return out.headline && out.outlet && out.url ? out : null;
+  }
+  const api = { act, release, photos, gig, page, press };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);

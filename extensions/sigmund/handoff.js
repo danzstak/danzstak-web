@@ -1,12 +1,12 @@
 "use strict";
 // On DanzStak's own track lists, EPK, Signal and Open calls pages only: says the extension is here, passes on the one thing the member
 // taps to send, and tells the page what became of it. Before the member agreed, only the ask goes on, never the details.
-document.documentElement.dataset.sigmundExtension = "5";
+document.documentElement.dataset.sigmundExtension = "6";
 document.dispatchEvent(new CustomEvent("danzstak:sigmund-extension"));
 window.addEventListener("message", async event => {
   if (event.source !== window || event.origin !== location.origin) return;
-  // Open calls asks whether a gig waits, My EPK whether a page does. Before the yes there is none, and nothing is asked of the member.
-  const asks = /^danzstak:((gig|page)-(ask|done))$/.exec(event.data?.type || "");
+  // Open calls asks whether a gig waits, My EPK whether a page or an article does. Before the yes there is none, and nothing is asked of the member.
+  const asks = /^danzstak:((gig|page|press)-(ask|done))$/.exec(event.data?.type || "");
   if (asks) {
     let found = null; try { found = (await chrome.runtime.sendMessage({ type: asks[1] }))?.found || null; } catch { /* updated or switched off since */ }
     if (asks[3] === "ask") window.postMessage({ type: `danzstak:sigmund-${asks[2]}`, [asks[2]]: found }, location.origin);

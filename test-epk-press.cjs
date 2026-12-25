@@ -1,0 +1,24 @@
+"use strict";
+// Catch press (docs/tasks/67, B6): headline, outlet, date and link of an article, in the page's own words, never its text; the day as the
+// page writes it; one line in the EPK, cleaned on the server; an order on the page is only text.
+const assert = require("node:assert/strict"), fs = require("node:fs"), read = file => fs.readFileSync(file, "utf8");
+const P = require("./extensions/sigmund/press.js"), F = require("./extensions/sigmund/facts.js"), ld = value => JSON.stringify(value);
+const TEXT = "SECRET ARTICLE TEXT that belongs to the paper."; const URL1 = "https://www.paper.example/music/night-shift?utm_source=x&id=7#top";
+const story = { "@type": "NewsArticle", headline: "Night Shift light up the Docks", datePublished: "2026-12-01T23:30:00-08:00", publisher: { "@type": "Organization", name: "The Paper" }, articleBody: TEXT, author: { "@type": "Person", name: "Jo Private" } };
+const page = (over = {}) => ({ url: URL1, blocks: [], headings: [], meta: {}, times: [], ...over });
+let got = P.find(page({ blocks: [ld({ "@graph": [{ "@type": "WebSite", name: "x" }, story] })], headings: ["Night Shift light up the Docks"] }));
+assert.deepEqual(got, { headline: "Night Shift light up the Docks", outlet: "The Paper", date: "2026-12-01", url: "https://www.paper.example/music/night-shift?id=7", article: true }, "the day the paper wrote, not moved by a time zone");
+assert.ok(!JSON.stringify(F.press(got)).includes("SECRET") && !JSON.stringify(got).includes("Private"));
+got = P.find(page({ blocks: ["{broken", ld([{ "@type": "NewsArticle", headline: "Another story", datePublished: "2020-01-01" }, { "@type": "NewsArticle", headline: "Third", datePublished: "2020-01-02" }])], headings: ["Night Shift: live"], meta: { site: "Blog X" } })); assert.deepEqual([got.headline, got.outlet, got.date, got.article], ["Night Shift: live", "Blog X", "", false], "another story's date is never used");
+got = P.find(page({ meta: { title: "Our review - Blog X", site: "Blog X", type: "article", published: "2026-02-30" }, times: ["2026-03-04", "2026-03-04T10:00"] })); assert.deepEqual([got.headline, got.date, got.article], ["Our review", "2026-03-04", true], "a day that doesn't exist isn't one"); assert.equal(P.find(page({ headings: ["A"], times: ["2026-03-04", "2026-03-05"] })).date, "", "two days: the artist sets it");
+assert.equal(P.find(page({ headings: ["A"] })).outlet, "paper.example"); assert.equal(P.find(page()), null); for (const url of ["http://paper.example/a", "https://paper.example/", "file:///a"]) assert.equal(P.find(page({ url, headings: ["A"] })), null, url);
+assert.equal(P.find(page({ headings: ["A"], canonical: "https://evil.example/a" })).url, "https://www.paper.example/music/night-shift?id=7", "another site's address isn't this page's"); assert.equal(P.find(page({ headings: ["A"], canonical: "https://www.paper.example/a" })).url, "https://www.paper.example/a");
+for (const bad of [null, {}, { headline: "A", outlet: "B", url: "javascript:alert(1)" }, { headline: "A", outlet: "B", url: "http://a.example/x" }, { headline: "A", url: "https://a.example/x" }]) assert.equal(F.press(bad), null); assert.deepEqual(Object.keys(F.press({ ...got, articleBody: TEXT })), ["headline", "outlet", "date", "url", "article"]);
+const src = read("extensions/sigmund/press.js"); assert.doesNotMatch(src, /articleBody|description|body\b.*innerText|querySelectorAll\("p/, "the article's words are never asked for");
+// The server: 20 at most, https only, a real-looking day or none.
+const index = read("infrastructure/auth-api/index.mjs"); assert.match(index, /const mentions = list\(data\.pressMentions, 20,/); assert.match(index, /pressMentions: mentions/); assert.match(index.slice(index.indexOf("const mentions"), index.indexOf("const mentions") + 700), /headline: *text|headline = text\(item\.headline, 300\)[^]*https\(item\.url\)/);
+(async () => {
+  const { epkWords } = await import("./infrastructure/auth-api/epk-words.mjs"); const said = epkWords({ artistName: "Night Shift", pressMentions: [{ headline: "Lit", outlet: "The Paper", date: "2026-12-01", url: "https://a.example/x" }] }); assert.match(said, /Articles about the act: Lit \(The Paper, 2026-12-01\)/); assert.doesNotMatch(said, /Not on this kit:[^\n]*press/);
+  for (const file of ["extensions/sigmund/popup-press.js", "assets/epk-press-saved.js"]) { const text = read(file), words = JSON.parse(text.match(/WORDS = (\{.*\});/)[1]); for (const [, said] of text.matchAll(/\bt\("([^"]+)"/g)) for (const lang of ["it", "fr", "es"]) assert.ok(words[lang][said], `${file} ${lang}: ${said}`); assert.doesNotMatch(text, /innerHTML/); }
+  assert.ok(read("extensions/sigmund/popup.html").includes("popup-press.js")); assert.ok(read("service-worker.js").includes('"/assets/epk-press-saved.js"')); console.log("PASS press about the act: four things, the paper's own day, never the article's text");
+})().catch(error => { console.error(error); process.exitCode = 1; });

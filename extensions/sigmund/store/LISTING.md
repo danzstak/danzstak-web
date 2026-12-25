@@ -1,6 +1,6 @@
 # Chrome Web Store listing: Sigmund by DanzStak
 
-Written 25 Dec 2026 for version 1.4.0 (1.2.0 plus Save this gig and Fill my EPK from this page). Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
+Written 25 Dec 2026 for version 1.5.0 (1.2.0 plus Save this gig, Fill my EPK from this page and Save an article about my act). Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
 Google's pages read the same day: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy). The dashboard itself is behind the owner's sign-in, so its exact wording wasn't seen.
 
 ## Store listing tab
@@ -33,6 +33,8 @@ Google's pages read the same day: [program policies](https://developer.chrome.co
 >
 > Start your EPK from your website: on your act's own page, tap Read this page. Sigmund picks out the bio, the links and the release titles. On DanzStak you see each beside what your EPK has now, and tick what to keep. Links only, never music files.
 >
+> Keep your press: on an article about your act, tap Read this article. Sigmund picks out the headline, the outlet, the date and the link, never the article itself. Check it on DanzStak and add it to your EPK.
+>
 > What he never does
 > - Press Submit, or agree to terms for you
 > - Guess an answer or shorten your words
@@ -52,7 +54,7 @@ Google's pages read the same day: [program policies](https://developer.chrome.co
 
 Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines) and [its FAQ](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines-faq): the purpose must be "narrow and easy to understand", and a narrow subject may "offer various functions related to that focus area". The owner's sentence, "Sigmund helps music artists with the pages they already use", says where he helps but not with what, so the field names the work: gigs and press. By that rule:
 
-- **Belongs:** filling forms, saving a gig, filling the EPK from the act's own page, later saving an article about the act.
+- **Belongs:** filling forms, saving a gig, filling the EPK from the act's own page, saving an article about the act (press the act shows when it applies).
 - **Leave out of the extension:** reading contracts (B5) and the royalty check (B7). The owner already put both on DanzStak.
 - **Furthest from it today:** copying a track list for a royalty form. It stays, and is the first to take out if the reviewer objects.
 
@@ -62,7 +64,7 @@ Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chr
 | --- | --- | --- |
 | `storage` | Keeps the EPK, story or track list the user handed over in session storage, so it is there when they open a form. It is cleared when the browser closes. Up to 3 photos the user ticked and the last gig and the last act page the user read are kept the same way. The only thing in local storage is a number that records that the user agreed to the data disclosure. | `background.js`, `agreed.js`, `popup-form.js`, `popup.js` |
 | `activeTab` | When the user opens the extension on a page, it checks that page's address against a list of sites where it must not fill, and reaches that one page to fill its form or, on a tap, press its Next button or read the gig or the act's own details on it. It has no access to other tabs. | `popup-form.js` |
-| `scripting` | When the user taps Fill, runs the extension's own packaged files (match.js and form.js) in the open page to find the form's labels and type into its empty boxes, pick a choice that matches the user's EPK, add a photo the user taps, go to the form's next page when the user taps Next page, and undo what was filled in. When the user taps Read this gig, runs gig.js there to find the gig's details in the page's words. When the user taps Read this page, runs mypage.js there to find the act's bio, links and release titles. | `popup-form.js` |
+| `scripting` | When the user taps Fill, runs the extension's own packaged files (match.js and form.js) in the open page to find the form's labels and type into its empty boxes, pick a choice that matches the user's EPK, add a photo the user taps, go to the form's next page when the user taps Next page, and undo what was filled in. When the user taps Read this gig, runs gig.js there to find the gig's details in the page's words. When the user taps Read this page, runs mypage.js there to find the act's bio, links and release titles. When the user taps Read this article, runs press.js there to find the headline, outlet, date and link. | `popup-form.js` |
 | Host access: `https://danzstak.com/` (setlists.html, epk.html, booking.html, signal.html, signal) | A small script on DanzStak's own EPK, news, open calls and track list pages receives the one item the user taps to send to the extension. On the open calls page it also passes back the gig the user read, and on the EPK page the act's page the user read, for the user to check and save. It runs on no other site. | `manifest.json` (content_scripts), `handoff.js` |
 
 **Remote code:** No, I am not using remote code. Every script is in the package.
@@ -72,7 +74,7 @@ Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chr
 | Type | Answer | Why |
 | --- | --- | --- |
 | Personally identifiable information | **Yes** | Act name, line-up names, booking name, email and phone, and photos the user ticks |
-| Website content | **Yes** | The form's labels, hints, choices and button words, whether its boxes are filled in, the page's text when the user taps Read this gig or Read this page, and the text the user hands over from DanzStak |
+| Website content | **Yes** | The form's labels, hints, choices and button words, whether its boxes are filled in, the page's text when the user taps Read this gig or Read this page, an article's headline, outlet, date and link when the user taps Read this article, and the text the user hands over from DanzStak |
 | Health, financial and payment, authentication, personal communications | No | Never read. Boxes that ask for them are left to the user |
 | Location | No | A hometown the user wrote in their EPK, never where the device is |
 | Web history | No | Only the address of the open page, checked when the user opens the extension and not kept. **If the dashboard's own wording counts that, tick it.** |
@@ -86,7 +88,7 @@ Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chr
 
 The owner adds a test account's sign-in in the dashboard, never in this file.
 
-## Images (redo with 1.4.0's popup before uploading it)
+## Images (redo with 1.5.0's popup before uploading it)
 
 | Image | Google asks for | State |
 | --- | --- | --- |
@@ -106,6 +108,7 @@ The owner adds a test account's sign-in in the dashboard, never in this file.
 | Form labels, names, hints, choices and button words; whether boxes are filled in | The open page, on Fill or Next page | Matched in that page; labels are shown in the popup | In that page until it is left or reloaded | `form.js` |
 | The answers | Session storage | The boxes of the form the user chose. That site can read them at once | By that site, under its own policy | `form.js` |
 | A gig's name, place, dates, closing date, fee and link | The page's own words, on Read this gig (`gig.js`) | The popup, then the user's own Open calls page on DanzStak, where the user saves it with their own sign-in | In session storage until saved, cancelled, forgotten or the browser closes. On DanzStak until the user deletes it | `popup-gig.js`, `background.js`, `handoff.js` |
+| An article's headline, outlet, date and link | The open page, on Read this article (`press.js`); never the article's text | The popup, then the user's own EPK builder on DanzStak, where the user checks and adds it | In session storage until added, cancelled, forgotten or the browser closes | `popup-press.js`, `background.js`, `handoff.js` |
 | The act's bio, links and release titles | The act's own page, on Read this page (`mypage.js`) | The popup, then the user's own EPK builder on DanzStak, where only what the user ticks goes in | In session storage until used, cancelled, forgotten or the browser closes | `popup-page.js`, `background.js`, `handoff.js` |
 | One copied text | The popup | The device's clipboard | Until the next copy | `popup-form.js`, `popup.js` |
 | The agreement | The user's tap | Local storage, as the number 5 | Until taken back or the extension is removed | `agreed.js` |
@@ -117,4 +120,4 @@ The owner adds a test account's sign-in in the dashboard, never in this file.
 
 ## Build
 
-`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.4.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.
+`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.5.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.
