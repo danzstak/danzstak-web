@@ -63,7 +63,7 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
         await page.addInitScript(([keep, address, language]) => {
           Object.defineProperty(navigator, "language", { get: () => language });
           const kept = JSON.parse(sessionStorage.getItem("kept") || JSON.stringify(keep));
-          window.chrome = { storage: { local: { get: async () => ({ agreed: 2 }) }, session: { get: async () => kept, remove: async keys => { for (const key of [keys].flat()) delete kept[key]; sessionStorage.setItem("kept", JSON.stringify(kept)); } } }, tabs: { query: async () => [{ id: 1, url: address }] }, scripting: { executeScript: async ({ files = [], func, args = [] }) => [{ result: await window.inPage(files, func ? String(func) : "", args) }] } };
+          window.chrome = { storage: { local: { get: async () => ({ agreed: 3 }) }, session: { get: async () => kept, remove: async keys => { for (const key of [keys].flat()) delete kept[key]; sessionStorage.setItem("kept", JSON.stringify(kept)); } } }, tabs: { query: async () => [{ id: 1, url: address }] }, scripting: { executeScript: async ({ files = [], func, args = [] }) => [{ result: await window.inPage(files, func ? String(func) : "", args) }] } };
         }, [keep, address, language]);
         await page.goto("https://ext.example/popup.html"); await page.locator("#form h1, #form p").first().waitFor(); return page;
       }

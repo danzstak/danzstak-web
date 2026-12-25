@@ -1,6 +1,24 @@
 # 67. SIGMUND-BROWSER: Sigmund in the member's own browser
 
-**Status: step 1 built 24 Dec 2026 (owner: "Build step 1"); step 2 (B1, longer forms) built 25 Dec 2026. The rest, in the owner's order of 25 Dec: A2 (reports, spec 68), B2, B3, then A3, B4, B5, B6, B7, A4.**
+**Status: step 1 built 24 Dec 2026 (owner: "Build step 1"); step 2 (B1, longer forms) and B2 (Apply with Sigmund) built 25 Dec 2026. The rest, in the owner's order of 25 Dec: A2 (reports, spec 68), B3, then A3, B4, B5, B6, B7, A4.**
+
+## Handover to Code (owner 25 Dec 2026: "hand it over to code")
+
+- **PR #1454 holds B1 and B2**, B2 as its own commit on top (the owner asked for separate PRs; the session was stopped with one branch). It is not merged. Wait for every check on the last commit, then merge. No deploy.
+- **Left, in the owner's order:** A2, B3, A3, B4, B5, B6, B7, A4. One PR each, with the link and what to try sent to the owner.
+- **A2** builds on My Numbers part 1 (PR #1453, spec 68), open when this was written. All four sites' terms rule out reading the page, so the artist gives the file. Money columns are dropped on the device, Spotify numbers stay private, and the same report twice replaces. No sample report has been seen yet: ask the owner for one from each site.
+- **A3:** YouTube's API policy (III.E.4) bars keeping statistics over 30 days without the channel owner's authorisation, and bars derived or added-up numbers. That probably rules out the "views jumped" notice; read the rest of the policy first, and tell the owner how to make the key.
+- **B5 and B7** are built on DanzStak, never in the extension (owner: "Build them on DanzStak"). The other societies' terms are still unread for B7.
+- **The store:** the zip is now 1.2.0. If 1.0.0 was already uploaded, replace it. The owner submits. "Add Sigmund to your browser" shows only once the store link is real.
+- **Not tried:** live Google Forms, Edge, real phones.
+
+## Built: Apply with Sigmund (B2)
+
+- On The Stage → Open calls, each call has **Apply with Sigmund**, only in a browser with the extension. Music HQ's three calls don't: that would put the extension's script on Mix.
+- A tap reads the list again and shows the closing date and any fee first. If the closing date has passed it says "This call has closed." If the call is off the list, it says it may have closed and links the organiser's page. In both cases nothing goes to the extension.
+- Otherwise DanzStak's page hands over the member's saved EPK, as on My EPK, and shows a link to the organiser's own form. The member opens it, taps Sigmund there, checks and submits. If the list can't be read again, the card's own date and fee are shown.
+- The act alone goes over, not the call. Photos ticked on My EPK stay if it is the same act.
+- No new route. The extension's script now also runs on `booking.html`, so the agreement names the button and is asked again.
 
 ## Built: step 2, longer forms (B1)
 

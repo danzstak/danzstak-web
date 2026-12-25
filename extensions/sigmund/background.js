@@ -2,7 +2,7 @@
 // Keeps the last track list, act and release in the browser's session memory: gone when the browser closes, never sent
 // anywhere, and never kept before the member agreed (welcome.html).
 importScripts("agreed.js", "list.js", "facts.js");
-const FROM = { "track-list": /^https:\/\/danzstak\.com\/setlists\.html([?#]|$)/, act: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/, release: /^https:\/\/danzstak\.com\/signal(\.html)?([?#]|$)/ };
+const FROM = { "track-list": /^https:\/\/danzstak\.com\/setlists\.html([?#]|$)/, act: /^https:\/\/danzstak\.com\/(epk|booking)\.html([?#]|$)/, release: /^https:\/\/danzstak\.com\/signal(\.html)?([?#]|$)/ };
 const welcome = () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === "install") void welcome(); });
 async function take(message, from) {
@@ -11,8 +11,9 @@ async function take(message, from) {
   if (!page?.test(from)) return { ok: false, reason: "nothing" };
   const [key, value] = message.type === "track-list" ? ["list", sigmundList.clean(message.list)] : message.type === "act" ? ["act", sigmundFacts.act(message.kit, message.epkUrl)] : ["release", sigmundFacts.release(message.story)];
   if (!value) return { ok: false, reason: "nothing" };
-  // Another act's photos never stay behind.
-  await chrome.storage.session.set(key === "act" ? { act: value, photos: sigmundFacts.photos(message.photos) } : { [key]: value });
+  // Another act's photos never stay behind. Open calls hands over the act alone, so the same act keeps the photos it had.
+  const same = key === "act" && !Array.isArray(message.photos) && (await chrome.storage.session.get("act")).act?.artistName === value.artistName;
+  await chrome.storage.session.set(key === "act" && !same ? { act: value, photos: sigmundFacts.photos(message.photos) } : { [key]: value });
   return { ok: true, reason: "" };
 }
 chrome.runtime.onMessage.addListener((message, sender, answer) => {

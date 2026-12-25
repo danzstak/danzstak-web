@@ -1,5 +1,5 @@
 "use strict";
-// On DanzStak's own track lists, EPK and Signal pages only: says the extension is here, passes on the one thing the member
+// On DanzStak's own track lists, EPK, Signal and Open calls pages only: says the extension is here, passes on the one thing the member
 // taps to send, and tells the page what became of it. Before the member agreed, only the ask goes on, never the details.
 document.documentElement.dataset.sigmundExtension = "3";
 document.dispatchEvent(new CustomEvent("danzstak:sigmund-extension"));

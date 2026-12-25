@@ -1,6 +1,6 @@
 # Chrome Web Store listing: Sigmund by DanzStak
 
-Written 25 Dec 2026 for version 1.1.0. Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
+Written 25 Dec 2026 for version 1.2.0. Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
 Google's pages read the same day: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy). The dashboard itself is behind the owner's sign-in, so its exact wording wasn't seen.
 
 ## Store listing tab
@@ -22,7 +22,7 @@ Google's pages read the same day: [program policies](https://developer.chrome.co
 >
 > How it works
 > 1. On DanzStak, open your press kit (EPK) or one of your news stories and tap "Send to the Sigmund extension".
-> 2. Open the page with the form.
+> 2. Open the page with the form. On DanzStak's open calls, "Apply with Sigmund" does both: it shows the closing date and any fee, then the link to the organiser's form.
 > 3. Tap Sigmund, then Fill.
 >
 > He fills the boxes he knows and lists each answer beside the page. The ones he doesn't know are marked for you. You check everything and press Submit yourself. One tap undoes what he filled in. He says so when a page or photo can't be undone.
@@ -53,7 +53,7 @@ Google's pages read the same day: [program policies](https://developer.chrome.co
 | `storage` | Keeps the EPK, story or track list the user handed over in session storage, so it is there when they open a form. It is cleared when the browser closes. Up to 3 photos the user ticked are kept the same way. The only thing in local storage is a number that records that the user agreed to the data disclosure. | `background.js:15`, `agreed.js:7-10`, `popup-form.js:12`, `popup.js:12` |
 | `activeTab` | When the user opens the extension on a page, it checks that page's address against a list of sites where it must not fill, and reaches that one page to fill its form or, on a tap, press its Next button. It has no access to other tabs. | `popup-form.js:16`, `popup-form.js:23` |
 | `scripting` | When the user taps Fill, runs the extension's own packaged files (match.js and form.js) in the open page to find the form's labels and type into its empty boxes, pick a choice that matches the user's EPK, add a photo the user taps, go to the form's next page when the user taps Next page, and undo what was filled in. | `popup-form.js:23-31` |
-| Host access: `https://danzstak.com/` (setlists.html, epk.html, signal.html, signal) | A small script on DanzStak's own EPK, news and track list pages receives the one item the user taps to send to the extension. It runs on no other site. | `manifest.json` (content_scripts), `handoff.js` |
+| Host access: `https://danzstak.com/` (setlists.html, epk.html, booking.html, signal.html, signal) | A small script on DanzStak's own EPK, news, open calls and track list pages receives the one item the user taps to send to the extension. It runs on no other site. | `manifest.json` (content_scripts), `handoff.js` |
 
 **Remote code:** No, I am not using remote code. Every script is in the package.
 
@@ -96,7 +96,7 @@ The owner adds a test account's sign-in in the dashboard, never in this file.
 | Form labels, names, hints, choices and button words; whether boxes are filled in | The open page, on Fill or Next page | Matched in that page; labels are shown in the popup | In that page until it is left or reloaded | `form.js:32-51`, `form.js:96-163` |
 | The answers | Session storage | The boxes of the form the user chose. That site can read them at once | By that site, under its own policy | `form.js:70-76`, `form.js:192-198` |
 | One copied text | The popup | The device's clipboard | Until the next copy | `popup-form.js:72`, `popup.js:11` |
-| The agreement | The user's tap | Local storage, as the number 2 | Until taken back or the extension is removed | `agreed.js:7-10` |
+| The agreement | The user's tap | Local storage, as the number 3 | Until taken back or the extension is removed | `agreed.js:7-10` |
 
 - **Servers the extension calls:** none. No fetch, no AI, no search provider, no analytics, no logs. The test reads every file for it, and the browser check watches the extension's own requests.
 - **DanzStak's page, not the extension,** asks DanzStak for the member's saved EPK (`GET https://api.danzstak.com/epk`, `assets/sigmund-extension.js`), as the EPK page always does.
@@ -105,4 +105,4 @@ The owner adds a test account's sign-in in the dashboard, never in this file.
 
 ## Build
 
-`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.1.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.
+`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.2.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.

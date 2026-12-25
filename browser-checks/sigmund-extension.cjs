@@ -35,7 +35,7 @@ const FORM = `<!doctype html><title>Apply</title><style>body{font:16px/24px syst
     const lists = await context.newPage(); await lists.goto("https://danzstak.com/setlists.html"); await lists.locator(".set-open", { hasText: "Paradiso" }).click(); const sendList = lists.getByRole("button", { name: "Send to the Sigmund extension" });
     await sendList.click(); await lists.getByText("Sigmund asks you first.").waitFor(); assert.deepEqual(await held(), { session: {}, local: {} });
     welcome = await found(); await welcome.getByRole("button", { name: "No thanks" }).click(); await welcome.getByText("Sigmund does nothing and keeps nothing").waitFor(); assert.deepEqual(await held(), { session: {}, local: {} });
-    await welcome.reload(); await welcome.getByRole("button", { name: "I agree" }).click(); await welcome.getByRole("heading", { name: "Sigmund is ready" }).waitFor(); assert.deepEqual(await held(), { session: {}, local: { agreed: 2 } }); await welcome.close();
+    await welcome.reload(); await welcome.getByRole("button", { name: "I agree" }).click(); await welcome.getByRole("heading", { name: "Sigmund is ready" }).waitFor(); assert.deepEqual(await held(), { session: {}, local: { agreed: 3 } }); await welcome.close();
 
     // The toolbar button, pressed on a tab. Playwright doesn't take Chrome's popup for a page, so it is driven over the
     // debugging protocol: the same popup, in the same place, with the access that Chrome gave it for this one tab.
