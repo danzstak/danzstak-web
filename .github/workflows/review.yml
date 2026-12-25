@@ -254,7 +254,7 @@ jobs:
             '.\browser-checks\claim-credit.cjs'
             '.\browser-checks\christmas-page.cjs'
             '.\browser-checks\uk-page.cjs'
-            '.\browser-checks\epk-howto-page.cjs'
+            '.\browser-checks\search-guides.cjs'
             '.\browser-checks\signal-magazine.cjs',
             '.\browser-checks\signal-pdf.cjs'
             '.\browser-checks\signal-advent.cjs'
@@ -264,7 +264,6 @@ jobs:
             '.\browser-checks\shared-links-signed-out.cjs'
             '.\browser-checks\epk-made-with.cjs'
             '.\browser-checks\signup-waitlist.cjs'
-            '.\browser-checks\landing-signup.cjs'
             '.\browser-checks\sigmund.cjs'
             '.\browser-checks\fan-join.cjs'
             '.\browser-checks\newsletters-page.cjs'
@@ -284,6 +283,8 @@ jobs:
             '.\browser-checks\dailies-strip-clean.cjs'
             '.\browser-checks\dailies-empty-clapper.cjs'
             '.\browser-checks\facebook-import-looks.cjs'
+            '.\browser-checks\my-numbers.cjs'
+            '.\browser-checks\my-streams.cjs'
             '.\browser-checks\dailies-feed-ux.cjs'
           )
       - name: Report the runner's network
@@ -342,10 +343,12 @@ jobs:
           NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
         run: |
           .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\landing-signup.cjs'
             '.\browser-checks\sigmund-fixes-epk.cjs'
             '.\browser-checks\sigmund-fixes-profile.cjs'
             '.\browser-checks\profile-check.cjs'
             '.\browser-checks\open-calls.cjs'
+            '.\browser-checks\saved-gigs.cjs'
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\mix-removed-post.cjs'
             '.\browser-checks\sigmund-fills-forms.cjs'

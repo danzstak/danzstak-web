@@ -153,6 +153,8 @@ import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
+import { createMyNumbers } from "./my-numbers.mjs";
+import { createSavedGigs } from "./saved-gigs.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -899,6 +901,9 @@ const gigBuyers = createGigBuyers({ db, commands: { GetItemCommand, QueryCommand
 const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: marketplaceTable, noticesTable: engagementNotificationsTable, gigBuyers, emailForUser: userId => accountForSub(userId), isBlocked: (viewer, member) => isBlockedPair(viewer, member), newsletter: (artistId, memberId, options) => fanList.forMember(artistId, memberId, options) });
 // Track lists for royalties (set-lists.mjs): the member's own lists and the reminder the day after a gig.
 const setLists = createSetLists({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+// My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.
+const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+const savedGigs = createSavedGigs({ db, commands: { GetItemCommand, PutItemCommand }, tableName: toursTable, newId: length => randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length) });
 const ticketOrders = createTicketOrders({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -917,13 +922,14 @@ const ticketOrders = createTicketOrders({
   signMedia: key => signedMediaUrl(key, 3600),
   otherStripeEvents: payload => shopOrders.stripeEvent(payload),
   ticketDispute: payload => ticketRelease.dispute(payload),
-  ticketRefund: payload => ticketRelease.refund(payload)
+  ticketRefund: payload => ticketRelease.refund(payload),
+  paused: async userId => Boolean(await accountRestriction(userId))
 });
 // Bazaar payouts (PAYOUT part 2a): run by the hourly schedule, never by a web request.
-const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey, refund: payload => shopOrders.stripeEvent(payload) });
+const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey, paused: async userId => Boolean(await accountRestriction(userId)), refund: payload => shopOrders.stripeEvent(payload) });
 // Ticket payouts (task 01; STRIPE-LIVE): promoters are paid from the held ticket money 3 days after the event, by the same
 // hourly schedule, never by a web request.
-const ticketRelease = createTicketRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
+const ticketRelease = createTicketRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey, paused: async userId => Boolean(await accountRestriction(userId)) });
 // Bazaar checkout (PAYOUT part 1): its Stripe events arrive on the ticket webhook, which checks the signature first.
 const shopOrders = createShopOrders({
   db,
@@ -934,6 +940,7 @@ const shopOrders = createShopOrders({
   getStripeKey: payoutStripeKey,
   emailForUser: userId => accountForSub(userId),
   signMedia: key => signedMediaUrl(key, 3600),
+  paused: async userId => Boolean(await accountRestriction(userId)),
   notifySeller: ({ sellerId, orderId, title, quantity, at, test }) => tellMember({ type: "shop_sale", userId: sellerId, id: orderId, title, quantity, at, test }),
   notifyMember: tellMember
 });
@@ -1333,7 +1340,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -8310,21 +8317,22 @@ async function bookingWorkspace(event, method) {
   if (!userId) return reply(401, { error: "Authentication required." });
   const Key = { userId: { S: userId }, tourId: { S: bookingWorkspaceId } };
   if (method === "GET") {
-    const [result, { epk, epks }] = await Promise.all([
+    const [result, { epk, epks }, gigs] = await Promise.all([
       db.send(new GetItemCommand({ TableName: toursTable, Key, ConsistentRead: true })),
-      bookingEpkChoices(userId)
+      bookingEpkChoices(userId), savedGigs.list(userId)
     ]);
     const [sends, opened] = await Promise.all([bookingSendItems(userId), openedOutreachIds(userId)]), bookingEmailCount = sentEmailCount(sends);
-    if (!result.Item) return reply(200, { venues: [], artist: {}, tour: cleanTourBudget({}), estimate: tourBudgetEstimate(cleanTourBudget({}), bookingEmailCount), revision: "", epk, epks, stats: withOpens(pitchStats(sends, opened || new Set(), []), opened) });
+    if (!result.Item) return reply(200, { venues: [], artist: {}, tour: cleanTourBudget({}), estimate: tourBudgetEstimate(cleanTourBudget({}), bookingEmailCount), revision: "", epk, epks, savedGigs: gigs, stats: withOpens(pitchStats(sends, opened || new Set(), []), opened) });
     const saved = JSON.parse(result.Item.plan.S), tour = cleanTourBudget(saved.tour), ownShows = storedOwnShows(saved.ownShows), venues = await withVenueFreshness(withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends)), { sort: false }), clubs = await clubRecords();
     for (const venue of venues) { const club = clubs.get(venue.venueKey); if (club) venue.club = { ...club, label: clubLabel(club) }; }
-    return reply(200, { ...saved, venues, ownShows, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(ownShows)]), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
+    return reply(200, { ...saved, venues, ownShows, savedGigs: gigs, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(ownShows)]), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
   }
   const data = parseJsonBody(event);
   if (data?.action === "venue_report") return await bookingVenueReport(userId, data, reply);
   if (data?.action === "route_dates") return await bookingRouteDates(userId, data, reply);
   if (data?.action === "accept_date") return await bookingAcceptDate(userId, data, reply);
   if (data?.action === "own_show") return await bookingOwnShow(userId, data, reply);
+  if (data?.action === "saved_gig") { const { status = 200, ...answer } = await savedGigs.change(userId, data); return reply(status, answer); }
   if (!data || !Array.isArray(data.venues) || data.venues.length > 100 || typeof data.revision !== "string") return reply(400, { error: "Provide up to 100 venues and the loaded revision." });
   const text = (value, max = 300) => typeof value === "string" ? value.trim().slice(0, max) : "";
   const https = value => /^https:\/\//i.test(text(value, 600)) ? text(value, 600) : "";
@@ -8436,13 +8444,10 @@ async function listTourPlans(event) {
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
   const userId = await getAuthenticatedUser(event);
   if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
-  const result = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :userId", ExpressionAttributeValues: { ":userId": { S: userId } }, ProjectionExpression: "tourId, #name, #plan, updatedAt", ExpressionAttributeNames: { "#name": "name", "#plan": "plan" }, Limit: 50, ScanIndexForward: false }));
-  const reservedWorkspaceIds = new Set([bookingWorkspaceId, epkWorkspaceId, recordStoreWorkspaceId]);
-  const tours = (result.Items || []).filter(item => {
-    const id = item.tourId?.S || "";
-    // EPKs (epk#<id>, spec 47 Train B) and venue-link records (EPK#OUTREACH#) are not tours.
-    return !reservedWorkspaceIds.has(id) && !id.startsWith(epkRecordPrefix) && !id.startsWith("EPK#") && !id.startsWith("TOUR_MANAGER#") && !id.startsWith("ARTIST_VERIFICATION#");
-  }).map(item => { let plan = {}; try { plan = JSON.parse(item.plan?.S || "{}"); } catch { /* Ignore malformed legacy data. */ } return { tourId: item.tourId?.S || "", name: item.name?.S || "Tour", updatedAt: item.updatedAt?.S || "", plan }; });
+  // A saved tour's id is a UUID. EPKs, track lists, My Numbers, pitches and Sigmund's notes share this partition and are not
+  // tours; with a plain "newest 50 rows" they were listed as tours and pushed real ones out.
+  const saved = (await Promise.all([["0", ":"], ["a", "g"]].map(([from, to]) => queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :userId AND tourId BETWEEN :from AND :to", ExpressionAttributeValues: { ":userId": { S: userId }, ":from": { S: from }, ":to": { S: to } }, ProjectionExpression: "tourId, #name, #plan, updatedAt", ExpressionAttributeNames: { "#name": "name", "#plan": "plan" } })))).flat();
+  const tours = saved.filter(item => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(item.tourId?.S || "")).sort((a, b) => (b.updatedAt?.S || "").localeCompare(a.updatedAt?.S || "")).slice(0, 50).map(item => { let plan = {}; try { plan = JSON.parse(item.plan?.S || "{}"); } catch { /* Ignore malformed legacy data. */ } return { tourId: item.tourId?.S || "", name: item.name?.S || "Tour", updatedAt: item.updatedAt?.S || "", plan }; });
   return { statusCode: 200, headers, body: JSON.stringify({ tours }) };
 }
 
@@ -8946,7 +8951,7 @@ async function routeRequest(event) {
       return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: campaign.length + outreach.length + news.length };
     }
     // A paused account can't post, message or sell (spec 49 part 2). Only those writes read the pause record.
-    if (blockedWhenPaused(method, path)) {
+    if (blockedWhenPaused(method, path, method === "PATCH" ? parseJsonBody(event) : null)) {
       const held = await getAuthenticatedSession(event, { touch: false });
       if (held && await accountRestriction(held.userId)) return { statusCode: 403, headers: corsHeaders(event.headers?.origin), body: JSON.stringify({ error: pausedWords(requestLanguage(event)), code: "ACCOUNT_PAUSED" }) };
     }
@@ -9224,6 +9229,10 @@ async function routeRequest(event) {
     const reviewMatch = path.match(/^\/reviews\/([a-f0-9]{32})$/i);
     if (method === "PATCH" && reviewMatch) return await updateReview(event, reviewMatch[1].toLowerCase());
     if (method === "DELETE" && reviewMatch) return await deleteReview(event, reviewMatch[1].toLowerCase());
+    if (path === "/me/numbers") {
+      if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers: corsHeaders(event.headers?.origin), body: JSON.stringify({ error: "Forbidden origin" }) };
+      return await myNumbers.handle(event, method);
+    }
     // Your dashboard (spec 60): only the signed-in member's own numbers.
     if (path === "/me/dashboard" || path === "/me/campaigns") {
       const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store, private" };

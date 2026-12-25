@@ -10,8 +10,8 @@ const fs = require("node:fs");
   const inboundSetup = fs.readFileSync("aws-configure-booking-replies.ps1", "utf8");
   const inbound = await import("./infrastructure/booking-inbound/mime.mjs");
 
-  assert.match(billing, /replyToken: \{ S: footerToken \}/, "the send record must retain its opaque reply route");
-  assert.match(billing, /sendBookingEmail\(\{[^}]+replyToken: footerToken/s, "the mail adapter must receive the reply route");
+  assert.match(billing, /replyToken: \{ S: replyToken \}/, "the send record must retain its opaque reply route");
+  assert.match(billing, /sendBookingEmail\(\{[^}]+message: mailedMessage, replyToken,/s, "the mail adapter must receive the reply route, in the mailed copy only");
   assert.match(billing, /sendBookingReply\(\{[^}]+replyToken: message\.replyToken/s, "SYNC replies must keep the same email thread route");
   assert.match(api, /via DanzStak.*<booking@danzstak\.com>/, "mail must use the artist display name through the verified DanzStak sender");
   assert.match(api, /@reply\.danzstak\.com/, "personal artist email must not be exposed as Reply-To");

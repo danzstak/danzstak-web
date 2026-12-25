@@ -82,6 +82,30 @@ const CALLS = [
         assert.deepEqual(errors, [], `${label}: page errors`); console.log(`ok ${label}`);
       } catch (error) { failures.push(`${label}: ${error.message}`); } finally { await context?.close(); }
     }
+    // Apply with Sigmund (docs/tasks/67, B2): only in a browser with his extension; the date and the fee first, from a list read again.
+    const ASKS = { en: "Apply with Sigmund", it: "Iscriviti con Sigmund", fr: "Postuler avec Sigmund", es: "Inscribirme con Sigmund" }, SHUT = { en: "This call has closed.", it: "Questo bando è chiuso.", fr: "Cet appel est clos.", es: "Esta convocatoria ya cerró." };
+    for (const lang of LANGS) for (const width of WIDTHS) {
+      const label = `Sigmund ${width}px ${lang}`; let context;
+      try {
+        let calls = CALLS, kit = { artistName: "The $& Stacks", genres: ["Punk"] }; const at = await open(width, lang, () => ({ json: { at: "", calls } }), "/booking.html?tab=calls"); context = at.context; const { page, tap, errors } = at;
+        await page.locator(".open-call").first().waitFor(); assert.equal(await page.locator(".open-call__sigmund").count(), 0, `${label}: hidden without the extension`);
+        await context.addInitScript(() => { const set = () => { document.documentElement.dataset.sigmundExtension = "3"; }; if (document.documentElement) set(); else new MutationObserver((_, watch) => { if (document.documentElement) { watch.disconnect(); set(); } }).observe(document, { childList: true }); window.handed = []; window.answer = { ok: false, reason: "consent" }; window.addEventListener("message", event => { if (event.data?.type === "danzstak:act") { window.handed.push(event.data); window.postMessage({ type: "danzstak:sigmund-answer", ...window.answer }, location.origin); } }); });
+        await page.route("https://api.danzstak.com/epk", route => route.fulfill({ json: { kit, published: true, publicId: "the-stacks" } })); await page.reload(); const box = page.locator(".open-call", { hasText: "Harbour Fest" }).locator(".open-call__sigmund"), button = box.locator("button"), told = box.locator(".open-call__told"); await button.waitFor();
+        await page.waitForFunction(text => document.querySelector(".open-call__sigmund button").textContent === text, ASKS[lang]);
+        await tap(button); await page.waitForFunction(() => window.handed.length === 1); await told.locator("p").waitFor(); assert.equal(await told.locator("a").count(), 0, `${label}: no form before his yes`);
+        await page.evaluate(() => { window.answer = { ok: true, reason: "" }; }); await tap(button); const link = told.locator(".open-call__apply"); await link.waitFor();
+        const lines = await told.locator("p").allTextContents(); assert.equal(lines.length, 3); assert.match(lines[0], /\d/); assert.match(lines[1], PAY[lang]); assert.match(lines[1], /£10 entry fee per band/); assert.ok(lines[2].includes("The $& Stacks"), label);
+        assert.deepEqual([await link.getAttribute("href"), await link.getAttribute("target"), await link.getAttribute("rel")], ["https://org-a.example/form", "_blank", "noopener noreferrer"]);
+        const handed = await page.evaluate(() => window.handed.at(-1)); assert.deepEqual([handed.kit.artistName, handed.epkUrl, "photos" in handed], ["The $& Stacks", "https://danzstak.com/epk.html?id=the-stacks", false]);
+        const bad = await box.evaluate(node => [document.documentElement.scrollWidth - document.documentElement.clientWidth > 1, [...node.querySelectorAll("a,button")].filter(item => item.getBoundingClientRect().height < 44).length]); assert.deepEqual(bad, [false, 0], label);
+        if (width === 360 || width === 1280) { await box.evaluate(node => scrollTo(0, node.closest(".open-call").getBoundingClientRect().top + scrollY - 90)); await page.screenshot({ path: path.join(output, `sigmund-${lang}-${width}.png`) }); }
+        // Closed since the page opened, or off the list: said, and nothing more goes to the extension.
+        const count = await page.evaluate(() => window.handed.length); calls = [{ ...CALLS[0], applyBy: inDays(-1) }]; await tap(button); await told.getByText(SHUT[lang], { exact: true }).waitFor(); assert.equal(await told.locator(".open-call__apply").count(), 0);
+        calls = []; await tap(button); await page.waitForFunction(text => { const line = document.querySelector(".open-call__sigmund .open-call__pay"); return line && line.textContent !== text; }, SHUT[lang]); assert.equal(await told.locator("a").getAttribute("href"), CALLS[0].page);
+        calls = CALLS; kit = {}; await tap(button); await told.locator('a[href="epk.html"]').waitFor(); assert.equal(await page.evaluate(() => window.handed.length), count, `${label}: nothing handed over for a closed call`);
+        assert.deepEqual(errors, [], `${label}: page errors`); console.log(`ok ${label}`);
+      } catch (error) { failures.push(`${label}: ${error.message}`); } finally { await context?.close(); }
+    }
     // Opened by its link: nothing found yet, then a failure that Try again mends.
     for (const [name, replies] of [["empty", [{ json: { at: "", calls: [] } }]], ["old-server", [{ json: { history: [] } }]], ["failed", [{ status: 503, json: { error: "x" } }, { json: { at: "", calls: CALLS.slice(0, 2) } }]]]) {
       let context; try {

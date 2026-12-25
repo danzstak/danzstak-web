@@ -5,7 +5,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const page = fs.readFileSync("how-to-make-an-epk.html", "utf8");
-const text = page.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
+const text = page.split("<body>")[1].replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
 
 assert.match(page, /<link rel="canonical" href="https:\/\/danzstak\.com\/how-to-make-an-epk\.html">/);
 assert.match(page, /<h1>How to make an EPK<\/h1>/);
@@ -23,9 +23,8 @@ for (const words of ["Save private draft", "Nobody sees a draft", "Find covers o
   assert.ok(help.includes(words), `Help still says "${words}"`);
 
 // The questions on the page are the FAQ structured data, word for word.
-const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-assert.equal(ld["@type"], "FAQPage");
-const shown = [...page.matchAll(/<h3>([^<]+)<\/h3>\s*<p>([^<]+)<\/p>/g)].map(m => [m[1], m[2]]);
+const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"].find(item => item["@type"] === "FAQPage");
+const shown = [...page.slice(page.indexOf("<h2>Questions</h2>")).matchAll(/<h3>([^<]+)<\/h3>\s*<p>([^<]+)<\/p>/g)].map(m => [m[1], m[2]]);
 assert.deepEqual(ld.mainEntity.map(q => [q.name, q.acceptedAnswer.text]), shown, "structured data matches the questions on the page");
 assert.equal(shown.length, 4);
 

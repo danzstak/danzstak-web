@@ -21,9 +21,25 @@ const PAGES = {
   // As a real festival's Jotform asks it (read 24 Dec 2026): a phone in two boxes, and a mailing address.
   "https://festival.example/split": `<form><label>Performer/Group Name* as it should appear on the schedule <input id="a"></label><label>Phone Number* Area Code <input id="b" type="tel"></label><label>Phone Number <input id="c" type="tel"></label><label>Street Address <input id="d"></label><label>City <input id="e"></label><label>Postal / Zip Code <input id="f"></label></form>`,
   "https://festival.example/pages": `<form><p id="p0">Welcome</p><div id="p1" style="display:none"><label>Band name <input id="a"></label><label>Email <input id="b" type="email"></label></div><div id="p2" style="display:none"><label>Genre <input id="c"></label></div></form>`,
+  // A long form as Jotform and Google Forms draw them: pages, round buttons and tick boxes (native, hidden behind their own
+  // labels, or drawn by the site), a photo box behind a drop area, and Submit on the last page only.
+  "https://festival.example/long": `<style>.pg{display:none}.pg.on{display:block}.sr{position:absolute;opacity:0;width:1px;height:1px}</style><form id="long" onsubmit="window.sent=1;return false">
+    <div class="pg on" id="g1"><label>Band name <input id="a"></label><fieldset><legend>Genre (choose up to 2)</legend><label><input type="checkbox" name="g" id="g-rock">Rock</label><label><input type="checkbox" name="g" id="g-house">House</label><label><input type="checkbox" name="g" id="g-techno">Techno</label></fieldset>
+      <fieldset><legend>Do you have a drummer?</legend><label><input type="radio" name="dr" id="dr-y">Yes</label><label><input type="radio" name="dr">No</label></fieldset><label>Favourite colour <input id="fav"></label><button type="button" onclick="turn(2)">Next</button></div>
+    <div class="pg" id="g2"><label>Main genre <select id="sel"><option value="">Please select</option><option>Rock</option><option>House</option></select></label>
+      <div role="listitem"><div role="heading">Style of music</div><div role="radiogroup"><div role="radio" aria-checked="false" aria-label="Rock" class="r">Rock</div><div role="radio" aria-checked="false" aria-label="House" class="r" id="r-house">House</div></div></div>
+      <fieldset><legend>Type of act</legend><input class="sr" type="radio" name="ty" id="ty-b"><label for="ty-b">Band</label><input class="sr" type="radio" name="ty" id="ty-d"><label for="ty-d">DJ</label></fieldset>
+      <div>Press photo <input type="file" class="sr" id="ph" accept="image/jpeg"></div><label>Photo ID <input type="file" id="pid"></label><button type="button" onclick="turn(3)">Next</button></div>
+    <div class="pg" id="g3"><label>Email <input id="e" type="email"></label><label><input type="checkbox" id="ok"> I agree to the terms</label><button id="send">Submit</button></div></form>
+    <script>window.turn=n=>{if(n===2&&!document.getElementById("dr-y").checked)return;setTimeout(()=>{for(const p of document.querySelectorAll(".pg"))p.classList.toggle("on",p.id==="g"+n)},150)};for(const r of document.querySelectorAll(".r"))r.onclick=()=>setTimeout(()=>{for(const o of document.querySelectorAll(".r"))o.setAttribute("aria-checked",String(o===r))},20)</script>`,
+  // The same Next, where only the member may press: a submit button, a card box, words that say pressing it is agreeing, a hidden second meaning.
+  ...Object.fromEntries(Object.entries({ submit: "<button>Next</button>", card: '<label>Card number <input></label><button type="button">Next</button>', agree: '<p>By clicking Next, you agree to our terms.</p><button type="button">Next</button>', secret: '<button type="button" aria-label="Submit application">Next</button>', two: '<button type="button">Next</button><button type="button">Next</button>', send: '<button type="button">Send</button>', link: '<a role="button" href="https://club.example/pay">Next</a>' }).map(([name, end]) => [`https://club.example/next-${name}`, `<form onclick="if(event.target.closest('button,a'))window.clicks=1" onsubmit="window.sent=1;return false"><label>Band name <input id="a"></label>${end}</form>`])),
+  // A form that draws each page afresh.
+  "https://festival.example/redraw": `<form id="rd"></form><script>window.draw=n=>{document.getElementById("rd").innerHTML=n===1?'<label>Band name <input id="a"></label><label>Colour <input></label><button type="button" onclick="draw(2)">Next</button>':'<label>Email <input id="b" type="email"></label><button>Submit</button>'};draw(1)</script>`,
   "https://club.example/login": `<form><label>Email <input id="e" type="email"></label><label>Password <input type="password"></label><button>Sign in</button></form>`,
   "https://club.example/none": "<p>No form here.</p>", "https://club.example/frame": `<iframe src="https://forms.example/x"></iframe>`, "https://www.einpresswire.com/submit": `<form><label>Title <input id="t"></label></form>`
 };
+const JPEG = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z", PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
 
 (async () => {
@@ -38,7 +54,7 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
         const file = url.startsWith("https://ext.example/") ? path.join(folder, path.basename(new URL(url).pathname)) : "";
         return file && fs.existsSync(file) ? route.fulfill({ contentType: TYPES[path.extname(file)], body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: "" });
       });
-      const facts = require(path.join(folder, "facts.js")), held = { act: facts.act(kit, "https://danzstak.com/e/night-shift"), release: facts.release(story) };
+      const facts = require(path.join(folder, "facts.js")), held = { act: facts.act(kit, "https://danzstak.com/e/night-shift"), release: facts.release(story), photos: facts.photos([{ name: "Live at the Crocodile", type: "image/jpeg", data: JPEG }, { name: "Logo", type: "image/png", data: PNG }]) };
       let injected = 0;
       async function popup(address, keep = held, language = "en-US") {
         if (form.url() !== address) await form.goto(address);
@@ -47,7 +63,7 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
         await page.addInitScript(([keep, address, language]) => {
           Object.defineProperty(navigator, "language", { get: () => language });
           const kept = JSON.parse(sessionStorage.getItem("kept") || JSON.stringify(keep));
-          window.chrome = { storage: { session: { get: async () => kept, remove: async keys => { for (const key of [keys].flat()) delete kept[key]; sessionStorage.setItem("kept", JSON.stringify(kept)); } } }, tabs: { query: async () => [{ id: 1, url: address }] }, scripting: { executeScript: async ({ files = [], func, args = [] }) => [{ result: await window.inPage(files, func ? String(func) : "", args) }] } };
+          window.chrome = { storage: { local: { get: async () => ({ agreed: 4 }) }, session: { get: async () => kept, remove: async keys => { for (const key of [keys].flat()) delete kept[key]; sessionStorage.setItem("kept", JSON.stringify(kept)); } } }, tabs: { query: async () => [{ id: 1, url: address }] }, scripting: { executeScript: async ({ files = [], func, args = [] }) => [{ result: await window.inPage(files, func ? String(func) : "", args) }] } };
         }, [keep, address, language]);
         await page.goto("https://ext.example/popup.html"); await page.locator("#form h1, #form p").first().waitFor(); return page;
       }
@@ -82,10 +98,35 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
       await turn("p1"); await fill(); await page.getByText("Filled in (2)").waitFor(); await turn("p2"); await fill(); await page.getByText("Filled in (3)").waitFor();
       assert.deepEqual(await Promise.all(["a", "b", "c"].map(value)), ["Night Shift", kit.bookingEmail, "House, Techno"]); await page.getByRole("button", { name: "Undo all" }).click(); await page.getByText("Undone.").waitFor(); assert.deepEqual(await Promise.all(["a", "b", "c"].map(value)), ["", "", ""]); await page.close();
 
+      // A long form: he answers the choices the EPK holds, turns the page when told to, and never reaches for Submit.
+      const on = id => form.locator(`#${id}`).isChecked(), next = () => page.getByRole("button", { name: "Next page" }).click(), mine = () => page.locator(".row.yours b").allTextContents();
+      page = await popup("https://festival.example/long"); await fill(); await page.getByText("Filled in (2)").waitFor();
+      assert.deepEqual([await on("g-rock"), await on("g-house"), await on("g-techno"), await on("dr-y")], [false, true, true, false]); assert.deepEqual(await mine(), ["Do you have a drummer?", "Favourite colour"]);
+      await next(); await page.getByText("The form stayed on this page").waitFor({ timeout: 8000 }); assert.equal(await form.locator("#g1").isVisible(), true);
+      await form.locator("#dr-y").check(); await next(); await page.getByText("Filled in (4)").waitFor({ timeout: 8000 });
+      assert.equal(await value("sel"), "House"); assert.equal(await form.locator("#r-house").getAttribute("aria-checked"), "true"); assert.deepEqual([await on("ty-b"), await on("ty-d")], [false, false], "an EPK that doesn't say is no answer");
+      assert.deepEqual(await mine(), ["Favourite colour", "Type of act", "Press photo", "Photo ID"], "the drummer question is answered and off the list"); assert.equal(await page.getByText("On an earlier page").count(), 3);
+      assert.equal(await page.locator(".photo").count(), 1, "a JPEG box takes the JPEG, and an ID box takes nothing"); assert.equal(await form.evaluate(() => document.getElementById("ph").files.length), 0);
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, "popup-long.png"), fullPage: true });
+      await page.locator(".photo").click(); await page.getByText("Photo added").waitFor(); assert.deepEqual(await form.evaluate(() => [document.getElementById("ph").files[0].name, document.getElementById("ph").files[0].type, document.getElementById("pid").files.length]), ["Live at the Crocodile.jpg", "image/jpeg", 0]);
+      await fill(); await page.getByText("Filled in (5)").waitFor(); assert.equal(await form.evaluate(() => document.getElementById("ph").files.length), 1, "Fill again keeps the photo");
+      await next(); await page.getByText("Filled in (6)").waitFor({ timeout: 8000 }); assert.equal(await page.getByRole("button", { name: "Next page" }).count(), 0); assert.deepEqual(await mine(), ["Favourite colour", "Type of act", "Photo ID", "I agree to the terms"]); await page.getByText("then press Submit yourself").waitFor();
+      assert.equal(await on("ok"), false); assert.equal(await form.evaluate(() => window.sent), undefined, "never submitted");
+      assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, [...document.querySelectorAll("button,a,summary")].filter(node => node.offsetParent && node.getBoundingClientRect().height < 44).length]), [true, 0], "fits, 44px");
+      // Undo across pages; a round button the site drew itself can't be taken back, and he says so.
+      await page.getByRole("button", { name: "Undo all" }).click(); await page.getByText("can't undo these").waitFor(); await page.getByText("Filled in (1)").waitFor();
+      assert.deepEqual([await value("a"), await value("sel"), await value("e"), await on("g-house"), await on("g-techno"), await on("dr-y"), await form.evaluate(() => document.getElementById("ph").files.length)], ["", "", "", false, false, true, 0]); await page.close();
+
+      // Where only the member goes on.
+      for (const name of ["submit", "card", "agree", "secret", "two", "send", "link"]) { page = await popup(`https://club.example/next-${name}`); await fill(); await page.getByText("Filled in (1)").waitFor(); assert.equal(await page.getByRole("button", { name: "Next page" }).count(), 0, name); assert.deepEqual(await form.evaluate(() => [window.sent, window.clicks]), [undefined, undefined], name); await page.close(); }
+      // A page drawn afresh: page one stays on the list, and going back finds his own words again.
+      page = await popup("https://festival.example/redraw"); await fill(); await page.getByText("Filled in (1)").waitFor(); await next(); await page.getByText("Filled in (2)").waitFor({ timeout: 8000 }); assert.deepEqual(await mine(), ["Colour"]);
+      await form.evaluate(name => { window.draw(1); document.getElementById("a").value = name; }, kit.artistName); await fill(); await page.getByText("Filled in (2)").waitFor(); assert.deepEqual(await mine(), ["Colour"]); await page.getByRole("button", { name: "Undo all" }).click(); await page.getByText("can't undo these").waitFor(); assert.equal(await value("a"), ""); await page.close();
+
       // Where he stops, and says why.
       for (const [address, text] of [["https://club.example/login", "asks for a password"], ["https://club.example/none", "found no form"], ["https://club.example/frame", "another site's frame"]]) { page = await popup(address); await page.getByRole("button", { name: "Fill with Night Shift" }).click(); await page.getByText(text).waitFor(); await page.close(); }
       injected = 0; page = await popup("https://www.einpresswire.com/submit"); await page.getByText("terms don't allow filling").waitFor(); assert.equal(await page.getByRole("button", { name: /^Fill with/ }).count(), 0); assert.ok(await page.getByRole("button", { name: /^Headline/ }).isVisible(), "copy buttons instead"); assert.equal(injected, 0);
-      await page.getByRole("button", { name: "Forget my act and release" }).click(); await page.getByRole("link", { name: "Open my EPK" }).waitFor(); await page.close();
+      await page.getByRole("button", { name: "Forget my act and release" }).click(); await page.getByRole("link", { name: "Open my EPK" }).waitFor(); assert.deepEqual(await page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem("kept")))), [], "photos are forgotten too"); await page.close();
       page = await popup("https://festival.example/apply", held, "it-IT"); await page.getByRole("button", { name: "Compila con Night Shift" }).waitFor(); await page.close();
       assert.deepEqual(errors, []); await context.close();
     }
@@ -93,9 +134,10 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
     // DanzStak's side: the button is there only with the extension, and hands over the saved EPK or the story.
     for (const width of [320, 390, 1280]) for (const extension of [true, false]) {
       const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: "block" }), page = await context.newPage();
-      await context.route("https://api.danzstak.com/**", route => { const at = new URL(route.request().url()).pathname, headers = { "access-control-allow-origin": "https://danzstak.com", "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" }; const data = at === "/epk" ? { kit, epkId: "main", publicId: "", published: false } : at === "/signal/mine" ? { stories: [story], act: "Night Shift" } : at.startsWith("/signal/") ? { stories: [], issues: [], newsletters: [], videos: [] } : {}; return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(data) }); });
+      await context.route("https://api.danzstak.com/**", route => { const at = new URL(route.request().url()).pathname, headers = { "access-control-allow-origin": "https://danzstak.com", "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" }; const data = at === "/epk" ? { kit: { ...kit, media: [{ key: "epk/x/1.jpg", id: "1", role: "press-photo", name: "Live", public: true, contentType: "image/jpeg", url: "https://danzstak.com/one.jpg" }, { key: "epk/x/2.png", id: "2", role: "logo", name: "Logo", public: true, contentType: "image/png", url: "https://danzstak.com/two.png" }, { key: "epk/x/3.pdf", id: "3", role: "tech-rider", name: "Rider", public: true, contentType: "application/pdf", url: "https://danzstak.com/r.pdf" }] }, epkId: "main", publicId: "", published: false } : at === "/signal/mine" ? { stories: [story], act: "Night Shift" } : at.startsWith("/signal/") ? { stories: [], issues: [], newsletters: [], videos: [] } : {}; return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify(data) }); });
       await context.route(/^https:\/\/(?!api\.danzstak\.com)/, route => { const url = new URL(route.request().url()), file = path.join(root, decodeURIComponent(url.pathname)); return url.hostname === "danzstak.com" && file.startsWith(root) && fs.existsSync(file) && fs.statSync(file).isFile() ? route.fulfill({ contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: "" }); });
-      await context.addInitScript(on => { if (on) { const set = () => { document.documentElement.dataset.sigmundExtension = "2"; }; if (document.documentElement) set(); else new MutationObserver((_, watch) => { if (document.documentElement) { watch.disconnect(); set(); } }).observe(document, { childList: true }); } window.handed = []; window.addEventListener("message", event => { if (String(event.data?.type || "").startsWith("danzstak:")) window.handed.push(event.data); }); }, extension);
+      await context.route(/danzstak\.com\/(one\.jpg|two\.png)$/, route => { const jpg = route.request().url().endsWith("jpg"); return route.fulfill({ contentType: jpg ? "image/jpeg" : "image/png", body: Buffer.from(jpg ? JPEG : PNG, "base64") }); });
+      await context.addInitScript(on => { if (on) { const set = () => { document.documentElement.dataset.sigmundExtension = "3"; }; if (document.documentElement) set(); else new MutationObserver((_, watch) => { if (document.documentElement) { watch.disconnect(); set(); } }).observe(document, { childList: true }); } window.handed = []; window.addEventListener("message", event => { if (on && /^danzstak:(act|release)$/.test(event.data?.type)) { window.handed.push(event.data); const answer = [{ ok: false, reason: "consent" }, { ok: true, reason: "" }][window.handed.length - 1]; if (answer) window.postMessage({ type: "danzstak:sigmund-answer", ...answer }, location.origin); } }); }, extension);
       for (const [address, type, ready] of [["https://danzstak.com/epk.html", "danzstak:act", "#artistName"], ["https://danzstak.com/signal.html", "danzstak:release", ".signal-mine__row"]]) {
         await page.goto(address); await page.locator(ready).first().waitFor({ state: "attached" });
         if (address.includes("epk")) await page.waitForFunction(() => window.danzstakEpkBuilderLoaded === true);
@@ -103,8 +145,14 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
         if (!extension) { assert.equal(await button.count(), 0, `${address} without the extension`); continue; }
         await button.waitFor({ state: "attached" }); await button.evaluate(node => { for (let up = node.parentElement; up; up = up.parentElement) { if (up.tagName === "DETAILS") up.open = true; } }); await button.scrollIntoViewIfNeeded();
         const box = await button.boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1, `${address} ${width}: ${JSON.stringify(box)}`);
+        if (address.includes("epk")) {
+          const choose = page.getByRole("button", { name: "Choose photos" }); await choose.click(); const tiles = page.locator(".sigmund-photos label"); assert.equal(await tiles.count(), 2, "pictures only"); assert.equal(await page.locator(".sigmund-photos :checked").count(), 0, "none picked for the member");
+          await tiles.first().click(); assert.equal(await page.locator(".sigmund-photos :checked").count(), 1); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `photos fit ${width}`); const size = await choose.boundingBox(); assert.ok(size.height >= 44);
+          if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `epk-photos-${width}.png`) });
+        }
         await button.click(); await page.waitForFunction(() => window.handed.length > 0); const [message] = await page.evaluate(() => window.handed);
-        assert.equal(message.type, type); assert.equal(message.kit?.artistName || message.story?.headline, type === "danzstak:act" ? "Night Shift" : story.headline); await page.getByText("Sigmund's extension has it.").first().waitFor();
+        assert.equal(message.type, type); assert.equal(message.kit?.artistName || message.story?.headline, type === "danzstak:act" ? "Night Shift" : story.headline); if (type === "danzstak:act") assert.deepEqual(message.photos, [{ name: "Live", type: "image/jpeg", data: JPEG }]); await page.getByText("Sigmund asks you first.").first().waitFor(); await button.click(); await page.getByText("Sigmund's extension has it.").first().waitFor();
+        await button.click(); await page.getByText("The extension didn't answer. Reload this page and try again.").first().waitFor(); assert.equal(await button.isEnabled(), true);
       }
       await context.close();
     }

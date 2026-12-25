@@ -155,6 +155,41 @@
     "status": "301"
   },
   {
+    "source": "/epk-builder.html/",
+    "target": "/epk-builder.html",
+    "status": "301"
+  },
+  {
+    "source": "/music-business-network.html/",
+    "target": "/music-business-network.html",
+    "status": "301"
+  },
+  {
+    "source": "/dj-gigs.html/",
+    "target": "/dj-gigs.html",
+    "status": "301"
+  },
+  {
+    "source": "/how-to-get-booked.html/",
+    "target": "/how-to-get-booked.html",
+    "status": "301"
+  },
+  {
+    "source": "/find-venues-for-bands.html/",
+    "target": "/find-venues-for-bands.html",
+    "status": "301"
+  },
+  {
+    "source": "/plan-a-band-tour.html/",
+    "target": "/plan-a-band-tour.html",
+    "status": "301"
+  },
+  {
+    "source": "/sell-band-merch.html/",
+    "target": "/sell-band-merch.html",
+    "status": "301"
+  },
+  {
     "source": "/signal-bot.html/",
     "target": "/signal-bot.html",
     "status": "301"
@@ -252,6 +287,11 @@
   {
     "source": "/setlists.html/",
     "target": "/setlists.html",
+    "status": "301"
+  },
+  {
+    "source": "/numbers.html/",
+    "target": "/numbers.html",
     "status": "301"
   },
   {

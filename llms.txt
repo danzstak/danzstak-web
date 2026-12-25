@@ -1,6 +1,6 @@
 # DanzStak
 
-> DanzStak is a music network for artists, DJs, bands, music professionals and fans: the EPK and booking in one place, with a shop, fan newsletters and the scene. It does not sell personal data or build advertising profiles.
+> DanzStak is a music business network for artists, DJs, bands, music professionals and fans: the EPK and booking in one place, with a shop, fan newsletters and the scene. It does not sell personal data or build advertising profiles.
 
 ## Sigmund by DanzStak
 

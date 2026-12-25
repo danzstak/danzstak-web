@@ -84,6 +84,7 @@
         tours: "/tours",
         bookingWorkspace: "/booking-pipeline",
         trackLists: "/set-lists",
+        numbers: "/me/numbers?days=90",
         albums: "/albums?full=1",
         sigmund: "/sigmund?saved=all"
       };
@@ -130,6 +131,17 @@
           catch { sources.incompleteSources.push("epk:" + (id || "main")); }
         }
       } catch { sources.incompleteSources.push("epks"); }
+
+      // Your streams (My Numbers): every line you added from your own reports, month by month.
+      sources.streams = [];
+      try {
+        const listing = await request("/me/numbers?view=streams", controller.signal);
+        const months = (Array.isArray(listing.sources) ? listing.sources : []).flatMap(entry => entry.buckets.map(item => ({ source: entry.source, bucket: item.bucket })));
+        await mapLimit(months, 3, async ({ source, bucket }) => {
+          try { sources.streams.push(await request(`/me/numbers?view=streams&full=1&source=${encodeURIComponent(source)}&bucket=${encodeURIComponent(bucket)}`, controller.signal)); }
+          catch { sources.incompleteSources.push(`streams:${source}:${bucket}`); }
+        });
+      } catch { sources.incompleteSources.push("streams"); }
 
       const core = window.danzstakAccountExportCore;
       const archive = core.buildAccountArchive(sources, engagementByPost, messagesByContact);

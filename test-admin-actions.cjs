@@ -98,9 +98,14 @@ const crypto = require("node:crypto");
   // What a paused member can and can't do.
   const blocked = [["POST", "/secure-posts"], ["PATCH", "/secure-posts/abc"], ["POST", "/comments"], ["PATCH", "/comments/abc"], ["POST", "/reviews"], ["POST", "/groups"], ["POST", "/albums/x/items"], ["POST", "/profile-video"],
     ["POST", "/tour-manager/emails/send"], ["POST", "/tour-manager/reply"], ["POST", "/epk/outreach-share"],
-    ["POST", "/marketplace/products"], ["POST", "/marketplace/products/import"], ["PATCH", "/marketplace/products/p1"], ["PUT", "/marketplace/shop"], ["PUT", "/marketplace/store"], ["POST", "/marketplace/events"], ["POST", "/marketplace/events/e1/tiers"], ["POST", "/shop/ai/build"]];
+    ["POST", "/marketplace/products"], ["POST", "/marketplace/products/import"], ["PATCH", "/marketplace/products/p1"], ["PUT", "/marketplace/shop"], ["PUT", "/marketplace/store"], ["POST", "/marketplace/events"], ["POST", "/marketplace/events/e1/tiers"], ["POST", "/shop/ai/build"],
+    // a Tribe @everyone broadcast and cover, rewriting a review, renaming an album.
+    ["POST", "/groups/g1/everyone"], ["POST", "/groups/g1/cover"], ["PATCH", "/reviews/r1"], ["PATCH", "/albums/a1"]];
   for (const [method, path] of blocked) assert.ok(R.blockedWhenPaused(method, path), `paused: ${method} ${path} is refused`);
-  const allowed = [["GET", "/secure-posts"], ["DELETE", "/secure-posts/abc"], ["DELETE", "/comments/abc"], ["POST", "/reactions"], ["POST", "/reports"], ["POST", "/auth/logout"], ["GET", "/marketplace/bazaar"], ["DELETE", "/marketplace/products/p1"], ["POST", "/support-tickets"], ["GET", "/epk"], ["POST", "/epk/outreach/abc"], ["GET", "/auth/session"], ["POST", "/marketplace/checkout"]];
+  assert.ok(R.blockedWhenPaused("PATCH", "/reviews/r1", { body: "New words for the review" }), "rewriting a review is posting");
+  assert.ok(!R.blockedWhenPaused("PATCH", "/reviews/r1", { action: "remove_from_here", surface: "mix" }), "Remove from here only hides it, so it still works");
+  assert.ok(R.blockedWhenPaused("PATCH", "/reviews/r1", { action: "remove_from_here", body: "x", nested: { action: "remove_from_here" } }) === false, "the top-level action decides, as updateReview reads it");
+  const allowed = [["GET", "/secure-posts"], ["DELETE", "/secure-posts/abc"], ["DELETE", "/comments/abc"], ["POST", "/reactions"], ["POST", "/reports"], ["POST", "/auth/logout"], ["GET", "/marketplace/bazaar"], ["DELETE", "/marketplace/products/p1"], ["POST", "/support-tickets"], ["GET", "/epk"], ["POST", "/epk/outreach/abc"], ["GET", "/auth/session"], ["POST", "/marketplace/checkout"], ["POST", "/groups/membership"], ["GET", "/groups/g1/everyone"], ["DELETE", "/reviews/r1"]];
   for (const [method, path] of allowed) assert.ok(!R.blockedWhenPaused(method, path), `paused: ${method} ${path} still works`);
   for (const code of ["en", "it", "fr", "es"]) assert.ok(R.pausedWords(code).length > 40, `paused words in ${code}`);
   assert.equal(R.pausedWords("it-IT,it;q=0.9"), R.PAUSED_WORDS.it);
@@ -110,7 +115,7 @@ const crypto = require("node:crypto");
 
   // Wiring in the Auth API: the check runs before any route, and only on the refused writes.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-  const gate = index.indexOf("if (blockedWhenPaused(method, path))");
+  const gate = index.indexOf("if (blockedWhenPaused(method, path, method === \"PATCH\" ? parseJsonBody(event) : null))");
   assert.ok(gate > 0 && gate < index.indexOf('if (path?.startsWith("/tour-manager/") ||'), "the pause check comes before the routes");
   assert.match(index, /code: "ACCOUNT_PAUSED"/);
   assert.match(index, /paused: true, pausedMessage: pausedWords\(requestLanguage\(event\)\)/, "the member's session says they are paused, in their language");
@@ -119,9 +124,9 @@ const crypto = require("node:crypto");
 
   // Call-signaling refuses SYNC messages, Dailies and friend requests from a paused account, with the same words and record.
   const signaling = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8");
-  assert.match(signaling, /const pausedRoutes=new Set\(\['POST \/messages','POST \/stories','POST \/friends\/request'\]\)/);
+  assert.match(signaling, /const pausedRoutes=new Set\(\['POST \/messages','POST \/stories','POST \/friends\/request','POST \/calls\/signal','POST \/plans','POST \/calls\/invites'\]\)/);
   assert.match(signaling, /Key:\{sessionId:\{S:'restrict#'\+user\.userId\}\}/);
-  assert.match(signaling, /if\(pausedRoutes\.has\(key\)&&!\(key==='POST \/messages'&&/, "deleting a message is never refused");
+  assert.match(signaling, /if\(heldWhenPaused\(key,event\)&&await accountPaused\(user\)\)return pausedReply\(event\);/, "deleting a message is never refused (test-sync-pause-gate.cjs runs the rule)");
   for (const [code, words] of Object.entries(R.PAUSED_WORDS)) assert.ok(signaling.includes(JSON.stringify(words).slice(1, -1)) || signaling.includes(words), `same ${code} words in call-signaling`);
 
   // Deploy: the routes and the small policy the transaction needs.

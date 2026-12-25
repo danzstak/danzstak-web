@@ -48,6 +48,13 @@
         "Save your own songs once under My songs. BMI songwriters can use the catalog file from their BMI account (Works Catalog, Reports, Export All to CSV). After a gig, tap the songs you played, and DanzStak puts them in the order BMI Live asks for. DanzStak never needs your BMI login.",
         "The day after a gig on your calendar, DanzStak reminds you once, and once more on day 3 if there is no list. You can turn this off at the bottom of Track lists."
       ] },
+      { id: "numbers", q: "How does My Numbers work?", a: [
+        { price: "Free" },
+        "Music HQ → My Numbers shows the records you sold over 7, 30 or 90 days, by release, by format and by day.",
+        "Two counts sit side by side and are never added together. Bazaar counts paid orders; test orders don't count, and a full refund takes the sale back out. At shows is what you type in after a gig, marked as reported by the artist.",
+        "Add your releases, then match each Bazaar listing to one. DanzStak can suggest a match, and you say yes. A listing that isn't matched yet isn't counted.",
+        "A count nobody has given shows as --, not 0. Only you see your numbers. They aren't sent to any chart.",
+        "For streams, add your own report: download it from Spotify for Artists, DistroKid, TuneCore, CD Baby or another distributor with the site's own button, then choose the file. It's read on your device. Money columns are never sent, kept or shown. You check it before it's added, months stay months, and the same report twice isn't counted twice. Each source stands on its own." ] },
       { id: "newsletter", q: "How do newsletters work?", a: [
         { price: "Free" },
         "Anyone on DanzStak can have a list and send newsletters, with or without an EPK: a New Year's update, a show, any news. Fans join your email list from the mail button on your profile, or say yes right after they follow you. In Music HQ → Newsletters you write to them: start from a template (new release, show, tour dates, merch, thank you) or a blank page, add a preview line, up to 4 pictures, up to 4 track links, a video and one button, send yourself a test, then send. It goes out as a designed email from \"<your act> via DanzStak\" with an issue number and each fan's own unsubscribe link. Writing and sending are free, one newsletter a day.",
@@ -238,7 +245,7 @@
         { steps: ["Menu → The Stage. Say where you want to play, in one sentence, and tap Plan my run.", "Tap Find clubs and add the ones you like to your booking list.", "Open Review selected clubs. For each club, apply a pitch, fill it in and tap Preview exact email.", "Tap Approve and send. Each email carries a private link to your EPK for that club."] },
         "You need a published EPK with a name, a photo, a bio, a music link, a live video or photo and a booking contact. Nothing is ever sent without your approval." ] },
       { id: "opencalls", q: "Where do I find gigs to apply for?", a: [
-        "Music HQ → Open calls, or Menu → The Stage → Open calls. Sigmund looks every night for festivals, venues, open mics and contests that are taking bands and DJs, and reads each one on the organiser's own page. You see the closing date, and in red when an act has to pay.",
+        "Music HQ → Open calls, or Menu → The Stage → Open calls. Sigmund looks every night for festivals, venues, open mics and contests that are taking bands and DJs, and reads each one on the organiser's own page. You see the closing date, and in red when an act has to pay. Your own list sits at the top: tap Add a gig, or read one from a festival's page with Sigmund's browser extension, check it and save it. Only you see it.",
         "Apply opens the organiser's page, and you apply there. Pitching is free: Pitch for free writes a short pitch with your EPK link, you change what you like, and it is copied for the organiser's form. DanzStak sends nothing for you. A call leaves the list when its date passes or its page stops showing it." ] },
       { id: "credits", q: "What does a booking email cost?", a: [
         "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee). Tap Buy credits at the top of The Stage or your booking dashboard to buy 1, 5, 10 or 20.",

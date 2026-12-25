@@ -25,6 +25,7 @@
 .artist-hq-tools{display:flex;flex-wrap:wrap;gap:0 6px}
 .artist-hq-tools .artist-hq-tool{flex:1 1 26%;min-width:max-content;justify-content:center;box-sizing:border-box;padding:0 6px;border:solid transparent;border-width:4px 0;background-clip:padding-box;font-size:.875rem;line-height:1.2}
 .artist-hq-tool{display:inline-flex;align-items:center;flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(239,108,32,.12);color:#9a3412;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.artist-hq-numbers{justify-content:center}
 @media(max-width:340px){.artist-hq-tools{gap:0 4px}.artist-hq-tools .artist-hq-tool{font-size:.78rem;padding:0 5px}}
 .artist-hq-tool:active{background:rgba(239,108,32,.22);transform:scale(.97)}
 .artist-hq-pivot .artist-hq-action,.artist-hq-tools .artist-hq-tool{width:auto!important}

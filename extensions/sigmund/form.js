@@ -1,11 +1,21 @@
 "use strict";
-// Runs in the open page only after the member taps Fill. It types into empty text boxes the member can see, and does nothing
-// else: no click, no tick, no choice, no file, no Submit, no next page. Every box he filled can be undone at once.
+// Runs in the open page only after the member taps Fill. It types into empty text boxes the member can see, picks a choice
+// their EPK answers, puts in a photo they tapped, and turns the form's page when they tap Next page. It never presses
+// Submit or anything like it (press() below is the only click there is). What he did can be undone at once.
 (root => {
   if (root.sigmundForm) return;
   const match = root.sigmundMatch, TEXT = /^(text|email|tel|url|textarea)$/;
-  let filled = [], yours = [], marks = [];
-  const kind = field => field.tagName === "TEXTAREA" ? "textarea" : field.tagName === "SELECT" ? "select" : field.isContentEditable && field.tagName !== "INPUT" ? "editor" : field.type;
+  const FIELDS = "input,textarea,select,[contenteditable='true'],[contenteditable=''],[role='radio'],[role='checkbox'],[role='listbox']";
+  let filled = [], yours = [], marks = [], lastMode = "";
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  function kind(field) {
+    if (field.tagName === "TEXTAREA") return "textarea";
+    if (field.tagName === "SELECT") return "select";
+    // A box that opens its own list wants a pick from it, not typed words: the member's.
+    if (field.tagName === "INPUT") return /^(list|both)$/.test(field.getAttribute("aria-autocomplete") || "") && TEXT.test(field.type) ? "listbox" : field.type;
+    return field.isContentEditable ? "editor" : field.getAttribute("role") || "";
+  }
+  const isChoice = field => /^(radio|checkbox)$/.test(kind(field)), native = field => field.tagName === "INPUT", isOn = field => native(field) ? field.checked : field.getAttribute("aria-checked") === "true";
   // A box nobody can see could take a member's phone number without them knowing: it is left alone.
   function seen(field) {
     if (!field.checkVisibility?.({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true })) return false;
@@ -17,6 +27,14 @@
       if (node !== field && style.overflow !== "visible") { const frame = node.getBoundingClientRect(); if (frame.width < 4 || frame.height < 4) return false; }
     }
     return !field.closest("[aria-hidden='true'],[inert]");
+  }
+  // Forms often hide the real round button or file box and draw their own: then its label, or the drop area, must be in view.
+  function shown(field) {
+    if (seen(field)) return true;
+    if (!native(field) || !/^(radio|checkbox|file)$/.test(field.type) || field.closest("[aria-hidden='true'],[inert]")) return false;
+    if ([...(field.labels || [])].some(seen)) return true;
+    for (let node = field.parentElement, up = 0; field.type === "file" && node && up < 3 && node.tagName !== "FORM" && node !== document.body; node = node.parentElement, up += 1) if (seen(node) && words(node) && node.querySelectorAll("input,textarea,select").length === 1) return true;
+    return false;
   }
   const words = node => { if (!node) return ""; const copy = node.cloneNode(true); copy.querySelectorAll("input,textarea,select,button,script,style,option").forEach(part => part.remove()); return copy.textContent.replace(/\s+/g, " ").trim().slice(0, 300); };
   const byIds = ids => String(ids || "").split(/\s+/).filter(Boolean).map(id => words(document.getElementById(id))).filter(Boolean).join(" ");
@@ -33,48 +51,159 @@
   const labelOf = field => [...(field.labels || [])].map(words).filter(Boolean).join(" ") || byIds(field.getAttribute("aria-labelledby")) || String(field.getAttribute("aria-label") || "").trim() || near(field) || String(field.placeholder || "").trim() || String(field.name || field.id || "").trim();
   // Everything the page says about the box: any of it naming a password, card or ID makes it the member's.
   const about = field => [labelOf(field), field.name, field.id, field.placeholder, field.getAttribute("aria-label"), field.autocomplete, byIds(field.getAttribute("aria-describedby"))].filter(value => typeof value === "string").join(" | ");
+  // Choices that answer one question are one item: the same name, or a group of their own with no text box in it.
+  function together(field, all) {
+    const type = kind(field), same = other => kind(other) === type, box = field.closest("[role='radiogroup'],[role='group'],[role='list'],fieldset");
+    const inBox = box ? all.filter(other => box.contains(other)) : [];
+    if (inBox.length > 1 && inBox.every(same)) return { box, fields: inBox };
+    const named = native(field) && field.name ? all.filter(other => same(other) && other.name === field.name && other.form === field.form) : [field];
+    let around = named.length > 1 ? field.parentElement : null; while (around && !named.every(other => around.contains(other))) around = around.parentElement;
+    return { box: around, fields: named };
+  }
+  function asked(box, field) {
+    if (!box) return "";
+    const heading = field.closest("[role='listitem']")?.querySelector("[role='heading']");
+    return words(box.querySelector("legend")) || byIds(box.getAttribute("aria-labelledby")) || String(box.getAttribute("aria-label") || "").trim() || (heading ? words(heading) : "") || near(box);
+  }
+  const optionText = field => native(field) ? labelOf(field) : String(field.getAttribute("aria-label") || "").trim() || byIds(field.getAttribute("aria-labelledby")) || words(field);
   const usable = field => TEXT.test(kind(field)) && !field.disabled && !field.readOnly && !field.closest("[role='search']");
   function put(field, value) {
     const proto = field.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     Object.getOwnPropertyDescriptor(proto, "value").set.call(field, value);
     for (const name of ["input", "change"]) field.dispatchEvent(new Event(name, { bubbles: true }));
   }
+  // The only click he ever makes: on a choice (a round button or a tick box), or on the form's own Next button.
+  function press(node, what) { if (what === "choice" ? isChoice(node) : what === "next" && node === nextButton()) node.click(); }
   function mark(field, color) { marks.push({ field, outline: field.style.outline, offset: field.style.outlineOffset }); field.style.outline = `3px solid ${color}`; field.style.outlineOffset = "2px"; }
-  function unmark() { for (const { field, outline, offset } of marks) { field.style.outline = outline; field.style.outlineOffset = offset; } marks = []; }
-  const state = (reason = "") => ({ ok: !reason, reason, filled: filled.map(({ label, value }) => ({ label, value })), yours: yours.map(({ label }) => ({ label })) });
-  function fill({ act, release, mode }) {
-    // Tapped again: the boxes still in view are done afresh, and the ones on a page the member has left stay as they are.
-    unmark(); const before = filled.filter(item => item.field.isConnected && !seen(item.field)); filled = filled.filter(item => !before.includes(item)); undo(); filled = before;
-    const every = [...document.querySelectorAll("input,textarea,select,[contenteditable='true'],[contenteditable='']")].filter(field => !/^(hidden|submit|button|reset|image|search)$/.test(kind(field))), all = every.filter(seen);
+  function unmark(only) { for (const { field, outline, offset } of marks) if (!only || field === only) { field.style.outline = outline; field.style.outlineOffset = offset; } marks = only ? marks.filter(item => item.field !== only) : []; }
+  const here = item => item.fields.some(field => field.isConnected && shown(field));
+  function answered({ field, fields }) {
+    const type = kind(field);
+    if (isChoice(field)) return fields.some(isOn);
+    if (type === "select") return field.selectedIndex > 0;
+    if (type === "file") return field.files.length > 0;
+    if (type === "editor") return Boolean(field.textContent.trim());
+    if (type === "listbox" && !native(field)) return [...field.querySelectorAll("[role='option']")].findIndex(option => option.getAttribute("aria-selected") === "true") > 0;
+    return Boolean(String(field.value || "").trim());
+  }
+  const every = () => [...document.querySelectorAll(FIELDS)].filter(field => !/^(hidden|submit|button|reset|image|search)$/.test(kind(field)) && !(isChoice(field) && !native(field) && field.querySelector("input")));
+
+  // The form's own Next button: one, in view, and not a submit button. Never where the page asks for money, a password or a
+  // signature, or says that going on means agreeing. "Continue" is left out: on some forms it sends.
+  const NEXT = /^(next|next page|next step|next section|avanti|successivo|successiva|pagina successiva|prossima pagina|suivant|suivante|page suivante|etape suivante|siguiente|pagina siguiente|siguiente pagina|siguiente paso)$/;
+  const SENDS = /\b(submit|send|pay|buy|order|checkout|publish|post|accept|agree|sign|confirm|delete|login|register|invia|paga|accetta|envoyer|payer|accepter|enviar|pagar|aceptar)\b/;
+  const AGREES = /\b(by|cliccando|premendo|continuando|proseguendo|en (cliquant|continuant|poursuivant)|al (hacer clic|pulsar|continuar))\b[^.]{0,90}\b(agree|accept|consent|accett|acconsent|accept|consen|acept)/;
+  function nextButton() {
+    const fields = every(); if (fields.filter(shown).some(field => field.type === "password" || /^cc-/.test(field.autocomplete || "") || match.stops(about(field)))) return null;
+    const buttons = [...document.querySelectorAll("button,input[type='button'],[role='button']")].filter(node => {
+      const text = node.tagName === "INPUT" ? node.value : words(node) || node.getAttribute("aria-label") || "";
+      if (!NEXT.test(match.plain(String(text).replace(/[^\p{L}\s]/gu, " ")))) return false;
+      if ([node.getAttribute("aria-label"), node.title, node.name, node.id, node.value].some(value => typeof value === "string" && SENDS.test(match.plain(value)))) return false;
+      if (node.disabled || node.getAttribute("aria-disabled") === "true" || !seen(node)) return false;
+      if (node.tagName === "BUTTON" && node.type !== "button" && node.form) return false;
+      return !(node.tagName === "A" && node.hasAttribute("href") && !node.getAttribute("href").startsWith("#")) && !node.closest("a[href]:not([href^='#'])");
+    });
+    const inForm = buttons.filter(node => { const form = node.closest("form"); return form && fields.some(field => form.contains(field)); });
+    const found = inForm.length ? inForm : fields.length && !fields.some(field => field.closest("form")) ? buttons : [];
+    if (found.length !== 1) return null;
+    return AGREES.test(match.plain((found[0].closest("form") || document.body).innerText)) ? null : found[0];
+  }
+
+  function state(reason = "") {
+    // A box the member has answered since is off the list. One on a page the form has thrown away can't be checked any more.
+    yours = yours.filter(item => { if (!item.field.isConnected || !answered(item)) return true; unmark(item.field); return false; });
+    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item) })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [] })) };
+  }
+  const photoTypes = (field, label) => match.photo(label) && !match.yours(about(field)) ? ["image/jpeg", "image/png"].filter(type => { const takes = (field.accept || "").toLowerCase().split(",").map(part => part.trim()).filter(Boolean); return !takes.length || takes.some(part => part === type || part === "image/*" || part === "*/*" || (type === "image/jpeg" ? [".jpg", ".jpeg"] : [".png"]).includes(part)); }) : [];
+
+  async function fill({ act, release, mode }) {
+    // Tapped again: the boxes in view are done afresh, and photos and other pages stay as they are.
+    lastMode = mode; unmark(); const afresh = item => here(item) && !item.file; filled = [...filled.filter(item => !afresh(item)), ...takeBack(filled.filter(afresh))]; yours = yours.filter(item => !here(item));
+    const fields = every(), all = fields.filter(shown), had = filled.length + yours.length;
     // One form only: the one he can answer most of, never the newsletter box in the footer.
     const forms = new Map();
     for (const field of all) { const owner = field.form || field.closest("form") || document; if (!forms.has(owner)) forms.set(owner, []); forms.get(owner).push(field); }
-    const plan = fields => fields.map(field => {
-      const label = labelOf(field), type = kind(field), secret = match.yours(about(field)) || /^(cc-|one-time-code|bday|sex|new-password|current-password|username)/.test(field.autocomplete || "");
-      if (!usable(field) || secret) return { field, label, value: "" };
-      const found = match.answer(label, type, act, release, mode), most = match.limit(`${label} | ${field.placeholder || ""} | ${byIds(field.getAttribute("aria-describedby"))}`, field.maxLength);
-      return { field, label, fact: found.fact, value: found.values.find(value => match.fits(value, most) && (type === "textarea" || !value.includes("\n"))) || "" };
-    });
+    const plan = list => {
+      const done = new Set(), items = [];
+      for (const field of list) {
+        if (done.has(field)) continue;
+        const type = kind(field), group = isChoice(field) ? together(field, list) : { box: null, fields: [field] }; group.fields.forEach(other => done.add(other));
+        const label = (group.fields.length > 1 || type === "radio") && asked(group.box, field) || (isChoice(field) ? optionText(field) : labelOf(field)), item = { field, fields: group.fields, label, value: "" }; items.push(item);
+        if (group.fields.some(other => match.yours(about(other)) || /^(cc-|one-time-code|bday|sex|new-password|current-password|username)/.test(other.autocomplete || "")) || match.yours(label)) continue;
+        if (isChoice(field) && group.fields.length > 1 || type === "select") {
+          const options = type === "select" ? [...field.options].map(option => option.disabled || !option.value ? "" : option.text.trim()) : group.fields.map(optionText);
+          const found = match.choose(label, options, act, type === "checkbox" || field.multiple === true);
+          if (!field.disabled && !group.fields.some(other => other.disabled)) Object.assign(item, { fact: found.fact, picks: found.picks, value: found.picks.map(at => options[at]).join(", ") });
+          continue;
+        }
+        if (!usable(field)) continue;
+        const found = match.answer(label, type, act, release, mode), most = match.limit(`${label} | ${field.placeholder || ""} | ${byIds(field.getAttribute("aria-describedby"))}`, field.maxLength);
+        Object.assign(item, { fact: found.fact, value: found.values.find(value => match.fits(value, most) && (type === "textarea" || !value.includes("\n"))) || "" });
+      }
+      return items;
+    };
     const best = [...forms.values()].map(plan).sort((a, b) => b.filter(item => item.value).length - a.filter(item => item.value).length || b.length - a.length)[0] || [];
-    if (!best.length) return state(every.length > 2 ? "next" : document.querySelector("iframe") ? "frame" : "none");
+    if (!best.length) return state(had ? "" : fields.length > 2 ? "next" : document.querySelector("iframe") ? "frame" : "none");
     if (best.some(item => kind(item.field) === "password")) return state("sign-in");
     // Real forms split a phone over an area code and a number, and ask for a mailing address: his one phone line and the
     // act's hometown (or the city of an event) fit neither, so those boxes are the member's.
-    const asks = pattern => best.some(item => pattern.test(match.plain(item.label))), split = asks(/\b(area|country) code\b/), address = asks(/\b(street|address line|postal|zip|postcode|state|province|country|venue|event)\b/);
-    for (const item of best) if (split && item.fact === "bookingPhone" || address && item.fact === "hometown" && /^(city|town|citta|ville|ciudad)\b/.test(match.plain(item.label))) item.value = "";
-    const groups = new Set();
-    for (const { field, label, value } of best) {
-      const type = kind(field), has = type === "checkbox" || type === "radio" ? false : type === "editor" ? field.textContent.trim() : type === "select" ? field.selectedIndex > 0 : String(field.value || "").trim();
-      if (has) continue; // the member's own words stay
-      if (value) { put(field, value); filled.push({ field, label: label.slice(0, 120), value }); mark(field, "#15803d"); continue; }
-      if (type === "radio") { const group = field.name || field; if (groups.has(group)) continue; groups.add(group); }
-      const title = type === "radio" ? words(field.closest("fieldset")?.querySelector("legend")) || byIds(field.closest("[role='radiogroup']")?.getAttribute("aria-labelledby")) || label : label;
-      yours.push({ field, label: (title || "").slice(0, 120) }); mark(field, "#ff5a1f");
+    const asks = pattern => best.some(item => pattern.test(match.plain(item.label))), split = asks(/\b(area|country) code\b/), address = asks(/\b(street|address line|postal|zip|postcode|state|province|country|venue|event)\b/), mailing = asks(/\b(street|address line|postal|zip|postcode|venue|event)\b/);
+    for (const item of best) if (split && item.fact === "bookingPhone" || address && item.fact === "hometown" && /^(city|town|citta|ville|ciudad)\b/.test(match.plain(item.label)) || mailing && item.fact === "country") item.value = "";
+    // A page the form drew again has new boxes: his own words in them are still his to undo.
+    const page = best.map(item => item.label).join("|"), gone = [...filled, ...yours].filter(item => item.page === page && !item.field.isConnected); filled = filled.filter(item => !gone.includes(item)); yours = yours.filter(item => !gone.includes(item));
+    for (const { field, fields, label, value, picks } of best) {
+      const item = { field, fields, label: label.slice(0, 120), value, page };
+      if (answered(item)) { const mine = TEXT.test(kind(field)) && gone.find(old => old.label === item.label && old.value === field.value); if (mine && !filled.some(old => old.field === field)) { filled.push({ ...item, value: mine.value }); mark(field, "#15803d"); } continue; } // the member's own words stay
+      if (value && await place(item, picks)) { filled.push(item); mark(field, "#15803d"); continue; }
+      item.value = ""; if (kind(field) === "file") item.types = photoTypes(field, item.label);
+      yours.push(item); mark(field, "#ff5a1f");
     }
     return state();
   }
-  // Takes back only what he typed; a box the member changed since stays as they left it.
-  function undo() { for (const { field, value } of filled) if (field.isConnected && field.value === value) put(field, ""); filled = []; yours = []; unmark(); return state(); }
-  function show(list, index) { const field = (list === "filled" ? filled : yours)[index]?.field; if (!field?.isConnected) return false; field.scrollIntoView({ block: "center" }); field.focus({ preventScroll: true }); return true; }
-  root.sigmundForm = { fill, undo, show, state };
+  const choice = (field, on) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "checked").set.call(field, on); for (const name of ["input", "change"]) field.dispatchEvent(new Event(name, { bubbles: true })); };
+  const select = (field, picked) => { [...field.options].forEach((option, at) => { option.selected = picked.includes(at); }); for (const name of ["input", "change"]) field.dispatchEvent(new Event(name, { bubbles: true })); };
+  async function place(item, picks) {
+    const { field, fields, value } = item;
+    if (!picks) { put(field, value); return true; }
+    if (kind(field) === "select") { item.was = [...field.options].flatMap((option, at) => option.selected ? [at] : []); item.picks = picks; select(field, picks); return true; }
+    item.picks = picks; for (const at of picks) press(fields[at], "choice");
+    for (let tries = 0; tries < 5 && !picks.every(at => isOn(fields[at])); tries += 1) await wait(60);
+    if (picks.every(at => isOn(fields[at]))) return true;
+    for (const at of picks) if (isOn(fields[at])) press(fields[at], "choice"); // half an answer is none
+    return false;
+  }
+  // Takes back only what he did; an answer the member changed since stays as they left it. Returns what he couldn't undo:
+  // a box on a page the form threw away, a round button drawn by the site, a photo the site has already taken.
+  function takeBack(items) {
+    return items.filter(({ field, fields, value, picks, was, file }) => {
+      if (!field.isConnected) return true;
+      if (file) { if (!field.files.length) return true; if (field.files[0].name === file.name && field.files[0].size === file.size) { field.value = ""; for (const name of ["input", "change"]) field.dispatchEvent(new Event(name, { bubbles: true })); } return false; }
+      if (kind(field) === "select") { if ([...field.options].every((option, at) => option.selected === picks.includes(at))) select(field, was); return false; }
+      if (picks) {
+        if (!fields.every((other, at) => isOn(other) === picks.includes(at))) return false;
+        for (const at of picks) { if (kind(field) === "radio" && !native(field)) return true; if (kind(field) === "radio") choice(fields[at], false); else press(fields[at], "choice"); }
+        return false;
+      }
+      if (field.value === value) put(field, ""); return false;
+    });
+  }
+  function undo() { filled = takeBack(filled); yours = []; unmark(); return state(); }
+  // A photo the member tapped, into the box they tapped it for. Some sites upload it at once.
+  function attach(index, photo) {
+    const item = yours[index]; if (!item?.types?.includes(photo.type) || !item.field.isConnected || item.field.files.length) return state();
+    const bytes = Uint8Array.from(atob(photo.data), letter => letter.charCodeAt(0)), file = new File([bytes], photo.name, { type: photo.type }), hold = new DataTransfer(); hold.items.add(file);
+    item.field.files = hold.files; Object.assign(item, { file, value: photo.name }); yours.splice(index, 1); filled.push(item); unmark(item.field); mark(item.field, "#15803d");
+    for (const name of ["input", "change"]) item.field.dispatchEvent(new Event(name, { bubbles: true }));
+    return state();
+  }
+  async function next() {
+    const node = nextButton(), before = every().filter(shown); state();
+    if (node) {
+      press(node, "next");
+      for (let tries = 0; tries < 30; tries += 1) { await wait(100); const now = every().filter(shown); if (now.length !== before.length || now.some((field, at) => field !== before[at])) { await wait(300); return { ...state(), moved: true }; } }
+    }
+    return { ...state(), moved: false };
+  }
+  function show(list, index) { const field = (list === "filled" ? filled : yours)[index]?.field; if (!field?.isConnected || !shown(field)) return false; field.scrollIntoView({ block: "center" }); field.focus({ preventScroll: true }); return true; }
+  root.sigmundForm = { fill, undo, show, state, attach, next };
 })(globalThis);

@@ -28,8 +28,15 @@
 .open-calls .open-call__apply{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:6px;border-radius:999px;background:#15803d;color:#fff;font:800 16px/1.2 Archivo,system-ui,sans-serif;text-decoration:none}
 .open-calls .open-call__from{display:flex;align-items:center;min-height:44px;color:#a5a7ab;font-size:13px;line-height:1.35;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
 .booking-main .stage-tabs button:focus-visible,.open-calls.open-calls :is(a,button,input,textarea):focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.open-call__sigmund,.open-call__sigmund .open-call__told{display:grid;gap:8px;min-width:0}
 .open-call__pitch{display:grid;gap:8px;min-width:0}
 .open-call__pitch label{display:grid;gap:6px;color:#c9ccd1;font-size:15px;line-height:1.4}
 .open-calls textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ffffff55;border-radius:12px;background:#0b0b0c;color:#ededea;font:400 16px/1.45 Archivo,system-ui,sans-serif;resize:vertical}
-.open-call__told:empty{display:none}
+.open-call .open-call__told:empty{display:none}
 @media(min-width:760px){.stage-tabs{max-width:420px}.open-calls{padding:28px}.open-calls__list{grid-template-columns:repeat(2,minmax(0,1fr))}.open-calls__list>:is(h2,.open-calls__more){grid-column:1/-1}.open-calls__more{justify-self:center}}
+/* My list (saved-gigs.js) */
+.my-gigs{display:grid;gap:12px;min-width:0;padding:16px 0 20px;border-block:1px solid #ffffff2e}.my-gigs>.open-calls__more{justify-self:start}.my-gigs [role=status]:empty,.my-gigs .open-call__pay:empty{display:none}
+.my-gig-form{display:grid;gap:12px;min-width:0;padding:14px;border:1px solid #ff7a45;border-radius:14px;background:#151517}.my-gig-form h3{color:#fff;font:800 18px/1.25 Archivo,system-ui,sans-serif;outline:0}.my-gig-form p{color:#c9ccd1;font-size:15px;line-height:1.4}.my-gig-form .open-call__pay{color:#ff9a94;font-weight:700}
+.my-gig-form label{display:grid;gap:6px;min-width:0;color:#ededea;font:700 14px/1.3 Archivo,system-ui,sans-serif}.my-gig-form label span{color:#c9ccd1;font-weight:400;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.my-gig-form label span:empty{display:none}.my-gig-form input[type=date]{color-scheme:dark;appearance:none}
+.my-gigs .open-call__apply{padding:8px 18px;text-align:center;overflow-wrap:anywhere;min-width:0}
+.my-gig-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.open-calls .my-gig-acts .open-call__apply{margin:0;padding:0 20px;border:0;cursor:pointer}.open-calls .my-gig-acts .open-call__apply:disabled{opacity:.55}

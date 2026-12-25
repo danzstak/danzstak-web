@@ -85,7 +85,9 @@
     // Owner 24 Dec 2026: "open calls should go in the hq": the gigs to apply for, above the gigs already booked.
     const calls = node("section");
     calls.hidden = true;
-    root.append(primary, grid, tools, calls, calendar); // owner 2026-11-18: no Pivot card on Music HQ (Pivot lives in Menu)
+    // My Numbers (owner 25 Dec 2026): its own line, so the shortcuts above stay two rows of three.
+    const numbers = node("a", tr("My Numbers: records sold"), "artist-hq-tool artist-hq-numbers"); numbers.href = "numbers.html";
+    root.append(primary, grid, tools, numbers, calls, calendar); // owner 2026-11-18: no Pivot card on Music HQ (Pivot lives in Menu)
     const [epkResult, outreachResult, bookingResult, creditsResult, callsResult] = await Promise.allSettled([get("/epk"), get("/tour-manager/outreach"), get("/booking-pipeline"), get("/tour-manager/credits"), get("/sigmund?calls=1")]);
     if (!isCurrent()) return;
     // One primary action: build the EPK, publish the draft, or send a pitch.

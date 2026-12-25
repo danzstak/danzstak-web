@@ -151,13 +151,14 @@
   }
 
   // ---- Excel (.xlsx): a zip of XML. Only the words and the sheets are opened. ----
-  function fromExcel(bytes, fflate) {
+  // Every sheet as plain rows. My Numbers reads its reports with it too (stream-report.js).
+  function sheets(bytes, fflate, most = 5000) {
     const files = fflate.unzipSync(bytes, { filter: file => /^xl\/(sharedStrings\.xml|worksheets\/[^/]+\.xml)$/i.test(file.name) && file.originalSize < 40000000 }), text = name => fflate.strFromU8(files[name]);
     const words = part => decodeText([...part.replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>/g, "").matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g)].map(found => found[1]).join(""));
     const shared = files["xl/sharedStrings.xml"] ? [...text("xl/sharedStrings.xml").matchAll(/<(?:\w+:)?si(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?si>/g)].map(found => words(found[1])) : [];
     const number = letters => [...letters].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0);
-    const lists = Object.keys(files).filter(name => /worksheets/.test(name)).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).map(name => {
-      const rows = [...text(name).matchAll(/<(?:\w+:)?row\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g)].slice(0, 5000).map(row => {
+    return Object.keys(files).filter(name => /worksheets/.test(name)).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).map(name => {
+      const rows = [...text(name).matchAll(/<(?:\w+:)?row\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g)].slice(0, most).map(row => {
         const cells = [];
         for (const cell of (row[1] || "").matchAll(/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
           const at = /\br="([A-Z]{1,3})\d+"/.exec(cell[1]), kind = /\bt="(\w+)"/.exec(cell[1])?.[1], inside = cell[2] || "", raw = /<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/.exec(inside)?.[1] ?? "";
@@ -165,8 +166,11 @@
         }
         return Array.from(cells, cell => cell ?? "");
       });
-      return { table: fromRows(rows, { loose: true }), rows };
+      return rows;
     });
+  }
+  function fromExcel(bytes, fflate) {
+    const lists = sheets(bytes, fflate).map(rows => ({ table: fromRows(rows, { loose: true }), rows }));
     const table = lists.map(list => list.table).filter(Boolean).sort((a, b) => b.length - a.length)[0];
     return table || fromCells(lists.find(list => list.rows.length)?.rows || []);
   }
@@ -189,5 +193,5 @@
     return { ...found, lists: found.lists.map(list => ({ ...list, tracks: list.tracks.slice(0, MAX) })) };
   }
   const ACCEPT = ".xlsx,.csv,.txt,.tsv,.m3u,.m3u8,.nml,.xml,.json,.html,.htm,.pls,text/csv,text/comma-separated-values,text/plain,text/xml,application/xml,application/json,text/html,audio/x-mpegurl,audio/mpegurl,application/vnd.apple.mpegurl,audio/x-scpls,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/octet-stream";
-  return { read, readText, decode, ACCEPT, MAX };
+  return { read, readText, decode, sheets, ACCEPT, MAX };
 });
