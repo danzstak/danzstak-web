@@ -13,6 +13,7 @@ const path = require("node:path");
   assert.match(plugin.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
   assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
   assert.ok(face.displayName.length <= 30 && face.shortDescription.length <= 30 && face.longDescription.length <= 4000);
+  assert.equal(face.category, "Business & Operations", "the category OpenAI's checker cleared on 24 Dec 2026");
   assert.ok(face.defaultPrompt.length <= 3 && face.defaultPrompt.every(line => line.length <= 128));
   for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
     assert.match(face[key], /^https:\/\/danzstak\.com\/[a-z-]+\.html$/);
