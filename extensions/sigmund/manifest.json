@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Sigmund by DanzStak",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Fills in club, festival and press forms from your own DanzStak EPK and releases. You check it all and press Submit.",
   "minimum_chrome_version": "121",
-  "icons": { "32": "icons/32.png", "192": "icons/192.png" },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "permissions": ["storage", "activeTab", "scripting"],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "Sigmund", "default_popup": "popup.html" },
-  "content_scripts": [{ "matches": ["https://danzstak.com/setlists.html*", "https://danzstak.com/epk.html*", "https://danzstak.com/signal.html*", "https://danzstak.com/signal", "https://danzstak.com/signal?*"], "js": ["handoff.js"], "run_at": "document_start" }],
+  "content_scripts": [{ "matches": ["https://danzstak.com/setlists.html*", "https://danzstak.com/epk.html*", "https://danzstak.com/signal.html*", "https://danzstak.com/signal", "https://danzstak.com/signal?*"], "js": ["agreed.js", "handoff.js"], "run_at": "document_start" }],
   "content_security_policy": { "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'" }
 }
