@@ -8,7 +8,7 @@
         "Crea passo dopo passo il tuo press kit elettronico: bio, foto, video, uscite, concerti, stage plot e rider. Pubblicalo e condividi il link e il codice QR. Crearlo, modificarlo e inviarlo da solo è gratis, sempre." ] },
       { id: "aiEpk", q: "Cos'è l'EPK con l'AI?", a: [
         { price: "$6.30" },
-        "L'AI di DanzStak trova le tue pagine (Bandcamp, Discogs, YouTube, streaming e altro), ti chiede \"Sei tu?\" così spunti solo le tue, e scrive una bozza di EPK da tutta la tua carriera. Controlli ogni parola prima che venga pubblicato qualcosa. Include tutti i restyling con l'AI che vuoi, 3 ogni 24 ore." ] },
+        "L'AI di DanzStak trova le tue pagine (Discogs, YouTube, streaming e altro), ti chiede \"Sei tu?\" così spunti solo le tue, e scrive una bozza di EPK da tutta la tua carriera. Controlli ogni parola prima che venga pubblicato qualcosa. Include tutti i restyling con l'AI che vuoi, 3 ogni 24 ore." ] },
       { id: "aiRedesign", q: "Cos'è il restyling con l'AI?", a: [
         { price: "Gratis" },
         "L'AI riscrive e ridisegna un EPK che ha creato per te. Non cambia niente finché non l'hai controllato. È incluso nel tuo EPK con l'AI: quanti ne vuoi, 3 ogni 24 ore. Ognuno si riapre 24 ore dopo che l'hai usato, e la schermata dice quando si apre il prossimo. Non si vende da solo." ] },
@@ -208,10 +208,11 @@
       { id: "build", q: "Come creo il mio EPK?", a: [
         { steps: ["Menu → Crea EPK. La guida ha cinque passi: nome, presentazione o bio, un link alla musica, una foto stampa, un contatto booking.", "Aggiungi il resto che hai: uscite, concerti, link video, file stampa, stage plot e rider.", "Scegli uno stile: Techno, Punk, Metal, House / EDM, o uno stile per feste e stagioni (Stagionale, che cambia con il calendario, Natale, Capodanno, San Valentino e altri). Cambiare stile non cambia mai le tue parole.", "Tocca Salva bozza privata quando vuoi. Una bozza non la vede nessuno."] },
         "DanzStak non ospita musica: aggiungi link a Bandcamp, SoundCloud, Spotify, YouTube e altri.",
-        "Sotto Uscite, Trova le copertine dai miei link prende la copertina di ogni disco dai tuoi link di Bandcamp, Spotify, Apple Music, Tidal, Deezer e altri. Conferma che sono tue e finiscono sulle loro uscite.", "Un'uscita con lo stesso nome di uno dei tuoi link in Ascolta ha un tasto play sulla copertina: apre il lettore del sito (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak non conserva mai la tua musica." ] },
+        "Sotto Uscite, Trova le copertine dai miei link prende la copertina di ogni disco dai tuoi link di Spotify, Apple Music, Tidal, Deezer e altri. Conferma che sono tue e finiscono sulle loro uscite.", "Un'uscita con lo stesso nome di uno dei tuoi link in Ascolta ha un tasto play sulla copertina: apre il lettore del sito (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak non conserva mai la tua musica.",
+        "Per Bandcamp, incolla il codice del suo lettore sotto Link musicali: nella pagina del disco scegli Share / Embed, poi Embed, e copia tutto il codice. Senza, il disco su Bandcamp appare come link. La copertina la aggiungi tu in File stampa." ] },
       { id: "verifyAct", q: "Perché non posso ancora pubblicare?", a: [
         "Un artista o una band vanno verificati prima che l'EPK diventi pubblico, così nessuno può pubblicare a tuo nome. Scegli un modo:",
-        { list: ["Il tuo sito web: aggiungi il breve tag che ti dà DanzStak.", "Un codice su una pagina pubblica: incolla il codice nella bio di Bandcamp, SoundCloud, Instagram o YouTube.", "Controllo di un editor: manda un link a un concerto in programma, alla pagina di un'etichetta o a un articolo che parla di te."] },
+        { list: ["Il tuo sito web: aggiungi il breve tag che ti dà DanzStak.", "Un codice su una pagina pubblica: incolla il codice nella bio di SoundCloud, Instagram o YouTube.", "Controllo di un editor: manda un link a un concerto in programma, alla pagina di un'etichetta o a un articolo che parla di te."] },
         "DanzStak non chiede mai un documento o un selfie. Un EPK verificato mostra \"Artista verificato su DanzStak\"." ] },
       { id: "publish", q: "Come lo pubblico e lo condivido?", a: [
         "Tocca Pubblica EPK. Ricevi un link pubblico da copiare. Nella pagina pubblica hai anche PDF stampa, PDF completo e un codice QR.",
@@ -229,7 +230,7 @@
         "Dai il nome del tuo progetto e la tua città. L'AI cerca sul web, apre e legge le pagine che trova e i link dei tuoi post di Facebook, decide quali pagine sono davvero tue (non di un altro progetto con lo stesso nome) e scrive tutto il kit. Aggiungi anche il tuo download di Facebook e userà i tuoi post ed eventi. Non devi spuntare niente; ogni sezione fatta dall'AI è segnata, così correggi ciò che è sbagliato prima di pubblicare.",
         "Include 3 riscritture, tutti i restyling che vuoi (3 ogni 24 ore) e un'email di booking.",
         "Ti mostra anche le immagini trovate sulle tue pagine: copertine dei dischi, foto e il tuo logo. Tocca quelle che non vuoi, conferma che puoi usarle, ed entrano nel tuo kit. Puoi cambiarle più tardi in File stampa.",
-        "Va oltre la prima pagina: ogni disco, brano e mix a cui rimandano le tue pagine (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) dà la sua copertina, e ogni video che spunti dà un fotogramma.",
+        "Va oltre la prima pagina: ogni disco, brano e mix a cui rimandano le tue pagine (SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) dà la sua copertina, e ogni video che spunti dà un fotogramma.",
         "Cerca anche su YouTube e Vimeo i tuoi live set, video e canale. Quelli tuoi riempiono la sezione Video del tuo EPK, prima i live set.",
         "Cerca anche su Mixcloud e su molti negozi e siti di streaming. Per togliere una pagina sbagliata, tocca Qualcosa non va? Controlla le pagine prima della creazione.",
         "Costa $6.30 ($5 + commissione). I pagamenti sono reali: l'importo viene addebitato sulla tua carta." ] }

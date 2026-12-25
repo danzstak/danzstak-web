@@ -8,7 +8,7 @@
         "Crea tu dossier de prensa electrónico paso a paso: biografía, fotos, vídeo, lanzamientos, conciertos, plano de escenario y rider. Publícalo y comparte su enlace y su código QR. Crearlo, editarlo y enviarlo tú mismo es gratis, siempre." ] },
       { id: "aiEpk", q: "¿Qué es el EPK con IA?", a: [
         { price: "$6.30" },
-        "La IA de DanzStak encuentra tus propias páginas (Bandcamp, Discogs, YouTube, streaming y más), te pregunta \"¿Eres tú?\" para que marques solo las tuyas, y escribe un borrador de EPK con toda tu carrera. Revisas cada palabra antes de que se publique nada. Incluye todos los rediseños con IA que quieras, 3 cada 24 horas." ] },
+        "La IA de DanzStak encuentra tus propias páginas (Discogs, YouTube, streaming y más), te pregunta \"¿Eres tú?\" para que marques solo las tuyas, y escribe un borrador de EPK con toda tu carrera. Revisas cada palabra antes de que se publique nada. Incluye todos los rediseños con IA que quieras, 3 cada 24 horas." ] },
       { id: "aiRedesign", q: "¿Qué es el rediseño con IA?", a: [
         { price: "Gratis" },
         "La IA reescribe y rediseña un EPK que hizo para ti. No cambia nada hasta que lo hayas revisado. Viene con tu EPK con IA: todos los que quieras, 3 cada 24 horas. Cada uno se abre de nuevo 24 horas después de usarlo, y la pantalla dice cuándo se abre el siguiente. No se vende por separado." ] },
@@ -208,10 +208,11 @@
       { id: "build", q: "¿Cómo creo mi EPK?", a: [
         { steps: ["Menú → Creador de EPK. La guía tiene cinco pasos: nombre, propuesta o bio, un enlace de música, una foto de prensa, un contacto de contratación.", "Añade lo demás que tengas: lanzamientos, conciertos, enlaces de video, archivos de prensa, plano de escenario y riders.", "Elige un estilo: Techno, Punk, Metal, House / EDM, o un estilo de fiestas y estaciones (De temporada, que cambia con el calendario, Navidad, Nochevieja, San Valentín y otros). Cambiar el estilo nunca cambia tus palabras.", "Toca Guardar borrador privado cuando quieras. Nadie ve un borrador."] },
         "DanzStak no aloja música: añade enlaces a Bandcamp, SoundCloud, Spotify, YouTube y otros.",
-        "En Lanzamientos, Buscar portadas en mis enlaces trae la portada de cada disco desde tus enlaces de Bandcamp, Spotify, Apple Music, Tidal, Deezer y otros. Confirma que son tuyas y van a sus lanzamientos.", "Un lanzamiento con el mismo nombre que uno de tus enlaces de Escuchar tiene un botón de play en su portada: abre el reproductor del sitio (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak nunca guarda tu música." ] },
+        "En Lanzamientos, Buscar portadas en mis enlaces trae la portada de cada disco desde tus enlaces de Spotify, Apple Music, Tidal, Deezer y otros. Confirma que son tuyas y van a sus lanzamientos.", "Un lanzamiento con el mismo nombre que uno de tus enlaces de Escuchar tiene un botón de play en su portada: abre el reproductor del sitio (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak nunca guarda tu música.",
+        "Para Bandcamp, pega el código de su reproductor en Enlaces de música: en la página del disco elige Share / Embed, luego Embed, y copia todo el código. Sin él, tu disco de Bandcamp aparece como enlace. Añade tú la portada en Archivos de prensa." ] },
       { id: "verifyAct", q: "¿Por qué todavía no puedo publicar?", a: [
         "Un proyecto debe estar verificado antes de que su EPK sea público, para que nadie pueda publicar con tu nombre. Elige una forma:",
-        { list: ["Tu propio sitio web: añade la etiqueta corta que te da DanzStak.", "Un código en una página pública: pega el código en tu bio de Bandcamp, SoundCloud, Instagram o YouTube.", "Revisión de un editor: envía un enlace a un anuncio de concierto, una página de sello o una mención en prensa."] },
+        { list: ["Tu propio sitio web: añade la etiqueta corta que te da DanzStak.", "Un código en una página pública: pega el código en tu bio de SoundCloud, Instagram o YouTube.", "Revisión de un editor: envía un enlace a un anuncio de concierto, una página de sello o una mención en prensa."] },
         "DanzStak nunca pide un documento de identidad ni un selfie. Un EPK verificado muestra \"Artista verificado en DanzStak\"." ] },
       { id: "publish", q: "¿Cómo lo publico y lo comparto?", a: [
         "Toca Publicar EPK. Recibes un enlace público para copiar. En la página pública también tienes PDF de prensa, PDF completo y un código QR.",
@@ -229,7 +230,7 @@
         "Das el nombre de tu proyecto y tu ciudad. La IA busca en la web, abre y lee las páginas que encuentra y los enlaces de tus publicaciones de Facebook, decide qué páginas son realmente tuyas (no de otro proyecto con el mismo nombre) y redacta el dosier entero. Añade también tu descarga de Facebook y usará tus publicaciones y eventos. No tienes que marcar nada; cada sección hecha por la IA queda marcada para que corrijas lo que esté mal antes de publicar.",
         "Incluye 3 reescrituras, todos los rediseños que quieras (3 cada 24 horas) y un correo de contratación.",
         "También muestra las imágenes que encontró en tus páginas: portadas de discos, fotos y tu logo. Toca las que no quieras, confirma que puedes usarlas, y entran en tu dosier. Puedes cambiarlas más tarde en Archivos de prensa.",
-        "Va más allá de la primera página: cada disco, tema y mix al que enlazan tus páginas (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) da su portada, y cada video que marques da un fotograma.",
+        "Va más allá de la primera página: cada disco, tema y mix al que enlazan tus páginas (SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) da su portada, y cada video que marques da un fotograma.",
         "También busca en YouTube y Vimeo tus sets en vivo, videos y canal. Los tuyos llenan la sección Video de tu EPK, primero los sets en vivo.",
         "También busca en Mixcloud y en muchas tiendas y sitios de streaming. Para quitar una página equivocada, toca ¿Algo no está bien? Revisa las páginas antes de crear.",
         "Cuesta $6.30 ($5 + comisión). Los pagos son reales: se cobra a tu tarjeta." ] }

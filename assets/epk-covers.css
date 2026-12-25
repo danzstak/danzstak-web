@@ -1,5 +1,9 @@
 /* Record covers from the artist's own release links (owner 2026-12-01: "Need to pull those album covers"). */
 .epk-covers{display:grid;gap:10px;margin:-4px 0 16px}
+.epk-bandcamp{display:grid;gap:8px;margin:0 0 16px}
+.epk-bandcamp .hint,.epk-bandcamp-status{margin:0}
+.epk-bandcamp-status:empty{display:none}
+.epk-bandcamp-add{justify-self:start;min-height:44px}
 .epk-covers-find{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--sk-rule,#c9ccd1);border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .epk-covers-find::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,var(--sk-accent,#ff5a1f) 0 22%,transparent 24%),repeating-radial-gradient(circle,currentColor 0 1px,transparent 1px 3px);opacity:.9}
 .epk-covers-find:disabled{opacity:.6}

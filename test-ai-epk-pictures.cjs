@@ -64,31 +64,13 @@ function fakeDb() {
   const { createAiEpk, AI_EPK_KEYS, pagePictures, pictureType, safeFetchPicture } = ai;
 
   // ---- what a page offers ----
-  const bandcamp = `<html><head><title>Music | Night Shift</title>
-    <meta property="og:title" content="Night Shift"><meta property="og:image" content="https://f4.bcbits.com/img/0001_23.jpg"></head><body>
-    <div id="customHeader"><a href="/"><img src="https://f4.bcbits.com/img/0009_100.png"></a></div>
-    <img class="band-photo" src="https://f4.bcbits.com/img/0002_21.jpg">
-    <ol id="music-grid">
-      <li data-item-id="album-1" class="music-grid-item square first-four"><a href="/album/signal-lost"><div class="art"><img src="https://f4.bcbits.com/img/a111_2.jpg" alt=""></div><p class="title">Signal Lost &amp; Found<br><span class="artist-override">Night Shift</span></p></a></li>
-      <li data-item-id="album-2" class="music-grid-item square"><a href="/album/low"><div class="art"><img class="lazy" src="/img/0.gif" data-original="https://f4.bcbits.com/img/a222_2.jpg" alt=""></div><p class="title">Low</p></a></li>
-      <li class="music-grid-item"><a href="/album/x"><img src="http://insecure.example.com/a.jpg"><p class="title">Insecure</p></a></li>
-    </ol><img src="https://tracker.example.com/pixel.gif"></body></html>`;
-  const found = pagePictures(bandcamp, "https://nightshift.bandcamp.com/music");
-  assert.deepEqual(found.map(p => [p.kind, p.title, p.url]), [
-    ["photo", "Night Shift", "https://f4.bcbits.com/img/0001_10.jpg"],
-    ["jacket", "Signal Lost & Found", "https://f4.bcbits.com/img/a111_10.jpg"],
-    ["jacket", "Low", "https://f4.bcbits.com/img/a222_10.jpg"],
-    ["photo", "", "https://f4.bcbits.com/img/0002_10.jpg"],
-    ["logo", "", "https://f4.bcbits.com/img/0009_10.png"]
-  ], "the page's own picture, the covers in the music grid with their names (full size, lazy ones too), the band photo and the header; nothing over plain http, no tracking pixel");
-  assert.ok(found.every(p => p.pageUrl === "https://nightshift.bandcamp.com/music"));
-  const album = pagePictures('<meta property="og:title" content="Signal Lost, by Night Shift"><meta property="og:image" content="https://f4.bcbits.com/img/a111_5.jpg">', "https://nightshift.bandcamp.com/album/signal-lost");
-  assert.deepEqual(album.map(p => [p.kind, p.title]), [["jacket", "Signal Lost"]], "a release page's picture is that record's jacket, named after the record");
+  const album = pagePictures('<title>x</title><meta property="og:type" content="music.album"><meta property="og:title" content="Signal Lost, by Night Shift"><meta property="og:image" content="https://i.scdn.co/image/a111">', "https://open.spotify.com/album/1");
+  assert.deepEqual(album.map(p => [p.kind, p.title, p.url, p.pageUrl]), [["jacket", "Signal Lost", "https://i.scdn.co/image/a111", "https://open.spotify.com/album/1"]], "a release page's picture is that record's jacket, named after the record");
   assert.deepEqual(pagePictures('<meta name="twitter:image" content="/img/press.jpg">', "https://nightshift.example.com/about").map(p => [p.kind, p.url]), [["photo", "https://nightshift.example.com/img/press.jpg"]], "a relative address is read against its page");
   assert.deepEqual(pagePictures('<meta property="og:image" content="javascript:alert(1)">', "https://x.example.com/"), []);
   assert.deepEqual(pagePictures('<meta property="og:image" content="https://x.example.com/a.svg">', "https://x.example.com/"), [], "no SVG (it can carry script)");
   assert.deepEqual(pagePictures("<html></html>", "not a url"), []);
-  assert.ok(pagePictures(Array.from({ length: 40 }, (_, i) => `<li class="music-grid-item"><img src="https://f4.bcbits.com/img/a${i}_2.jpg"><p class="title">R${i}</p></li>`).join(""), "https://a.bandcamp.com/").length <= 24, "at most 24 from one page");
+  assert.ok(pagePictures(Array.from({ length: 40 }, (_, i) => `{"artwork_url":"https://i1.sndcdn.com/artworks-${i}-x-large.jpg","id":${i},"title":"R${i}"}`).join(","), "https://soundcloud.com/a").length === 24, "at most 24 from one page");
 
   // ---- what counts as a picture file ----
   const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 7)]), png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);
@@ -121,10 +103,15 @@ function fakeDb() {
   const before = asked.length;
   assert.equal(await safeFetchPicture({ fetcher: web, resolver: privateDns })("https://intranet.example.com/cover.jpg"), null, "a private address is never asked");
   assert.equal(await fetchPicture("http://img.example.com/cover.jpg"), null, "plain http is never asked");
-  assert.equal(asked.length, before, "neither refused address was requested");
+  // Bandcamp: its pages and its picture server are never asked, nor through a redirect.
+  assert.equal(await fetchPicture("https://f4.bcbits.com/img/a1_10.jpg"), null);
+  const pagesAsked = [], reader = ai.safeFetchPage({ resolver: publicDns, fetcher: async url => { pagesAsked.push(url); return response(302, Buffer.alloc(0), { location: "https://nightshift.bandcamp.com/album/x" }); } });
+  assert.equal((await reader("https://nightshift.bandcamp.com/album/x")).ok, false); assert.deepEqual(pagesAsked, []);
+  assert.equal((await reader("https://short.example.com/x")).ok, false); assert.ok(pagesAsked.length && !pagesAsked.some(url => /bandcamp/.test(url)));
+  assert.equal(asked.length, before, "no refused address was requested");
 
   // ---- a build offers them by number; the route hands out only this build's pictures ----
-  const userId = "user_12345678", origin = "https://danzstak.com", LINK = "https://nightshift.bandcamp.com";
+  const userId = "user_12345678", origin = "https://danzstak.com", LINK = "https://soundcloud.com/nightshift";
   const corsHeaders = o => o === origin ? { "access-control-allow-origin": o } : {};
   const event = (method, path, body) => ({ requestContext: { http: { method } }, rawPath: path, headers: { origin }, body: body === undefined ? "" : JSON.stringify(body) });
   const parse = res => JSON.parse(res.body);
@@ -178,27 +165,27 @@ function fakeDb() {
   assert.equal((await plain.service(event("GET", "/epk/ai/picture/0"))).statusCode, 404);
 
   // Digging deeper (owner 2026-12-01: "the image selector should have many more choices you not digging deep enough"): the
-  // build opens each record page the Bandcamp page links to for its cover, and offers a still from each ticked video.
+  // build opens each record page a confirmed page links to for its cover, and offers a still from each ticked video.
   const { recordLinks, videoStill, AI_EPK_MAX_RECORD_PAGES } = await import(require("node:url").pathToFileURL(require("node:path").resolve("infrastructure/auth-api/ai-epk.mjs")).href);
-  assert.deepEqual(recordLinks('<a href="/album/latch-on">x</a><a href="https://nightshift.bandcamp.com/track/spermbot/">y</a><a href="/album/latch-on">dup</a><a href="https://evil.example/album/x">z</a><a href="/music">m</a>', LINK + "/music"), [LINK + "/album/latch-on", LINK + "/track/spermbot"], "same site's album and track pages only, once each");
-  assert.deepEqual(recordLinks('<a href="/album/x">x</a>', "https://open.spotify.com/artist/1"), [], "only Bandcamp pages are followed");
+  assert.deepEqual(recordLinks('<a href="/album/latch-on">x</a>', "https://nightshift.bandcamp.com/music"), [], "Bandcamp's pages are not followed (its policy, 2026-12-25)");
+  assert.deepEqual(recordLinks('<a href="/album/x">x</a>', "https://open.spotify.com/artist/1"), [], "an address that is no record is not followed");
   assert.deepEqual(recordLinks('<a href="/eroticon/rudedog-feel">t</a><a href="/eroticon/sets/live-1">s</a><a href="/eroticon/followers">f</a><a href="/someoneelse/track">o</a><a href="/eroticon">me</a>', "https://soundcloud.com/eroticon"), ["https://soundcloud.com/eroticon/rudedog-feel", "https://soundcloud.com/eroticon/sets/live-1"], "SoundCloud: this account's tracks and sets only");
   assert.deepEqual(recordLinks('<a href="/eroticon/warehouse-mix-2024/">m</a><a href="/eroticon/uploads/">u</a><a href="/dj-other/mix/">x</a>', "https://www.mixcloud.com/eroticon/"), ["https://www.mixcloud.com/eroticon/warehouse-mix-2024"], "Mixcloud: this account's shows only");
   assert.deepEqual(recordLinks('<a href="/album/4aawyAB9vmqN3uQ7FjRGTy">a</a><a href="/artist/4aawyAB9vmqN3uQ7FjRGTy">b</a>', "https://open.spotify.com/artist/1"), ["https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy"]);
   assert.deepEqual(recordLinks('<a href="/us/album/latch-on/123">a</a>', "https://music.apple.com/us/artist/eroticon/9"), ["https://music.apple.com/us/album/latch-on/123"]);
   const { recordKind } = await import(require("node:url").pathToFileURL(require("node:path").resolve("infrastructure/auth-api/ai-epk.mjs")).href);
-  assert.equal(recordKind("https://eroticon.bandcamp.com/album/latch-on"), "jacket"); assert.equal(recordKind("https://soundcloud.com/eroticon/rudedog-feel"), "artwork"); assert.equal(recordKind("https://www.mixcloud.com/eroticon/warehouse-mix/"), "artwork"); assert.equal(recordKind("https://www.deezer.com/fr/album/302127"), "jacket"); assert.equal(recordKind("https://tidal.com/browse/album/1234"), "jacket"); assert.equal(recordKind("https://www.beatport.com/release/latch-on/123"), "jacket"); assert.equal(recordKind("https://evil.example/album/x"), "");
+  assert.equal(recordKind("https://eroticon.bandcamp.com/album/latch-on"), ""); assert.equal(recordKind("https://soundcloud.com/eroticon/rudedog-feel"), "artwork"); assert.equal(recordKind("https://www.mixcloud.com/eroticon/warehouse-mix/"), "artwork"); assert.equal(recordKind("https://www.deezer.com/fr/album/302127"), "jacket"); assert.equal(recordKind("https://tidal.com/browse/album/1234"), "jacket"); assert.equal(recordKind("https://www.beatport.com/release/latch-on/123"), "jacket"); assert.equal(recordKind("https://evil.example/album/x"), "");
   assert.equal(videoStill("https://www.youtube.com/watch?v=abcdefghijk"), "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg");
   assert.equal(videoStill("https://youtu.be/abcdefghijk"), "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg");
   assert.equal(videoStill("https://vimeo.com/123"), "");
   {
-    const VIDEO = "https://www.youtube.com/watch?v=abcdefghijk", records = Array.from({ length: 6 }, (_, i) => `${LINK}/album/record-${i}`), opened = [];
-    const digPage = async url => { opened.push(url); if (url === normal(LINK)) return { ok: true, url, title: "Night Shift", text: "Night Shift, Oakland punk.", pictures: [{ url: "https://img.example.com/band.jpg", kind: "photo", title: "", pageUrl: LINK }], records };
+    const PAGE = "https://music.apple.com/us/artist/night-shift/9", VIDEO = "https://www.youtube.com/watch?v=abcdefghijk", records = Array.from({ length: 6 }, (_, i) => `https://music.apple.com/us/album/record-${i}`), opened = [];
+    const digPage = async url => { opened.push(url); if ([PAGE, LINK].includes(normal(url))) return { ok: true, url, title: "Night Shift", text: "Night Shift, Oakland punk.", pictures: [{ url: "https://img.example.com/band.jpg", kind: "photo", title: "", pageUrl: PAGE }], records };
       const n = url.split("-").pop(); return { ok: true, url, title: `Record ${n}`, text: "", pictures: [{ url: `https://img.example.com/cover-${n}.jpg`, kind: "jacket", title: `Record ${n}`, pageUrl: url }, { url: "https://img.example.com/other.jpg", kind: "photo", title: "", pageUrl: url }] }; };
     function normal(value) { return value.replace(/\/$/, ""); }
     const db = fakeDb(); db.records.set(`${userId}|${AI_EPK_KEYS.credits}`, { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits }, builds: { N: "1" }, purchasedBuilds: { N: "1" } });
     const dig = createAiEpk({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search: null, fetchPage: digPage, fetchPicture, log: () => {} });
-    await dig(event("POST", "/epk/ai/identify", { input: { artistName: "Night Shift", city: "Oakland", links: [LINK, VIDEO] } }));
+    await dig(event("POST", "/epk/ai/identify", { input: { artistName: "Night Shift", city: "Oakland", links: [PAGE, LINK, VIDEO] } }));
     let job = parse(await dig(event("POST", "/epk/ai/build", {}))).job;
     for (let n = 0; n < 20 && !["draft_ready", "failed"].includes(job.status); n++) job = parse(await dig(event("POST", "/epk/ai/step", {}))).job;
     assert.equal(job.status, "draft_ready");

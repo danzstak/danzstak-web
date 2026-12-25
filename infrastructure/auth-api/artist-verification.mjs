@@ -15,7 +15,7 @@
 import { createHash, randomInt } from "node:crypto";
 import { lookup, resolveTxt } from "node:dns/promises";
 import { isIP } from "node:net";
-import { safePublicUrl } from "./link-preview.mjs";
+import { offLimits, safePublicUrl } from "./link-preview.mjs";
 import { PROTECTED_ARTIST_NAMES } from "./protected-artist-names.mjs";
 
 export const CODE_TTL_SECONDS = 24 * 3600;
@@ -187,6 +187,7 @@ const CHECK_MESSAGES = {
   not_found: "We could not find your code on that page yet. Save the page with the code, wait a minute and check again.",
   name_missing: "We found the code, but that page does not name your act. Use the act's own page.",
   unsafe_url: "Use a public https link to the act's page.",
+  bandcamp: "Bandcamp doesn't let other sites read its pages. Use another page of the act's, or your own website.",
   unreachable: "That page could not be opened right now. Check the link or try again shortly.",
   dns_not_found: "We could not find the TXT record yet. DNS changes can take up to an hour.",
   bad_domain: "Enter the act's domain, like theband.com."
@@ -292,6 +293,7 @@ export function createArtistVerification({ db, commands, tableName, authenticate
       if (num(item, "checksOnCode") >= MAX_CHECKS_PER_CODE) return [429, { error: "Too many checks for this code. Get a new code tomorrow or ask for a manual review." }];
       const target = method === "dns" ? validDomain(body.domain) : String(body.url || "").trim().slice(0, 600);
       if (!target) return [400, { error: method === "dns" ? CHECK_MESSAGES.bad_domain : CHECK_MESSAGES.unsafe_url }];
+      if (method !== "dns" && offLimits(target)) return [400, { error: CHECK_MESSAGES.bandcamp }];
       const at = nowIso();
       try {
         await db.send(new UpdateItemCommand({ TableName: tableName, Key: recordKey(userId, key), UpdateExpression: "SET checksOnCode = if_not_exists(checksOnCode, :zero) + :one, lastCheckAt = :at, lastCheckEpoch = :now", ConditionExpression: "code = :code AND (attribute_not_exists(checksOnCode) OR checksOnCode < :max) AND (attribute_not_exists(lastCheckEpoch) OR lastCheckEpoch <= :spacing)", ExpressionAttributeValues: { ":zero": { N: "0" }, ":one": { N: "1" }, ":at": { S: at }, ":now": { N: String(nowSeconds()) }, ":code": { S: code }, ":max": { N: String(MAX_CHECKS_PER_CODE) }, ":spacing": { N: String(nowSeconds() - CHECK_SPACING_SECONDS) } } }));

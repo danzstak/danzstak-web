@@ -17,12 +17,16 @@ function privateAddress(address) {
   return v6 === "::1" || v6 === "::" || v6.startsWith("fc") || v6.startsWith("fd") || v6.startsWith("fe80") || v6.startsWith("::ffff:127.") || v6.startsWith("::ffff:10.") || v6.startsWith("::ffff:192.168.");
 }
 
+// Sites whose terms say no to being read by a program: Bandcamp ("Not to scrape any text, media, or other data or content from the site", its
+// policy of 10 June 2026; owner 25 Dec 2026, asked whether to stop reading its pages: "yes"). Every page and picture reader goes through
+// safePublicUrl, for the address and for each redirect, so none of them ever asks these sites for anything.
+export function offLimits(value) { try { return /(^|\.)(bandcamp\.com|bcbits\.com)\.?$/i.test(new URL(String(value)).hostname); } catch { return false; } }
 export async function safePublicUrl(raw, resolver = lookup) {
   let url;
   try { url = new URL(String(raw || "").trim()); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) return null;
   const host = url.hostname.toLowerCase();
-  if (!host.includes(".") || host.endsWith(".local") || host.endsWith(".internal") || host === "localhost" || isIP(host)) return null;
+  if (!host.includes(".") || host.endsWith(".local") || host.endsWith(".internal") || host === "localhost" || isIP(host) || offLimits(url.href)) return null;
   try {
     const addresses = await resolver(host, { all: true });
     if (!addresses.length || addresses.some(entry => privateAddress(entry.address))) return null;

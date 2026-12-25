@@ -57,7 +57,8 @@ for (const page of ["feed.html", "profile.html"]) {
   assert.equal((await linkPreview("https://youtu.be/AAAAAAAAAA4", { resolver: publicDns, fetcher: down })).playable, null, "unknown when YouTube can't be reached");
   await linkPreview("https://youtu.be/AAAAAAAAAA4", { resolver: publicDns, fetcher: down });
   assert.equal(calls, 2, "an unknown answer isn't cached");
-  const music = await linkPreview("https://example.bandcamp.com/album/x", { resolver: publicDns, fetcher: async () => page });
+  assert.equal(await linkPreview("https://example.bandcamp.com/album/x", { resolver: publicDns, fetcher: async () => { throw new Error("Bandcamp was asked"); } }), null, "Bandcamp's pages are not read (its policy, 2026-12-25)");
+  const music = await linkPreview("https://soundcloud.com/example/x", { resolver: publicDns, fetcher: async () => page });
   assert.equal(music.playable, null, "only YouTube and Vimeo are checked");
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /item\.embed === false \? \{ embed: false \}/, "the EPK keeps a video's embed:false mark");
