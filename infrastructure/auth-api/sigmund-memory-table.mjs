@@ -218,7 +218,7 @@ const ownPage = (url, ...hosts) => {
   if (!host || !hosts.some(own => baseDomain(own) === baseDomain(host))) throw new MemoryRefused("a page that is not the place's own");
   return String(url).slice(0, 300);
 };
-const foundViaOk = via => /^(?:search|station|hand|directory|task:[a-f0-9]{12})$/.test(via) || (via.startsWith("link:") && hostOf(via.slice(5)) === via.slice(5));
+const foundViaOk = via => /^(?:search|station|hand|directory|list|task:[a-f0-9]{12})$/.test(via) || (via.startsWith("link:") && hostOf(via.slice(5)) === via.slice(5));
 
 // place#<host> / now: the latest look. Replaces sigmund#seen:<host> (3b).
 export function placeNowItem({ host, kind = "", code = "", reason = "", at, foundBy = "sigmund", foundVia = "search", contactVerdict = "", contactCheckedAt = "", readOn = "", recheckAfter = "" }) {

@@ -34,6 +34,10 @@ export const LESSON_READ = 5000; // the most search (and city) lessons read at a
 export const DAY_PREFIX = "sigmund#day#";
 export const SUPPRESSION_MAX_AGE_MS = 2 * 86400000;
 export const FOUND_CONTACTS_KEY = "contacts/sigmund-found.json";
+// The night list check's open list (sigmund-finder.mjs LIST_CAPS), in the brain bucket: { name, source, entries: [{ host,
+// name, kind, region, country, countryCode, topics, outletKind, source, sourceUrl }] }. Sites only, never an address.
+// Where the next run starts is on ops#sigmund (`listFrom`, a position in the list).
+export const LISTS_KEY = "finder/lists.json";
 // The verify pass reads the directory in small pages from where the last pass stopped (settings `verifyFrom`).
 export const VERIFY_SCAN_PAGE = 500;
 export const VERIFY_SCAN_PAGES = 8;
@@ -571,6 +575,18 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     // A row already counted in the totals became verified: only the verified count moves.
     async bumpVerified(kind) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(ASSETS_ID) }, UpdateExpression: "SET #type = :type ADD #verified :one", ExpressionAttributeNames: { "#type": "type", "#verified": `verified_${kind}` }, ExpressionAttributeValues: { ":type": S("ops_assets"), ":one": N(1) } }));
+    },
+    // The next slice of the open list: { name, from, total, entries } or null when there is no list.
+    async listEntries(limit) {
+      let list;
+      try { list = await readJson(buckets.brain, LISTS_KEY); } catch (error) { if (error?.name === "NoSuchKey") return null; throw error; }
+      const all = Array.isArray(list?.entries) ? list.entries : [];
+      let from = Number((await getSettings()).listFrom?.N || 0);
+      if (!Number.isInteger(from) || from < 0 || from >= all.length) from = 0;
+      return { name: String(list?.name || "list").slice(0, 60), from, total: all.length, entries: all.slice(from, from + Math.max(0, Number(limit) || 0)).map(entry => ({ ...entry, source: entry?.source || list?.source || "" })) };
+    },
+    async saveListFrom(n) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET listFrom = :n", ExpressionAttributeValues: { ":n": N(Math.max(0, Math.floor(Number(n) || 0))) } }));
     },
     async saveVerifyFrom(key) {
       await db.send(new UpdateItemCommand(key

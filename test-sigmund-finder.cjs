@@ -835,6 +835,78 @@ const fs = require("node:fs");
   assert.deepEqual(S.runPlan(lessonBrain, { braveTotal: 60, stationTotal: 0 }).map(item => item.query), S.runPlan(lessonBrain, { braveTotal: 60, stationTotal: 0, rests: null }).map(item => item.query));
   assert.equal(S.runPlan(lessonBrain, { braveTotal: 60, stationTotal: 0 }).length, 4);
 
+  // The night list check (owner 24 Dec 2026: "yes let sigmund check lists at night"): an open list points to sites; each is
+  // read on its own website with the four-part desk test, and only a verified desk becomes a row.
+  Object.assign(pages, {
+    "https://news-a.example/": { body: `<h1>News A</h1><a href="https://news-a.example/contact">Contact us</a>` },
+    "https://news-a.example/contact": { body: `<p>Tips: newsroom@news-a.example</p>` },
+    "https://news-b.example/": { body: `<p>Write to newsb@gmail.com</p>` },
+    "https://news-p.example/": { body: `<p>This domain is for sale. Buy this domain.</p>` }
+  });
+  const listEntries = [
+    { host: "news-a.example", name: "News A", kind: "outlet", region: "Ohio", country: "United States", countryCode: "US", topics: "local news", outletKind: "news site", sourceUrl: "https://lists.example/news" },
+    { host: "news-b.example", name: "News B", kind: "outlet", region: "Ohio" },
+    { host: "news-p.example", name: "News P", kind: "outlet" },
+    { host: "known.example", name: "Known", kind: "outlet" },
+    { host: "seen.example", name: "Seen", kind: "outlet" },
+    { host: "news-down.example", name: "Down", kind: "outlet" },
+    { host: "facebook.com", name: "FB", kind: "outlet" },
+    { host: "nameless.example", name: "", kind: "outlet" },
+    { host: "hotel2.example", name: "Hotel", kind: "lodging" }
+  ];
+  const listStore = (entries = listEntries, from = 5, total = 400) => {
+    const store = makeStore();
+    Object.assign(store, { listFrom: [], asked: 0,
+      listEntries: async limit => { store.asked = limit; return { name: "us-local-news", from, total, entries }; },
+      saveListFrom: async n => { store.writes.push(["listFrom", n]); store.listFrom.push(n); } });
+    return store;
+  };
+  fetched.length = 0;
+  const lStore = listStore();
+  const lOut = await S.createSigmundFinder({ ...deps(lStore), search: null, dryRun: false }).run();
+  assert.equal(lStore.asked, 150, "at most 150 list sites a run");
+  assert.equal(lOut.lists.listed, 9);
+  assert.equal(lOut.lists.read, 4, "only the four new, own sites are read");
+  for (const host of ["known.example", "seen.example", "facebook.com", "nameless.example", "hotel2.example"]) assert.ok(!fetched.some(url => url.includes(host)), `${host} is not read`);
+  assert.deepEqual(lOut.lists.skipped, { bad: 2, platform: 1, dach: 0, seen: 1, known: 1, unread: 1, parked: 1, mxError: 0, taken: 0 });
+  assert.deepEqual(lOut.lists.verdicts, { verified: 1, "free-mail": 1 });
+  assert.deepEqual(lOut.lists.added, { outlet: 1 });
+  const listed = lStore.rows.find(row => row.venueKey === "outlet:news-a.example");
+  assert.ok(listed, "the verified site becomes a row");
+  assert.equal(lStore.rows.length, 1, "nothing else from the list goes into the directory");
+  assert.equal(listed.name, "News A");
+  assert.equal(listed.regions, "Ohio");
+  assert.equal(listed.countryCode, "US");
+  assert.equal(listed.topics, "local news");
+  assert.equal(listed.outletStatus, "candidate");
+  assert.equal(listed.contactVerdict, "verified");
+  assert.equal(listed.contactCheckedBy, "sigmund-list-checker");
+  assert.equal(listed.contactFoundOn, "https://news-a.example/contact");
+  assert.equal(listed.firstFoundVia, "list:us-local-news");
+  assert.equal(listed.sourceUrl, "https://lists.example/news");
+  assert.ok(!/@/.test(JSON.stringify(listed)), "a row never carries an address");
+  assert.ok(lStore.contacts.some(item => item.key === "outlet:news-a.example" && item.to === "newsroom@news-a.example"), "the desk goes only to the private contacts file");
+  assert.deepEqual(lStore.bumps, [["outlet", true]], "one more outlet, verified");
+  assert.ok(lStore.looks.some(look => look.host === "news-b.example" && look.via === "list" && look.contactVerdict === "free-mail"), "a site that fails is remembered with its verdict, not added");
+  assert.ok(lStore.writes.some(write => write[0] === "seen" && write[1] === "news-p.example" && write[2] === "PARKED"));
+  assert.deepEqual(lStore.listFrom, [14], "the next run starts after the slice");
+  assert.ok(!JSON.stringify(lOut).includes("@"), "the run log holds counts only");
+  // The end of the list: the next run starts over.
+  const lEnd = listStore(listEntries.slice(0, 2), 398, 400);
+  await S.createSigmundFinder({ ...deps(lEnd), search: null, dryRun: false }).run();
+  assert.deepEqual(lEnd.listFrom, [0]);
+  // A dry run reads and counts, and writes nothing.
+  const lDry = listStore();
+  const lDryOut = await S.createSigmundFinder({ ...deps(lDry), search: null }).run();
+  assert.deepEqual(lDryOut.lists.added, { outlet: 1 });
+  assert.deepEqual(lDry.writes, []);
+  // No list, no list pass.
+  const noList = listStore();
+  noList.listEntries = async () => null;
+  const noListOut = await S.createSigmundFinder({ ...deps(noList), search: null, dryRun: false }).run();
+  assert.equal(noListOut.lists.listed, 0);
+  assert.deepEqual(noList.listFrom, []);
+
   // The module never sends: no SES, no SMTP, no mail client.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder.mjs", "utf8");
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp/i.test(source), "the finder has no way to send");
