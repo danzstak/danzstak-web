@@ -28,7 +28,11 @@ for (const f of pages) {
 // Sitemap: the public pages are listed; no noindex or robots-blocked page is.
 const sitemap = read("sitemap.xml"), robots = read("robots.txt");
 const locs = [...sitemap.matchAll(/<loc>https:\/\/danzstak\.com\/([^<]*)<\/loc>/g)].map(m => m[1]);
-for (const p of ["", "signal", "booking.html", "store.html", "bazaar.html", "support.html", "eu.html", "uk.html", "how-to-make-an-epk.html", "advertise.html", "record-stores.html", "sync.html", "moving-day.html", "help.html", "help-it.html", "help-fr.html", "help-es.html", "signal-bot.html", "privacy.html", "terms.html"])
+// Booking and SYNC are members' tools and store.html without a member sends people to the Bazaar: a signed-out visitor (and
+// Google) is sent somewhere else, so they are left out (owner approved 25 Dec 2026).
+for (const p of ["booking.html", "store.html", "sync.html"]) assert.ok(!locs.includes(p), `sitemap leaves out /${p}`);
+for (const p of ["booking.html", "sync.html"]) assert.match(read(p), /<meta name="robots" content="noindex,follow">/, `${p} is noindex`);
+for (const p of ["", "signal", "bazaar.html", "support.html", "eu.html", "uk.html", "how-to-make-an-epk.html", "epk-builder.html", "music-business-network.html", "dj-gigs.html", "how-to-get-booked.html", "find-venues-for-bands.html", "plan-a-band-tour.html", "sell-band-merch.html", "advertise.html", "record-stores.html", "moving-day.html", "help.html", "help-it.html", "help-fr.html", "help-es.html", "signal-bot.html", "privacy.html", "terms.html"])
   assert.ok(locs.includes(p), `sitemap lists /${p}`);
 assert.strictEqual(new Set(locs).size, locs.length, "no page twice");
 const blocked = [...robots.split("User-agent: *")[1].matchAll(/Disallow: \/(\S+)/g)].map(m => m[1]);

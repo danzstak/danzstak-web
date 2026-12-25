@@ -32,6 +32,15 @@ const WORDS = {
     description: "Cada producto de DanzStak con su precio final: el creador de EPK gratis, el EPK con IA, los emails de booking, las llamadas SYNC, las Tribes, el Bazaar y tus datos." },
 };
 const LANGS = Object.keys(WORDS);
+// The title and description Google shows, one per language (owner's search work, 25 Dec 2026: each Help page said
+// "Help | DanzStak" in English).
+const SEARCH = {
+  en: ["DanzStak Help: EPKs, Getting Booked, Shops, SYNC and Fees", "How DanzStak works: your EPK, getting booked, fan newsletters, SYNC messages and calls, Mix, Tribes, events, shops, every fee and how to download your data."],
+  it: ["Aiuto DanzStak: EPK, concerti, negozi, SYNC e costi", "Come funziona DanzStak: il tuo EPK, trovare date, newsletter per i fan, messaggi e chiamate SYNC, Mix, Tribes, eventi, negozi, tutti i costi e i tuoi dati."],
+  fr: ["Aide DanzStak : EPK, concerts, boutiques, SYNC et frais", "Comment marche DanzStak : votre EPK, trouver des dates, newsletters pour les fans, messages et appels SYNC, Mix, Tribes, boutiques, tous les frais et vos données."],
+  es: ["Ayuda de DanzStak: EPK, conciertos, tiendas, SYNC y precios", "Cómo funciona DanzStak: tu EPK, conseguir fechas, newsletters para tus fans, mensajes y llamadas SYNC, Mix, Tribes, eventos, tiendas, todos los precios y tus datos."],
+};
+const search = (page, code) => page.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(SEARCH[code][0])}</title>`).replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(SEARCH[code][1])}">`);
 const euro = require("../assets/help-euro.js");
 const pageFile = code => (code === "en" ? "help.html" : `help-${code}.html`);
 const cardFile = code => (code === "en" ? "danzstak-how-it-works-card.jpg" : `danzstak-how-it-works-card-${code}.jpg`);
@@ -83,7 +92,7 @@ function writePages() {
   const english = fs.readFileSync(path.join(root, "help.html"), "utf8");
   if (!BLOCK.test(english)) throw new Error("help.html has no link-preview block");
   for (const code of LANGS) {
-    let page = english.replace(BLOCK, () => block(code)).replace(/<html lang="[a-z]+">/, `<html lang="${code}">`);
+    let page = search(english, code).replace(BLOCK, () => block(code)).replace(/<html lang="[a-z]+">/, `<html lang="${code}">`);
     if (code !== "en") page = page.replace("<!doctype html>\n", `<!doctype html>\n<!-- ${pageFile(code)}: help.html with the ${code} link preview. Made by scripts/make-help-share-card.cjs from help.html: change help.html, then rerun it. -->\n`);
     fs.writeFileSync(path.join(root, pageFile(code)), page);
     console.log(`Wrote ${pageFile(code)}`);
@@ -179,4 +188,4 @@ if (require.main === module) {
   })().catch(error => { console.error(error); process.exitCode = 1; });
 }
 
-module.exports = { LANGS, WORDS, PICKS, pageFile, cardFile, block, content };
+module.exports = { SEARCH,  LANGS, WORDS, PICKS, pageFile, cardFile, block, content };
