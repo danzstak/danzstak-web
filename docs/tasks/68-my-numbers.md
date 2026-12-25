@@ -28,6 +28,17 @@ The design below is Claude's (the owner's main chat and this session), not the o
 - Label: "from the artist's [distributor] report, [date]". Never "certified" or "verified sales".
 - Build on real sample exports; if there are none, say in the PR that no real export was tried.
 
+### Through the Sigmund extension (main way in on a computer)
+
+Owner, 25 Dec 2026: "or the user should be able to install the ext and the sigmund ext does this for the user". Claude read "this" as bringing the streaming numbers in; the design is Claude's.
+
+- `extensions/sigmund/` (spec 67). The member downloads the report with the site's own button, then drops the file on Sigmund. He says what he found (release, period, streams, source); the member taps "Send my numbers to DanzStak". One tap a send, nothing in the background or on a timer.
+- The same cleaning, row keys and labels as an upload: money columns are dropped in the browser. He never asks for, reads or keeps a password, code or cookie, and never signs in for the member.
+- Smallest permission: today storage, activeTab and scripting. No all-sites access; a new permission is explained in its PR.
+- Uploading by hand stays, and is the way on phones (Chrome on Android has no extensions).
+- Read each site's live terms before building for it, and record the date in the extension's `sites.js`. From a first reading of summaries on 25 Dec, not yet checked on the live pages: Spotify for Artists offers official CSV downloads, so start there, from the file; whether an artist may show that data to others is unclear, so Spotify numbers stay private (no EPK, no chart) until it is. DistroKid bars automated access, so its pages are never read, clicked or covered. TuneCore, CD Baby and Apple Music for Artists: not read. Where terms say no or are unclear, only the file route.
+- My Numbers shows "Add Sigmund to your browser" only once a store link exists. The Chrome Web Store account, agreement, fee and Publish are the owner's; Code prepares the package, listing text and privacy answers.
+
 ## Part 3: daily watching and alerts (TODO)
 
 - YouTube views of videos the member confirmed, through YouTube's official API, once a day, in its own labelled panel, never in a total or the chart. Read YouTube's developer policies on storing statistics first; if history isn't allowed, show the current count only. Needs an API key from the owner (Secrets Manager, never the repo).
