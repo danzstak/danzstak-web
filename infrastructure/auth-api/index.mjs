@@ -1519,7 +1519,7 @@ async function opsProfiles(emails) {
   }
   return found;
 }
-const opsMember = (user, profile) => ({ userId: opsAttr(user, "sub"), name: profile?.profileName?.S || opsAttr(user, "name"), handle: String(profile?.profileHandle?.S || opsAttr(user, "preferred_username") || "").replace(/^@+/, ""), joined: user.UserCreateDate ? new Date(user.UserCreateDate).toISOString() : "", active: user.Enabled !== false });
+const opsMember = (user, profile) => ({ userId: opsAttr(user, "sub"), name: profile?.profileName?.S || opsAttr(user, "name"), handle: String(profile?.profileHandle?.S || opsAttr(user, "preferred_username") || "").replace(/^@+/, ""), joined: user.UserCreateDate ? new Date(user.UserCreateDate).toISOString() : "", active: user.Enabled !== false, codePending: user.UserStatus === "UNCONFIRMED" });
 async function opsUserBy(filter) { return (await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Filter: filter, Limit: 1 }))).Users?.[0] || null; }
 const opsNum = (item, field) => Number(item?.[field]?.N || 0);
 // The balance updates a gift makes (Give credits and gift codes): the same fields a purchase adds to, in gifted* form.
