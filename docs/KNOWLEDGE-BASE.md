@@ -122,7 +122,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | --- | --- | --- |
 | Where things are sold | The DanzStak Bazaar and each member's profile Shop. No official DanzStak Store | 2026-11-15 |
 | Fee | See Fees above (buyer pays 6% + $1 under $30) | 2026-11-16 |
-| Seller money | Held until the item arrives; released 3 days after tracked delivery, or when the buyer confirms | 2026-11-15 |
+| Seller money | Held until the item arrives; released 3 days after tracked delivery, or when the buyer confirms. A buyer's confirmation releases it no sooner than 7 days after payment (owner 19 Dec 2026: "Keep 7 days") | 2026-11-15; 7-day minimum 2026-12-19 |
 | Tracking | Required on orders over $19. Untracked orders release on buyer confirmation or 21 days after shipping with no problem opened | 2026-11-15 |
 | Ticket money | Held until after the event | 2026-11-15 |
 | Named tickets | On by default (non-transferable, legal name on each ticket); the promoter can turn it off per event | 2026-11-16 |

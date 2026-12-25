@@ -35,15 +35,18 @@ export function createPersonalPhoneService({ adapter, sender = null, verifier = 
     challenge.sendsInWindow = sendsInWindow + 1;
     const reserved = await adapter.reserveChallenge({ ...challenge, requestKey, previousPhoneHash: previous?.status === "verified" ? previous.phoneHash : "", previousMaskedNumber: previous?.status === "verified" ? previous.maskedNumber : "", previousVerifiedAt: previous?.status === "verified" ? previous.verifiedAt || "" : "" });
     if (!reserved?.accepted) throw serviceError(reserved?.rateLimited ? "Too many verification attempts. Try again later." : "This number cannot be added.", reserved?.rateLimited ? 429 : 409, reserved?.rateLimited ? "rate_limited" : "number_unavailable");
+    let providerAccepted = false;
     try {
-      if (verifier) { const started = await verifier.start({ to: number, locale }); await adapter.markSent({ ...challenge, verificationSid: started.verificationSid }); }
-      else { await sender.send({ number, code, challengeId: challenge.challengeId }); await adapter.markSent(challenge); }
+      if (verifier) { const started = await verifier.start({ to: number, locale }); providerAccepted = true; await adapter.markSent({ ...challenge, verificationSid: started.verificationSid }); }
+      else { await sender.send({ number, code, challengeId: challenge.challengeId }); providerAccepted = true; await adapter.markSent(challenge); }
     } catch (error) {
       await adapter.cancelChallenge(challenge).catch(() => null);
-      const mapped = providerError(error) || serviceError("The verification text could not be sent. No number was verified.", 503, "send_failed");
-      // Our side failed (provider down, timeout, 5xx): the member keeps every send they had (directive L2).
-      // A refusal about the number itself (invalid, blocked, too many codes) still counts, so the anti-abuse limits hold.
-      if (mapped.statusCode >= 500 && typeof adapter.releaseRateCounters === "function") {
+      const mapped = (!providerAccepted && providerError(error)) || serviceError("The verification text could not be sent. No number was verified.", 503, "send_failed");
+      // Our side failed before the provider took the text (provider down, timeout, 5xx): the member keeps every send they
+      // had (directive L2). A refusal about the number itself (invalid, blocked, too many codes) still counts, so the
+      // anti-abuse limits hold. A text the provider accepted always counts, even when saving it fails
+      // afterwards.
+      if (!providerAccepted && mapped.statusCode >= 500 && typeof adapter.releaseRateCounters === "function") {
         await adapter.releaseRateCounters(reserved.rateKeys || []).catch(releaseError => log("phone send counters not released", { error: releaseError?.name || "Error" }));
       }
       throw mapped;

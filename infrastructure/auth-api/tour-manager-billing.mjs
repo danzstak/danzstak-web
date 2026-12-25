@@ -631,9 +631,20 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       if (!["sent", "delivered"].includes(followUpSource.status?.S || "")) return response(409, { error: "Only a successfully submitted booking pitch can be followed up." }, headers);
     } else if (Number(cooldown.Item?.nextAllowedAt?.N || 0) > Math.floor(preflightMs / 1000)) return response(409, { error: "This booking contact was already pitched in the last 30 days. Continue the existing thread instead." }, headers);
     if (outreachWindow(hourly.Items, preflightMs).total >= MAX_NEW_PITCHES_PER_24_HOURS) return response(429, { error: "You reached the 20 new booking pitches allowed in 24 hours. Try again after an earlier pitch leaves the window." }, headers);
+    // the footer the member previews carries a draft reference, never the venue's own opt-out
+    // and reply token. sendEmail mints that token when it sends and puts it only in the mailed copy, and optOut and
+    // externalReply honour a token only once a send has carried it (mailedToken).
     const token = randomBytes(32).toString("hex"), createdAt = new Date(preflightMs).toISOString(), expiresAt = Math.floor(preflightMs / 1000) + 400 * 86400;
     await db.send(new PutItemCommand({ TableName: tableName, Item: { ...optOutTokenKey(token), artistId: { S: userId }, outreachId: { S: outreachId }, venueKey: { S: venueKey }, recipientHash: { S: normalizedRecipientHash(to) }, ...(followUpTo ? { followUpTo: { S: followUpTo } } : {}), createdAt: { S: createdAt }, expiresAt: { N: String(expiresAt) } }, ConditionExpression: "attribute_not_exists(userId)" }));
     return response(200, { footer: optOutFooter(token), suppressionChecked: true }, headers);
+  }
+
+  // a token counts only when a booking email carried it: the send it names holds it as its reply token, and that send
+  // went to the email provider (not a reservation that never left, nor one whose credit came back after a failure).
+  async function mailedToken(item, token) {
+    if (!validUserId(item?.artistId?.S) || !/^[a-zA-Z0-9_-]{16,100}$/.test(item?.outreachId?.S || "")) return false;
+    const send = (await db.send(new GetItemCommand({ TableName: tableName, Key: sendKey(item.artistId.S, item.outreachId.S), ConsistentRead: true }))).Item;
+    return Boolean(send) && send.replyToken?.S === token && !["reserved", "restored"].includes(send.status?.S || "");
   }
 
   async function optOut(event) {
@@ -642,7 +653,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     const token = String(parseBody(event)?.token || "").trim();
     if (!/^[a-f0-9]{64}$/.test(token)) return response(400, { error: "This opt-out link is invalid or expired." }, headers);
     const tokenResult = await db.send(new GetItemCommand({ TableName: tableName, Key: optOutTokenKey(token), ConsistentRead: true })), item = tokenResult.Item, currentSeconds = Math.floor(clock() / 1000);
-    if (!item || Number(item.expiresAt?.N || 0) <= currentSeconds || !/^[a-f0-9]{64}$/.test(item.recipientHash?.S || "")) return response(400, { error: "This opt-out link is invalid or expired." }, headers);
+    if (!item || Number(item.expiresAt?.N || 0) <= currentSeconds || !/^[a-f0-9]{64}$/.test(item.recipientHash?.S || "") || !(await mailedToken(item, token))) return response(400, { error: "This opt-out link is invalid or expired." }, headers);
     const key = { userId: { S: SUPPRESSION_OWNER }, tourId: { S: item.recipientHash.S } }, optedOutAt = nowIso();
     try {
       // An opt-out replaces an earlier bounce record: bounces expire after 12 months, opt-outs never do.
@@ -662,7 +673,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     const dateAction = action === "offer_date" || action === "confirm_date";
     if (!/^[a-f0-9]{64}$/.test(token) || content.length < 1 || content.length > 4000 || !/^[a-zA-Z0-9_-]{16,100}$/.test(clientMessageId) || (proposedDate && !/^\d{4}-\d{2}-\d{2}$/.test(proposedDate)) || (dateAction && !/^\d{4}-\d{2}-\d{2}$/.test(proposedDate))) return response(400, { error: "Write a reply of 1 to 4,000 characters and include a valid date when offering or confirming one." }, headers);
     const tokenResult = await db.send(new GetItemCommand({ TableName: tableName, Key: optOutTokenKey(token), ConsistentRead: true })), item = tokenResult.Item, nowSeconds = Math.floor(clock() / 1000);
-    if (!item || !validUserId(item.artistId?.S) || !/^[a-zA-Z0-9_-]{16,100}$/.test(item.outreachId?.S || "") || Number(item.expiresAt?.N || 0) <= nowSeconds) return response(400, { error: "This secure reply link is invalid or expired." }, headers);
+    if (!item || !validUserId(item.artistId?.S) || !/^[a-zA-Z0-9_-]{16,100}$/.test(item.outreachId?.S || "") || Number(item.expiresAt?.N || 0) <= nowSeconds || !(await mailedToken(item, token))) return response(400, { error: "This secure reply link is invalid or expired." }, headers);
     const at = nowIso(), replyKey = { userId: { S: item.artistId.S }, tourId: { S: `TOUR_MANAGER#BOOKING_REPLY#${item.outreachId.S}#${clientMessageId}` } };
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
@@ -1186,7 +1197,10 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     const artistCheck = typeof verifyArtist === "function" ? await verifyArtist({ userId, epkItem: epkRecord?.Item, purpose: "pitch" }) : null;
     if (artistCheck && !artistCheck.ok) return response(403, { error: artistCheck.message || "Verify your act before you pitch.", verification: artistCheck.status || "not_verified", hold: artistCheck.hold === true }, headers);
     let plan = {}; try { plan = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { plan = {}; }
-    const venue = (plan.venues || []).find(item => item?.venueKey === venueKey && (item.emails || []).some(email => String(email).toLowerCase() === to)), artistName = String(plan.artist?.name || "").trim(), epk = String(plan.artist?.epk || "").trim();
+    // the From name, the "Sent by … Verified artist on DanzStak" footer and the EPK card name
+    // the act the verification check just passed (the pitched EPK's own act name), never the workspace's free-text name.
+    const venue = (plan.venues || []).find(item => item?.venueKey === venueKey && (item.emails || []).some(email => String(email).toLowerCase() === to)), epk = String(plan.artist?.epk || "").trim();
+    const artistName = String(artistCheck ? artistCheck.actName || "" : plan.artist?.name || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
     if (!venue) return response(409, { error: "Save this venue and its public booking email to your account before sending." }, headers);
     const contactAccess = await db.send(new GetItemCommand({ TableName: tableName, Key: contactUnlockKey(userId, venueKey), ConsistentRead: true }));
     if (contactAccess.Item?.status?.S !== "active") return response(402, { error: "Unlock this venue's booking contact before sending." }, headers);
@@ -1224,13 +1238,17 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     const cooldownUntil = Number(cooldownResult.Item?.nextAllowedAt?.N || 0);
     if (!followUpTo && cooldownUntil > reservationSeconds) return response(409, { error: "This booking contact was already pitched in the last 30 days. Continue the existing thread instead.", availableAt: new Date(cooldownUntil * 1000).toISOString() }, headers);
     const currentHourAllowance = MAX_NEW_PITCHES_PER_24_HOURS - previousHourCount, cooldownExpiresAt = reservationSeconds + BOOKING_CONTACT_COOLDOWN_SECONDS;
+    // the venue's own opt-out and reply token is made here and goes only into the mailed copy; the member saw a draft
+    // reference (footerToken) in the preview. The stored message keeps the reviewed text.
+    const replyToken = randomBytes(32).toString("hex"), mailedMessage = message.replaceAll(footerToken, replyToken);
     try {
       const reservationItems = [
         { ConditionCheck: { TableName: tableName, Key: suppressionKey(to), ConditionExpression: SUPPRESSION_CLEAR_CONDITION, ExpressionAttributeValues: suppressionClearValues(reservationMs) } },
         { ConditionCheck: { TableName: tableName, Key: optOutTokenKey(footerToken), ConditionExpression: "artistId = :artistId AND outreachId = :outreachId AND venueKey = :venueKey AND recipientHash = :recipientHash AND expiresAt > :now", ExpressionAttributeValues: { ":artistId": { S: userId }, ":outreachId": { S: id }, ":venueKey": { S: venueKey }, ":recipientHash": { S: normalizedRecipientHash(to) }, ":now": { N: String(reservationSeconds) } } } },
         { Update: { TableName: tableName, Key: creditKey(userId), UpdateExpression: "ADD credits :minusOne, reservedCredits :one SET updatedAt = :updatedAt", ConditionExpression: "credits >= :one", ExpressionAttributeValues: { ":minusOne": { N: "-1" }, ":one": { N: "1" }, ":updatedAt": { S: reservedAt } } } },
         { Update: { TableName: tableName, Key: hourKey, UpdateExpression: "ADD sendCount :one SET updatedAt = :updatedAt, expiresAt = :expiresAt", ConditionExpression: "attribute_not_exists(sendCount) OR sendCount < :allowance", ExpressionAttributeValues: { ":one": { N: "1" }, ":allowance": { N: String(currentHourAllowance) }, ":updatedAt": { S: reservedAt }, ":expiresAt": { N: String(reservationSeconds + 31 * 86400) } } } },
-        { Put: { TableName: tableName, Item: { ...key, ...(artistEmail ? { artistEmail: { S: artistEmail } } : {}), status: { S: "reserved" }, venueKey: { S: venueKey }, venueName: { S: String(venue.name || "Venue").slice(0, 160) }, artistName: { S: artistName.slice(0, 160) }, recipient: { S: to }, subject: { S: subject }, message: { S: message }, template: { S: template }, replyToken: { S: footerToken }, ...(followUpTo ? { followUpTo: { S: followUpTo } } : {}), artistApprovedAt: { S: reservedAt }, createdAt: { S: reservedAt } }, ConditionExpression: "attribute_not_exists(userId)" } },
+        { Put: { TableName: tableName, Item: { ...key, ...(artistEmail ? { artistEmail: { S: artistEmail } } : {}), status: { S: "reserved" }, venueKey: { S: venueKey }, venueName: { S: String(venue.name || "Venue").slice(0, 160) }, artistName: { S: artistName.slice(0, 160) }, recipient: { S: to }, subject: { S: subject }, message: { S: message }, template: { S: template }, replyToken: { S: replyToken }, ...(followUpTo ? { followUpTo: { S: followUpTo } } : {}), artistApprovedAt: { S: reservedAt }, createdAt: { S: reservedAt } }, ConditionExpression: "attribute_not_exists(userId)" } },
+        { Put: { TableName: tableName, Item: { ...optOutTokenKey(replyToken), artistId: { S: userId }, outreachId: { S: id }, venueKey: { S: venueKey }, recipientHash: { S: normalizedRecipientHash(to) }, ...(followUpTo ? { followUpTo: { S: followUpTo } } : {}), createdAt: { S: reservedAt }, expiresAt: { N: String(reservationSeconds + 400 * 86400) } }, ConditionExpression: "attribute_not_exists(userId)" } },
         { Put: { TableName: tableName, Item: { ...ledgerKey(userId, reservedAt, id), entryType: { S: "email_reservation" }, delta: { N: "-1" }, status: { S: "reserved" }, description: { S: `Booking email reserved for ${String(venue.name || "venue").slice(0, 160)}` }, createdAt: { S: reservedAt } }, ConditionExpression: "attribute_not_exists(userId)" } }
       ];
       if (followUpTo) reservationItems.splice(4, 0, { Update: { TableName: tableName, Key: sendKey(userId, followUpTo), UpdateExpression: "SET followUpSendId = :sendId, followUpReservedAt = :at", ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(followUpSendId) AND attribute_not_exists(repliedAt) AND (#status = :sent OR #status = :delivered)", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":sendId": { S: id }, ":at": { S: reservedAt }, ":sent": { S: "sent" }, ":delivered": { S: "delivered" } } } });
@@ -1255,7 +1273,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     let providerAccepted = false;
     try {
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: key, UpdateExpression: "SET #status = :sending, sendingAt = :at", ConditionExpression: "#status = :reserved", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":sending": { S: "sending" }, ":reserved": { S: "reserved" }, ":at": { S: nowIso() } } }));
-      const delivery = await sendBookingEmail({ userId, sendId: id, artistName, venueName: venue.name, to, subject, message, replyToken: footerToken, verified: artistCheck?.ok === true, epkItem: epkRecord?.Item || null });
+      const delivery = await sendBookingEmail({ userId, sendId: id, artistName, venueName: venue.name, to, subject, message: mailedMessage, replyToken, verified: artistCheck?.ok === true, epkItem: epkRecord?.Item || null });
       if (!delivery?.messageId) throw new Error("Email provider did not accept the message");
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: key, UpdateExpression: "SET #status = :accepted, providerAcceptedAt = :at, providerMessageId = :messageId", ConditionExpression: "#status = :sending", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":accepted": { S: "provider_accepted" }, ":sending": { S: "sending" }, ":at": { S: nowIso() }, ":messageId": { S: delivery.messageId } } }));
       providerAccepted = true;

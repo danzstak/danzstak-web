@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#121418">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net https://www.rampify.dev; script-src 'self' 'sha256-MqEYY81XTI25LlFH8N8uPeuwM/MqB8X3k7ovPREZ2Ow=' https://www.rampify.dev; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://www.tiktok.com https://www.facebook.com https://www.instagram.com https://www.dailymotion.com https://streamable.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; base-uri 'none'; form-action 'self' https://api.danzstak.com; frame-ancestors 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net https://www.rampify.dev; script-src 'self' 'sha256-+EIrdRRS662rk3KsMHoJsr+HrgrD7GNaRPHSk3RABHI=' https://www.rampify.dev; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://www.tiktok.com https://www.facebook.com https://www.instagram.com https://www.dailymotion.com https://streamable.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; base-uri 'none'; form-action 'self' https://api.danzstak.com; frame-ancestors 'none'; upgrade-insecure-requests">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
 <link rel="icon" href="assets/favicon-192.png?v=3" sizes="192x192" type="image/png">
@@ -1483,7 +1483,7 @@ async function loadPosts() {
       typeof post.content === "string" &&
       !(post.postId && hiddenPostIds.has(String(post.postId)))
     );
-    window.danzstakMixPosts = visiblePosts; // F1: the media viewer swipes through all of a member's media, drawn or not
+    window.danzstakMixPosts = visiblePosts; // the media viewer swipes through all of a member's media, drawn or not
     const feedBatchSize = 12;
     let renderedPostCount = 0;
     // F15c (owner 2026-11-19: "take away that downward arrow… just make the Mix flow"): about one screen before the end of
@@ -1521,7 +1521,7 @@ async function loadPosts() {
         post.moreMediaUrls
       );
       if (post.sharedPostId) article.dataset.sharedPostId = post.sharedPostId;
-      // F22: the stored shape sizes the frame before the media loads, so nothing below it jumps.
+      // the stored shape sizes the frame before the media loads, so nothing below it jumps.
       window.danzstakPostPhotos?.presetShape?.(article, post.mediaRatio);
       // F15b: the DanzStak welcome post is pinned first (the server sends pinnedUntil only while it is in the future and
       // orders it first); it shows a small pin label, and its official text is read in the member's language.
@@ -1927,12 +1927,13 @@ document.querySelector('[data-route="home"]').addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 let messageDrawerPreviousFocus = null;
-function openMessageDrawer(contact = "", answerCall = false, callId = "") {
+function openMessageDrawer(contact = "", answerCall = false, callId = "", answerToken = "") {
   const launcher = document.getElementById("messagesNav");
   const target = new URL("messages.html", location.href);
   if (contact) target.searchParams.set("contact", contact);
   if (answerCall) target.searchParams.set("answer", "1");
   if (answerCall && callId) target.searchParams.set("callId", callId);
+  if (answerCall && callId && answerToken) target.searchParams.set("answerToken", answerToken); // SYNC answers by itself only with it
   if (matchMedia("(max-width: 700px)").matches) {
     globalThis.danzstakActivateMobileScreen?.("chat");
     target.searchParams.set("return", location.pathname + location.search + location.hash);
@@ -1964,6 +1965,7 @@ function openMessageDrawer(contact = "", answerCall = false, callId = "") {
   if (contact) target.searchParams.set("contact", contact);
   if (answerCall) target.searchParams.set("answer", "1");
   if (answerCall && callId) target.searchParams.set("callId", callId);
+  if (answerCall && callId && answerToken) target.searchParams.set("answerToken", answerToken); // SYNC answers by itself only with it
   if (!frame.src || contact || answerCall) {
     drawer.classList.add("is-loading");
     drawer.querySelector(".message-drawer-loading").hidden = false;
@@ -2077,7 +2079,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 <script src="assets/call-setup.js?v=4" defer></script>
 <script src="assets/sync-tones.js?v=7" defer></script>
 <script src="assets/call-ringer.js?v=5" defer></script>
-<script src="assets/incoming-calls.js?v=316" defer></script>
+<script src="assets/incoming-calls.js?v=317" defer></script>
 <script src="assets/session-cleanup.js?v=296" defer></script>
 <script src="assets/app-feedback.js?v=5" defer></script>
 <script src="assets/logout.js?v=315" defer></script>

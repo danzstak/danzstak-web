@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 
 (async () => {
-  const { createTourManagerBilling, normalizedRecipientHash, recipientCooldownKey, MAX_NEW_PITCHES_PER_24_HOURS, BOOKING_CONTACT_COOLDOWN_SECONDS } = await import("./infrastructure/auth-api/tour-manager-billing.mjs");
+  const { createTourManagerBilling, normalizedRecipientHash, recipientCooldownKey, optOutTokenHash, MAX_NEW_PITCHES_PER_24_HOURS, BOOKING_CONTACT_COOLDOWN_SECONDS } = await import("./infrastructure/auth-api/tour-manager-billing.mjs");
   assert.equal(MAX_NEW_PITCHES_PER_24_HOURS, 20);
   assert.equal(BOOKING_CONTACT_COOLDOWN_SECONDS, 30 * 24 * 60 * 60);
   assert.equal(normalizedRecipientHash(" Bookings@Example.com "), normalizedRecipientHash("bookings@example.com"), "Recipient hashing must normalize case and whitespace");
@@ -59,7 +59,10 @@ const assert = require("node:assert/strict");
         nextHour.sendCount = { N: String(number(nextHour, "sendCount") + 1) }; records.set(keyOf(hourUpdate.Update.Key), nextHour);
         if (cooldownPut) records.set(keyOf(cooldownPut.Put.Item), structuredClone(cooldownPut.Put.Item));
         if (followUpUpdate) { source.followUpSendId = structuredClone(followUpUpdate.Update.ExpressionAttributeValues[":sendId"]); source.followUpReservedAt = structuredClone(followUpUpdate.Update.ExpressionAttributeValues[":at"]); }
-        records.set(keyOf(sendPut.Put.Item), structuredClone(sendPut.Put.Item)); records.set(keyOf(ledgerPut.Put.Item), structuredClone(ledgerPut.Put.Item)); return {};
+        records.set(keyOf(sendPut.Put.Item), structuredClone(sendPut.Put.Item)); records.set(keyOf(ledgerPut.Put.Item), structuredClone(ledgerPut.Put.Item));
+        const tokenPut = tx.find(item => item.Put?.Item.userId.S === "TOUR_MANAGER#OPT_OUT_TOKEN"); // the venue's token, made at send time
+        if (tokenPut) { assert.equal(records.has(keyOf(tokenPut.Put.Item)), false); records.set(keyOf(tokenPut.Put.Item), structuredClone(tokenPut.Put.Item)); }
+        return {};
       }
       const send = records.get(keyOf(tx[0].Update.Key)), credit = records.get(creditId), values = tx[0].Update.ExpressionAttributeValues;
       assert.equal(send.status.S, values[":accepted"] ? "provider_accepted" : "sending");
@@ -81,8 +84,9 @@ const assert = require("node:assert/strict");
   const corsHeaders = origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {};
   const privateEpk = "https://danzstak.com/epk.html?outreach=1234567890abcdef1234567890abcdef#token=" + "a".repeat(64);
   const event = (id, message = `Please book this tested artist for the proposed date. Private EPK: ${privateEpk}`, artistApproved = true, followUpTo = "") => ({ requestContext: { http: { method: "POST" } }, rawPath: "/tour-manager/emails/send", headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ venueKey: "venue-1", to: "bookings@example.com", subject: "Static booking request", message, template: "band", artistApproved, idempotencyKey: id, ...(followUpTo ? { followUpTo } : {}) }) });
+  const mailed = [];
   let providerCalls = 0, fail = false, currentTime = Date.parse("2026-11-07T12:00:00.000Z"), domainProblem = "", mxLookups = 0;
-  const service = createTourManagerBilling({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", env: {}, clock: () => currentTime, validateOutreachEpkLink: async ({ userId: owner, venueKey, outreachId, message }) => owner === userId && venueKey === "venue-1" && message.includes(privateEpk) && /^[a-zA-Z0-9_-]{16,100}$/.test(outreachId), sendBookingEmail: async () => { providerCalls += 1; if (fail) throw new Error("provider rejected"); return { messageId: "ses-message-1" }; }, mailDomainProblem: async domain => { mxLookups += 1; assert.equal(domain, "example.com"); return domainProblem; } });
+  const service = createTourManagerBilling({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", env: {}, clock: () => currentTime, validateOutreachEpkLink: async ({ userId: owner, venueKey, outreachId, message }) => owner === userId && venueKey === "venue-1" && message.includes(privateEpk) && /^[a-zA-Z0-9_-]{16,100}$/.test(outreachId), sendBookingEmail: async mail => { providerCalls += 1; mailed.push(mail); if (fail) throw new Error("provider rejected"); return { messageId: "ses-message-1" }; }, mailDomainProblem: async domain => { mxLookups += 1; assert.equal(domain, "example.com"); return domainProblem; } });
   const preflight = async (id, followUpTo = "") => {
     const result = await service({ requestContext: { http: { method: "POST" } }, rawPath: "/tour-manager/outreach/preflight", headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ venueKey: "venue-1", to: "bookings@example.com", outreachId: id, ...(followUpTo ? { followUpTo } : {}) }) });
     return { result, footer: result.statusCode === 200 ? JSON.parse(result.body).footer : "" };
@@ -107,6 +111,12 @@ const assert = require("node:assert/strict");
   const firstPreflight = await preflight("1234567890abcdef"); assert.equal(firstPreflight.result.statusCode, 200); assert.match(firstPreflight.footer, /2063 Main St\. #237/); assert.match(firstPreflight.footer, /booking-opt-out\.html#token=[a-f0-9]{64}/);
   const sent = await service(event("1234567890abcdef", reviewedMessage(firstPreflight.footer)));
   assert.equal(sent.statusCode, 200); assert.equal(providerCalls, 1); assert.equal(number(records.get(creditId), "credits"), 2); assert.equal(number(records.get(creditId), "sentEmails"), 1);
+  // the venue's own opt-out and reply token is made at send time and is only in the mailed copy, never in the preview.
+  const draftToken = firstPreflight.footer.match(/#token=([a-f0-9]{64})/)[1], mailedToken = mailed[0].replyToken;
+  assert.match(mailedToken, /^[a-f0-9]{64}$/); assert.notEqual(mailedToken, draftToken, "the sender never sees the venue's token");
+  assert.ok(mailed[0].message.includes(`booking-opt-out.html#token=${mailedToken}`) && mailed[0].message.includes(`booking-reply.html#token=${mailedToken}`), "the mailed footer carries the venue's token");
+  assert.equal(mailed[0].message.includes(draftToken), false, "the mailed copy has no trace of the draft reference");
+  assert.equal(records.get(`${userId}|TOUR_MANAGER#EMAIL_SEND#1234567890abcdef`).replyToken.S, mailedToken);
   const approvedRecord = records.get(`${userId}|TOUR_MANAGER#EMAIL_SEND#1234567890abcdef`);
   assert.equal(approvedRecord.template.S, "band"); assert.match(approvedRecord.message.S, /Private EPK: https:\/\/danzstak\.com\/epk\.html\?outreach=/); assert.ok(approvedRecord.artistApprovedAt.S, "The approved snapshot must include its approval time");
   const duplicate = await service(event("1234567890abcdef", reviewedMessage(firstPreflight.footer)));
@@ -152,7 +162,17 @@ const assert = require("node:assert/strict");
   const oldBounce = await preflight("oldbouncepitch12"); assert.equal(oldBounce.result.statusCode, 200);
   const oldBounceSent = await service(event("oldbouncepitch12", reviewedMessage(oldBounce.footer)));
   assert.equal(oldBounceSent.statusCode, 200); assert.equal(providerCalls, callsBefore + 1); assert.equal(number(records.get(creditId), "credits"), creditsBefore - 1);
-  const optOutToken = firstPreflight.footer.match(/#token=([a-f0-9]{64})/)[1], optOut = await service({ requestContext: { http: { method: "POST" } }, rawPath: "/tour-manager/opt-out", headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ token: optOutToken }) });
+  const optOutWith = token => service({ requestContext: { http: { method: "POST" } }, rawPath: "/tour-manager/opt-out", headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ token }) });
+  // the token in the sender's preview, or one from a preflight that was never sent, opts nobody out.
+  assert.equal((await optOutWith(firstPreflight.footer.match(/#token=([a-f0-9]{64})/)[1])).statusCode, 400, "the sender's preview token cannot opt the venue out");
+  const unsentToken = "e".repeat(64); // a preflight's record for a pitch that never went out (the 30-day rule blocks a new one here)
+  records.set(`TOUR_MANAGER#OPT_OUT_TOKEN|${optOutTokenHash(unsentToken)}`, { userId: { S: "TOUR_MANAGER#OPT_OUT_TOKEN" }, tourId: { S: optOutTokenHash(unsentToken) }, artistId: { S: userId }, outreachId: { S: "neversentpitch01" }, venueKey: { S: "venue-1" }, recipientHash: { S: normalizedRecipientHash("bookings@example.com") }, expiresAt: { N: String(Math.floor(currentTime / 1000) + 86400) } });
+  assert.equal((await optOutWith(unsentToken)).statusCode, 400, "a preflight alone cannot opt anyone out");
+  const failedMail = mailed.find(mail => mail.sendId === "fedcba0987654321");
+  assert.equal(records.get(`${userId}|TOUR_MANAGER#EMAIL_SEND#fedcba0987654321`).status.S, "restored");
+  assert.equal((await optOutWith(failedMail.replyToken)).statusCode, 400, "the token of a send the provider refused (credit restored) opts nobody out");
+  assert.equal(records.get(suppressionId).reason.S, "permanent_bounce", "no suppression was written by the refused tries");
+  const optOut = await optOutWith(mailed[0].replyToken);
   assert.equal(optOut.statusCode, 200); assert.equal(JSON.parse(optOut.body).optedOut, true);
   assert.equal(records.get(suppressionId).reason.S, "recipient_opt_out", "An opt-out replaces an old bounce record so it never expires");
   const suppressed = await preflight("suppressedpitch1"); assert.equal(suppressed.result.statusCode, 409); assert.match(JSON.parse(suppressed.result.body).error, /opted out/i);

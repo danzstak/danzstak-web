@@ -45,11 +45,12 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   };
   let clockMs = Date.parse("2026-12-13T10:00:00Z");
   const notices = [], told = [];
+  const pausedSellers = new Set();
   const orders = m.createShopOrders({
     db, commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
     authenticate: async event => event.user || "", corsHeaders: origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {},
     tableName: "T", getStripeKey: async () => "sk_test_abc", emailForUser: async id => `${id}@example.test`, signMedia: key => `https://cdn.example/${key}`,
-    notifySeller: async notice => notices.push(notice), notifyMember: async notice => { told.push(notice); if (notice.type === "shop_shipped") throw new Error("mail is down"); }, fetchImpl, clock: () => clockMs, env: {}
+    notifySeller: async notice => notices.push(notice), notifyMember: async notice => { told.push(notice); if (notice.type === "shop_shipped") throw new Error("mail is down"); }, paused: async id => pausedSellers.has(id), fetchImpl, clock: () => clockMs, env: {}
   });
   const call = (method, rawPath, { user = buyer, origin = "https://danzstak.com", body } = {}) => orders({ requestContext: { http: { method } }, rawPath, headers: { origin }, user, body: body === undefined ? undefined : JSON.stringify(body) });
   const checkoutPath = `/marketplace/bazaar/${product}/checkout`;
@@ -68,6 +69,15 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   db.put({ pk: S(`SELLER#${seller}`), sk: S("PAYOUTS"), accountId: S("acct_test12345678"), status: S("active") });
   r = await call("POST", checkoutPath, { body: { quantity: 3 } });
   assert.equal(r.statusCode, 409, "can't buy more than the stock");
+  // A paused seller can't sell (spec 49 part 2;: nothing is held, no Stripe checkout is opened.
+  pausedSellers.add(seller);
+  const stockBefore = db.get({ pk: S(`SHOP#${seller}`), sk: S(`PRODUCT#${product}`) }).inventory.N, callsBefore = stripeCalls.length;
+  r = await call("POST", checkoutPath, { body: { quantity: 1 } });
+  assert.equal(r.statusCode, 404, "a paused seller's item can't be bought");
+  assert.equal(JSON.parse(r.body).error, "This item isn't for sale.");
+  assert.equal(db.get({ pk: S(`SHOP#${seller}`), sk: S(`PRODUCT#${product}`) }).inventory.N, stockBefore, "no stock is held");
+  assert.equal(stripeCalls.length, callsBefore, "no Stripe checkout is opened");
+  pausedSellers.delete(seller);
 
   r = await call("POST", checkoutPath, { body: { quantity: 1 } });
   assert.equal(r.statusCode, 200, r.body);
@@ -165,8 +175,10 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   assert.equal(r.statusCode, 200);
   order = db.get(m.orderKey(first.orderId));
   assert.equal(order.status.S, "received");
-  assert.equal(order.releaseAfter.S, "2026-12-17T10:00:00.000Z", "the buyer's word makes it releasable now");
   assert.deepEqual(told.map(n => [n.type, n.userId]), [["shop_bought", buyer], ["shop_shipped", buyer], ["shop_arrived", seller]], "each step tells the other member once, and a message that can't be sent never undoes the step");
+  assert.equal(order.releaseAfter.S, "2026-12-20T10:00:00.000Z", "the buyer's word ends the hold, but never sooner than 7 days after payment");
+  assert.ok([...db.rows.values()].some(row => row.pk.S === "SHOP_RELEASE" && row.sk.S === `2026-12-20T10:00:00.000Z#${first.orderId}`), "the release row moves to that date");
+  assert.ok(![...db.rows.values()].some(row => row.pk.S === "SHOP_RELEASE" && row.sk.S.startsWith("2027-01-03")), "the 21-day row is gone");
   r = await call("GET", "/marketplace/sales", { user: seller });
   assert.equal(JSON.parse(r.body).orders[0].shipTo, undefined, "the address leaves the seller's view once it arrived");
 
@@ -200,5 +212,11 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   const server = fs.readFileSync("infrastructure/auth-api/shop-orders.mjs", "utf8");
   const serverLines = [...server.matchAll(/error: "([^"]+)"/g)].map(match => match[1]).filter(line => !/^Forbidden origin$/.test(line));
   for (const key of new Set([...keys, ...serverLines, ...Object.values({ a: "Waiting to ship", b: "To ship", c: "On its way", d: "Shipped", e: "Arrived", f: "Paid out", g: "On hold", h: "Closed" })])) for (const language of ["it", "fr", "es"]) assert.ok(words[language]?.[key], `${language}: ${key}`);
+  // Wiring: the live Bazaar and ticket checkouts read the seller's pause.
+  {
+    const index = require("node:fs").readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+    const block = name => index.slice(index.indexOf(`= ${name}({`), index.indexOf("});", index.indexOf(`= ${name}({`)));
+    for (const name of ["createShopOrders", "createTicketOrders"]) assert.match(block(name), /paused: async userId => Boolean\(await accountRestriction\(userId\)\)/, `${name} gets the pause check`);
+  }
   console.log("Shop order checks passed: buyer pays items + shipping + 6% (+$1 under $30), stock held and given back once, signed exact-total webhook, seller notice once, tracking over $19, 21-day fallback, buyer-only It arrived, Test Mode only.");
 })().catch(error => { console.error(error); process.exit(1); });
