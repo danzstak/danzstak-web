@@ -214,9 +214,9 @@ const call = async (method, rawPath, { session, body, query } = {}) => {
   assert.match(inviteJs, /Later — text only/);
   assert.match(inviteJs, /if \(!\(await agreed\(token\)\)\) \{ cleanUrl\(\[\]\); return; \}\n\s+const result = await api\("\/calls\/invites\/redeem", \{ method: "POST", body: JSON\.stringify\(\{ token, accept: true \}\) \}\);/, "the app asks, by name, before it redeems");
   assert.match(onboarding, /if \(!\/\[\?&\]\(invite\|invited\)=\/\.test\(location\.search\)\) deviceStep\(\);/, "invitees are not asked twice to register");
-  assert.match(messages, /assets\/call-invite\.js\?v=6/); assert.match(messages, /assets\/call-invite\.css\?v=1/);
+  assert.match(messages, /assets\/call-invite\.js\?v=7/); assert.match(messages, /assets\/call-invite\.css\?v=1/);
   for (const asset of ["/answer.html", "/assets/answer.js", "/assets/answer.css", "/assets/call-invite.js", "/assets/call-invite.css"]) assert.ok(worker.includes(`"${asset}"`), `${asset} in the offline shell`);
-  assert.match(worker, /danzstak-shell-v1451/);
+  assert.match(worker, /danzstak-shell-v1452/);
 
   console.log("Call invite checks passed: hashed one-time tokens, 24h ring window, private preview, friendship on redeem, cancel, blocks, limits, safe return path, no storage.");
 })().catch(error => { console.error(error); process.exitCode = 1; });

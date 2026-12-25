@@ -9,6 +9,7 @@ class QueryCommand extends Command {}
 class GetItemCommand extends Command {}
 class PutItemCommand extends Command {}
 const context = vm.createContext({
+  savedGigs: { list: async () => [{ name: "Harbour Fest" }], change: async (userId, data) => ({ status: data.op === "add" ? 200 : 404, savedGigs: [], owner: userId }) },
   clubRecords: async () => new Map(), clubLabel: () => "", Buffer, randomUUID: () => 'new-revision', toursTable:'tours',
   corsHeaders: () => ({}), allowedOrigins: new Set(['https://danzstak.com']),
   getAuthenticatedUser: async () => authenticated,
@@ -51,6 +52,9 @@ const request = (method, body, origin='https://danzstak.com') => context.booking
   assert.equal(plan.venues[0].booking.outreachDraft.length,5000);
   await request('POST',{venues:[],revision:''});
   assert.equal(calls.at(-1).ConditionExpression,'attribute_not_exists(userId)');
+  // The member's own saved gigs (saved-gigs.mjs): theirs only, answered with the list, and the store's refusal passed on.
+  assert.equal(empty.savedGigs[0].name,'Harbour Fest');
+  const gigSaved = await request('POST',{action:'saved_gig',op:'add',gig:{}}); assert.deepEqual([gigSaved.statusCode,JSON.parse(gigSaved.body).owner],[200,'owner-a']); assert.equal((await request('POST',{action:'saved_gig',op:'delete',id:'x'})).statusCode,404);
   conflict=true;
   assert.equal((await request('POST',body)).statusCode,409);
   conflict=false;
