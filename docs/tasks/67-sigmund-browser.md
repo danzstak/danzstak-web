@@ -1,14 +1,14 @@
 # 67. SIGMUND-BROWSER: Sigmund in the member's own browser
 
-**Status: step 1 built 24 Dec 2026 (owner: "Build step 1"); step 2 (B1, longer forms) and B2 (Apply with Sigmund) built 25 Dec 2026. A2 (reports, spec 68) and B3 (Save this gig) built 25 Dec 2026. The rest, in the owner's order of 25 Dec: A3, B4, B5, B6, B7, A4.**
+**Status: step 1 built 24 Dec 2026 (owner: "Build step 1"); step 2 (B1, longer forms) and B2 (Apply with Sigmund) built 25 Dec 2026. A2 (reports, spec 68) and B3 (Save this gig) and A3 (YouTube views, sales notice, spec 68) built 25 Dec 2026. The rest, in the owner's order of 25 Dec: B4, B5, B6, B7, A4.**
 
 ## Handover to Code (owner 25 Dec 2026: "hand it over to code")
 
 - **PR #1454 holds B1 and B2**, B2 as its own commit on top (the owner asked for separate PRs; the session was stopped with one branch). It is not merged. Wait for every check on the last commit, then merge. No deploy.
-- **Left, in the owner's order:** A3, B4, B5, B6, B7, A4. One PR each, with the link and what to try sent to the owner.
+- **Left, in the owner's order:** B4, B5, B6, B7, A4. One PR each, with the link and what to try sent to the owner.
 - **A2** is built (25 Dec 2026, spec 68, part 2): the artist adds the file on My Numbers. In the extension, Sigmund's button to that page on the four music sites came with B3. No real report has been tried yet.
 - **B3, Save this gig (built 25 Dec 2026, extension 1.3.0):** on any page he may work on, one tap reads the page there (`gig.js`): the page's event data when it holds exactly one event, else the lines that say place, dates, closing date and fee to apply. Always the page's own words; not there = "Not stated". A date goes in the date box only when it can be one day only (03/04/2027, no year, or two dates: the words are shown and the artist sets it). A ticket price is never a fee to apply. No AI. It waits in session storage until The Stage → Open calls opens; there the artist checks, changes and saves it to My list with their own sign-in. The list also works by hand, without the extension. `saved-gigs.mjs`, action `saved_gig` on the existing `/booking-pipeline`; the same page again updates that gig and keeps the note; 200 gigs; in Download my data and Delete my account. The agreement text changed (number 4), so he asks again.
-- **A3:** YouTube's API policy (III.E.4) bars keeping statistics over 30 days without the channel owner's authorisation, and bars derived or added-up numbers. That probably rules out the "views jumped" notice; read the rest of the policy first, and tell the owner how to make the key.
+- **A3 (built 25 Dec 2026):** YouTube's API policy rules out the "views jumped" notice (III.E.4.h) without its approval, so views are shown live and never kept; the notice is for sales. Spec 68, part 3, with how to make the key.
 - **B5 and B7** are built on DanzStak, never in the extension (owner: "Build them on DanzStak"). The other societies' terms are still unread for B7.
 - **The store:** 1.2.0 is the zip the owner has. 1.3.0 (Save this gig) is ready to follow it as an update once My list is live on the server; its screenshots must be redone first. The owner submits. "Add Sigmund to your browser" shows only once the store link is real.
 - **Not tried:** live Google Forms, Edge, real phones.

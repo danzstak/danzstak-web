@@ -514,7 +514,10 @@ try {
   $placesPolicy = Join-Path $TempRoot "danzstak-google-places-policy.json"
   @{
     Version = "2012-10-17"
-    Statement = @(@{ Sid = "GooglePlacesKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/places/google-key-*" })
+    Statement = @(@{ Sid = "GooglePlacesKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/places/google-key-*" },
+      # YouTube's official API (My Numbers, my-watch.mjs): the key in danzstak/youtube/data-key. In this policy, so the role keeps the
+      # same number of attached policies.
+      @{ Sid = "YouTubeKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/youtube/data-key-*" })
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $placesPolicy -Encoding ascii
   aws iam get-policy --policy-arn $placesPolicyArn --output json 2>$null | Out-Null
   $placesPolicyExists = $LASTEXITCODE -eq 0
@@ -522,7 +525,16 @@ try {
   if (-not $placesPolicyExists) { Invoke-Change "Create managed policy $placesPolicyName (read danzstak/places/google-key)" {
     aws iam create-policy --policy-name $placesPolicyName --policy-document "file://$placesPolicy" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Google Places key policy could not be created." }
-  } }
+  } } else {
+    $placesCurrent = aws iam get-policy --policy-arn $placesPolicyArn --query 'Policy.DefaultVersionId' --output text
+    $placesDocument = aws iam get-policy-version --policy-arn $placesPolicyArn --version-id $placesCurrent --query 'PolicyVersion.Document' --output json
+    if (-not ($placesDocument -match 'YouTubeKey')) { Invoke-Change "Update managed policy $placesPolicyName (read danzstak/youtube/data-key)" {
+      $placesVersions = @(aws iam list-policy-versions --policy-arn $placesPolicyArn --query 'Versions[?IsDefaultVersion==`false`].VersionId' --output json | ConvertFrom-Json)
+      foreach ($old in $placesVersions) { aws iam delete-policy-version --policy-arn $placesPolicyArn --version-id $old | Out-Null }
+      aws iam create-policy-version --policy-arn $placesPolicyArn --policy-document "file://$placesPolicy" --set-as-default --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Google Places key policy could not be updated." }
+    } }
+  }
   $placesAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
   if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
   if ($placesAttached -notcontains $placesPolicyArn) { Invoke-Change "Attach $placesPolicyName to the Auth API role" {
