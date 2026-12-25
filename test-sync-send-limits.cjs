@@ -12,16 +12,16 @@ const { pathToFileURL } = require("node:url");
   const { createPersonalPhoneDynamoAdapter } = await load("personal-phone-dynamodb.mjs");
 
   // ---- Service: which failures give the counters back ----
-  const run = async failure => {
+  const run = async (failure, { sentFirst = false } = {}) => {
     const released = [], store = new Map();
     const adapter = {
       getByUser: async userId => store.get(userId) || null,
       reserveChallenge: async value => { store.set(value.userId, { ...value }); return { accepted: true, rateKeys: ["RATE#ACCOUNT#u#HOUR#1", "RATE#PHONE10#p#1"] }; },
       releaseRateCounters: async keys => { released.push(...keys); },
-      markSent: async () => {}, cancelChallenge: async value => { store.delete(value.userId); },
+      markSent: async () => { if (sentFirst) throw failure; }, cancelChallenge: async value => { store.delete(value.userId); },
       linkCapacity: async () => true
     };
-    const verifier = { start: async () => { throw failure; } };
+    const verifier = { start: async () => { if (sentFirst) return { verificationSid: "VE" + "0".repeat(32) }; throw failure; } };
     const service = createPersonalPhoneService({ adapter, verifier, secret: "a".repeat(64), enabled: true });
     const error = await service.send({ userId: "u", countryCode: "+39", localNumber: "333 123 4567" }).then(() => null, value => value);
     return { error, released, left: store.size };
@@ -38,6 +38,12 @@ const { pathToFileURL } = require("node:url");
   assert.deepEqual(badNumber.released, [], "an invalid number still counts (anti-abuse)");
   const tooMany = await run(new tw.TwilioVerifyError(60203, 429));
   assert.deepEqual(tooMany.released, [], "Twilio's own too-many-codes still counts");
+  // the text went out, then saving it failed (here: DELETE /phone-verification raced the send and
+  // removed the record). The text counts; nothing is handed back, so a race can't buy unlimited texts.
+  const raced = await run(Object.assign(new Error("The conditional request failed"), { name: "ConditionalCheckFailedException" }), { sentFirst: true });
+  assert.equal(raced.error.code, "send_failed");
+  assert.deepEqual(raced.released, [], "a text the provider accepted keeps its counters");
+  assert.equal(raced.left, 0, "and leaves no pending code behind");
 
   // ---- DynamoDB adapter: the keys it reserves are the keys it can release, never below zero ----
   const sent = [];

@@ -15,7 +15,7 @@ const fs = require("node:fs");
   const records = new Map(), keyOf = key => `${key.userId.S}|${key.tourId.S}`;
   const artistId = "artist_12345678", outsiderId = "artist_87654321", outreachId = "outreach_reply_test_123", token = "a".repeat(64), clientMessageId = "client_reply_test_123";
   const tokenItem = { userId: { S: "TOUR_MANAGER#OPT_OUT_TOKEN" }, tourId: { S: optOutTokenHash(token) }, artistId: { S: artistId }, outreachId: { S: outreachId }, venueKey: { S: "b".repeat(20) }, expiresAt: { N: String(Math.floor(Date.parse("2026-11-08T00:00:00Z") / 1000)) } };
-  const sendItem = { userId: { S: artistId }, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${outreachId}` }, venueKey: { S: "b".repeat(20) }, venueName: { S: "Test Venue" }, recipient: { S: "venue@example.com" }, subject: { S: "Booking pitch" }, status: { S: "sent" }, createdAt: { S: "2026-11-07T10:00:00Z" } };
+  const sendItem = { userId: { S: artistId }, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${outreachId}` }, venueKey: { S: "b".repeat(20) }, venueName: { S: "Test Venue" }, recipient: { S: "venue@example.com" }, subject: { S: "Booking pitch" }, status: { S: "sent" }, replyToken: { S: token }, createdAt: { S: "2026-11-07T10:00:00Z" } };
   const workspaceItem = { userId: { S: artistId }, tourId: { S: "booking-workspace-v1" }, revision: { S: "workspace-revision-1" }, plan: { S: JSON.stringify({ venues: [{ venueKey: "b".repeat(20), name: "Test Venue", booking: { status: "Reply received" } }], artist: {}, tour: {} }) } };
   records.set(keyOf(tokenItem), structuredClone(tokenItem)); records.set(keyOf(sendItem), structuredClone(sendItem)); records.set(keyOf(workspaceItem), structuredClone(workspaceItem));
   const db = { async send(command) {
@@ -65,6 +65,10 @@ const fs = require("node:fs");
   assert.equal(duplicate.statusCode, 200); assert.equal(JSON.parse(duplicate.body).duplicate, true);
   const invalid = await service(event("/tour-manager/reply", { ...payload, token: "x".repeat(64), clientMessageId: "client_reply_test_456" }));
   assert.equal(invalid.statusCode, 400);
+  // a token no booking email carried (the draft reference the sender saw in the preview) can't post a venue reply.
+  const draft = "d".repeat(64);
+  records.set(keyOf({ userId: { S: "TOUR_MANAGER#OPT_OUT_TOKEN" }, tourId: { S: optOutTokenHash(draft) } }), { ...structuredClone(tokenItem), tourId: { S: optOutTokenHash(draft) } });
+  assert.equal((await service(event("/tour-manager/reply", { ...payload, token: draft, clientMessageId: "client_reply_test_draft" }))).statusCode, 400, "a token no email carried posts no reply");
   const oversized = await service(event("/tour-manager/reply", { ...payload, content: "x".repeat(4001), clientMessageId: "client_reply_test_789" }));
   assert.equal(oversized.statusCode, 400);
   const artistPayload = { outreachId, content: "Thanks. March 5 works for us.", clientMessageId: "artist_reply_test_123" };
@@ -116,7 +120,7 @@ const fs = require("node:fs");
   assert.match(html, /You do not need a DanzStak account/); assert.match(html, /noindex,nofollow,noarchive/);
   assert.match(client, /new URLSearchParams\(location\.hash\.slice\(1\)\)/); assert.match(client, /credentials:"omit"/); assert.match(client, /history\.replaceState/);
   assert.match(sync, /tour-manager\/outreach\/reply/); assert.match(sync, /tour-manager\/outreach\/use-date/); assert.match(sync, /tour-manager\/outreach\/use-status/); assert.match(sync, /Add proposed date to Tour/); assert.match(sync, /Review confirmed date/); assert.match(sync, /Review interest/); assert.match(sync, /Review pass/); assert.match(sync, /confirmation evidence/); assert.match(sync, /Confirm it only after you have written agreement/); assert.match(sync, /requestedOutreachId[\s\S]*renderThread\(requestedThread\)/, "a Booking deep link must open the exact private reply thread"); assert.match(messages, /data-chat-filter="bookings"/); assert.match(messages, /booking-sync\.js\?v=7/);
-assert.match(deploy, /POST \/tour-manager\/reply/); assert.match(deploy, /POST \/tour-manager\/outreach\/reply/); assert.match(deploy, /POST \/tour-manager\/outreach\/use-date/); assert.match(deploy, /POST \/tour-manager\/outreach\/use-status/); assert.match(worker, /danzstak-shell-v1447/); assert.match(worker, /booking-reply\.html/);
+assert.match(deploy, /POST \/tour-manager\/reply/); assert.match(deploy, /POST \/tour-manager\/outreach\/reply/); assert.match(deploy, /POST \/tour-manager\/outreach\/use-date/); assert.match(deploy, /POST \/tour-manager\/outreach\/use-status/); assert.match(worker, /danzstak-shell-v1453/); assert.match(worker, /booking-reply\.html/);
   assert.match(optOutFooter(token), /booking-reply\.html#token=a{64}/);
   console.log("Booking reply checks passed: secure inbound actions, artist-reviewed interest/pass states, evidence-backed confirmed dates, proposals kept unconfirmed, duplicate prevention, isolation, routes, and PWA assets.");
 })().catch(error => { console.error(error); process.exit(1); });

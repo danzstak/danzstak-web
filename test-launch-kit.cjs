@@ -48,7 +48,7 @@ function fakeDb() {
   assert.ok(!ops.SOURCE_TAGS.includes("myspace"), "an unknown tag stays out of the list (counted as other)");
   const adminJs = read("assets/ops.js");
   for (const [tag, label] of [["producthunt", "Product Hunt"], ["facebook", "Facebook"], ["youtube", "YouTube"]]) assert.match(adminJs, new RegExp(`${tag}: "${label}"`), `Admin names ${tag}`);
-  assert.match(read("ops.html"), /assets\/ops\.js\?v=29/);
+  assert.match(read("ops.html"), /assets\/ops\.js\?v=33/);
 
   // ---- 2. Booked news: only with a yes, only at Confirmed, only once; never the fee or the club's contact ----
   const news = await import("./infrastructure/auth-api/booked-news.mjs");

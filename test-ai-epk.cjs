@@ -299,6 +299,25 @@ function fakeDb() {
     assert.equal(Number(db2.records.get(`${userId}|${AI_EPK_KEYS.credits}`).builds.N), 1);
     if (mode === "budget") assert.equal(svc && llmCalls.filter(c => c.purpose === "write").length, 1, "the budget stopped the extra call");
   }
+  // ---- 7a. two polls that both see the build fail give the credit back once ----
+  {
+    const db4 = fakeDb(), creditKey = `${userId}|${AI_EPK_KEYS.credits}`;
+    db4.records.set(creditKey, { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits }, builds: { N: "1" } });
+    const svc = createAiEpk({ db: db4, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search: null, fetchPage, log: () => {} });
+    await svc(event("POST", "/epk/ai/identify", { input: { artistName: "Night Shift", city: "Oakland", links: CONFIRMED } }));
+    llmMode = "fail";
+    let j = parse(await svc(event("POST", "/epk/ai/build", {}))).job;
+    assert.equal(Number(db4.records.get(creditKey).builds.N), 0, "the build took the credit");
+    const jobRecord = () => JSON.parse(db4.records.get(`${userId}|${AI_EPK_KEYS.job(j.id)}`).data.S);
+    for (let n = 0; n < 12 && (jobRecord().failures || 0) < 2 && jobRecord().status !== "failed"; n++) await svc(event("POST", "/epk/ai/step", {}));
+    assert.equal(jobRecord().failures, 2, "one more failure ends the build");
+    const answers = await Promise.all(Array.from({ length: 4 }, () => svc(event("POST", "/epk/ai/step", {}))));
+    assert.ok(answers.every(answer => answer.statusCode === 200));
+    assert.equal(jobRecord().status, "failed");
+    assert.equal(Number(db4.records.get(creditKey).builds.N), 1, "four racing polls give the one paid credit back once");
+    assert.equal(Number(db4.records.get(creditKey).restoredBuilds.N), 1);
+    llmMode = "normal";
+  }
   // ---- 7b. a draft that repeats itself goes back to the writer once (owner 2026-11-30) ----
   for (const mode of ["repeat", "repeat-stuck"]) {
     const db3 = fakeDb();
