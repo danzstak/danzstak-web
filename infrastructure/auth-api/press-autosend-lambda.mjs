@@ -1,0 +1,122 @@
+// DANZSTAK-Sigmund-Press: sends the press release to every verified outlet (press-autosend.mjs has the rules; owner
+// 25 Dec 2026). Runs every hour from its own rule. Its role can send only From press@danzstak.com.
+//
+// Two switches, both in Sigmund's own table (pk "settings", sk "press"): enabled must be true, and storyId must name
+// the published Signal story. The story is read from The Signal's public page (api.danzstak.com/signal/story/<id>), so
+// a story that isn't public yet sends nothing. Addresses come only from the private contact store
+// (contacts/outlets.json); the ledger keeps a hash of each address, never the address.
+import { createHash } from "node:crypto";
+import { RELEASE, runPress } from "./press-autosend.mjs";
+
+const SIGNAL_API = "https://api.danzstak.com";
+const LEDGER = `press#${RELEASE.id}`;
+export const addressHash = email => createHash("sha256").update(`press:${String(email).trim().toLowerCase()}`).digest("hex").slice(0, 32);
+
+export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch }) {
+  const memory = env.MEMORY_TABLE, directory = env.DIRECTORY_TABLE, contacts = env.CONTACTS_BUCKET;
+  let settings = null, outletsCache = null;
+  const readSettings = async () => settings ||= ((await db.send(new D.GetItemCommand({ TableName: memory, Key: { pk: { S: "settings" }, sk: { S: "press" } }, ConsistentRead: true }))).Item || {});
+  const ledgerItems = async () => {
+    const items = []; let start;
+    do {
+      const page = await db.send(new D.QueryCommand({ TableName: memory, KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: LEDGER } }, ExclusiveStartKey: start }));
+      items.push(...(page.Items || [])); start = page.LastEvaluatedKey;
+    } while (start);
+    return items;
+  };
+  let ledger = null;
+  const getLedger = async () => ledger ||= await ledgerItems();
+  const suppressedList = async () => {
+    const all = new Map(); let token;
+    do {
+      const page = await ses.send(new SES.ListSuppressedDestinationsCommand({ PageSize: 1000, NextToken: token }));
+      for (const row of page.SuppressedDestinationSummaries || []) all.set(String(row.EmailAddress).toLowerCase(), row.Reason || "");
+      token = page.NextToken;
+    } while (token);
+    return all;
+  };
+  let suppression = null;
+  const getSuppression = async () => suppression ||= await suppressedList();
+  const outletsJson = async () => {
+    if (outletsCache) return outletsCache;
+    const object = await s3.send(new S3.GetObjectCommand({ Bucket: contacts, Key: "contacts/outlets.json" }));
+    return outletsCache = JSON.parse(await object.Body.transformToString());
+  };
+  const toByHost = new Map();
+  return {
+    async story() {
+      const s = await readSettings();
+      if (s.enabled?.BOOL !== true || !/^[a-z0-9]{8,12}-[a-f0-9]{8}$/.test(s.storyId?.S || "")) return null;
+      const response = await fetcher(`${SIGNAL_API}/signal/story/${s.storyId.S}?original=1`, { headers: { accept: "application/json", "user-agent": "DanzStakSigmund/1.0 (+https://danzstak.com)" } });
+      if (!response.ok) return null;
+      const story = (await response.json())?.story;
+      return story && story.headline && story.body ? { ...story, link: story.url } : null;
+    },
+    async counts() {
+      const items = await getLedger(), supp = await getSuppression();
+      const hashes = new Map([...supp].map(([email, reason]) => [addressHash(email), reason]));
+      let sent = 0, bounces = 0, complaints = 0;
+      for (const item of items) {
+        if (item.state?.S !== "sent") continue;
+        sent++;
+        const reason = hashes.get(item.toHash?.S || "");
+        if (reason === "COMPLAINT") complaints++; else if (reason) bounces++;
+      }
+      return { sent, bounces, complaints };
+    },
+    outlets: outletsJson,
+    async rows() {
+      const hosts = Object.keys(await outletsJson());
+      const rows = new Map();
+      for (let i = 0; i < hosts.length; i += 100) {
+        let keys = hosts.slice(i, i + 100).map(host => ({ venueKey: { S: `outlet:${host}` } }));
+        for (let tries = 0; keys.length && tries < 5; tries++) {
+          const out = await db.send(new D.BatchGetItemCommand({ RequestItems: { [directory]: { Keys: keys, ProjectionExpression: "venueKey, contactVerdict, #s, outletStatus, verifiedAt, #n", ExpressionAttributeNames: { "#s": "status", "#n": "name" } } } }));
+          for (const item of out.Responses?.[directory] || []) rows.set(item.venueKey.S.slice(7), { verdict: item.contactVerdict?.S || "", status: item.status?.S || "", outletStatus: item.outletStatus?.S || "", verifiedAt: item.verifiedAt?.S || "", name: item.name?.S || "" });
+          keys = out.UnprocessedKeys?.[directory]?.Keys || [];
+        }
+      }
+      return rows;
+    },
+    async sent() { return new Set((await getLedger()).map(item => item.sk.S).filter(sk => !sk.startsWith("#"))); },
+    async suppressed() { return new Set((await getSuppression()).keys()); },
+    async sentToday(day) {
+      const item = (await db.send(new D.GetItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: `#day#${day}` } }, ConsistentRead: true }))).Item;
+      return Number(item?.backlog?.N || 0);
+    },
+    async claim(host, lane, day) {
+      const outlets = await outletsJson();
+      const to = String(outlets[host]?.to || "").trim().toLowerCase();
+      toByHost.set(host, { lane, day });
+      try {
+        await db.send(new D.PutItemCommand({ TableName: memory, Item: { pk: { S: LEDGER }, sk: { S: host }, state: { S: "claimed" }, lane: { S: lane }, day: { S: day }, toHash: { S: addressHash(to) }, at: { S: new Date().toISOString() } }, ConditionExpression: "attribute_not_exists(sk)" }));
+        return true;
+      } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
+    },
+    async sentOk(host) {
+      const { lane, day } = toByHost.get(host) || {};
+      await db.send(new D.UpdateItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: host } }, UpdateExpression: "SET #st = :sent, sentAt = :at", ExpressionAttributeNames: { "#st": "state" }, ExpressionAttributeValues: { ":sent": { S: "sent" }, ":at": { S: new Date().toISOString() } } }));
+      await db.send(new D.UpdateItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: `#day#${day}` } }, UpdateExpression: "ADD #lane :one, total :one", ExpressionAttributeNames: { "#lane": lane === "fresh" ? "fresh" : "backlog" }, ExpressionAttributeValues: { ":one": { N: "1" } } }));
+    },
+    async release(host) {
+      await db.send(new D.DeleteItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: host } }, ConditionExpression: "#st = :claimed", ExpressionAttributeNames: { "#st": "state" }, ExpressionAttributeValues: { ":claimed": { S: "claimed" } } })).catch(() => {});
+    }
+  };
+}
+
+export async function handler() {
+  const [D, S3, SES] = await Promise.all([import("@aws-sdk/client-dynamodb"), import("@aws-sdk/client-s3"), import("@aws-sdk/client-sesv2")]);
+  const db = new D.DynamoDBClient({}), s3 = new S3.S3Client({}), ses = new SES.SESv2Client({ region: "us-east-1" });
+  const dry = process.env.DRY_RUN === "1";
+  const real = createPressStore({ db, s3, ses, D, S3, SES, env: process.env });
+  // A dry run reads everything and writes nothing: no ledger, no day count, no mail.
+  const store = dry ? { ...real, claim: async () => true, sentOk: async () => {}, release: async () => {} } : real;
+  const send = async (raw, meta) => {
+    if (dry) return;
+    await ses.send(new SES.SendEmailCommand({ ConfigurationSetName: process.env.CONFIGURATION_SET || undefined, FromEmailAddress: "press@danzstak.com", EmailTags: [{ Name: "DanzStakPress", Value: meta.release.replace(/[^A-Za-z0-9_-]/g, "_") }], Content: { Raw: { Data: Buffer.from(raw) } } }));
+  };
+  const report = await runPress({ store, send, countOnly: dry, log: (...parts) => console.log(parts.join(" ")) });
+  report.dryRun = dry;
+  console.log(JSON.stringify(report));
+  return report;
+}
