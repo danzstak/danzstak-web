@@ -20,24 +20,19 @@ The design below is Claude's (the owner's main chat and this session), not the o
 - **At shows:** units by release and format, date, venue. Offers the last 90 days' gigs from the calendar; one report a gig; editing replaces the old count. Always labelled "Reported by the artist".
 - 7, 30 and 90 days, change against the days before, by release, by format, by day.
 
-## Part 2: streams from uploaded reports (TODO)
+## Part 2: streams from uploaded reports (built 25 Dec 2026; A2 of the owner's list, spec 67)
 
-- CSV or XLSX from TuneCore, DistroKid and CD Baby, read on the member's device; only store, release, track, ISRC, country, period, streams and downloads are sent. Money columns are dropped on the device.
-- Preview before saving: columns understood, period, row count, what was skipped. An unknown layout asks the member to match the columns.
-- Row key: source, store, ISRC or UPC, country, period. The same key again replaces the old row and says so. A monthly total is shown as that month, never spread over days.
-- Label: "from the artist's [distributor] report, [date]". Never "certified" or "verified sales".
-- Build on real sample exports; if there are none, say in the PR that no real export was tried.
-
-### Through the Sigmund extension (main way in on a computer)
-
-Owner, 25 Dec 2026: "or the user should be able to install the ext and the sigmund ext does this for the user". Claude read "this" as bringing the streaming numbers in; the design is Claude's.
-
-- `extensions/sigmund/` (spec 67). The member downloads the report with the site's own button, then drops the file on Sigmund. He says what he found (release, period, streams, source); the member taps "Send my numbers to DanzStak". One tap a send, nothing in the background or on a timer.
-- The same cleaning, row keys and labels as an upload: money columns are dropped in the browser. He never asks for, reads or keeps a password, code or cookie, and never signs in for the member.
-- Smallest permission: today storage, activeTab and scripting. No all-sites access; a new permission is explained in its PR.
-- Uploading by hand stays, and is the way on phones (Chrome on Android has no extensions).
-- Read each site's live terms before building for it, and record the date in the extension's `sites.js`. From a first reading of summaries on 25 Dec, not yet checked on the live pages: Spotify for Artists offers official CSV downloads, so start there, from the file; whether an artist may show that data to others is unclear, so Spotify numbers stay private (no EPK, no chart) until it is. DistroKid bars automated access, so its pages are never read, clicked or covered. TuneCore, CD Baby and Apple Music for Artists: not read. Where terms say no or are unclear, only the file route.
-- My Numbers shows "Add Sigmund to your browser" only once a store link exists. The Chrome Web Store account, agreement, fee and Publish are the owner's; Code prepares the package, listing text and privacy answers.
+- **The artist downloads the report with the site's own button and adds the file on My Numbers** (Streams → Add a report; phones too). Spotify, DistroKid, TuneCore and CD Baby all bar automated access (terms read 25 Dec 2026, table in spec 67), so nothing reads their pages.
+- `assets/stream-report.js` reads CSV, TSV, Excel or a zip holding one of them, on the device. `assets/my-streams.js` is the page part. Server: `my-streams.mjs`, `GET /me/numbers?view=streams` and the `streams-add` / `streams-delete` ops. No new route.
+- **Money** is found by the column's name and dropped on the device; such a column can't be chosen by hand either. The server keeps only the fields it names, so an amount can't slip in.
+- **Checked before saving:** source, time, streams, downloads, songs, lines left out and why, money columns by name. An unknown layout opens the column list; "10/11/2026" asks which is the month when the column can't tell.
+- **Never twice:** a line is its source, store, ISRC or UPC (else title and artist), country, period and the day it was reported. The same one again replaces. A later report's late lines for an old month are new lines and add.
+- **Months are months.** Spotify's Audience download is kept by day and shown under its month with the number of days in it. Spotify's Songs list has no dates: the artist says which days it covers, and it is shown as that stretch.
+- **Sources are never added together**, and streams never join records sold. Label: "From the artist's DistroKid report, added 25 Dec 2026".
+- By release: a song counts under a release with its ISRC or UPC; the artist matches the rest.
+- **Spotify's numbers stay private and never go to an AI model** (its User Guidelines bar feeding Spotify Content to one). When Sigmund answers about an artist's own numbers (A3), Spotify's stay out.
+- Rows are in the member's own `streams#<member>` partition: erased with the account, in Download my data line by line.
+- **Not tried: a real export from any of the four sites.** The layouts come from their column names as published; the owner can help with one report from each, money columns removed.
 
 ## Part 3: daily watching and alerts (TODO)
 

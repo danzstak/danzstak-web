@@ -69,7 +69,7 @@ assert.match(api, /path\.match\(\/\^\\\/epk\\\/public\\\/\(\[a-z0-9-\]\{3,64\}\)
 assert.match(api, /TransactWriteItemsCommand/, "publish and private state should update atomically");
 assert.match(api, /method === "DELETE"[\s\S]*epkDeletionPlan[\s\S]*DeleteObjectCommand/, "permanent deletion must remove the private record, public record, and owner-scoped media");
 assert.match(api, /if \(cleanupPending\)[\s\S]*return reply\(503,[\s\S]*TransactWriteItemsCommand/, "failed media cleanup must preserve the EPK records so deletion remains retryable");
-assert.match(api, /reservedWorkspaceIds = new Set\(\[bookingWorkspaceId, epkWorkspaceId, recordStoreWorkspaceId\]\)/, "EPK and placement workspaces must not appear as saved tours");
+assert.match(api, /async function listTourPlans[^]*?saved\.filter\(item => \/\^\[0-9a-f\]\{8\}/, "EPK and placement workspaces must not appear as saved tours: only a UUID is a tour");
 assert.match(deploy, /GET \/epk\/public\/\{publicId\}/, "deployment should provision public EPK reads");
 assert.match(deploy, /POST \/epk\/share[\s\S]*POST \/epk\/shared\/\{publicId\}/, "deployment should provision private EPK creation and review routes");
 assert.match(client, /#token=\$\{encodeURIComponent\(data\.token\)\}/, "private EPK secrets should stay in the browser fragment instead of static-host logs");
