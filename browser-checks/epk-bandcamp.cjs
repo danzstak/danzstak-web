@@ -47,7 +47,8 @@ async function open(browser, width, language) {
   return { page, context, state };
 }
 async function centreTap(page, selector, index = 0) {
-  const spot = await page.evaluate(([sel, i]) => { const node = document.querySelectorAll(sel)[i]; node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, h: r.height, hit: node.contains(document.elementFromPoint(x, y)) }; }, [selector, index]);
+  // A button still easing back from the last press (scale .97, 80 ms) is measured once it is at rest.
+  const spot = await page.evaluate(async ([sel, i]) => { const node = document.querySelectorAll(sel)[i]; node.scrollIntoView({ block: "center" }); await Promise.allSettled(node.getAnimations().map(move => move.finished)); const r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, h: r.height, hit: node.contains(document.elementFromPoint(x, y)) }; }, [selector, index]);
   assert.ok(spot.hit && spot.h >= 44, `${selector}[${index}] is covered or under 44px (${JSON.stringify(spot)})`);
   const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
   if (touch) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y);
