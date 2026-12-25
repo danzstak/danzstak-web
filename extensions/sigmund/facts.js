@@ -7,7 +7,7 @@
   const https = value => { try { const url = new URL(line(value, 600)); return url.protocol === "https:" && !url.username && !url.password ? url.href : ""; } catch { return ""; } };
   const email = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(line(value, 254)) ? line(value, 254) : "";
   const lines = (value, max, each) => Array.isArray(value) ? value.slice(0, max).map(each).filter(Boolean) : [];
-  const links = value => lines(value, 60, item => { const url = https(item?.url); return url ? { label: line(item.label, 100), url } : null; });
+  const links = value => lines(value, 60, item => { const url = https(item?.url); return url ? { url } : null; });
   function act(kit, epkUrl) {
     if (!kit || typeof kit !== "object" || Array.isArray(kit) || !line(kit.artistName, 120)) return null;
     return {
@@ -26,7 +26,7 @@
     const headline = line(story.headline, 300), body = block(story.body, 20000), deck = block(story.deck, 1000);
     if (!headline || !body) return null;
     // The Signal shortens a long first line with "…": half a sentence is no summary, so it is left out.
-    return { headline, body, summary: /(…|\.\.\.)$/.test(deck) ? "" : deck, act: line(story.act, 160), city: line(story.city, 160), genres: lines(story.genres, 4, item => line(item, 60)), link: https(story.link), url: https(story.url) };
+    return { headline, body, summary: /(…|\.\.\.)$/.test(deck) ? "" : deck, city: line(story.city, 160), genres: lines(story.genres, 4, item => line(item, 60)), url: https(story.url) };
   }
   // The photos the member ticked on My EPK: JPEG or PNG, three at most, small enough for the browser's session memory.
   const START = { "image/jpeg": "/9j/", "image/png": "iVBORw0KGgo" };
