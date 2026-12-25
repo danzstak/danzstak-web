@@ -12,6 +12,12 @@
     ...terms("2026-12-25", "tunecore.com"), // "any robot, spider, scraper, or other automated means"
     ...terms("2026-12-25", "cdbaby.com"), // "a robot, spider or other device or process to monitor the activity on or copy pages"
     ...terms("2026-12-25", "spotify.com"), // "any automated means (including bots, scrapers, and spiders), to view, access or collect information"
+    // Places an act's page or a gig lives, read for Save this gig (B3) and the act's own page (B4).
+    ...terms("2026-12-25", "bandcamp.com"), // "scripts, robots, bots, spiders, scrapers, crawlers, or other automated means"
+    ...terms("2026-12-25", "linktr.ee"), // "as a user, a Profile Visitor or in any other capacity, use scripts, bots, scraping tools"
+    ...terms("2026-12-25", "songkick.com"), // "or other manual or automatic device" to "retrieve, index, scrape"
+    ...terms("2026-12-25", "bandzoogle.com"), // "crawls", "scrapes" by "manual or automated means"; a band's own domain there can't be told apart
+    ...unread("soundcloud.com", "bandsintown.com"), // SoundCloud's page showed no terms, Bandsintown refused the reader
     // Form makers whose terms couldn't be opened on 25 Dec 2026 (Typeform, Tally), refused the reader (Submittable,
     // FilmFreeway), or whose business terms weren't read (Microsoft).
     ...unread("typeform.com", "tally.so", "submittable.com", "filmfreeway.com", "forms.office.com", "forms.microsoft.com", "forms.cloud.microsoft"),

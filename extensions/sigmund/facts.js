@@ -31,6 +31,14 @@
   // The photos the member ticked on My EPK: JPEG or PNG, three at most, small enough for the browser's session memory.
   const START = { "image/jpeg": "/9j/", "image/png": "iVBORw0KGgo" };
   const photos = value => lines(value, 3, item => Object.hasOwn(START, item?.type) && typeof item.data === "string" && item.data.length <= 3000000 && item.data.startsWith(START[item.type]) && /^[A-Za-z0-9+/]+={0,2}$/.test(item.data) ? { name: `${line(item.name, 100).replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/[^\p{L}\p{N} _-]+/gu, " ").replace(/ +/g, " ").trim() || "photo"}${item.type === "image/png" ? ".png" : ".jpg"}`, type: item.type, data: item.data } : null);
-  const api = { act, release, photos };
+  // A gig as gig.js read it. Only these fields, only an https link; what the page didn't say stays "".
+  function gig(found) {
+    if (!found || typeof found !== "object") return null;
+    const words = (value, most) => typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, most) : "";
+    let url = ""; try { const at = new URL(words(found.url, 600)); if (at.protocol === "https:") url = at.href; } catch { /* no link */ }
+    const out = { name: words(found.name, 160), place: words(found.place, 160), when: words(found.when, 160), applyBy: /^20\d{2}-\d{2}-\d{2}$/.test(found.applyBy) ? found.applyBy : "", applyByWords: words(found.applyByWords, 200), fee: words(found.fee, 200), url };
+    return url ? out : null;
+  }
+  const api = { act, release, photos, gig };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);
