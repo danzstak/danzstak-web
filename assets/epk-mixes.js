@@ -2,7 +2,7 @@
 // The act's music on the streaming sites, to pick from (owner 2026-12-01: "it still not pulling up any mixcloud mixes",
 // "and spotify as well and other streaming services", "should find all these to select"). Under Music links in the
 // builder: DanzStak looks up the act's mixes on Mixcloud and its releases on Spotify, Apple Music, Deezer, SoundCloud
-// and Bandcamp (from the links already listed, else by the act's exact name), grouped by site. Each record is chosen
+// (from the links already listed, else by the act's exact name), grouped by site. Each record is chosen
 // once (its first site); a tap changes that. The chosen ones are added to Music links as "Name | its page". Links only,
 // never audio. Free; looks once by itself when Music links has no record or mix of its own yet.
 (() => {
@@ -32,7 +32,7 @@
     const status = panel.querySelector(".epk-mixes-status"), body = panel.querySelector(".epk-mixes-body"), find = panel.querySelector(".epk-mixes-find");
     const name = (field("artistName")?.value || "").trim();
     if (!name && !links().length) { if (asked) status.textContent = t("Add your act's name first."); return; }
-    running = true; find.disabled = true; body.replaceChildren(); status.textContent = t("Looking on Mixcloud, Spotify, Apple Music, Deezer, SoundCloud and Bandcamp…");
+    running = true; find.disabled = true; body.replaceChildren(); status.textContent = t("Looking on Mixcloud, Spotify, Apple Music, Deezer and SoundCloud…");
     try {
       const response = await fetch(`${API}/epk/mixes`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ links: links(), name }) });
       const data = await response.json().catch(() => ({}));

@@ -3,7 +3,7 @@
 // button on its sleeve; a tap opens that site's own player under it (DanzStak never hosts the audio). This check opens a
 // public EPK at 320/390/430/1280px and fails when:
 // - a release with a matching Bandcamp or Spotify link has no 44px round play button on its sleeve, or one without a link has one;
-// - a centre tap doesn't open the site's own player (Bandcamp's from the record number the Auth API reads) under the release;
+// - a centre tap doesn't open the site's own player (Bandcamp's from the code the artist pasted, in the link; owner 2026-12-25) under the release;
 // - two players play at once, a second tap doesn't stop it, or the page scrolls sideways;
 // - anything loads from those sites before a tap.
 const assert = require("node:assert/strict"), zlib = require("node:zlib"), fs = require("node:fs"), path = require("node:path");
@@ -15,7 +15,7 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
 const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Techno"], look: "techno", actType: "electronic",
   shortBio: "Eroticon plays house, techno and breaks.", bookingName: "Booking", bookingEmail: "booking@example.com", media: [],
   releases: ["Latch-On — 12-inch — 2024", "Eroticon 6 — LP — 1999", "Never Online — vinyl only — 1996"],
-  musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/album/latch-on" }, { label: "Eroticon 6", url: "https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy" }] };
+  musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/album/latch-on#bandcamp=album-4242" }, { label: "Eroticon 6", url: "https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy" }] };
 
 // The centre of the accent-coloured pixels in a PNG screenshot (the play triangle), to catch a triangle pushed aside.
 function accentCentre(buffer) {
@@ -37,7 +37,7 @@ function accentCentre(buffer) {
       page.on("pageerror", error => errors.push(error.message));
       await page.route(`${baseUrl}/**`, route => { const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname)); if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" }); return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }); });
       await page.route(/https:\/\/(bandcamp\.com|open\.spotify\.com)\/.*/, route => { outside.push(route.request().url()); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title><body style='background:#111'></body>" }); });
-      await page.route("https://api.danzstak.com/**", route => { const url = route.request().url(); if (url.includes("/epk/public/")) return route.fulfill({ json: { kit } }); if (url.includes("/epk/player?u=")) return route.fulfill({ json: { player: decodeURIComponent(url).includes("latch-on") ? { type: "album", id: 4242 } : null }, headers: { "access-control-allow-origin": "*" } }); return route.fulfill({ status: 401, json: {} }); });
+      await page.route("https://api.danzstak.com/**", route => { const url = route.request().url(); if (url.includes("/epk/public/")) return route.fulfill({ json: { kit } }); if (url.includes("/epk/player")) outside.push(url); return route.fulfill({ status: 401, json: {} }); });
       await page.goto(`${baseUrl}/epk.html?id=previews`, { waitUntil: "networkidle" });
       await page.locator('.epk-rows[data-kind="release"] li').first().waitFor();
       const fail = (ok, message) => { if (!ok) failures.push(`${label}: ${message}`); };
@@ -75,16 +75,16 @@ function accentCentre(buffer) {
     }
     // The owner's own EPK (2026-12-01: "Need to pull the previews for these"): the AI EPK writes each release as one line
     // with commas ("Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by …") and Listen has
-    // only the act's own Bandcamp. The row's name must be the record's name with the year apart, and a record that is on
-    // that Bandcamp (as an album or a track) gets a play button; one that isn't gets none.
-    const commaKit = { ...kit, releases: ["Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by DJ Noradrenalin, AXKAN, Oliver Kucera; mastered by Mark Pistel at Room 5, San Francisco", "Camino Diablo, EP, via DistroKid, 20 January 2022, Sleeping Dragon Records CAT012; Satans Angel plus remixes by Maksim, Blixaboy and ReBert", "Never Online, 12-inch, 1996, vinyl only; never released digitally, Bandcamp"], musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }] };
+    // its Bandcamp records. The row's name must be the record's name with the year apart; a record whose player code the
+    // artist pasted gets a play button, one without it none, and nothing is looked up on Bandcamp.
+    const commaKit = { ...kit, releases: ["Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by DJ Noradrenalin, AXKAN, Oliver Kucera; mastered by Mark Pistel at Room 5, San Francisco", "Camino Diablo, EP, via DistroKid, 20 January 2022, Sleeping Dragon Records CAT012; Satans Angel plus remixes by Maksim, Blixaboy and ReBert", "Never Online, 12-inch, 1996, vinyl only; never released digitally, Bandcamp"], musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }, { label: "Latch-On", url: "https://eroticon.bandcamp.com/album/latch-on#bandcamp=album-4242" }, { label: "Camino Diablo", url: "https://eroticon.bandcamp.com/track/camino-diablo#bandcamp=track-99" }, { label: "Never Online", url: "https://eroticon.bandcamp.com/album/never-online" }] };
     for (const width of [320, 390]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
       const page = await context.newPage(), label = `${width}px commas`, asked = [];
       const fail = (ok, message) => { if (!ok) failures.push(`${label}: ${message}`); };
       await page.route(`${baseUrl}/**`, route => { const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname)); if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" }); return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }); });
       await page.route(/https:\/\/(bandcamp\.com|[a-z0-9-]+\.bandcamp\.com)\/.*/, route => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }));
-      await page.route("https://api.danzstak.com/**", route => { const url = decodeURIComponent(route.request().url()); if (url.includes("/epk/public/")) return route.fulfill({ json: { kit: commaKit } }); if (url.includes("/epk/player?u=")) { const page = url.split("u=")[1]; asked.push(page); return route.fulfill({ json: { player: page.endsWith("/album/latch-on") ? { type: "album", id: 4242 } : page.endsWith("/track/camino-diablo") ? { type: "track", id: 99 } : null }, headers: { "access-control-allow-origin": "*" } }); } return route.fulfill({ status: 401, json: {} }); });
+      await page.route("https://api.danzstak.com/**", route => { const url = decodeURIComponent(route.request().url()); if (url.includes("/epk/public/")) return route.fulfill({ json: { kit: commaKit } }); if (url.includes("/epk/player")) asked.push(url); return route.fulfill({ status: 401, json: {} }); });
       await page.goto(`${baseUrl}/epk.html?id=commas`, { waitUntil: "networkidle" });
       await page.locator('.epk-rows[data-kind="release"] li').first().waitFor();
       await page.locator('.epk-rows[data-kind="release"] li').nth(2).scrollIntoViewIfNeeded();
@@ -97,7 +97,7 @@ function accentCentre(buffer) {
       fail(rows.every(r => !/bandcamp|distrokid/i.test(r.meta)), `a store or aggregator shown as a label: ${JSON.stringify(rows.map(r => r.meta))}`);
       fail(/Sleeping Dragon Records CAT012/.test(rows[1]?.meta || ""), `the real label is kept: ${rows[1]?.meta}`);
       fail(rows[0]?.play && rows[1]?.play && !rows[2]?.play, `play buttons: ${JSON.stringify(rows.map(r => r.play))}`);
-      fail(asked.every(u => /^https:\/\/eroticon\.bandcamp\.com\/(album|track)\/(latch-on|camino-diablo|never-online)$/.test(u)), `asked for other pages: ${asked.join(", ")}`);
+      fail(!asked.length, `asked about Bandcamp: ${asked.join(", ")}`);
       if (rows[1]?.play) {
         const spot = await page.locator(".epk-release-play").nth(1).evaluate(async node => { node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
         await page.touchscreen.tap(spot.x, spot.y);

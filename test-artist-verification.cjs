@@ -155,8 +155,10 @@ const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "QueryC
   assert.equal((await call("band1", "POST", "/epk/verify/code", { actName: "the ramblers" })).data.verification.code, issued.code, "same act, same code");
 
   // Not found -> stays unverified; name missing -> stays unverified; unsafe URL -> refused without fetching.
-  pages.set("https://ramblers.bandcamp.com/", "<title>The Ramblers</title><p>bio without the code</p>");
-  let result = await call("band1", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://ramblers.bandcamp.com/" });
+  pages.set("https://soundcloud.com/ramblers", "<title>The Ramblers</title><p>bio without the code</p>");
+  const barred = await call("band1", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://ramblers.bandcamp.com/" });
+  assert.equal(barred.status, 400); assert.match(barred.data.error, /Bandcamp doesn't let other sites read its pages/);
+  let result = await call("band1", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://soundcloud.com/ramblers" });
   assert.equal(result.data.verification.status, "not_verified"); assert.match(result.data.message, /could not find your code/);
   nowMs += 6000;
   pages.set("https://soundcloud.com/somebody", `<title>Somebody</title><p>${issued.code}</p>`);
@@ -166,7 +168,7 @@ const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "QueryC
   const fetchesBefore = fetched.length;
   result = await call("band1", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://admin.internal-test/" });
   assert.match(result.data.message, /public https link/); assert.equal(fetched.length, fetchesBefore, "private addresses are never fetched");
-  result = await call("band1", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://ramblers.bandcamp.com/" });
+  result = await call("band1", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://soundcloud.com/ramblers" });
   assert.equal(result.status, 429, "checks are spaced a few seconds apart");
 
   // A code from another member never counts.
@@ -174,16 +176,16 @@ const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "QueryC
   const other = (await call("band2", "POST", "/epk/verify/code", { actName: "The Ramblers" })).data.verification;
   assert.notEqual(other.code, issued.code);
   nowMs += 6000;
-  pages.set("https://ramblers.bandcamp.com/", `<title>The Ramblers</title><p>Verify: ${issued.code}</p>`);
-  result = await call("band2", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://ramblers.bandcamp.com/" });
+  pages.set("https://soundcloud.com/ramblers", `<title>The Ramblers</title><p>Verify: ${issued.code}</p>`);
+  result = await call("band2", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://soundcloud.com/ramblers" });
   assert.equal(result.data.verification.status, "not_verified", "band1's code on the page does not verify band2");
 
   // Found -> verified for a year; the stored record keeps only the match result, never the page.
-  result = await call("band1", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://ramblers.bandcamp.com/" });
+  result = await call("band1", "POST", "/epk/verify/check", { actName: "The Ramblers", method: "page", url: "https://soundcloud.com/ramblers" });
   assert.equal(result.data.verification.status, "verified"); assert.equal(result.data.verification.method, "page");
   const record = table.get(`band1|ARTIST_VERIFICATION#${v.actKey("The Ramblers")}`);
   assert.ok(!JSON.stringify(record).includes("<title>"), "page contents are never stored");
-  assert.equal(record.checkedUrl.S, "https://ramblers.bandcamp.com/");
+  assert.equal(record.checkedUrl.S, "https://soundcloud.com/ramblers");
   gate = await av.gate({ userId: "band1", artistName: "THE RAMBLERS official", epkItem: table.get("band1|epk-workspace-v1") });
   assert.deepEqual([gate.ok, gate.method], [true, "page"]);
   assert.equal((await av.gate({ userId: "band1", artistName: "The Ramblerz", epkItem: null })).ok, false, "renaming the act re-opens verification");

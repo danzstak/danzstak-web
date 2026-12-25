@@ -1,7 +1,7 @@
 "use strict";
 // Record covers from the artist's own links (owner 2026-12-01, his EPK's Releases with drawn records: "Need to pull
 // those album covers"; "Need to check Spotify and tidal all those streaming platforms"). Real browser, the EPK builder
-// with two releases and their Bandcamp, Spotify and Tidal links, at 320/360/390/430/1280px, English and Italian:
+// with two releases and their Deezer, Spotify and Tidal links, at 320/360/390/430/1280px, English and Italian:
 //   - by itself, once, the builder asks DanzStak for covers from the release links (never the sites themselves);
 //   - under Releases the covers show as tiles named after their record, the ones matching a release chosen;
 //   - "Add covers" waits for "These covers are mine to use."; then each is uploaded as a Record jacket named after its
@@ -13,15 +13,15 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const png = (w, h, rgb) => { const chunk = (type, data) => { const length = Buffer.alloc(4); length.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]), crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(body)); return Buffer.concat([length, body, crc]); }, head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2; const row = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) { row[1 + x * 3] = rgb[0]; row[2 + x * 3] = rgb[1] * (1 - 0.4 * x / w); row[3 + x * 3] = rgb[2]; } return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))), chunk("IEND", Buffer.alloc(0))]); };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const kit = { artistName: "Eroticon", hometown: "San Francisco", look: "techno", releases: ["Latch-On — 2021, Sleeping Dragon Records", "SpermBot — 2019, Sleeping Dragon Records"],
-  musicLinks: [{ label: "Latch On", url: "https://eroticon.bandcamp.com/album/latch-on" }, { label: "SpermBot", url: "https://open.spotify.com/album/abc" }, { label: "Eroticon 6", url: "https://tidal.com/browse/album/123" }] };
-const covers = [{ title: "Latch-On", url: "https://f4.bcbits.com/img/a111_10.jpg", pageUrl: kit.musicLinks[0].url }, { title: "SpermBot", url: "https://i.scdn.co/image/ab67", pageUrl: kit.musicLinks[1].url }, { title: "Eroticon 6", url: "https://resources.tidal.com/images/c.jpg", pageUrl: kit.musicLinks[2].url }];
-const tint = { "f4.bcbits.com": [240, 200, 60], "i.scdn.co": [60, 200, 120], "resources.tidal.com": [90, 110, 220] };
+  musicLinks: [{ label: "Latch On", url: "https://www.deezer.com/en/album/999" }, { label: "SpermBot", url: "https://open.spotify.com/album/abc" }, { label: "Eroticon 6", url: "https://tidal.com/browse/album/123" }] };
+const covers = [{ title: "Latch-On", url: "https://e-cdns-images.dzcdn.net/images/cover/x.jpg", pageUrl: kit.musicLinks[0].url }, { title: "SpermBot", url: "https://i.scdn.co/image/ab67", pageUrl: kit.musicLinks[1].url }, { title: "Eroticon 6", url: "https://resources.tidal.com/images/c.jpg", pageUrl: kit.musicLinks[2].url }];
+const tint = { "e-cdns-images.dzcdn.net": [240, 200, 60], "i.scdn.co": [60, 200, 120], "resources.tidal.com": [90, 110, 220] };
 
 async function open(browser, width, language) {
   const context = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760, locale: language });
   const page = await context.newPage(), state = { errors: [], finds: [], pictures: [], uploads: [], outside: [] };
   page.on("pageerror", error => state.errors.push(error.message));
-  page.on("request", request => { const url = request.url(); if (/(^|\.)(bandcamp\.com|spotify\.com|tidal\.com|bcbits\.com|scdn\.co)$/.test(new URL(url).hostname)) state.outside.push(url); });
+  page.on("request", request => { const url = request.url(); if (/(^|\.)(bandcamp\.com|deezer\.com|dzcdn\.net|spotify\.com|tidal\.com|bcbits\.com|scdn\.co)$/.test(new URL(url).hostname)) state.outside.push(url); });
   await page.route(`${baseUrl}/**`, route => {
     const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
     if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
@@ -67,9 +67,7 @@ async function centreTap(page, selector, index = 0) {
         await page.locator(".epk-covers-tile").first().waitFor({ state: "attached", timeout: 15000 });
         assert.equal(state.finds.length, 1, `${tag}: looked up once, by itself`);
         assert.deepEqual(state.finds[0].slice(0, 3), kit.musicLinks.map(link => link.url), `${tag}: from the release links`);
-        // A release with no link of its own is also looked for on the act's Bandcamp (owner 2026-12-01: "Still not pulling all the images").
-        const sent = state.finds[0], albumAt = sent.indexOf("https://eroticon.bandcamp.com/album/spermbot"), trackAt = sent.indexOf("https://eroticon.bandcamp.com/track/spermbot");
-        assert.ok(albumAt > 2 && trackAt > albumAt, `${tag}: the act's Bandcamp asked for each release, album first: ${JSON.stringify(sent)}`);
+        assert.ok(!state.finds[0].some(url => /bandcamp\.com\/(album|track)\/spermbot/.test(url)), `${tag}: no address is guessed`);
         // An EPK with content opens with every field showing, so Releases and its covers are on screen.
         await page.locator(".epk-covers-tile").first().scrollIntoViewIfNeeded();
         await page.waitForFunction(() => [...document.querySelectorAll(".epk-covers-tile")].every(tile => !tile.disabled && tile.querySelector("img").naturalWidth > 0), null, { timeout: 10000 });

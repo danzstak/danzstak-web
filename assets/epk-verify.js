@@ -96,10 +96,10 @@
   };
 
   // 1. Code in a public profile the act controls.
-  const pageUrl = el("input", { type: "url", inputMode: "url", placeholder: "https://yourband.bandcamp.com", maxLength: 600, autocomplete: "off" });
+  const pageUrl = el("input", { type: "url", inputMode: "url", placeholder: "https://soundcloud.com/yourband", maxLength: 600, autocomplete: "off" });
   const pageCheck = el("button", { type: "button", className: "primary" }, "Check page");
   const pagePanel = el("div", {},
-    el("p", {}, "Paste your code into the bio or description of one public page that is clearly the act's: Bandcamp, SoundCloud, Mixcloud, Resident Advisor, Instagram, YouTube or your own website. Save it, then paste the page link here."),
+    el("p", {}, "Paste your code into the bio or description of one public page that is clearly the act's: SoundCloud, Mixcloud, Resident Advisor, Instagram, YouTube or your own website. Save it, then paste the page link here."),
     el("label", {}, "Link to that page", pageUrl), pageCheck,
     el("p", { className: "hint" }, "DanzStak opens that public page once, with no login. You can remove the code afterwards."));
   // 2. Own website: meta tag or DNS TXT.
