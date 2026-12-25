@@ -29,7 +29,9 @@ assert.match(bazaar, /return term \|\| realCount >= limit \? \[\] : scrambledExa
 assert.match(bazaar, /const mixed = nextOffset === null && examples\.length \? scramble\(\[\.\.\.real, \.\.\.examples\.map\(example => \(\{ \.\.\.example, example: true \}\)\)\]\) : real;/, "on the last page examples are mixed in with the real items");
 assert.match(bazaar, /for \(const product of mixed\) list\.append\(product\.example \? exampleCard\(product\) : productCard\(product\)\);/, "each card is built as an example or a real product");
 assert.match(bazaar, /"Example · not for sale"/);
-assert.match(bazaar, /nothing here is for sale yet/);
+assert.match(bazaar, /Items marked Example show what else the Bazaar will carry\. Everything else here is for sale\./, "with real items, the note says which tiles are examples");
+assert.match(bazaar, /These are examples and are not for sale\./, "with no real items, it says so");
+assert.doesNotMatch(bazaar, /nothing here is for sale yet/, "payments are live: never say nothing is for sale while real items are listed");
 assert.match(css, /\.bazaar-example-tag\{[^}]*text-transform:uppercase/);
 assert.match(css, /\.bazaar-example-price\{color:var\(--market-muted\)!important\}/);
 assert.ok(page.indexOf("assets/bazaar-examples.js") > 0 && page.indexOf("assets/bazaar-examples.js") < page.indexOf("assets/bazaar.js"));

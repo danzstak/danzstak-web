@@ -7,11 +7,15 @@
   const say = value => window.danzstakTranslate?.(value) || value;
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   let card = null, observer = null;
+  // Owner 2026-12-25: "Change it from a Christmas gift to a happy new years", "Change the image at midnight tonight":
+  // the Christmas present until midnight San Francisco time, then the New Year one.
+  const NEW_YEAR_FROM = Date.UTC(2026, 11, 26, 8);
+  const newYear = () => Date.now() >= NEW_YEAR_FROM;
 
   function build() {
     const row = el("div", "mix-founding-row"); row.dataset.foundingCard = "";
     const box = el("section", "mix-founding"); box.setAttribute("aria-labelledby", "mixFoundingTitle");
-    const title = el("h2", "mix-founding__title", say("A gift for you")); title.id = "mixFoundingTitle";
+    const title = el("h2", "mix-founding__title", newYear() ? say("Happy New Year!") : say("A gift for you")); title.id = "mixFoundingTitle";
     const go = el("a", "mix-founding__go", say("Build my AI EPK")); go.href = "epk.html";
     const close = el("button", "mix-founding__close"); close.type = "button"; close.setAttribute("aria-label", say("Close the founding member gift"));
     const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -24,7 +28,7 @@
     });
     // The present (owner 2026-12-18: "an image like present wrapped with music instruments on it",
     // then "there you go christmas"); decorative.
-    const art = el("img", "mix-founding__art"); art.src = "assets/founding-gift.svg"; art.alt = ""; art.width = 128; art.height = 128; art.decoding = "async";
+    const art = el("img", "mix-founding__art"); art.src = newYear() ? "assets/founding-gift-new-year.svg" : "assets/founding-gift.svg"; art.alt = ""; art.width = 128; art.height = 128; art.decoding = "async";
     box.append(art, el("span", "mix-founding__kicker", "DanzStak"), title, el("p", "mix-founding__text", say("A free AI EPK and AI profile are waiting for you.")), go, close);
     row.append(box);
     return row;

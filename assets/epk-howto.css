@@ -19,3 +19,32 @@ body{min-height:100vh;font-family:Arial,Helvetica,sans-serif;line-height:1.6;fon
 .howto-note{margin:16px 0;padding:6px 14px;border-left:3px solid var(--accent);color:var(--dim)}
 .howto-foot{margin:36px 0 0;color:#8a8a84;font-size:13px;text-align:center}
 .howto-foot a{color:#8a8a84}
+/* The search guides (25 Dec 2026): tables, copyable wording, pictures and related links, same look. */
+.howto-small{color:var(--dim)!important;font-size:15px}
+.howto-table{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.howto table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
+.howto caption{caption-side:bottom;padding:10px 14px;border-top:1px solid var(--line);color:var(--dim);font-size:13px;text-align:left}
+.howto th,.howto td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.howto thead th{color:var(--dim);font-size:13px}
+.howto tbody tr:last-child>*{border-bottom:0}
+.howto-template{margin:14px 0;padding:6px 18px;border:2px dashed #55555a;background:#ededea;color:#0b0b0c}
+.howto-template p{color:#0b0b0c;margin:12px 0;overflow-wrap:anywhere}
+.howto figure{margin:22px 0}
+.howto figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+.howto figure img[width="600"]{max-width:300px;margin:0 auto}
+.howto figcaption{margin-top:8px;color:var(--dim);font-size:14px;text-align:center}
+.howto-mark img{display:block;width:80px;height:auto}
+.howto-rel ul{list-style:none;margin:0;padding:0}
+.howto-rel li{margin:0;border-bottom:1px solid var(--line)}
+.howto-rel a{display:flex;align-items:center;min-height:48px;font-weight:bold}
+@media (max-width:559px){
+  .howto-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .howto table,.howto tbody,.howto tr,.howto tbody th,.howto td{display:block}
+  .howto caption{display:block}
+  .howto tbody tr{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .howto tbody tr:last-child{border-bottom:0}
+  .howto tbody th,.howto td{padding:2px 0;border:0}
+  .howto tbody th{font-size:17px}
+  .howto td[data-label]:not(:empty)::before{content:attr(data-label) ": ";color:var(--dim)}
+  .howto td:empty{display:none}
+}
