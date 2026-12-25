@@ -61,14 +61,13 @@ export function spotifyRelease(url, card) {
   return card?.title ? { site: "Spotify", kind: "release", title: clip(card.title, 140), url, picture: httpsOnly(card.thumbnail_url), year: "", format: "" } : null;
 }
 const SPOTIFY_RECORD = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(album|track)\/[A-Za-z0-9]{22}$/;
-// SoundCloud and Bandcamp: the act's own page lists its records; SoundCloud's oEmbed card names each, a Bandcamp record's
-// own page does (its title, "Latch-On | Eroticon", and its cover).
+// SoundCloud: the act's own page lists its records; its oEmbed card names each.
+// Bandcamp is not read: its policy says no (offLimits, link-preview.mjs).
 export function soundcloudAccount(value) { try { const url = new URL(value); const first = url.pathname.split("/").filter(Boolean)[0] || ""; return /^(www\.|m\.)?soundcloud\.com$/i.test(url.hostname) && /^[a-z0-9_-]{2,64}$/i.test(first) && !/^(discover|search|upload|you|stream|charts|pages|terms-of-use|imprint)$/i.test(first) ? first : ""; } catch { return ""; } }
-export function bandcampAccount(value) { try { const url = new URL(value); return /^[a-z0-9-]+\.bandcamp\.com$/i.test(url.hostname) && !/^(www|daily)\.bandcamp\.com$/i.test(url.hostname) ? url.hostname.toLowerCase() : ""; } catch { return ""; } }
 const recordName = title => clip(String(title || "").replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, ""), 140);
 
 // Every release the act's listed pages (and, when asked, its exact name) lead to on Deezer, Apple Music, Spotify,
-// SoundCloud and Bandcamp.
+// SoundCloud.
 // links: the act's links; name: searched only when byName is true (the builder; the AI build only follows ticked links).
 export async function findReleases({ fetchJson, fetchPage = null }, { links = [], name = "", byName = false } = {}) {
   const urls = links.map(httpsOnly).filter(Boolean);
@@ -84,12 +83,6 @@ export async function findReleases({ fetchJson, fetchPage = null }, { links = []
       const records = [...new Set((page?.records || []).map(link => String(link).replace(/\?.*$/, "")).filter(link => new RegExp(`^https://soundcloud\\.com/${account}/(sets/)?[a-z0-9_-]+$`, "i").test(link)))].slice(0, 20);
       const cards = await Promise.all(records.map(link => fetchJson(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(link)}`).catch(() => null)));
       return records.map((link, index) => cards[index]?.title ? { site: "SoundCloud", kind: /\/sets\//.test(link) ? "release" : "track", title: recordName(String(cards[index].title).replace(/\s+by\s+[^]+$/i, "")), url: link, picture: httpsOnly(cards[index].thumbnail_url), year: "", format: "" } : null).filter(Boolean);
-    }) : []),
-    ...(fetchPage ? [...new Set(urls.map(bandcampAccount).filter(Boolean))].slice(0, 2).map(async host => {
-      const page = await fetchPage(`https://${host}/music`).catch(() => null);
-      const records = [...new Set((page?.records || []).filter(link => new RegExp(`^https://${host.replace(/\./g, "\\.")}/(album|track)/[a-z0-9-]+$`, "i").test(link)))].slice(0, 20);
-      const pages = await Promise.all(records.map(link => fetchPage(link).catch(() => null)));
-      return records.map((link, index) => pages[index]?.ok && pages[index].title ? { site: "Bandcamp", kind: "release", title: recordName(pages[index].title), url: link, picture: httpsOnly(pages[index].pictures?.[0]?.url), year: "", format: /\/track\//.test(link) ? "single" : "" } : null).filter(Boolean);
     }) : []),
     ...(fetchPage ? [...spotifyIds].slice(0, 2).map(async id => {
       const page = await fetchPage(`https://open.spotify.com/artist/${id}`).catch(() => null);

@@ -76,7 +76,7 @@ export async function findMixes(fetchJson, { links = [], name = "" } = {}) {
   return { accounts, mixes };
 }
 
-// findReleases (optional): the act's releases on Spotify, Apple Music, Deezer, SoundCloud and Bandcamp (epk-streaming.mjs).
+// findReleases (optional): the act's releases on Spotify, Apple Music, Deezer and SoundCloud (epk-streaming.mjs).
 export function createEpkMixes({ fetchJson, findReleases = null, authenticate, corsHeaders, log = () => {} }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
   const parse = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } };
@@ -95,6 +95,6 @@ export function createEpkMixes({ fetchJson, findReleases = null, authenticate, c
     ]);
     if (!found && !more) return reply(event, 502, { error: "Mixcloud couldn't be reached right now. Try again in a minute." });
     const mixes = found?.mixes || [], releases = more?.releases || [];
-    return reply(event, 200, { accounts: found?.accounts || [], mixes, releases, note: mixes.length || releases.length ? "" : "Nothing with your act's name was found on Mixcloud, Spotify, Apple Music, Deezer, SoundCloud or Bandcamp. Add your links under Listen, then try again." });
+    return reply(event, 200, { accounts: found?.accounts || [], mixes, releases, note: mixes.length || releases.length ? "" : "Nothing with your act's name was found on Mixcloud, Spotify, Apple Music, Deezer or SoundCloud. Add your links under Listen, then try again." });
   };
 }

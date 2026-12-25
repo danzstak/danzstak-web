@@ -1,7 +1,7 @@
 "use strict";
 // Record covers from the artist's own release links (owner 2026-12-01, his EPK's Releases showing drawn records: "Need
 // to pull those album covers"; "Need to check Spotify and tidal all those streaming platforms"). Under Releases in the
-// builder: DanzStak reads the release pages already listed under Listen (Bandcamp, Spotify, Apple Music, Tidal, Deezer,
+// builder: DanzStak reads the release pages already listed under Listen (Spotify, Apple Music, Tidal, Deezer,
 // YouTube Music, Amazon Music, SoundCloud, Beatport, Traxsource, Juno, Audiomack) and shows each record's cover with
 // its name. Nothing is added until the artist ticks that the covers are theirs to use; then this browser uploads the
 // chosen ones as Record jackets named after their record, so each lands on its release. Free; runs by itself once when
@@ -14,9 +14,6 @@
   const links = () => ["musicLinks", "videoLinks", "socialLinks"].flatMap(id => (field(id)?.value || "").match(/https:\/\/[^\s|]+/gi) || []);
   const player = () => window.danzstakEpkReleasePlayer;
   const releaseNames = () => (field("releases")?.value || "").split("\n").map(line => (player()?.releaseName?.(line) ?? line.split(/\s+[—–-]\s+/)[0]).trim().toLowerCase()).filter(Boolean);
-  // Each release still without a cover is also looked for on the act's own Bandcamp (<act>.bandcamp.com/album/<name>, then
-  // /track/<name>): owner 2026-12-01, Releases still drawn after Find covers: "Still not pulling all the images".
-  const guessed = list => { const have = jackets(), items = list.map(url => ({ url })); return releaseNames().filter(name => !have.some(other => same(other, name))).flatMap(name => player()?.guesses?.(name, items) || []).sort((a, b) => Number(a.includes("/track/")) - Number(b.includes("/track/"))); }; // every album address before any track address
   const jackets = () => (window.danzstakEpkBuilder?.media?.() || []).filter(item => item.role === "artwork").map(item => String(item.name || "").toLowerCase());
   const same = (a, b) => { const x = a.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""), y = b.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""); return Boolean(x && y) && (x === y || x.includes(y) || y.includes(x)); };
 
@@ -37,10 +34,10 @@
     if (running || !panel) return;
     const status = panel.querySelector(".epk-covers-status"), body = panel.querySelector(".epk-covers-body"), find = panel.querySelector(".epk-covers-find");
     const list = links();
-    if (!list.length) { if (asked) status.textContent = t("Add your Bandcamp, Spotify, Apple Music, Tidal, Deezer or other release links under Listen, then try again."); return; }
+    if (!list.length) { if (asked) status.textContent = t("Add your Spotify, Apple Music, Tidal, Deezer or other release links under Listen, then try again."); return; }
     running = true; find.disabled = true; body.replaceChildren(); status.textContent = t("Looking for your covers…");
     try {
-      const response = await fetch(`${API}/epk/covers`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ links: [...list, ...guessed(list)] }) });
+      const response = await fetch(`${API}/epk/covers`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ links: list }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) { status.textContent = asked ? t(data.error || "Covers couldn't be looked up right now. Try again in a minute.") : ""; return; }
       const have = jackets(), covers = (data.covers || []).filter(cover => !have.some(name => same(name, cover.title)));

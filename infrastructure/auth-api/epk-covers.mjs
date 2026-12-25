@@ -1,6 +1,6 @@
 // Record covers from the artist's own links (owner 2026-12-01, his EPK's Releases with drawn records: "Need to pull those
 // album covers"; then "Need to check Spotify and tidal all those streaming platforms"). Free, in the EPK builder: the
-// server reads the album and release pages the EPK already links to (Bandcamp, Spotify, Apple Music, Tidal, Deezer,
+// server reads the album and release pages the EPK already links to (Spotify, Apple Music, Tidal, Deezer,
 // YouTube Music, Amazon Music, SoundCloud, Beatport, Traxsource, Juno, Audiomack) through the same guarded page reader the AI EPK uses (public addresses only,
 // robots.txt respected, size and time limits), and returns each record's cover with the record's name. The artist's
 // own browser shows them, the artist ticks that they are theirs to use, and the browser uploads the chosen ones as
@@ -8,9 +8,9 @@
 // the picture route can't be used to fetch anything else.
 import { decodeHtml } from "./ai-epk.mjs";
 
-export const COVER_PAGE_HOSTS = /(^|\.)(bandcamp\.com|open\.spotify\.com|music\.apple\.com|tidal\.com|deezer\.com|music\.youtube\.com|music\.amazon\.(com|co\.uk|de|fr|it|es|ca)|soundcloud\.com|beatport\.com|traxsource\.com|juno\.co\.uk|junodownload\.com|audiomack\.com)$/i;
+export const COVER_PAGE_HOSTS = /(^|\.)(open\.spotify\.com|music\.apple\.com|tidal\.com|deezer\.com|music\.youtube\.com|music\.amazon\.(com|co\.uk|de|fr|it|es|ca)|soundcloud\.com|beatport\.com|traxsource\.com|juno\.co\.uk|junodownload\.com|audiomack\.com)$/i;
 // Each site's own picture servers (album art only lives there).
-export const COVER_IMAGE_HOSTS = /(^|\.)(bcbits\.com|scdn\.co|spotifycdn\.com|mzstatic\.com|resources\.tidal\.com|dzcdn\.net|ytimg\.com|lh[3-6]\.googleusercontent\.com|media-amazon\.com|ssl-images-amazon\.com|sndcdn\.com|beatport\.com|traxsource\.com|juno\.co\.uk|audiomack\.com)$/i;
+export const COVER_IMAGE_HOSTS = /(^|\.)(scdn\.co|spotifycdn\.com|mzstatic\.com|resources\.tidal\.com|dzcdn\.net|ytimg\.com|lh[3-6]\.googleusercontent\.com|media-amazon\.com|ssl-images-amazon\.com|sndcdn\.com|beatport\.com|traxsource\.com|juno\.co\.uk|audiomack\.com)$/i;
 // A page about one record: its picture is that record's cover even when the site doesn't mark it as music.
 const RECORD_PATH = /\/(album|albums|track|tracks|release|releases|single|ep|song|songs|playlist\/OLAK|products?)\b|[?&]list=OLAK/i;
 const PLATFORM_SUFFIX = /\s+(?:on|\|)\s+(?:Spotify|Apple Music|TIDAL|Deezer|Beatport|SoundCloud|Amazon Music|YouTube Music|Traxsource|Juno(?: Download)?|Audiomack)\s*$/i;
@@ -23,7 +23,7 @@ const recordTitle = value => {
   if (PLATFORM_SUFFIX.test(title)) title = title.replace(PLATFORM_SUFFIX, "").replace(/\s+by\s+[^,|]+$/i, "");
   return title.replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, "").replace(/^(?:Album|Single|EP)\s*[:·]\s*/i, "").trim();
 };
-// Every release can be looked for on the act's Bandcamp (an album and a track address each), so up to 24 pages are read.
+// Up to 24 pages are read.
 export const COVERS_MAX_PAGES = 24;
 export const COVERS_MAX = 24;
 
@@ -42,7 +42,7 @@ export function createEpkCovers({ fetchPage, fetchPicture, authenticate, corsHea
       // Album and track pages first: they carry one cover each, named after the record.
       .sort((a, b) => Number(RECORD_PATH.test(new URL(b).pathname)) - Number(RECORD_PATH.test(new URL(a).pathname)))
       .slice(0, COVERS_MAX_PAGES);
-    if (!links.length) return reply(event, 200, { covers: [], note: "Add your Bandcamp, Spotify, Apple Music, Tidal, Deezer or other release links under Listen, then try again." });
+    if (!links.length) return reply(event, 200, { covers: [], note: "Add your Spotify, Apple Music, Tidal, Deezer or other release links under Listen, then try again." });
     const pages = await Promise.allSettled(links.map(url => fetchPage(url)));
     const covers = [], seen = new Set();
     pages.forEach((result, index) => {

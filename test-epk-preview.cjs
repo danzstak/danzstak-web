@@ -47,11 +47,6 @@ const { pathToFileURL } = require("node:url");
   assert.deepEqual(found.map(p => [p.url, p.kind, p.title]), [["https://i1.sndcdn.com/avatars-000123-abc-t500x500.jpg", "photo", "Eroticon"], ["https://i1.sndcdn.com/artworks-999-xyz-t500x500.jpg", "artwork", "Latch On"]], "the act's own avatar and artwork, never SoundCloud's logo");
   assert.deepEqual(ai.pagePictures('<meta property="og:image" content="https://example.com/assets/default-avatar.png">', "https://example.com/act").map(p => p.url), [], "another site's default avatar is dropped too");
   assert.deepEqual(ai.pagePictures('<meta property="og:image" content="https://example.com/img/act-live.jpg">', "https://example.com/act").map(p => p.url), ["https://example.com/img/act-live.jpg"], "a real picture stays");
-  // A Bandcamp record's cover from the player route, from Bandcamp's own picture server only.
-  const player = await import(pathToFileURL(path.resolve("infrastructure/auth-api/epk-player.mjs")).href);
-  const playerRoute = player.createEpkPlayer({ fetchPage: async () => ({ ok: true, player: { type: "album", id: 42 }, pictures: [{ url: "https://evil.com/img/x.jpg" }, { url: "https://f4.bcbits.com/img/a123_10.jpg" }] }), corsHeaders: () => ({}) });
-  const played = JSON.parse((await playerRoute({ rawPath: "/epk/player", requestContext: { http: { method: "GET" } }, headers: {}, queryStringParameters: { u: "https://eroticon.bandcamp.com/album/latch-on" } })).body);
-  assert.deepEqual(played, { player: { type: "album", id: 42 }, picture: "https://f4.bcbits.com/img/a123_10.jpg" }, "the record's cover with its player");
   // A model's stand-in for a missing value is no value.
   for (const stand of ["<UNKNOWN>", "unknown", "N/A", " <venue> "]) assert.equal(ai.cleanText(stand), "", stand);
   assert.equal(ai.cleanText("Conor Byrne Pub/Co-op"), "Conor Byrne Pub/Co-op");

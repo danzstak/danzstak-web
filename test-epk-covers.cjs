@@ -33,22 +33,14 @@ const { pathToFileURL } = require("node:url");
 
   const found = parse(await svc(event("POST", "/epk/covers", { links: [...Object.keys(sites), "https://music.apple.com/us/album/x/1?i=2", "http://eroticon.bandcamp.com/album/old"] })));
   assert.deepEqual(found.covers.map(cover => [cover.title, new URL(cover.url).hostname]), [
-    ["Latch-On", "f4.bcbits.com"], ["SpermBot", "i.scdn.co"], ["Eroticon 6", "resources.tidal.com"]], "Bandcamp, Spotify and Tidal covers named after their record; one cover per record (Deezer's Latch-On is the same record); an artist page's photo is not a cover; a picture from another server is refused");
-  assert.ok(!read.some(url => /evil\.example|^http:/.test(url)), "only music sites' pages, https only");
+    ["SpermBot", "i.scdn.co"], ["Eroticon 6", "resources.tidal.com"], ["Latch-On", "e-cdns-images.dzcdn.net"]], "Spotify, Tidal and Deezer covers named after their record; an artist page's photo is not a cover; a picture from another server is refused");
+  assert.ok(!read.some(url => /evil\.example|bandcamp|^http:/.test(url)), "only music sites' pages, never Bandcamp's, https only");
   assert.ok(read.length <= c.COVERS_MAX_PAGES, "at most 24 pages read");
 
-  // Releases with no link of their own are looked for on the act's Bandcamp (owner 2026-12-01: "Still not pulling all the
-  // images"): the builder sends <act>.bandcamp.com/album/<name> then /track/<name> for each; 12 records = 24 addresses, all
-  // read, before the act's front page; the ones that exist give their record's cover.
-  const names = ["scorpio", "virtual-cortex", "camino-diablo", "latch-on", "a", "b", "c", "d", "e", "f", "g", "h"];
-  const guessed = [...names.map(n => `https://eroticon.bandcamp.com/album/${n}`), ...names.map(n => `https://eroticon.bandcamp.com/track/${n}`)];
-  const bc = { "https://eroticon.bandcamp.com/album/scorpio": html("Scorpio | Eroticon", "https://f4.bcbits.com/img/a1_10.jpg"), "https://eroticon.bandcamp.com/track/virtual-cortex": html("Virtual Cortex, by Eroticon", "https://f4.bcbits.com/img/a2_10.jpg", "song") };
-  const bcRead = [];
-  const many = c.createEpkCovers({ fetchPage: async url => { bcRead.push(url); const page = bc[url]; return page ? { ok: true, url, title: (page.match(/<title>(.*?)<\/title>/) || [])[1], pictures: ai.pagePictures(page, url) } : { ok: false, reason: "not_found" }; }, fetchPicture, authenticate: async () => "u", corsHeaders });
-  const manyFound = parse(await many(event("POST", "/epk/covers", { links: ["https://eroticon.bandcamp.com/", ...guessed] })));
-  assert.equal(bcRead.length, 24, "every guessed address is read");
-  assert.ok(!bcRead.includes("https://eroticon.bandcamp.com/"), "record pages before the front page");
-  assert.deepEqual(manyFound.covers.map(cover => cover.title), ["Scorpio", "Virtual Cortex"], "an album and a track on the act's Bandcamp give their covers by name");
+  // Many links: at most 24 pages are read.
+  const manyRead = [], many = c.createEpkCovers({ fetchPage: async url => { manyRead.push(url); return { ok: false }; }, fetchPicture, authenticate: async () => "u", corsHeaders });
+  await many(event("POST", "/epk/covers", { links: Array.from({ length: 40 }, (_, n) => `https://open.spotify.com/album/${n}`) }));
+  assert.equal(manyRead.length, 24);
 
   // Titles: the platform's words go, a real "by" in a record's name stays.
   const stand = c.createEpkCovers({ fetchPage: async url => ({ ok: true, url, title: "", pictures: ai.pagePictures(html("Stand by Me", "https://i.scdn.co/image/x"), url) }), fetchPicture, authenticate: async () => "u", corsHeaders });
@@ -56,7 +48,7 @@ const { pathToFileURL } = require("node:url");
   // The owner's case (2026-12-03): one song on two sites, one page coding its apostrophe ("She&#39;s", even twice) and with
   // only a <title>; it is listed once, with the real apostrophe.
   const goddess = {
-    "https://eroticon.bandcamp.com/track/shes-a-goddess-featuring-patti-x": html("She&#39;s A Goddess (Featuring Patti-X), by Eroticon", "https://f4.bcbits.com/img/a1_10.jpg"),
+    "https://www.deezer.com/track/77": html("She&#39;s A Goddess (Featuring Patti-X), by Eroticon", "https://e-cdns-images.dzcdn.net/images/cover/y.jpg"),
     "https://open.spotify.com/track/4goddess": `<html><head><meta property="og:image" content="https://i.scdn.co/image/goddess"><title>She&amp;#39;s A Goddess (Featuring Patti-X) - song by Eroticon | Spotify</title></head><body>x</body></html>`
   };
   const two = c.createEpkCovers({ fetchPage: async url => { const page = goddess[url]; return { ok: true, url, title: ai.htmlToText(page).title, pictures: ai.pagePictures(page, url) }; }, fetchPicture, authenticate: async () => "u", corsHeaders });
@@ -67,7 +59,7 @@ const { pathToFileURL } = require("node:url");
   // The picture route: only the music sites' own picture servers.
   const ok = await svc(event("GET", "/epk/covers/picture", null, { u: found.covers[0].url }));
   assert.equal(ok.statusCode, 200); assert.equal(ok.isBase64Encoded, true); assert.equal(ok.headers["content-type"], "image/jpeg"); assert.equal(ok.headers["x-content-type-options"], "nosniff");
-  for (const u of ["https://evil.example.com/x.jpg", "http://f4.bcbits.com/img/a.jpg", "https://169.254.169.254/latest", "https://user:pw@f4.bcbits.com/a.jpg", "https://lh3.googleusercontent.com.evil.com/a.jpg", "https://drive.googleusercontent.com/a"]) {
+  for (const u of ["https://evil.example.com/x.jpg", "http://i.scdn.co/a.jpg", "https://f4.bcbits.com/img/a.jpg", "https://169.254.169.254/latest", "https://user:pw@i.scdn.co/a.jpg", "https://lh3.googleusercontent.com.evil.com/a.jpg", "https://drive.googleusercontent.com/a"]) {
     assert.equal((await svc(event("GET", "/epk/covers/picture", null, { u }))).statusCode, 400, `refused: ${u}`);
   }
   assert.equal(fetched.length, 1, "nothing else was fetched");
@@ -86,5 +78,5 @@ const { pathToFileURL } = require("node:url");
   assert.match(deploy, /"POST \/epk\/covers", "GET \/epk\/covers\/picture"/);
   assert.match(fs.readFileSync(path.join(__dirname, "scripts/deploy-smoke.cjs"), "utf8"), /\["EPK covers", "\/epk\/covers\/picture"\]/);
   assert.match(fs.readFileSync(path.join(__dirname, "epk.html"), "utf8"), /assets\/epk-covers\.js\?v=\d+/);
-  console.log("EPK covers: Bandcamp, Spotify, Tidal (and Deezer, Apple Music, YouTube Music, Amazon, Beatport…) release pages give each record's cover by name, one per record; only music sites' pages and picture servers, https, signed in; wired into the API, deploy list, smoke check and the builder.");
+  console.log("EPK covers: Spotify, Tidal (and Deezer, Apple Music, YouTube Music, Amazon, Beatport…) release pages give each record's cover by name, one per record; only music sites' pages and picture servers, https, signed in; wired into the API, deploy list, smoke check and the builder.");
 })().catch(error => { console.error(error); process.exit(1); });
