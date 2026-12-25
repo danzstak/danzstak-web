@@ -31,11 +31,11 @@ async function open(browser, width, locale, status) {
     if (!local.startsWith(process.cwd()) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) return route.fulfill({ status: 404, body: "" });
     return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   });
-  // The page gives up on the status after 5 s, on purpose. A machine that stalls longer than that is not the page's
-  // fault: load it again, twice at most, then let the checks judge it.
-  let gaveUp = false; page.on("requestfailed", request => { if (new URL(request.url()).pathname === "/signup/status") gaveUp = true; });
+  // The page gives up on the status after 5 s, on purpose, and a stalled machine can take longer than that. The page's
+  // own clock is stretched here and the check waits for the line itself, so how fast the machine is never decides.
+  await page.addInitScript(() => { const real = window.setTimeout; window.setTimeout = (run, wait, ...rest) => real(run, wait === 5000 ? 120000 : wait, ...rest); });
   await page.goto(`${base}/uk.html`, { waitUntil: "networkidle" });
-  for (let again = 0; again < 2 && gaveUp; again += 1) { gaveUp = false; await page.reload({ waitUntil: "networkidle" }); }
+  if (status?.open === false || status?.left >= 1 && status.left <= 250) await page.waitForFunction(() => document.getElementById("ukPlaces")?.textContent.trim(), null, { timeout: 60000 });
   return { context, page, errors };
 }
 

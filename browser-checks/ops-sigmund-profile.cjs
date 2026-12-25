@@ -9,6 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const atRest = require("./at-rest.cjs");
 const base = "https://review.danzstak.test";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
 const output = path.resolve("docs/screenshots/ops-sigmund-profile");
@@ -51,8 +52,7 @@ async function open(browser, { width, lang, start, status = 200 }) {
 }
 async function centreTap(page, locator, touch) {
   const handle = await locator.elementHandle();
-  // The kit shrinks a button to .97 while a finger is on it, and a touch holds it about 150 ms: measure it once it is back at rest.
-  await handle.evaluate(async node => { const pressed = () => node.getAnimations().length > 0 || !["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(getComputedStyle(node).transform); for (let tries = 0; tries < 60 && pressed(); tries += 1) await new Promise(done => setTimeout(done, 50)); });
+  await atRest(handle);
   const at = await handle.evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y); return { x, y, w: r.width, h: r.height, ok: Boolean(hit && (hit === node || node.contains(hit))) }; });
   assert.ok(at.ok, "its centre reaches it"); assert.ok(hundredth(at.w) >= 44 && hundredth(at.h) >= 44, `44px: ${at.w}x${at.h}`);
   if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
