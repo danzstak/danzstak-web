@@ -40,7 +40,8 @@
         "Per una serata negli Stati Uniti, DanzStak suggerisce BMI. BMI Live è solo per gli autori BMI che hanno suonato alla serata, e inserisci tu i dati. Se sei con ASCAP, SESAC o un'altra società, segnalala lì.",
         "Carica la lista dal tuo software DJ: rekordbox, Serato, Traktor, Engine DJ, VirtualDJ, djay o Mixxx (TXT, CSV, M3U, M3U8, NML, XML, JSON, HTML o PLS), oppure un file Excel (XLSX). Il file viene letto sul tuo dispositivo e i file audio sono rifiutati.",
         "Salva una volta i tuoi brani in Le mie canzoni. Gli autori BMI possono usare il file del catalogo dal loro account BMI (Works Catalog, Reports, Export All to CSV). Dopo una serata tocca le canzoni che hai suonato e DanzStak le mette nell'ordine chiesto da BMI Live. A DanzStak non serve mai il tuo accesso BMI.",
-        "Il giorno dopo una serata nel tuo calendario, DanzStak te lo ricorda una volta, e un'altra il terzo giorno se la lista manca. Puoi disattivarlo in fondo a Liste brani."
+        "Il giorno dopo una serata nel tuo calendario, DanzStak te lo ricorda una volta, e un'altra il terzo giorno se la lista manca. Puoi disattivarlo in fondo a Liste brani.",
+        "Liste brani → Le mie canzoni → Controllo royalty confronta la lista delle tue opere presso la tua società con Le mie canzoni. La lista la scarichi o la copi tu, si legge sul tuo dispositivo e non si conserva. Vedi cosa manca, i titoli quasi uguali e i brani che puoi aggiungere. Confronta solo i titoli e non cambia niente presso la tua società."
       ] },
       { id: "beforeSign", q: "Come controllo le condizioni prima di firmare?", a: [
         { price: "Gratis" },
