@@ -87,7 +87,8 @@
       close.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L12 13.4l-6.3 6.3-1.4-1.4L10.6 12 4.3 5.7l1.4-1.4L12 10.6l6.3-6.3z"/></svg>';
       close.addEventListener("click", () => closeSheet(false));
       head.append(title, close); sheet.append(head, el("div", "epk-ai-body"));
-      sheet.addEventListener("cancel", event => { event.preventDefault(); closeSheet(false); });
+      // A file picker the member backs out of sends its own "cancel" up here: only the sheet's own one (Escape, Back) closes it.
+      sheet.addEventListener("cancel", event => { if (event.target !== sheet) return; event.preventDefault(); closeSheet(false); });
       if (!his) document.body.append(sheet);
       if (!listening) { listening = true; for (const type of ["popstate", "danzstak:sigmund-closed"]) window.addEventListener(type, () => { if (sheet?.open) closeSheet(true); }); }
     }
@@ -170,7 +171,7 @@
       try {
         // The reader and its progress lines' translations load only when a download is picked.
         const load = src => new Promise((done, fail) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = fail; document.head.append(s); });
-        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=27"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=92").catch(() => {})]);
+        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=28"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=92").catch(() => {})]);
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
         if (social) {
           download = files; bring.hidden = false;

@@ -91,7 +91,8 @@
       close.addEventListener("click", () => closeSheet(false));
       head.append(title, close);
       sheet.append(head, el("div", "epk-ai-body"));
-      sheet.addEventListener("cancel", event => { event.preventDefault(); closeSheet(false); });
+      // A file picker the member backs out of sends its own "cancel" up here: only the sheet's own one (Escape, Back) closes it.
+      sheet.addEventListener("cancel", event => { if (event.target !== sheet) return; event.preventDefault(); closeSheet(false); });
       if (!his) document.body.append(sheet);
       if (!listening) { listening = true; for (const type of ["popstate", "danzstak:sigmund-closed"]) window.addEventListener(type, () => { if (sheet?.open) closeSheet(true); }); }
     }

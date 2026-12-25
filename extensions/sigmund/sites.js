@@ -8,6 +8,13 @@
     // Newsmatics' terms cover EIN Presswire: "automated or non-human means, whether through a bot, script, or otherwise".
     ...terms("2026-12-24", "einpresswire.com", "newsmatics.com"),
     ...terms("2026-12-24", "pr.com"), // only "through the interface that is provided by PR": unclear, so off until PR.com says it's fine
+    ...terms("2026-12-25", "distrokid.com"), // "any high volume, automated, or electronic means … robots, spiders or scripts"
+    ...terms("2026-12-25", "tunecore.com"), // "any robot, spider, scraper, or other automated means"
+    ...terms("2026-12-25", "cdbaby.com"), // "a robot, spider or other device or process to monitor the activity on or copy pages"
+    ...terms("2026-12-25", "spotify.com"), // "any automated means (including bots, scrapers, and spiders), to view, access or collect information"
+    // Form makers whose terms couldn't be opened on 25 Dec 2026 (Typeform, Tally), refused the reader (Submittable,
+    // FilmFreeway), or whose business terms weren't read (Microsoft).
+    ...unread("typeform.com", "tally.so", "submittable.com", "filmfreeway.com", "forms.office.com", "forms.microsoft.com", "forms.cloud.microsoft"),
     // "You may not access the Jotform Platform through automated methods, such as using bots or computer code": it stands among
     // the rules for account holders, so it may not mean a visitor's form. Unclear, so off until Jotform says it's fine.
     // (Google's terms, read the same day, bar only automated access its robots.txt disallows: Google Forms may be filled.)
@@ -18,6 +25,8 @@
       "paypal.com", "stripe.com", "venmo.com", "wise.com", "revolut.com"),
     { host: "danzstak.com", why: "home", readOn: "" } // Sigmund already works there
   ];
+  // Read, and nothing found against a member's own browser filling a form they check and send themselves.
+  const read = [{ host: "docs.google.com", readOn: "2026-12-25" }, { host: "prlog.org", readOn: "2026-12-24" }, { host: "openpr.com", readOn: "2026-12-24" }];
   // "" = he may fill; otherwise why not. Only https pages: a form on an open page sends what is typed in the clear.
   function reason(address) {
     let url; try { url = new URL(address); } catch { return "page"; }
@@ -25,6 +34,6 @@
     const host = url.hostname.toLowerCase().replace(/\.$/, "");
     return off.find(site => host === site.host || host.endsWith(`.${site.host}`))?.why || "";
   }
-  const api = { off, reason };
+  const api = { off, read, reason };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundSites = api;
 })(typeof self === "undefined" ? this : self);
