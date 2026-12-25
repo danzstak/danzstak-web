@@ -17,9 +17,15 @@ async function homeFetch(path, options = {}, timeoutMs = 10000) {
   finally { clearTimeout(timer); }
 }
 
-legalAgreement.addEventListener("change", () => {
-  signupBtn.disabled = !legalAgreement.checked;
-});
+legalAgreement.addEventListener("change", () => askForTick(false));
+// Sign Up always answers a tap. The box to tick sits below the button, so a grey button gave no reason on a phone: a tap
+// without the tick now goes to the box and says what to do.
+const legalHint = document.getElementById("legalHint");
+const say = value => window.danzstakTranslate?.(value) || value;
+function askForTick(asking) {
+  legalConsent.classList?.toggle("needs-tick", asking);
+  if (legalHint) legalHint.textContent = say(asking ? "Tick this box first, then tap Sign Up." : "Required to create a DanzStak account.");
+}
 
 // GROWTH part 3 (owner 2026-12-06): where a visitor came from (?src=, or ?from= on older links) is kept for this visit
 // only (sessionStorage, no cookie) and goes with Sign Up and the waitlist, where the server adds 1 to that tag's count.
@@ -44,9 +50,9 @@ const withInvite = href => { const code = cleanInviteCode(inviteCodeField?.value
 
 signupBtn.addEventListener("click", async () => {
   if (!legalAgreement.checked) {
-    status.textContent = "You must agree to the Terms of Service and acknowledge the Privacy Policy before signing up.";
-    status.hidden = false;
-    legalAgreement.focus();
+    askForTick(true);
+    legalAgreement.focus({ preventScroll: true });
+    legalConsent.scrollIntoView?.({ block: "center", behavior: "instant" });
     return;
   }
 
@@ -160,7 +166,6 @@ async function checkPlaces(params) {
     // print"). When every place is taken, the waitlist line shows instead.
     const left = Number(places?.left), shown = document.getElementById("signupPlaces");
     if (shown && Number.isInteger(left) && left > 0 && left <= 250 && !signupBtn.hidden) {
-      const say = value => window.danzstakTranslate?.(value) || value;
       shown.textContent = say("Founding members get a free AI EPK and AI profile. Sign up free.");
       shown.hidden = false;
     }
