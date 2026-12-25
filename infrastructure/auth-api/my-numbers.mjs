@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { DASH_PERIODS, periodDays } from "./member-dashboard.mjs";
 import { createMyStreams } from "./my-streams.mjs";
+import { countedUnits } from "./signal-chart.mjs";
 import { gigsOf, WORKSPACE_KEY } from "./set-lists.mjs";
 
 const S = value => ({ S: String(value) });
@@ -140,7 +141,7 @@ export function numbersOf({ orders, reports, catalogue, period }) {
   };
 }
 
-export function createMyNumbers({ db, commands, authenticate, corsHeaders, toursTable, marketplaceTable, newId, watch = null, clock = Date.now }) {
+export function createMyNumbers({ db, commands, authenticate, corsHeaders, toursTable, marketplaceTable, newId, watch = null, chart = null, clock = Date.now }) {
   const { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand } = commands;
   const streams = createMyStreams({ db, commands, toursTable, newId, clock });
   const iso = () => new Date(clock()).toISOString();
@@ -163,17 +164,17 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
   const reportsOf = async userId => (await pages({ TableName: toursTable, KeyConditionExpression: "userId = :u AND begins_with(tourId, :p)", ExpressionAttributeValues: { ":u": S(userId), ":p": S(REPORT_PREFIX) } })).items.map(reportOf).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date));
 
   // The seller's own paid orders since a day, without the buyer, the address or the money.
-  async function ordersOf(userId, since) {
+  async function ordersOf(userId, since, { buyers = false } = {}) {
     const from = new Date(Date.parse(since) - PAID_LATER_DAYS * 86400000).toISOString().slice(0, 10);
     const { items, more } = await pages({ TableName: marketplaceTable, KeyConditionExpression: "pk = :pk AND sk BETWEEN :from AND :to", ExpressionAttributeValues: { ":pk": S(`SELLER#${userId}`), ":from": S(`SALE#${from}`), ":to": S("SALE#~") }, ProjectionExpression: "orderId", ScanIndexForward: false }, LIMITS.orders);
     const orders = []; let tests = 0;
     for (let index = 0; index < items.length; index += 25) {
-      const found = await Promise.all(items.slice(index, index + 25).map(async item => (await db.send(new GetItemCommand({ TableName: marketplaceTable, Key: { pk: S(`ORDER#${text(item, "orderId")}`), sk: S("META") }, ProjectionExpression: "entityType, sellerId, productId, title, quantity, #s, environment, paidAt", ExpressionAttributeNames: { "#s": "status" }, ConsistentRead: true }))).Item));
+      const found = await Promise.all(items.slice(index, index + 25).map(async item => (await db.send(new GetItemCommand({ TableName: marketplaceTable, Key: { pk: S(`ORDER#${text(item, "orderId")}`), sk: S("META") }, ProjectionExpression: `entityType, sellerId, productId, title, quantity, #s, environment, paidAt${buyers ? ", buyerId" : ""}`, ExpressionAttributeNames: { "#s": "status" }, ConsistentRead: true }))).Item));
       for (const order of found) {
         const quantity = Number(order?.quantity?.N), paidOn = text(order, "paidAt").slice(0, 10);
         if (text(order, "entityType") !== "shop_order" || text(order, "sellerId") !== userId || !COUNTED.includes(text(order, "status")) || !day(paidOn) || !Number.isInteger(quantity) || quantity < 1) continue;
         if (text(order, "environment") !== "live") { tests += 1; continue; }
-        orders.push({ productId: text(order, "productId"), title: text(order, "title"), quantity, paidOn });
+        orders.push({ productId: text(order, "productId"), title: text(order, "title"), quantity, paidOn, ...(buyers ? { buyer: text(order, "buyerId") } : {}) });
       }
     }
     return { orders, tests, more };
@@ -226,15 +227,26 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
       const at = data.id ? releases.findIndex(entry => entry.id === data.id) : -1;
       if (data.id && at < 0) return { status: 404, error: "That release is gone." };
       if (!data.id && releases.length >= LIMITS.releases) return { status: 400, error: "That's more than one account can keep." };
-      const saved = { ...release, id: data.id || `rl_${newId(16)}` }, next = releases.slice();
+      const saved = { ...release, id: data.id || `rl_${newId(16)}`, ...(at >= 0 && releases[at].chart === true && release.artist ? { chart: true } : {}) }, next = releases.slice();
       if (at < 0) next.push(saved); else next[at] = saved;
-      return await saveCatalogue(next, listings) || { id: saved.id };
+      const problem = await saveCatalogue(next, listings); if (problem) return problem;
+      if (at >= 0 && releases[at].chart && !saved.chart) await onChart(userId, next, [saved.id]);
+      return { id: saved.id };
     }
     if (op === "release-delete") {
       if (!RELEASE_ID.test(String(data.id || "")) || !releases.some(entry => entry.id === data.id)) return { status: 404, error: "That release is gone." };
       // What was sold at a gig stays true: a release with reports is kept until they are changed.
       if ((await reportsOf(userId)).some(report => report.lines.some(line => line.releaseId === data.id))) return { status: 409, error: "This release has show sales. Take it out of those first." };
-      return await saveCatalogue(releases.filter(entry => entry.id !== data.id), Object.fromEntries(Object.entries(listings).filter(([, link]) => link.releaseId !== data.id))) || { deleted: data.id };
+      const left = releases.filter(entry => entry.id !== data.id), problem = await saveCatalogue(left, Object.fromEntries(Object.entries(listings).filter(([, link]) => link.releaseId !== data.id))); if (problem) return problem;
+      if (releases.find(entry => entry.id === data.id).chart) await onChart(userId, left, [data.id]);
+      return { deleted: data.id };
+    }
+    // On the DanzStak Chart - Weekly or not (signal-chart.mjs). Off until the artist says yes; off again takes it off past weeks too.
+    if (op === "chart" && chart) {
+      const release = releases.find(entry => entry.id === data.id), on = data.on === true; if (!release) return { status: 404, error: "That release is gone." };
+      if (on && !release.artist) return { status: 400, error: "Add the artist's name first." };
+      const next = releases.map(entry => { if (entry.id !== data.id) return entry; const { chart: was, ...rest } = entry; return on ? { ...rest, chart: true } : rest; }), problem = await saveCatalogue(next, listings); if (problem) return problem;
+      await onChart(userId, next, on ? [] : [data.id]); return { id: data.id, chart: on };
     }
     if (op === "listing") {
       const productId = String(data.productId || "");
@@ -273,6 +285,15 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
     return { status: 400, error: "That isn't something My Numbers can do." };
   }
 
+  const onChart = async (userId, releases, takenOff) => { if (chart) await chart.setMember(userId, releases.some(entry => entry.chart), takenOff); };
+  // One week for the chart: the releases switched on, their counted Bazaar units, and what the artist reported from shows that week. Who
+  // bought is read here only to count each buyer's first units, and goes no further.
+  async function chartSales(userId, from, to) {
+    const { releases, listings } = await catalogueOf(userId), on = releases.filter(release => release.chart === true && release.artist); if (!on.length) return [];
+    const [{ orders }, reports] = await Promise.all([ordersOf(userId, from, { buyers: true }), reportsOf(userId)]), units = countedUnits(orders.filter(order => order.paidOn >= from && order.paidOn <= to).map(order => ({ releaseId: listings[order.productId]?.releaseId || "", buyer: order.buyer, units: order.quantity })), userId);
+    const week = reports.filter(report => report.date >= from && report.date <= to).flatMap(report => report.lines);
+    return on.map(({ id, title, artist }) => { const lines = week.filter(line => line.releaseId === id); return { releaseId: id, title, artist, units: units.get(id) || 0, shows: lines.length ? lines.reduce((sum, line) => sum + line.units, 0) : null }; });
+  }
   // What sold on the Bazaar since a day, by release, or by listing while it isn't matched (my-watch.mjs). "Not a record" stays out.
   async function soldBy(userId, since) {
     const [{ orders }, { releases, listings }] = await Promise.all([ordersOf(userId, since), catalogueOf(userId)]), names = new Map(releases.map(release => [release.id, release.title]));
@@ -309,5 +330,5 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
     const { status, error, ...result } = await change(userId, data);
     return error ? reply(status, { error }) : reply(200, result);
   }
-  return { handle, soldBy, forSigmund };
+  return { handle, soldBy, forSigmund, chartSales };
 }

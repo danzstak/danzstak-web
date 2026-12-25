@@ -79,7 +79,7 @@ const fs = require("node:fs");
   // --- Wiring: the hourly schedule runs it, and the grant covers the one member pool only.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /signupTimeout\.run\(\{ deadline: start \+ \d+ \}\)/);
-  assert.match(index, /return \{ erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, pickup \};/);
+  assert.match(index, /return \{ erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, pickup \};/);
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
   const grant = deploy.split(/\r?\n/).find(line => line.includes('Sid = "SignupTimeout"'));
   assert.ok(grant, "SignupTimeout grant");

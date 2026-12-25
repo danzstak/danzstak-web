@@ -490,3 +490,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-art__brand{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:14px 0 4px}
 .sg-art__brandlogo{display:block;width:auto;height:56px;max-width:100%;object-fit:contain}
 .sg-art__logo--mark{object-fit:contain;padding:6px;background:#fff;border:2px solid var(--ink);box-sizing:border-box}
+
+/* DanzStak Chart - Weekly (signal-chart.js) */
+.sg-chart__list{display:grid;margin:0;padding:0;list-style:none}.sg-chart__row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:start;gap:12px;padding:12px 0;border-top:1px solid var(--rule)}.sg-chart__rank{font:900 34px/1 var(--display);color:var(--red);font-variant-numeric:tabular-nums}.sg-chart__copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.sg-chart__copy strong{font-size:18px;line-height:1.25}.sg-chart__sold{display:grid;justify-items:end;font-variant-numeric:tabular-nums}.sg-chart__sold strong{font-size:22px;line-height:1.1}.sg-chart__small{margin:0;font-size:14px;line-height:1.45;color:var(--grey)}.sg-chart__foot{display:flex;flex-wrap:wrap;gap:10px;padding:14px 0}.sg-chart__more{min-height:44px}.sg-chart #sgChartTitle:focus{outline:0}
