@@ -16,14 +16,17 @@ async function take(message, from) {
   await chrome.storage.session.set(key === "act" && !same ? { act: value, photos: sigmundFacts.photos(message.photos) } : { [key]: value });
   return { ok: true, reason: "" };
 }
-// A gig read from a page waits here for the artist's own Open calls page, which asks for it and says when it is saved.
-async function gig(message, from) {
-  if (!FROM.act.test(from) || !/\/booking\.html/.test(from) || !await sigmundAgreed.has()) return { ok: false, gig: null };
-  if (message.type === "gig-done") { await chrome.storage.session.remove("gig"); return { ok: true, gig: null }; }
-  return { ok: true, gig: sigmundFacts.gig((await chrome.storage.session.get("gig")).gig) };
+// What was read from a page waits here for the one DanzStak page that takes it (a gig: Open calls; the act's own page: My EPK). That
+// page asks for it, and says when the artist saved or cancelled it.
+const TAKES = { gig: /^https:\/\/danzstak\.com\/booking\.html([?#]|$)/, page: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/ };
+async function waiting(message, from) {
+  const [kind, step] = message.type.split("-");
+  if (!TAKES[kind].test(from) || !await sigmundAgreed.has()) return { ok: false, found: null };
+  if (step === "done") { await chrome.storage.session.remove(kind); return { ok: true, found: null }; }
+  return { ok: true, found: sigmundFacts[kind]((await chrome.storage.session.get(kind))[kind]) };
 }
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (sender.id !== chrome.runtime.id) return false;
-  (/^gig-(ask|done)$/.test(message?.type) ? gig : take)(message, sender.url || "").then(answer, () => answer({ ok: false, reason: "failed" }));
+  (/^(gig|page)-(ask|done)$/.test(message?.type) ? waiting : take)(message, sender.url || "").then(answer, () => answer({ ok: false, reason: "failed" }));
   return true; // the answer comes later
 });
