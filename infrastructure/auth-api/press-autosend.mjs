@@ -4,9 +4,9 @@
 //
 // This file holds the pure rules; press-autosend-lambda.mjs wires them to AWS. Rules it keeps:
 // - One release at a time (RELEASE). It goes out only once its Signal story is published: before that, nothing sends.
-// - Who: an outlet desk in the private contact store (contacts/outlets.json) whose verdict is "verified", whose row in
-//   the directory is still verified and not rejected or left, that is not on the shared suppression list, is not a
-//   person's or a free-mail address, and is not one of the DACH addresses stored 11-13 Dec that wait for the owner.
+// - Who: every address in the private contact store (contacts/outlets.json) whose verdict is "verified" and whose row in
+//   the directory is still verified and not rejected or left (owner 25 Dec: "Deliver to all addresses"; the DACH
+//   addresses go too). Only an address on the shared suppression list (unsubscribed, bounced, complained) never goes.
 // - Each outlet gets each release once, ever: the send ledger is written (with a condition) before the email goes; a
 //   send that fails on our side gives the slot back.
 // - Newly verified outlets go first, within the hour. Outlets verified before go BACKLOG_PER_DAY a San Francisco day.
@@ -31,22 +31,20 @@ export const NEW_WINDOW_HOURS = 48;
 export const BOUNCE_BRAKE = 0.08;
 export const BRAKE_MIN = 20;
 
-const FREE_MAIL = /@(?:gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|aol|icloud|me|mac|gmx|web|mail|yandex|proton|protonmail|zoho|qq|163|126)\.[a-z.]+$/i;
-const ROLE = /^(?:music|submissions?|submit|demos?|new-?music|promos?|reviews?|editor|editorial|editors|news|newsdesk|tips|press|features|radio|playlist|info|contact|hello|hi|mail|office|redazione|redaction|redaccion|team|desk|letters|newsroom|story|stories|events|calendar|listings|arts|culture|entertainment)[._-]?[a-z0-9]*@/i;
 const VALID = /^[a-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64}@[a-z0-9.-]{1,253}\.[a-z]{2,24}$/;
 
 export const sfDay = (ms = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
 
-// A desk address we may mail: a valid role address, never free mail.
+// An address we may mail: any valid one (the verdict already says it's the outlet's own).
 export function deskAddress(raw) {
   const email = String(raw || "").trim().toLowerCase();
-  if (!VALID.test(email) || /[\r\n]/.test(email) || FREE_MAIL.test(email) || !ROLE.test(email)) return "";
+  if (!VALID.test(email) || /[\r\n]/.test(email)) return "";
   return email;
 }
 
 // Who gets the release now. outlets: contacts/outlets.json (host -> {to, verdict}); rows: host -> {verdict, status,
-// outletStatus, verifiedAt}; sent: hosts already sent this release; held: hosts the owner holds (stored DACH addresses).
-export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(), suppressed = new Set(), held = new Set(), sentToday = 0, now = Date.now() }) {
+// outletStatus, verifiedAt}; sent: hosts already sent this release.
+export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(), suppressed = new Set(), sentToday = 0, now = Date.now() }) {
   const fresh = [], backlog = [], skipped = {};
   const skip = why => { skipped[why] = (skipped[why] || 0) + 1; };
   const seenTo = new Set();
@@ -56,7 +54,6 @@ export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(
     const row = rows.get(host);
     if (!row || row.verdict !== "verified") { skip("rowNotVerified"); continue; }
     if (row.status === "rejected" || row.outletStatus === "left" || row.outletStatus === "rejected") { skip("rowOut"); continue; }
-    if (held.has(host)) { skip("held"); continue; }
     const to = deskAddress(entry.to);
     if (!to) { skip("notDesk"); continue; }
     if (suppressed.has(to)) { skip("suppressed"); continue; }
@@ -116,7 +113,7 @@ export async function runPress({ store, send, now = () => Date.now(), log = () =
   const counts = await store.counts();
   const brake = brakeReason(counts);
   if (brake) { report.stopped = brake; return report; }
-  const picked = pickRecipients({ outlets: await store.outlets(), rows: await store.rows(), sent: await store.sent(), suppressed: await store.suppressed(), held: await store.held(), sentToday: await store.sentToday(sfDay(now())), now: now() });
+  const picked = pickRecipients({ outlets: await store.outlets(), rows: await store.rows(), sent: await store.sent(), suppressed: await store.suppressed(), sentToday: await store.sentToday(sfDay(now())), now: now() });
   Object.assign(report, { waiting: picked.waiting, skipped: picked.skipped });
   const queue = [...picked.fresh.map(o => ({ ...o, lane: "fresh" })), ...picked.backlog.map(o => ({ ...o, lane: "backlog" }))].slice(0, BATCH);
   for (const outlet of queue) {

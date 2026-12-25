@@ -6,11 +6,10 @@ const assert = require("node:assert/strict");
   const P = await import("./infrastructure/auth-api/press-autosend.mjs");
   const NOW = Date.parse("2026-12-31T18:00:00.000Z");
 
-  // Desk addresses: role only, never free mail or a person.
+  // Every valid address goes (owner 25 Dec: "Deliver to all addresses").
   assert.equal(P.deskAddress("News@Example.com"), "news@example.com");
-  assert.equal(P.deskAddress("info@example.org"), "info@example.org");
-  assert.equal(P.deskAddress("jane.smith@example.com"), "");
-  assert.equal(P.deskAddress("news@gmail.com"), "");
+  assert.equal(P.deskAddress("redaktion@example.de"), "redaktion@example.de");
+  assert.equal(P.deskAddress("not an address"), "");
   assert.equal(P.deskAddress("bad\n@x.com"), "");
 
   // Picking.
@@ -32,10 +31,8 @@ const assert = require("node:assert/strict");
   ]);
   const picked = P.pickRecipients({ outlets, rows, sent: new Set(["g.com"]), suppressed: new Set(["news@f.com"]), held: new Set(), now: NOW });
   assert.deepEqual(picked.fresh.map(o => o.host), ["a.com"]);
-  assert.deepEqual(picked.backlog.map(o => o.host), ["b.com"]);
-  assert.deepEqual(picked.skipped, { notVerified: 1, rowNotVerified: 2, rowOut: 1, suppressed: 1, sent: 1, notDesk: 1 });
-  // Held (stored DACH addresses) never go.
-  assert.ok(!P.pickRecipients({ outlets, rows, held: new Set(["b.com"]), now: NOW }).backlog.some(o => o.host === "b.com"));
+  assert.deepEqual(picked.backlog.map(o => o.host), ["b.com", "h.com"]);
+  assert.deepEqual(picked.skipped, { notVerified: 1, rowNotVerified: 2, rowOut: 1, suppressed: 1, sent: 1 });
   // Daily backlog cap; new outlets aren't held back by it.
   const many = {}, manyRows = new Map();
   for (let i = 0; i < 350; i++) { many[`o${i}.com`] = { to: `news@o${i}.com`, verdict: "verified" }; manyRows.set(`o${i}.com`, row()); }
@@ -73,7 +70,7 @@ const assert = require("node:assert/strict");
     return Object.assign({
       claimed, ok,
       story: async () => story, counts: async () => ({ complaints: 0, bounces: 0, sent: 0 }),
-      outlets: async () => outlets, rows: async () => rows, sent: async () => new Set(), suppressed: async () => new Set(), held: async () => new Set(),
+      outlets: async () => outlets, rows: async () => rows, sent: async () => new Set(), suppressed: async () => new Set(),
       sentToday: async () => 0,
       claim: async host => claimed.has(host) ? false : (claimed.add(host), true),
       sentOk: async host => { ok.add(host); }, release: async host => { claimed.delete(host); }
@@ -87,7 +84,57 @@ const assert = require("node:assert/strict");
   assert.equal(report.stopped, "COMPLAINT"); assert.equal(sentMail.length, 0);
   const s = fakeStore();
   report = await P.runPress({ store: s, send, now: () => NOW });
-  assert.deepEqual(sentMail, ["a.com", "f.com", "g.com"]); assert.equal(report.sent, 3); assert.equal(report.fresh, 1); assert.equal(report.backlog, 2); assert.equal(report.failed, 1);
+  assert.deepEqual(sentMail, ["a.com", "f.com", "g.com", "h.com"]); assert.equal(report.sent, 4); assert.equal(report.fresh, 1); assert.equal(report.backlog, 3); assert.equal(report.failed, 1);
   assert.ok(!s.claimed.has("b.com"), "a failed send gives the slot back");
+
+  // The AWS store (press-autosend-lambda.mjs): switches, the public story, the ledger with hashes only.
+  const L = await import("./infrastructure/auth-api/press-autosend-lambda.mjs");
+  class Cmd { constructor(input) { this.input = input; } }
+  const D = Object.fromEntries(["GetItemCommand", "QueryCommand", "BatchGetItemCommand", "PutItemCommand", "UpdateItemCommand", "DeleteItemCommand"].map(n => [n, class extends Cmd { get kind() { return n; } }]));
+  const S3 = { GetObjectCommand: class extends Cmd { get kind() { return "GetObject"; } } };
+  const SES = { ListSuppressedDestinationsCommand: class extends Cmd { get kind() { return "List"; } } };
+  const writes = [];
+  let settings = { enabled: { BOOL: true }, storyId: { S: "0mxgs0szb-31f097f6" } };
+  const ledger = [{ pk: { S: "press#signal-2026-12-30" }, sk: { S: "a.com" }, state: { S: "sent" }, toHash: { S: L.addressHash("news@a.com") } }, { pk: { S: "press#signal-2026-12-30" }, sk: { S: "b.com" }, state: { S: "sent" }, toHash: { S: L.addressHash("press@b.com") } }];
+  const db = { send: async c => {
+    if (c.kind === "GetItemCommand") return { Item: c.input.Key.sk.S === "press" ? settings : undefined };
+    if (c.kind === "QueryCommand") return { Items: ledger };
+    if (c.kind === "BatchGetItemCommand") return { Responses: { "DANZSTAK-VenueDirectory": c.input.RequestItems["DANZSTAK-VenueDirectory"].Keys.map(k => ({ venueKey: k.venueKey, contactVerdict: { S: "verified" } })) } };
+    writes.push(c); return {};
+  } };
+  const s3 = { send: async () => ({ Body: { transformToString: async () => JSON.stringify({ "a.com": { to: "news@a.com", verdict: "verified" } }) } }) };
+  const ses = { send: async () => ({ SuppressedDestinationSummaries: [{ EmailAddress: "News@a.com", Reason: "COMPLAINT" }] }) };
+  let fetched = "";
+  const fetcher = async url => { fetched = url; return { ok: true, json: async () => ({ story }) }; };
+  const env = { MEMORY_TABLE: "DANZSTAK-Sigmund", DIRECTORY_TABLE: "DANZSTAK-VenueDirectory", CONTACTS_BUCKET: "private" };
+  let st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
+  assert.ok(await st.story()); assert.match(fetched, /^https:\/\/api\.danzstak\.com\/signal\/story\/0mxgs0szb-31f097f6\?original=1$/);
+  assert.deepEqual(await st.counts(), { sent: 2, bounces: 0, complaints: 1 });
+  assert.equal((await st.rows()).get("a.com").verdict, "verified");
+  assert.ok((await st.sent()).has("a.com"));
+  assert.ok(await st.claim("a.com", "fresh", "2026-12-31"));
+  const put = writes.find(c => c.kind === "PutItemCommand");
+  assert.equal(put.input.ConditionExpression, "attribute_not_exists(sk)");
+  assert.doesNotMatch(JSON.stringify(put.input), /@/, "the ledger never holds an address");
+  settings = { enabled: { BOOL: false }, storyId: { S: "0mxgs0szb-31f097f6" } };
+  st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
+  assert.equal(await st.story(), null, "switch off: no story, nothing sends");
+  settings = { enabled: { BOOL: true } };
+  st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
+  assert.equal(await st.story(), null, "no story id: nothing sends");
+  const notPublic = L.createPressStore({ db, s3, ses, D, S3, SES, env: env, fetcher: async () => ({ ok: false }) });
+  settings = { enabled: { BOOL: true }, storyId: { S: "0mxgs0szb-31f097f6" } };
+  assert.equal(await notPublic.story(), null, "a story not public yet: nothing sends");
+
+  // The stack: the sender's own role sends only From press@, reads one contacts file, starts in a dry run.
+  const fs = require("node:fs");
+  const t = fs.readFileSync("infrastructure/sigmund-press/template.yaml", "utf8").replace(/\r\n/g, "\n");
+  const press = t;
+  assert.match(press, /ses:FromAddress: press@danzstak\.com/);
+  assert.match(press, /contacts\/outlets\.json'/);
+  assert.doesNotMatch(press, /dynamodb:(?:Scan|PutItem|UpdateItem)[^\n]*\n[^\n]*VenueDirectory/);
+  assert.match(t, /DryRun:\n    Type: String\n    Default: '1'/);
+  const finder = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "utf8");
+  assert.doesNotMatch(finder, /ses:Send/, "the finder still can't send");
   console.log("press autosend: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });
