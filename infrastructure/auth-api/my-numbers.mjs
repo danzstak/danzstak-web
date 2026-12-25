@@ -4,12 +4,14 @@
 //   GET  /me/numbers?days=7|30|90   the signed-in member's own units, releases, merch table reports
 //   POST /me/numbers                { op: "release" | "release-delete" | "listing" | "report" | "report-delete" }
 //
+// Streams from the artist's report files are the other half (my-streams.mjs): ?view=streams and the "streams-" ops.
 // Two sources, never added together: the Bazaar's own paid orders ("bazaar"), and what the artist typed in after a gig
 // ("shows", always labelled reported by the artist). Only real (live) orders count; a full refund or a lost dispute takes
 // its units back out. The orders are read with a projection that leaves the buyer, the address and the money behind.
 // The member's releases and reports are rows in their own tours partition (NUMBERS#…), so Delete my account erases them.
 import { createHash } from "node:crypto";
 import { DASH_PERIODS, periodDays } from "./member-dashboard.mjs";
+import { createMyStreams } from "./my-streams.mjs";
 import { gigsOf, WORKSPACE_KEY } from "./set-lists.mjs";
 
 const S = value => ({ S: String(value) });
@@ -140,6 +142,7 @@ export function numbersOf({ orders, reports, catalogue, period }) {
 
 export function createMyNumbers({ db, commands, authenticate, corsHeaders, toursTable, marketplaceTable, newId, clock = Date.now }) {
   const { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand } = commands;
+  const streams = createMyStreams({ db, commands, toursTable, newId, clock });
   const iso = () => new Date(clock()).toISOString();
   const key = (userId, sk) => ({ userId: S(userId), tourId: S(sk) });
   const get = async (userId, sk) => (await db.send(new GetItemCommand({ TableName: toursTable, Key: key(userId, sk), ConsistentRead: true }))).Item || null;
@@ -212,6 +215,8 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
 
   async function change(userId, data) {
     const op = String(data?.op || "");
+    if (op === "streams-add") return await streams.add(userId, data);
+    if (op === "streams-delete") return await streams.remove(userId, data);
     const catalogue = await catalogueOf(userId), { releases, listings } = catalogue;
     const saveCatalogue = (nextReleases, nextListings) => put(userId, RELEASES_KEY, "My releases", { releases: nextReleases, listings: nextListings }, catalogue.revision);
     if (op === "release") {
@@ -272,6 +277,12 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
     const userId = String(await authenticate(event) || "");
     if (!MEMBER.test(userId)) return reply(401, { error: "Authentication required." });
+    const asked = event.queryStringParameters || {};
+    if (method === "GET" && asked.view === "streams") {
+      if (!asked.bucket) return reply(200, { sources: await streams.summary(userId) });
+      const { status, error, ...found } = await streams.detail(userId, String(asked.source || ""), String(asked.bucket), asked.full === "1");
+      return error ? reply(status, { error }) : reply(200, found);
+    }
     if (method === "GET") return reply(200, await overview(userId, event.queryStringParameters?.days));
     if (method !== "POST") return reply(405, { error: "Method not allowed" });
     let data; try { data = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || ""); } catch { return reply(400, { error: "That couldn't be read." }); }

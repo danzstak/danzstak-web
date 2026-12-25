@@ -44,11 +44,16 @@
   function screen(heading, ...nodes) { title.textContent = heading; document.title = `${heading} | DanzStak`; main.replaceChildren(...nodes.filter(Boolean)); window.scrollTo(0, 0); }
   // Every screen past the first is one step in the history, so the phone's Back returns to the numbers.
   function go(view) { tell(""); history.pushState({ numbers: true }, "", "numbers.html"); view(); }
-  function done(words) { dirty = false; tell(t(words)); if (history.state?.numbers) history.back(); else home(); }
+  function done(words) { dirty = false; if (history.state?.numbers) history.back(); else home(); tell(t(words)); }
   function signIn() {
     dirty = false; const link = el("a", "ds-btn ds-btn--go", t("Log In")); link.href = `${API}/auth/login?next=${encodeURIComponent("/numbers.html")}`;
     screen(t("My Numbers"), el("p", "num-note", t("Sign in to see your numbers.")), link);
   }
+
+  // Streams from the artist's report files (my-streams.js) use this page's own tools.
+  let made = null;
+  const loadZip = () => window.fflate ? Promise.resolve(window.fflate) : new Promise((resolve, reject) => { const script = el("script"); script.src = "assets/vendor/fflate-0.8.3.js"; script.onload = () => window.fflate ? resolve(window.fflate) : reject(new Error("zip")); script.onerror = reject; document.head.append(script); });
+  const streams = () => made ||= window.danzstakMyStreams?.({ API, lang, number, dateLabel, el, button, icon, row, list, input, select, form, screen, go, done, tell, signIn, send, removeButton, readZip: loadZip, field: (label, control) => { const node = field("", control); node.firstChild.textContent = label; return node; }, releases: () => state.releases });
 
   // ---- The numbers ----
   function stat(label, data, source, color) {
@@ -126,7 +131,7 @@
     }
     const gigs = el("div", "num-list"); for (const gig of state.gigs.slice(0, 5)) gigs.append(row(gig.venue, [dateLabel(gig.date), gig.city].filter(Boolean).join(" · "), null, () => go(() => editReport({ ...gig, lines: [] }))));
     const canReport = state.releases.length > 0;
-    screen(t("My Numbers"), top,
+    screen(t("My Numbers"), top, streams()?.home(),
       section("Releases", releases.length ? list(releases.map(release => row(release.title, [release.artist, release.year].filter(Boolean).join(" · "), pair(release), () => go(() => editRelease(release))))) : el("p", "num-note", t("Add your records here, then match your Bazaar listings to them.")), button(`ds-btn ${releases.length ? "ds-btn--quiet" : "ds-btn--go"}`, t("Add a release"), () => go(() => editRelease(null)))),
       state.byFormat.length ? section("By format", list(state.byFormat.map(entry => row(formatName(entry.format), "", pair(entry))))) : null,
       listings,
@@ -210,6 +215,7 @@
     if (data === "signed-out") { signIn(); return; }
     if (!data) { screen(t("My Numbers"), el("p", "num-note", t("Your numbers didn't load.")), button("ds-btn ds-btn--go", t("Try again"), load)); return; }
     state = data; home();
+    if (location.hash === "#report" && streams()) { history.replaceState(null, "", "numbers.html"); go(streams().addReport); }
   }
   back.addEventListener("click", event => { if (history.state?.numbers) { event.preventDefault(); history.back(); } });
   window.addEventListener("popstate", () => { if (dirty && !window.confirm(t("Leave without saving?"))) { history.pushState({ numbers: true }, "", "numbers.html"); return; } if (state && !history.state?.numbers) home(); });
