@@ -36,13 +36,23 @@ export function checkDays(send, releaseDate) {
   return base ? CHECK_DAYS.map(days => plus(base, days)) : [];
 }
 
+// A mark counts only when it was made at or after that check's own due time. One outlet can get the same release in more
+// than one wave, and the marks stay on its one progress row: a mark from an earlier wave says nothing about this one
+// (24 Dec 2026: 2,281 of the 2,340 outlets in the wave dated 24 Dec still carried marks from 15 to 23 Dec).
+const doneAt = (mark, due) => { const time = Date.parse(mark || ""); return Number.isFinite(time) && Number.isFinite(due) && time >= due; };
+// The checks an outlet still has to come, whether or not their day is here. A second check done on time covers the first.
+export function checksLeft(send, releaseDate, progress) {
+  const [first, second] = checkDays(send, releaseDate);
+  if (!first) return { first: false, second: false };
+  const secondDone = doneAt(progress?.check2At, checkTime(second));
+  return { first: !secondDone && !doneAt(progress?.check1At, checkTime(first)), second: !secondDone };
+}
 // Which check is due for one outlet now: 2 if its +7 day has come and isn't done, else 1 if its +3 day has come and isn't
 // done, else 0. An outlet already found published needs no more checks.
 export function dueCheck(send, releaseDate, progress, now) {
-  const [first, second] = checkDays(send, releaseDate);
-  if (!first) return 0;
-  if (now >= checkTime(second) && !progress?.check2At) return 2;
-  if (now >= checkTime(first) && !progress?.check1At && !progress?.check2At) return 1;
+  const [first, second] = checkDays(send, releaseDate), left = checksLeft(send, releaseDate, progress);
+  if (left.second && now >= checkTime(second)) return 2;
+  if (left.first && now >= checkTime(first)) return 1;
   return 0;
 }
 
@@ -166,16 +176,32 @@ export function createPressPickup({ store, readFeed, releases = PRESS_RELEASES, 
       const worker = async () => {
         while (index < due.length && clock() < deadline - 1500) {
           const { send, host, check } = due[index++];
-          try { if (await checkOutlet(release, send, host, check)) found += 1; checked += 1; }
+          try {
+            if (await checkOutlet(release, send, host, check)) { found += 1; published.add(host); }
+            progress.set(host, { ...progress.get(host), [`check${check}At`]: new Date(clock()).toISOString() });
+            checked += 1;
+          }
           catch (error) { log("Pickup check failed", error?.name || "Error"); }
         }
       };
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, worker));
       const left = due.length - checked;
       result.checked += checked; result.found += found; result.left += left;
+      // How many outlets still wait for each check, for Admin: written every pass, so a release whose checks haven't started
+      // shows them too, and a check skipped by mistake can't go unseen.
+      const waiting = { pickupFirstLeft: 0, pickupSecondLeft: 0 };
+      for (const send of sends || []) {
+        const host = cleanHost(s(send, "tourId"));
+        if (!host || published.has(host)) continue;
+        const rest = checksLeft(send, release.releaseDate, progress.get(host));
+        if (rest.first) waiting.pickupFirstLeft += 1;
+        if (rest.second) waiting.pickupSecondLeft += 1;
+      }
       if (due.length || fromWatch) {
-        const pubCount = published.size + found, sent = (sends || []).length;
-        await store.writeSummary(release.id, { pickupRunAt: new Date(clock()).toISOString(), pickupChecked: checked, pickupLeft: left, published: pubCount, pickupPct: sent ? Math.round(pubCount / sent * 1000) / 10 : 0 }).catch(error => log("Pickup summary not written", error?.name || "Error"));
+        const pubCount = published.size, sent = (sends || []).length;
+        await store.writeSummary(release.id, { pickupRunAt: new Date(clock()).toISOString(), pickupChecked: checked, pickupLeft: left, published: pubCount, pickupPct: sent ? Math.round(pubCount / sent * 1000) / 10 : 0, ...waiting }).catch(error => log("Pickup summary not written", error?.name || "Error"));
+      } else if ((sends || []).length) {
+        await store.writeSummary(release.id, waiting).catch(error => log("Pickup summary not written", error?.name || "Error"));
       }
     }
     return result;
@@ -184,6 +210,6 @@ export function createPressPickup({ store, readFeed, releases = PRESS_RELEASES, 
 }
 
 // What a stored grade may become: pickup never overrides a grade a person or a bounce set, except that being found
-// published always wins (publisher).
-export const GRADE_FROM = Object.freeze({ publisher: null, ignored: ["silent", "ignored"], silent: ["silent"] });
+// published always wins (publisher). The second check replaces an ignored or silent grade left by an earlier wave.
+export const GRADE_FROM = Object.freeze({ publisher: null, ignored: ["silent", "ignored"], silent: ["silent", "ignored"] });
 export { sendsPartition, publishedPartition };
