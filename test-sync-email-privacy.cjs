@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8");
+const template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8").replace(/\r\n/g, "\n");
 const line = name => {
   const found = template.split("\n").find(text => text.startsWith(`          async function ${name}(`));
   assert.ok(found, `${name} must stay a one-line function in the template`);
@@ -61,7 +61,7 @@ vm.runInContext(`${line("directory")}\n${line("getFriends")}\nthis.directory = d
   assert.ok(!JSON.stringify(friends.outgoing).includes(asked));
 
   // The app never needs the email of a sent request: cancel and the Requested state go by memberId.
-  assert.match(fs.readFileSync("assets/friends-screen.js", "utf8"), /\/friends\/cancel", \{ method: "POST", body: JSON\.stringify\(\{ memberId: person\.memberId \}\)/);
-  assert.match(fs.readFileSync("assets/profile-friend.js", "utf8"), /has\(data\.outgoing\)/);
+  assert.match(fs.readFileSync("assets/friends-screen.js", "utf8").replace(/\r\n/g, "\n"), /\/friends\/cancel", \{ method: "POST", body: JSON\.stringify\(\{ memberId: person\.memberId \}\)/);
+  assert.match(fs.readFileSync("assets/profile-friend.js", "utf8").replace(/\r\n/g, "\n"), /has\(data\.outgoing\)/);
   console.log("SYNC email privacy checks passed: the directory gives emails only to friends and Tribe co-members, and a sent friend request never returns the other member's email.");
 })().catch(error => { console.error(error); process.exit(1); });

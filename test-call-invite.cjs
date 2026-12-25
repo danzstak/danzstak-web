@@ -6,14 +6,14 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const crypto = require("node:crypto");
 
-const template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8");
-const auth = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-const answerPage = fs.readFileSync("answer.html", "utf8");
-const answerJs = fs.readFileSync("assets/answer.js", "utf8");
-const inviteJs = fs.readFileSync("assets/call-invite.js", "utf8");
-const onboarding = fs.readFileSync("assets/signup-onboarding.js", "utf8");
-const messages = fs.readFileSync("messages.html", "utf8");
-const worker = fs.readFileSync("service-worker.js", "utf8");
+const template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8").replace(/\r\n/g, "\n");
+const auth = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8").replace(/\r\n/g, "\n");
+const answerPage = fs.readFileSync("answer.html", "utf8").replace(/\r\n/g, "\n");
+const answerJs = fs.readFileSync("assets/answer.js", "utf8").replace(/\r\n/g, "\n");
+const inviteJs = fs.readFileSync("assets/call-invite.js", "utf8").replace(/\r\n/g, "\n");
+const onboarding = fs.readFileSync("assets/signup-onboarding.js", "utf8").replace(/\r\n/g, "\n");
+const messages = fs.readFileSync("messages.html", "utf8").replace(/\r\n/g, "\n");
+const worker = fs.readFileSync("service-worker.js", "utf8").replace(/\r\n/g, "\n");
 
 // ---- Infrastructure wiring ----
 assert.match(template, /CallInvitesTable:[\s\S]*?TableName: DanzStak-CallInvites[\s\S]*?IndexName: ByCaller[\s\S]*?AttributeName: purgeAt/, "invites need their own table, a by-caller index and a TTL");

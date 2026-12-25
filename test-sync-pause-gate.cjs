@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8");
+const template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8").replace(/\r\n/g, "\n");
 const lines = template.split("\n");
 const grab = prefix => { const found = lines.find(text => text.startsWith("          " + prefix)); assert.ok(found, `${prefix} must stay one line`); return found.slice(10); };
 const routes = grab("const pausedRoutes=").split(";const pausedCopy=")[0] + ";";
@@ -33,7 +33,7 @@ for (const mode of ["phone", "video"]) for (const signalType of ["answer", "hang
 // Owner 19 Dec 2026: "Add calls to message". The pause message names calls in every language (the Auth API's copy is the
 // same word for word: test-admin-actions.cjs).
 for (const words of ["posting, messages, calls and selling are off", "inviare messaggi, fare chiamate o vendere", "envoyer des messages, appeler et vendre", "enviar mensajes, hacer llamadas ni vender"]) assert.ok(template.includes(words), `the pause message says: ${words}`);
-assert.ok(fs.readFileSync("assets/ops.js", "utf8").includes("can't post, message, call or sell."), "the Ops page says calls are off too");
+assert.ok(fs.readFileSync("assets/ops.js", "utf8").replace(/\r\n/g, "\n").includes("can't post, message, call or sell."), "the Ops page says calls are off too");
 assert.equal(held("POST /plans", { title: "x" }), true, "making a Plan is held");
 assert.equal(held("POST /calls/invites", { kind: "audio" }), true, "a call invite (it makes a friendship) is held");
 assert.equal(held("POST /stories", {}), true);

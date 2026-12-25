@@ -5,10 +5,10 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { webcrypto } = require('node:crypto');
 
-const chat = fs.readFileSync('assets/chat.js', 'utf8');
-const worker = fs.readFileSync('service-worker.js', 'utf8');
-const incoming = fs.readFileSync('assets/incoming-calls.js', 'utf8');
-const feed = fs.readFileSync('feed.html', 'utf8');
+const chat = fs.readFileSync('assets/chat.js', 'utf8').replace(/\r\n/g, "\n");
+const worker = fs.readFileSync('service-worker.js', 'utf8').replace(/\r\n/g, "\n");
+const incoming = fs.readFileSync('assets/incoming-calls.js', 'utf8').replace(/\r\n/g, "\n");
+const feed = fs.readFileSync('feed.html', 'utf8').replace(/\r\n/g, "\n");
 const line = (source, start) => source.split('\n').find(text => text.startsWith(start));
 
 // One fake Cache Storage, shared by the worker and the pages as on a phone (same origin).

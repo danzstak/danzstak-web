@@ -439,7 +439,8 @@ foreach ($groupAuthorizationControl in @(
   "found.Item&&found.Item.deletionState?.S!=='pending'",
   'async function sharesValidGroup(a,b)',
   "ConditionExpression:'attribute_exists(userEmail) AND attribute_not_exists(deletionState)'",
-  'sharedGroup:await sharesValidGroup(activeGroups,theirs)',
+  'sharedGroup=await sharesValidGroup(activeGroups,theirs)',
+  "(states[email]==='friends'||sharedGroup?{email}:{})",
   '- !GetAtt GroupMembersTable.Arn',
   'Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query, dynamodb:Scan, dynamodb:DeleteItem]'
 )) {
