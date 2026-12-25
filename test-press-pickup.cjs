@@ -3,7 +3,7 @@ const assert = require("assert");
 const fs = require("fs");
 
 (async () => {
-  const { createPressPickup, feedItems, findHit, dueCheck, checkDays, searchUrl, NAME_TEST } = await import("./infrastructure/auth-api/press-pickup.mjs");
+  const { createPressPickup, feedItems, findHit, dueCheck, checksLeft, checkDays, GRADE_FROM, searchUrl, NAME_TEST } = await import("./infrastructure/auth-api/press-pickup.mjs");
   const S = v => ({ S: v });
   const release = { id: "2026-12-24", releaseDate: "2026-12-24" };
   const sentAt = "2026-12-11T18:00:00Z";
@@ -14,9 +14,29 @@ const fs = require("fs");
   assert.deepEqual(checkDays(send("a.com", { format: S("held") }), release.releaseDate), ["2026-12-27", "2026-12-31"]);
   assert.equal(dueCheck(send("a.com"), release.releaseDate, null, Date.parse("2026-12-14T13:59:00Z")), 0, "not before 14:00 on the +3 day");
   assert.equal(dueCheck(send("a.com"), release.releaseDate, null, Date.parse("2026-12-14T14:00:00Z")), 1);
-  assert.equal(dueCheck(send("a.com"), release.releaseDate, { check1At: "x" }, Date.parse("2026-12-16T14:00:00Z")), 0, "first check done, second not yet");
-  assert.equal(dueCheck(send("a.com"), release.releaseDate, { check1At: "x" }, Date.parse("2026-12-18T15:00:00Z")), 2);
-  assert.equal(dueCheck(send("a.com"), release.releaseDate, { check2At: "x" }, Date.parse("2026-12-20T15:00:00Z")), 0);
+  assert.equal(dueCheck(send("a.com"), release.releaseDate, { check1At: "2026-12-14T15:00:00Z" }, Date.parse("2026-12-16T14:00:00Z")), 0, "first check done, second not yet");
+  assert.equal(dueCheck(send("a.com"), release.releaseDate, { check1At: "2026-12-14T15:00:00Z" }, Date.parse("2026-12-18T15:00:00Z")), 2);
+  assert.equal(dueCheck(send("a.com"), release.releaseDate, { check2At: "2026-12-18T14:00:00Z" }, Date.parse("2026-12-20T15:00:00Z")), 0);
+
+  // A mark from an earlier wave never stands for this wave's check (24 Dec 2026: 2,281 of 2,340 outlets would have been
+  // skipped). The wave dated 24 Dec: checks on 27 and 31 Dec from 14:00 UTC.
+  const dated = send("a.com", { format: S("dated-24dec"), sentAt: S("2026-12-24T17:00:00Z") });
+  const due = (progress, at) => dueCheck(dated, release.releaseDate, progress, Date.parse(at));
+  const early = { check1At: "2026-12-15T14:10:00Z", check2At: "2026-12-19T14:10:00Z" };
+  assert.equal(due(early, "2026-12-27T13:59:59Z"), 0);
+  assert.equal(due({ check2At: "2026-12-19T14:10:00Z" }, "2026-12-27T14:00:00Z"), 1, "a second check from an earlier wave doesn't cover the first");
+  assert.equal(due(early, "2026-12-27T14:00:00Z"), 1, "nor does an old first check");
+  assert.equal(due({ ...early, check1At: "2026-12-27T15:00:00Z" }, "2026-12-28T14:00:00Z"), 0, "done once, not again the next day");
+  assert.equal(due(early, "2026-12-31T13:59:59Z"), 1, "a first check not reached yet carries on");
+  assert.equal(due({ check1At: "2026-12-27T15:00:00Z", check2At: "2026-12-19T14:10:00Z" }, "2026-12-31T13:59:59Z"), 0);
+  assert.equal(due({ check1At: "2026-12-27T15:00:00Z", check2At: "2026-12-19T14:10:00Z" }, "2026-12-31T14:00:00Z"), 2);
+  assert.equal(due({ check2At: "2026-12-31T14:00:00Z" }, "2027-01-02T14:00:00Z"), 0, "a second check on time covers a first that never ran");
+  assert.equal(due({ check1At: "not a date", check2At: "" }, "2026-12-27T14:00:00Z"), 1);
+  assert.deepEqual(checksLeft(dated, release.releaseDate, early), { first: true, second: true });
+  assert.deepEqual(checksLeft(dated, release.releaseDate, { ...early, check1At: "2026-12-27T14:00:00Z" }), { first: false, second: true });
+  assert.deepEqual(checksLeft(dated, release.releaseDate, { check2At: "2026-12-31T14:00:00Z" }), { first: false, second: false });
+  // The second check may put either grade in place of either old one.
+  for (const grade of ["ignored", "silent"]) assert.deepEqual([...GRADE_FROM[grade]].sort(), ["ignored", "silent"]);
 
   // The name test is on the item's own text.
   assert.ok(NAME_TEST.test("Danz Stak opens doors") && NAME_TEST.test("DANZSTAK") && !NAME_TEST.test("dance stack"));
@@ -74,6 +94,7 @@ const fs = require("fs");
   assert.equal(Object.keys(writes.grades).length, 1, "no grade but publisher on the first check");
   assert.equal(result.checked, 5); assert.equal(result.found, 1); assert.equal(result.left, 0);
   assert.equal(writes.summary.pickupChecked, 5); assert.equal(writes.summary.published, 2);
+  assert.equal(writes.summary.pickupFirstLeft, 0); assert.equal(writes.summary.pickupSecondLeft, 4, "the four not published still have their second check");
   assert.ok(asked.every(u => !/@/.test(u)), "no address in any request");
   assert.ok(Object.values(writes.outlets).every(o => !JSON.stringify(o).includes("@")), "nothing but feed, platform and dates kept");
   assert.ok(asked.filter(u => u.startsWith("https://wp.it")).length <= 4);
@@ -94,9 +115,18 @@ const fs = require("fs");
   result = await slow.run({ deadline: tick + 3000 });
   assert.ok(result.left > 0 && result.checked < 6, "the pass stops before the deadline and says how many are left");
 
-  // Wiring: the hourly schedule runs the eraser first, then pickup; the bot names itself.
+  // Before any check is due, Admin still gets how many wait, and nothing else on the record changes. Published outlets and
+  // marks from an earlier wave are read right.
+  writes.summary = null; asked.length = 0;
+  const waiting = createPressPickup({ store: { ...store, sends: async () => ["one.com", "two.com", "done.com"].map(h => send(h, { format: S("dated-24dec"), sentAt: S("2026-12-24T17:00:00Z") })), progress: async () => new Map([["one.com", early]]), publishedHosts: async () => new Set(["done.com"]) }, readFeed, releases: [release], clock: () => Date.parse("2026-12-25T18:00:00Z") });
+  result = await waiting.run({ deadline: Date.parse("2026-12-25T18:00:20Z") });
+  assert.equal(asked.length, 0, "nothing read before the check's day");
+  assert.deepEqual(writes.summary, { pickupFirstLeft: 2, pickupSecondLeft: 2 });
+
+  // Wiring: the store's grade condition lets an old silent or ignored grade be replaced. The hourly schedule runs the eraser first, then pickup; the bot names itself.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /await pressPickup\(\)\.run\(\{ deadline: start \+ 27000 \}\)/);
+  assert.match(index, /signalGrade IN \(:silent, :ignored\)/);
   assert.match(index, /agent: BOT_AGENT/);
   assert.ok(fs.existsSync("signal-bot.html"), "the bot's page explains what it reads");
   console.log("Press pickup: ok");
