@@ -1,10 +1,11 @@
 # Sigmund, the browser extension
 
-Keeps a DanzStak track list beside a royalty society's own page. Spec: `docs/tasks/65-setlist-royalties.md`. Not listed in any store yet.
+Fills in club, festival and press forms in the member's own browser, from their own DanzStak EPK and Signal stories. Spec: `docs/tasks/67-sigmund-browser.md` (step 1 built). It also keeps a DanzStak track list beside a royalty society's page (`docs/tasks/65-setlist-royalties.md`). Not listed in any store yet.
 
-- **Now:** on danzstak.com/setlists.html the member taps "Send to the Sigmund extension"; the popup shows the list, and a tap copies a title, artist or writer. The list lives in the browser's session memory and goes when the browser closes.
-- **Filling the form is off.** `fill.js` works on a test form, but `adapters.js` has BumaStemra and BMI switched off, and the manifest asks for no access to their sites. To switch it on: read the portal's terms on automated filling, see the real form, write both dates and the real selectors in `adapters.js`, and add `activeTab` and `scripting` to the manifest.
-- **BMI:** its Online Services terms (read 22 Dec 2026) bar "robots, scrapers, framing mechanisms or similar devices". Filling stays off there until BMI agrees in writing; the owner is asking bmilive@bmi.com.
-- **Never:** asks for, reads or keeps a society password; presses submit; writes over what the member typed.
+- **Forms:** on DanzStak (My EPK, or your stories in The Signal) the member taps "Send to the Sigmund extension". On any page with a form they open Sigmund and tap Fill. `match.js` knows the labels, `form.js` types into empty boxes the member can see, `facts.js` holds only the member's own words. No AI, no server call, nothing guessed, nothing cut short. Undo puts the form back.
+- **Never:** Submit, any click, a tick, a choice, a file, a password, a code, money, a signature, ID, tax or bank details; a hidden box; over something already typed.
+- **Sites:** `sites.js` lists where he never fills, with the date the terms were read. There the member gets copy buttons.
+- **Permissions:** `storage`, `activeTab` and `scripting`: the open tab only, only when the member opens Sigmund on it. The act and release live in the browser's session memory and go when the browser closes.
+- **Track lists:** the popup shows the list, and a tap copies a title, artist or writer. Filling a society's form stays off (`adapters.js`, `fill.js`): BMI's terms (read 22 Dec 2026) bar "robots, scrapers, framing mechanisms or similar devices", until BMI agrees in writing; the owner is asking bmilive@bmi.com. BumaStemra's portal terms weren't read yet.
 
-Try it: Chrome or Edge on a computer → Extensions → Developer mode → Load unpacked → this folder. Chrome on Android has no extensions; phones use the page itself.
+Try it: Chrome or Edge on a computer, Extensions, Developer mode, Load unpacked, this folder. Chrome on Android has no extensions.

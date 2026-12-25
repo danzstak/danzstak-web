@@ -635,6 +635,8 @@
       catch (error) { status.textContent = error?.data?.error || say("sorry"); button.disabled = false; armed = false; button.textContent = say("takeDown"); }
     });
     acts.append(button);
+    const extension = window.danzstakSigmundExtension?.release(story, "signal-button signal-button--quiet signal-button--small signal-mine__extension", text => { status.textContent = text; });
+    if (extension) acts.append(extension);
     return row;
   }
   async function member() {

@@ -1,7 +1,12 @@
 "use strict";
-// On DanzStak's track lists page only: says the extension is here, and passes on the one list the member taps to send.
-document.documentElement.dataset.sigmundExtension = "1";
+// On DanzStak's own track lists, EPK and Signal pages only: says the extension is here, and passes on the one thing the
+// member taps to send.
+document.documentElement.dataset.sigmundExtension = "2";
+document.dispatchEvent(new CustomEvent("danzstak:sigmund-extension"));
 window.addEventListener("message", event => {
-  if (event.source !== window || event.origin !== location.origin || event.data?.type !== "danzstak:track-list") return;
-  chrome.runtime.sendMessage({ type: "track-list", list: event.data.list });
+  if (event.source !== window || event.origin !== location.origin) return;
+  const data = event.data;
+  if (data?.type === "danzstak:track-list") chrome.runtime.sendMessage({ type: "track-list", list: data.list });
+  else if (data?.type === "danzstak:act") chrome.runtime.sendMessage({ type: "act", kit: data.kit, epkUrl: data.epkUrl });
+  else if (data?.type === "danzstak:release") chrome.runtime.sendMessage({ type: "release", story: data.story });
 });
