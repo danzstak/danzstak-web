@@ -33,6 +33,9 @@ const assert = require("node:assert/strict");
   assert.deepEqual(picked.fresh.map(o => o.host), ["a.com"]);
   assert.deepEqual(picked.backlog.map(o => o.host), ["b.com", "h.com"]);
   assert.deepEqual(picked.skipped, { notVerified: 1, rowNotVerified: 2, rowOut: 1, suppressed: 1, sent: 1 });
+  // Verified before the story opened counts as backlog, even if verified in the last 48 hours.
+  const early = P.pickRecipients({ outlets: { "q.com": { to: "news@q.com", verdict: "verified" } }, rows: new Map([["q.com", row({ verifiedAt: "2026-12-30T10:00:00.000Z" })]]), now: Date.parse("2026-12-30T18:00:00.000Z") });
+  assert.equal(early.fresh.length, 0); assert.equal(early.backlog.length, 1);
   // Daily backlog cap; new outlets aren't held back by it.
   const many = {}, manyRows = new Map();
   for (let i = 0; i < 350; i++) { many[`o${i}.com`] = { to: `news@o${i}.com`, verdict: "verified" }; manyRows.set(`o${i}.com`, row()); }
