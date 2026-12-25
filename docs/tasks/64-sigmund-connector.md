@@ -128,6 +128,8 @@ Owner 18 Dec: "sigmund offers to make flyers and an event on danzstak and sells 
 - **Help page:** https://danzstak.com/sigmund-connector.html · **Privacy:** https://danzstak.com/privacy.html · **Support:** support@danzstak.com
 - **Icon:** `assets/sigmund-connector/icon-512.png`. No sign-in. Submitted by the owner at claude.ai/directory/manage, after the Privacy section is live.
 
+**ChatGPT's package:** `infrastructure/sigmund-connector/openai/`, zipped with `plugin.json` at its root and uploaded at platform.openai.com/plugins. It uses the words above without a price or a claim (OpenAI's rules). OpenAI also wants a verified name, a check code served from mcp.danzstak.com and a screen recording of the five test questions.
+
 ## 8. The review account
 
 A real DanzStak account made for reviewers: an act with a published EPK, three sent pitches (to DanzStak-owned test inboxes, never real clubs), one reply in SYNC, booking credits, one uploaded sample royalty statement. `send_pitch` from this account only ever reaches DanzStak's own test addresses (enforced on the server by the account id). Its login is given only inside each directory's submission form. No 2FA on it. The owner says yes before it is made.

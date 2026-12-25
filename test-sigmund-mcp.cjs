@@ -114,6 +114,7 @@ const rows = [
     assert.doesNotMatch(tool.description, /https?:\/\//, "no links in descriptions");
     assert.equal(tool.inputSchema.type, "object");
     assert.equal(tool.inputSchema.additionalProperties, false);
+    assert.equal(tool.outputSchema?.type, "object", `${tool.name} says what its answer holds`);
   }
 
   // The server.
@@ -153,6 +154,25 @@ const rows = [
   assert.match(clubs.content[0].text, /From Sigmund on DanzStak: https:\/\/danzstak\.com\/\?src=mcp-claude$/);
   assert.doesNotMatch(clubs.content[0].text, /@|\+44/);
   assert.deepEqual(clubs.structuredContent.results.map(card => card.name), ["Fabric"]);
+  // Every answer holds what its tool says it holds, and nothing the tool didn't name.
+  const fits = (value, schema, at) => {
+    const types = [schema.type].flat(), type = value === null ? "null" : Array.isArray(value) ? "array" : Number.isInteger(value) ? "integer" : typeof value;
+    assert.ok(types.includes(type), `${at} is ${types.join(" or ")}, not ${type}`);
+    if (type === "array") value.forEach((item, i) => fits(item, schema.items, `${at}[${i}]`));
+    if (type === "object") {
+      for (const key of schema.required) assert.ok(Object.hasOwn(value, key), `${at}.${key}`);
+      for (const [key, item] of Object.entries(value)) { assert.ok(schema.properties[key], `${at}.${key} is named`); fits(item, schema.properties[key], `${at}.${key}`); }
+    }
+  };
+  const shaped = M.createSigmundMcp({ db: fakeDb(), commands: { UpdateItemCommand }, tableName: "tours", loadDirectory: async () => rows,
+    ask: async () => ({ status: 200, data: { answer: "Start local.", sources: [{ title: "Help", url: "https://danzstak.com/help.html" }] } }),
+    write: async () => ({ status: 200, data: { text: "A draft." } }) });
+  for (const [name, args] of Object.entries({ ask_sigmund: { question: "how do i get a gig" }, find_clubs: { town: "London" }, find_outlets: { region: "uk" }, plan_run: { towns: ["Leeds", "London"] }, write_press_release: { act: "Night Signal", about: "Our single Static is out in March." } })) {
+    const out = JSON.parse((await shaped.handle({ requestContext: { http: { method: "POST", sourceIp: "192.0.2.9" } }, headers: {}, body: JSON.stringify({ jsonrpc: "2.0", id: 61, method: "tools/call", params: { name, arguments: args } }) })).body).result;
+    assert.equal(out.isError, false, `${name}: ${out.content[0].text}`);
+    fits(out.structuredContent, M.TOOLS.find(tool => tool.name === name).outputSchema, name);
+  }
+  assert.equal(M.languageNames({ languages: ["uk", "Italian"] }), "Italian", "uk the language code is Ukrainian, never the United Kingdom");
   const gpt = result(await post({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "find_outlets", arguments: { genre: "punk", region: "UK", language: "it" } } }, { agent: "openai-mcp/1.0.0" })).result;
   assert.match(gpt.content[0].text, /^Stampa, radio e negozi di dischi, punk, UK:/);
   assert.match(gpt.content[0].text, /Da Sigmund su DanzStak: https:\/\/danzstak\.com\/\?src=mcp-chatgpt/);

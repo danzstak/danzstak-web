@@ -491,7 +491,9 @@ try {
   } } else {
     $opsCurrent = aws iam get-policy --policy-arn $opsPolicyArn --query 'Policy.DefaultVersionId' --output text
     $opsDocument = aws iam get-policy-version --policy-arn $opsPolicyArn --version-id $opsCurrent --query 'PolicyVersion.Document' --output json
-    if (-not ($opsDocument -match 'MemberNames')) { Invoke-Change "Update managed policy $opsPolicyName (member names for the admin list)" {
+    # The first AlarmStates named DanzStak alarms only, which AWS refuses for this read: put the one above in its place.
+    $opsAlarms = (($opsDocument -join "`n") | ConvertFrom-Json).Statement | Where-Object { $_.Sid -eq 'AlarmStates' }
+    if (-not ($opsDocument -match 'MemberNames') -or "$($opsAlarms.Resource)" -ne '*') { Invoke-Change "Update managed policy $opsPolicyName (member names, alarm states)" {
       $opsVersions = @(aws iam list-policy-versions --policy-arn $opsPolicyArn --query 'Versions[?IsDefaultVersion==`false`].VersionId' --output json | ConvertFrom-Json)
       foreach ($old in $opsVersions) { aws iam delete-policy-version --policy-arn $opsPolicyArn --version-id $old | Out-Null }
       aws iam create-policy-version --policy-arn $opsPolicyArn --policy-document "file://$opsPolicy" --set-as-default --output json | Out-Null
