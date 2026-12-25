@@ -61,7 +61,10 @@ export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(
     seenTo.add(to);
     const since = Date.parse(row.verifiedAt || entry.checkedAt || "");
     const item = { host, to, name: row.name || host, verifiedAt: row.verifiedAt || entry.checkedAt || "" };
-    (Number.isFinite(since) && now - since <= NEW_WINDOW_HOURS * 3600000 ? fresh : backlog).push(item);
+    // New = verified after the release opened, in the last NEW_WINDOW_HOURS. Everything verified before the story was out
+    // (even if a recheck refreshed its date) is backlog, BACKLOG_PER_DAY a day.
+    const isNew = Number.isFinite(since) && since >= Date.parse(RELEASE.notBefore) && now - since <= NEW_WINDOW_HOURS * 3600000;
+    (isNew ? fresh : backlog).push(item);
   }
   backlog.sort((a, b) => String(b.verifiedAt).localeCompare(String(a.verifiedAt)) || a.host.localeCompare(b.host));
   const room = Math.max(0, BACKLOG_PER_DAY - sentToday);
