@@ -1,6 +1,6 @@
 "use strict";
-// FOUNDING-GIFT (owner 2026-12-17). A member with the founding member gift sees one card at the top of Mix ("A gift for
-// you" beside a present, "A free AI EPK and AI profile are waiting for you.", Build my AI EPK) until the AI EPK is built or they
+// FOUNDING-GIFT (owner 2026-12-17). A member with the founding member gift sees one card at the top of Mix ("Happy New
+// Year!" beside a present, "A free AI EPK and AI profile are waiting for you.", Build my AI EPK) until the AI EPK is built or they
 // close it; the bell says "Founding member gift: a free AI EPK and AI profile" and opens the EPK builder.
 // Mix at 320/360/390/430/1280px in English, and 390px in Italian: the card is first and stays first as posts load, nothing
 // scrolls sideways, Build my AI EPK and the close button are 44px tap targets, a tap at the centre of the close icon
@@ -18,8 +18,8 @@ const me = "11111111-1111-4111-8111-111111111111";
 const posts = Array.from({ length: 12 }, (_, i) => ({ postId: `33333333-3333-4333-8333-3333333333${String(i + 10)}`, userId: "22222222-2222-4222-8222-222222222222", authorName: "Night Shift", content: `Post number ${i + 1}.`, createdAt: new Date(Date.UTC(2026, 11, 17, 12 - i)).toISOString(), audience: "public", isOwner: false, viewCount: 1 }));
 const notice = { type: "gift", product: "founding", quantity: 1, name: "DanzStak", memberId: "", picture: "", preview: "", createdAt: new Date(Date.now() - 600e3).toISOString(), unread: true };
 const want = {
-  "en-US": { title: "A gift for you", text: "A free AI EPK and AI profile are waiting for you.", go: "Build my AI EPK", close: "Close the founding member gift", bell: "Founding member gift: a free AI EPK and AI profile" },
-  "it-IT": { title: "Un regalo per te", text: "Un AI EPK e un profilo AI gratis ti aspettano.", go: "Crea il mio AI EPK", close: "Chiudi il regalo da membro fondatore", bell: "Regalo da membro fondatore: un AI EPK e un profilo AI gratis" }
+  "en-US": { title: "Happy New Year!", text: "A free AI EPK and AI profile are waiting for you.", go: "Build my AI EPK", close: "Close the founding member gift", bell: "Founding member gift: a free AI EPK and AI profile" },
+  "it-IT": { title: "Buon anno!", text: "Un AI EPK e un profilo AI gratis ti aspettano.", go: "Crea il mio AI EPK", close: "Chiudi il regalo da membro fondatore", bell: "Regalo da membro fondatore: un AI EPK e un profilo AI gratis" }
 };
 
 (async () => {
@@ -90,7 +90,7 @@ const want = {
         };
       });
       fail(look.stops >= 1 && look.title >= 4.5 && look.text >= 4.5 && look.kicker >= 4.5, `the words read clearly on the card: ${JSON.stringify({ title: look.title.toFixed(2), text: look.text.toFixed(2), kicker: look.kicker.toFixed(2) })}`);
-      fail(look.drawn && /founding-gift\.svg$/.test(look.src) && look.alt === "", `the present is drawn (decorative): ${JSON.stringify({ drawn: look.drawn, src: look.src, alt: look.alt })}`);
+      fail(look.drawn && /founding-gift-new-year\.svg$/.test(look.src) && look.alt === "", `the present is drawn (decorative): ${JSON.stringify({ drawn: look.drawn, src: look.src, alt: look.alt })}`);
       fail(look.size >= 76 && look.inside && look.besideTitle && look.clear, `the present sits beside the title, inside the card, clear of the words and the close button: ${JSON.stringify(look)}`);
       fail(card.first && card.cards === 1, `the card is first in Mix, once: ${JSON.stringify({ first: card.first, cards: card.cards })}`);
       fail(card.title === words.title, `title reads "${card.title}"`);
