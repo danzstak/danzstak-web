@@ -668,12 +668,12 @@
  for(const [language,values] of Object.entries(giftNotices))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(giftNoticeKeys.map((key,index)=>[key,values[index]])));
  // The founding member gift (FOUNDING-GIFT, owner 2026-12-17): the line above Sign Up and the card at the top of Mix.
  // The card's title (owner 18 Dec: "make say a gift for you").
- const foundingKeys=["Founding members get a free AI EPK and AI profile. Sign up free.","A gift for you","A free AI EPK and AI profile are waiting for you.","Build my AI EPK","Close the founding member gift"];
+ const foundingKeys=["Founding members get a free AI EPK and AI profile. Sign up free.","A gift for you","Happy New Year!","A free AI EPK and AI profile are waiting for you.","Build my AI EPK","Close the founding member gift"];
  const founding={
-  it:["I membri fondatori ricevono gratis un AI EPK e un profilo AI. Iscriviti gratis.","Un regalo per te","Un AI EPK e un profilo AI gratis ti aspettano.","Crea il mio AI EPK","Chiudi il regalo da membro fondatore"],
-  fr:["Les membres fondateurs reçoivent un EPK IA et un profil IA gratuits. Inscription gratuite.","Un cadeau pour toi","Un EPK IA et un profil IA gratuits t'attendent.","Créer mon EPK IA","Fermer le cadeau de membre fondateur"],
-  es:["Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA. Regístrate gratis.","Un regalo para ti","Un EPK con IA y un perfil con IA gratis te esperan.","Crear mi EPK con IA","Cerrar el regalo de miembro fundador"],
-  de:["Gründungsmitglieder bekommen ein kostenloses KI-EPK und KI-Profil. Melde dich kostenlos an.","Ein Geschenk für dich","Ein kostenloses KI-EPK und KI-Profil warten auf dich.","Mein KI-EPK erstellen","Geschenk für Gründungsmitglieder schließen"]
+  it:["I membri fondatori ricevono gratis un AI EPK e un profilo AI. Iscriviti gratis.","Un regalo per te","Buon anno!","Un AI EPK e un profilo AI gratis ti aspettano.","Crea il mio AI EPK","Chiudi il regalo da membro fondatore"],
+  fr:["Les membres fondateurs reçoivent un EPK IA et un profil IA gratuits. Inscription gratuite.","Un cadeau pour toi","Bonne année !","Un EPK IA et un profil IA gratuits t'attendent.","Créer mon EPK IA","Fermer le cadeau de membre fondateur"],
+  es:["Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA. Regístrate gratis.","Un regalo para ti","¡Feliz Año Nuevo!","Un EPK con IA y un perfil con IA gratis te esperan.","Crear mi EPK con IA","Cerrar el regalo de miembro fundador"],
+  de:["Gründungsmitglieder bekommen ein kostenloses KI-EPK und KI-Profil. Melde dich kostenlos an.","Ein Geschenk für dich","Frohes neues Jahr!","Ein kostenloses KI-EPK und KI-Profil warten auf dich.","Mein KI-EPK erstellen","Geschenk für Gründungsmitglieder schließen"]
  };
  for(const [language,values] of Object.entries(founding))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(foundingKeys.map((key,index)=>[key,values[index]])));
  // A Bazaar sale (shop-orders.mjs): the seller hears in the bell, and the row opens My shop's sales.
@@ -687,13 +687,13 @@
  };
  for(const [language,values] of Object.entries(saleNotices))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(saleNoticeKeys.map((key,index)=>[key,values[index]])));
  // Track lists for royalties (set-lists.mjs): the bell the day after a gig, and the Music HQ shortcut.
- const setListKeys=["You played {item}. Add your track list for royalties.","Track lists","Open calls"];
+ const setListKeys=["You played {item}. Add your track list for royalties.","Track lists","Open calls","My Numbers","My Numbers: records sold"];
  const setLists={
-  it:["Hai suonato a {item}. Aggiungi la lista dei brani per i diritti.","Liste brani","Bandi aperti"],
-  fr:["Tu as joué à {item}. Ajoute ta liste de titres pour les droits.","Listes de titres","Appels ouverts"],
-  es:["Tocaste en {item}. Añade tu lista de temas para los derechos.","Listas de temas","Convocatorias"],
-  de:["Du hast im {item} gespielt. Füge deine Trackliste für die Tantiemen hinzu.","Tracklisten","Ausschreibungen"],
-  pt:["Você tocou em {item}. Adicione sua lista de faixas para os direitos.","Listas de faixas","Chamadas abertas"]
+  it:["Hai suonato a {item}. Aggiungi la lista dei brani per i diritti.","Liste brani","Bandi aperti","I miei numeri","I miei numeri: dischi venduti"],
+  fr:["Tu as joué à {item}. Ajoute ta liste de titres pour les droits.","Listes de titres","Appels ouverts","Mes chiffres","Mes chiffres : disques vendus"],
+  es:["Tocaste en {item}. Añade tu lista de temas para los derechos.","Listas de temas","Convocatorias","Mis números","Mis números: discos vendidos"],
+  de:["Du hast im {item} gespielt. Füge deine Trackliste für die Tantiemen hinzu.","Tracklisten","Ausschreibungen","Meine Zahlen","Meine Zahlen: verkaufte Platten"],
+  pt:["Você tocou em {item}. Adicione sua lista de faixas para os direitos.","Listas de faixas","Chamadas abertas","Meus números","Meus números: discos vendidos"]
  };
  for(const [language,values] of Object.entries(setLists))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(setListKeys.map((key,index)=>[key,values[index]])));
  // Each step of a purchase in the bell (owner 2026-12-22, order-notices.mjs).

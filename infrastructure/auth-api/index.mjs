@@ -153,6 +153,7 @@ import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
+import { createMyNumbers } from "./my-numbers.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -899,6 +900,8 @@ const gigBuyers = createGigBuyers({ db, commands: { GetItemCommand, QueryCommand
 const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: marketplaceTable, noticesTable: engagementNotificationsTable, gigBuyers, emailForUser: userId => accountForSub(userId), isBlocked: (viewer, member) => isBlockedPair(viewer, member), newsletter: (artistId, memberId, options) => fanList.forMember(artistId, memberId, options) });
 // Track lists for royalties (set-lists.mjs): the member's own lists and the reminder the day after a gig.
 const setLists = createSetLists({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+// My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.
+const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 const ticketOrders = createTicketOrders({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -1333,7 +1336,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -9224,6 +9227,10 @@ async function routeRequest(event) {
     const reviewMatch = path.match(/^\/reviews\/([a-f0-9]{32})$/i);
     if (method === "PATCH" && reviewMatch) return await updateReview(event, reviewMatch[1].toLowerCase());
     if (method === "DELETE" && reviewMatch) return await deleteReview(event, reviewMatch[1].toLowerCase());
+    if (path === "/me/numbers") {
+      if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers: corsHeaders(event.headers?.origin), body: JSON.stringify({ error: "Forbidden origin" }) };
+      return await myNumbers.handle(event, method);
+    }
     // Your dashboard (spec 60): only the signed-in member's own numbers.
     if (path === "/me/dashboard" || path === "/me/campaigns") {
       const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store, private" };

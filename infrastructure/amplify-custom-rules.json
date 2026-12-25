@@ -290,6 +290,11 @@
     "status": "301"
   },
   {
+    "source": "/numbers.html/",
+    "target": "/numbers.html",
+    "status": "301"
+  },
+  {
     "source": "/shows.html/",
     "target": "/shows.html",
     "status": "301"

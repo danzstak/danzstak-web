@@ -42,6 +42,12 @@
         "Salva una volta i tuoi brani in Le mie canzoni. Gli autori BMI possono usare il file del catalogo dal loro account BMI (Works Catalog, Reports, Export All to CSV). Dopo una serata tocca le canzoni che hai suonato e DanzStak le mette nell'ordine chiesto da BMI Live. A DanzStak non serve mai il tuo accesso BMI.",
         "Il giorno dopo una serata nel tuo calendario, DanzStak te lo ricorda una volta, e un'altra il terzo giorno se la lista manca. Puoi disattivarlo in fondo a Liste brani."
       ] },
+      { id: "numbers", q: "Come funziona I miei numeri?", a: [
+        { price: "Gratis" },
+        "Music HQ → I miei numeri mostra i dischi venduti in 7, 30 o 90 giorni, per uscita, per formato e per giorno.",
+        "I due conteggi stanno fianco a fianco e non vengono mai sommati. Bazaar conta gli ordini pagati; gli ordini di prova non contano e un rimborso completo toglie la vendita. Ai concerti è quello che scrivi tu dopo una serata, segnato come dichiarato dall'artista.",
+        "Aggiungi le tue uscite, poi abbina ogni annuncio del Bazaar a una di esse. DanzStak può suggerire un abbinamento e tu dici sì. Un annuncio non ancora abbinato non viene contato.",
+        "Un conteggio che nessuno ha dato appare come --, non 0. Solo tu vedi i tuoi numeri. Non vengono inviati a nessuna classifica e gli streaming non sono ancora inclusi." ] },
       { id: "newsletter", q: "Come funzionano le newsletter?", a: [
         { price: "Gratis" },
         "Chiunque su DanzStak può avere una lista e mandare newsletter, con o senza EPK: gli auguri di Capodanno, un concerto, qualsiasi notizia. I fan si iscrivono alla tua lista email dal pulsante della posta sul tuo profilo, o dicono sì subito dopo averti seguito. In Music HQ → Newsletter scrivi a loro: parti da un modello (nuova uscita, concerto, date del tour, merch, grazie) o da una pagina vuota, aggiungi una riga di anteprima, fino a 4 foto, fino a 4 link ai brani, un video e un pulsante, mandati una prova e poi invia. Parte come email impaginata da \"<il tuo progetto> via DanzStak\", con il numero dell'uscita e il link di ogni fan per annullare l'iscrizione. Scrivere e inviare è gratis, una newsletter al giorno.",
