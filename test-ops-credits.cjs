@@ -19,7 +19,7 @@ const crypto = require("node:crypto");
     authenticate: async event => event.who ? { userId: event.who, authenticatedAt: Math.floor(Date.now() / 1000) } : null, ownerSubs: async () => [owner],
     corsHeaders: () => ({}), allowedOrigins: new Set([origin]), sha256: text => crypto.createHash("sha256").update(text).digest("hex"),
     getDay: async () => null, addToDay: async () => {}, markActive: async () => {}, places: async () => null, waitlist: async () => null, epksPublished: async () => null, lambdaHealth: async () => null, emailHealth: async () => null, githubRuns: async () => null,
-    listMembers: async () => { reads += 1; return [{ userId: target, name: "Night Shift", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z", email: "x@example.test", phone: "+15550000000" }, { userId: member, name: "Older", handle: "older", joined: "2026-11-01T10:00:00.000Z" }, { userId: "not-an-id", name: "Bad" }]; },
+    listMembers: async () => { reads += 1; return [{ userId: target, name: "Night Shift", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z", email: "x@example.test", phone: "+15550000000" }, { userId: member, name: "Older", handle: "older", joined: "2026-11-01T10:00:00.000Z", codePending: true }, { userId: "not-an-id", name: "Bad" }]; },
     findAccount: async query => { reads += 1; return query === "@nightshift" || query === target ? { userId: target, name: "Night Shift", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z" } : null; },
     accountExists: async id => id === target,
     balances: async () => ({ aiEpk: 1, aiProfile: 0, aiShop: 0, bookingEmails: 1, translationMinutes: 10 }),
@@ -44,6 +44,8 @@ const crypto = require("node:crypto");
   const list = json(response);
   assert.deepEqual(list.members.map(m => m.handle), ["nightshift", "older"], "newest first, bad ids dropped");
   assert.equal(list.total, 2);
+  assert.deepEqual(list.members.map(m => m.codePending), [undefined, true], "a sign-up that never entered its email code is marked, nobody else is");
+  assert.match(require("node:fs").readFileSync(`${__dirname}/infrastructure/auth-api/index.mjs`, "utf8"), /codePending: user\.UserStatus === "UNCONFIRMED"/);
   assert.ok(!/example\.test|\+1555|email|phone/.test(response.body), "no email or phone in the list");
 
   // Look one up.

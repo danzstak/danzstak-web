@@ -49,6 +49,7 @@
 .ds .ops-member__avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ds-accent-soft);color:var(--ds-ink);font-weight:800}
 .ds .ops-member__text{display:grid;min-width:0}
 .ds .ops-member__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds .ops-member__name--none{white-space:normal;overflow-wrap:anywhere}
 .ds .ops-member__sub{font-size:13px;line-height:18px;color:var(--ds-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ds .ops-member__give{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--ds-btn-go);color:var(--ds-btn-go-ink,#fff);font:700 13px/1 var(--ds-font);white-space:nowrap;cursor:pointer}
 .ds .ops-give{position:fixed;inset:0;z-index:var(--ds-z-sheet,40);display:grid;align-items:end;justify-items:center;background:rgba(0,0,0,.45)}

@@ -430,7 +430,7 @@ export function createOps({
     // No email, phone or anything private.
     if (path === "/ops/members") {
       const [everyone, brought] = await Promise.all([listMembers(), settle(broughtBy, new Map())]);
-      const members = everyone.filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false, paused: member.paused === true }));
+      const members = everyone.filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false, paused: member.paused === true, ...(member.codePending === true ? { codePending: true } : {}) }));
       const byId = new Map(members.map(member => [member.id, member]));
       for (const member of members) {
         const inviter = byId.get(brought.get(member.id));
@@ -447,7 +447,7 @@ export function createOps({
       const account = await findAccount(query);
       if (!account || !ACCOUNT_ID.test(account.userId || "")) return reply(404, { error: "No account found." });
       const held = await settle(() => restriction(account.userId));
-      return reply(200, { account: { id: account.userId, name: String(account.name || ""), handle: String(account.handle || ""), joined: String(account.joined || ""), paused: held?.status === "paused", pausedAt: held?.status === "paused" ? String(held.at || "") : "" }, balances: await settle(() => balances(account.userId)), products: Object.fromEntries(Object.entries(GIFT_PRODUCTS).map(([key, spec]) => [key, { max: spec.max }])), reasons: ACTION_REASONS });
+      return reply(200, { account: { id: account.userId, name: String(account.name || ""), handle: String(account.handle || ""), joined: String(account.joined || ""), ...(account.codePending === true ? { codePending: true } : {}), paused: held?.status === "paused", pausedAt: held?.status === "paused" ? String(held.at || "") : "" }, balances: await settle(() => balances(account.userId)), products: Object.fromEntries(Object.entries(GIFT_PRODUCTS).map(([key, spec]) => [key, { max: spec.max }])), reasons: ACTION_REASONS });
     }
 
     // The waitlist, oldest first: the owner sees the addresses (to know who they are letting in), nothing else.

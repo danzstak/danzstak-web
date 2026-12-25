@@ -60,7 +60,9 @@ const SUMMARY = {
 
 const MEMBERS = [
   { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift With A Very Long Band Name Indeed", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z", active: true },
-  ...Array.from({ length: 12 }, (_, index) => ({ id: `4444444${index.toString(16)}-4444-4444-8444-444444444444`.slice(0, 36), name: `Member ${index + 1}`, handle: `member${index + 1}`, joined: "2026-11-20T10:00:00.000Z", active: true, paused: index === 0 }))
+  ...Array.from({ length: 12 }, (_, index) => ({ id: `4444444${index.toString(16)}-4444-4444-8444-444444444444`.slice(0, 36), name: `Member ${index + 1}`, handle: `member${index + 1}`, joined: "2026-11-20T10:00:00.000Z", active: true, paused: index === 0 })),
+  // A sign-up that never entered its email code (owner 25 Dec 2026: "Another account didn't make it through sign up").
+  { id: "55555555-5555-4555-8555-555555555555", name: "", handle: "", joined: "2026-11-10T10:00:00.000Z", active: true, codePending: true }
 ];
 const REPORTS = { open: 2, reports: [
   { id: "aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaaa", status: "open", overdue: true, reason: "spam", details: "Fake tickets, a scam", at: "2026-12-04T10:00:00.000Z", target: { type: "post", postId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", text: "Cheap tickets for every show this weekend, DM me now and pay by gift card before they're gone", mediaType: "image", mediaUrl: "", reports: 2 }, author: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift", handle: "nightshift" } },
@@ -484,6 +486,10 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, "#opsTabMembers");
         await page.waitForSelector(".ops-member", { timeout: 5000 });
         assert.equal(await page.locator(".ops-member").count(), MEMBERS.length, "every member listed");
+        const pending = page.locator(".ops-member").last(), noCode = italian ? "Codice email non inserito" : "Email code not entered";
+        assert.equal(await pending.locator(".ops-member__name").textContent(), noCode, "a sign-up without its email code says so, not an empty @"); assert.ok(!(await pending.textContent()).includes("@"));
+        assert.ok(await pending.locator(".ops-member__name").evaluate(node => node.scrollWidth <= node.clientWidth), "the label is read whole"); assert.equal(await page.locator(".ops-member__name", { hasText: noCode }).count(), 1);
+        if (width === 360) await pending.screenshot({ path: path.join(output, `member-code-${italian ? "it" : "en"}-${scheme}.png`) });
         assert.ok(await page.locator("#opsBody").isHidden(), "Watch hides while Members shows");
         assert.equal(await page.locator(".ops-member__link").first().getAttribute("href"), `profile.html?member=${MEMBERS[0].id}`, "the name opens the member's profile");
         const rows = await page.evaluate(() => {

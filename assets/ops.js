@@ -16,6 +16,9 @@
     es: { "Erases the account and everything in it now. It can't be undone.": "Borra la cuenta y todo lo que tiene ahora. No se puede deshacer.", "Tap again to erase": "Toca otra vez para borrar", "Removed. Everything is erased.": "Quitada. Se borró todo.", "Removed. The rest is erased within the hour.": "Quitada. El resto se borra en una hora.", "Log": "Registro", "Account": "Cuenta", "Account actions": "Acciones de la cuenta", "Action": "Acción", "Note (optional)": "Nota (opcional)", "Pause account": "Pausar la cuenta", "Resume account": "Reactivar la cuenta", "Sign out everywhere": "Cerrar sesión en todas partes", "Remove from DanzStak": "Quitar de DanzStak", "Can read and download their data; can't post, message or sell.": "Puede leer y descargar sus datos; no puede publicar, escribir mensajes ni vender.", "Lifts the pause.": "Quita la pausa.", "Ends every signed-in device.": "Cierra la sesión en todos los dispositivos.", "Spam": "Spam", "Harassment": "Acoso", "Scam": "Estafa", "Impersonation": "Suplantación", "Copyright": "Derechos de autor", "Under 13": "Menor de 13 años", "They asked": "Lo pidió", "Other": "Otro", "Pick a reason.": "Elige un motivo.", "Working…": "En curso…", "Paused.": "En pausa.", "Resumed.": "Reactivada.", "Signed out of {n} devices.": "Sesión cerrada en {n} dispositivos.", "Already done.": "Ya hecho.", "Sign in again to do this.": "Vuelve a iniciar sesión para hacerlo.", "Sign in again": "Iniciar sesión de nuevo", "This account is paused since {date}.": "Esta cuenta está en pausa desde el {date}.", "This account is active.": "Esta cuenta está activa.", "That's your own account.": "Es tu propia cuenta.", "An owner account can't be paused or signed out from here.": "Una cuenta propietaria no se puede pausar ni cerrar desde aquí.", "{n} entries": "{n} entradas", "Nothing in the log yet.": "Aún no hay nada en el registro.", "Paused {name}": "{name} en pausa", "Resumed {name}": "{name} reactivada", "Signed out {name} everywhere": "Sesión de {name} cerrada en todas partes", "Gave {n} × {product} to {name}": "{n} × {product} dados a {name}", "Founding member gift to {name}": "Regalo de miembro fundador para {name}", "by {name}": "por {name}" }
   };
   for (const [code, words] of Object.entries(MORE)) Object.assign(WORDS[code], words);
+  Object.assign(WORDS.it, { "Email code not entered": "Codice email non inserito", "No name yet": "Ancora senza nome" });
+  Object.assign(WORDS.fr, { "Email code not entered": "Code e-mail non saisi", "No name yet": "Pas encore de nom" });
+  Object.assign(WORDS.es, { "Email code not entered": "Código de correo sin introducir", "No name yet": "Aún sin nombre" });
   const REPORT_WORDS = {"it": {"Reports": "Segnalazioni", "{n} open": "{n} aperte", "No reports. All quiet.": "Nessuna segnalazione. Tutto tranquillo.", "Close": "Chiudi", "Close report": "Chiudi segnalazione", "Take down": "Rimuovi", "Tap again to take it down everywhere": "Tocca di nuovo per rimuoverlo ovunque", "Closed.": "Chiusa.", "Taken down. The author was told why.": "Rimosso. L'autore è stato avvisato del motivo.", "Reported {n} times": "Segnalato {n} volte", "Waiting over a day": "In attesa da più di un giorno", "Tribe": "Tribe", "Post": "Post", "The post is already gone.": "Il post non c'è più.", "Photo": "Foto", "Video": "Video", "No words": "Nessun testo", "Hate speech": "Incitamento all'odio", "Violence": "Violenza", "Taken down": "Rimosso", "Closed": "Chiusa", "by {name}": "da {name}", "Took down a post by {name}": "Rimosso un post di {name}", "Closed a report on {name}": "Chiusa una segnalazione su {name}", "Closed a report": "Chiusa una segnalazione", "Open the Tribe": "Apri la Tribe", "Reporter said:": "Chi l'ha segnalato ha scritto:"}, "fr": {"Reports": "Signalements", "{n} open": "{n} ouverts", "No reports. All quiet.": "Aucun signalement. Tout est calme.", "Close": "Fermer", "Close report": "Classer", "Take down": "Retirer", "Tap again to take it down everywhere": "Touche encore pour le retirer partout", "Closed.": "Classé.", "Taken down. The author was told why.": "Retiré. L'auteur a été prévenu du motif.", "Reported {n} times": "Signalé {n} fois", "Waiting over a day": "En attente depuis plus d'un jour", "Tribe": "Tribe", "Post": "Publication", "The post is already gone.": "La publication n'existe plus.", "Photo": "Photo", "Video": "Vidéo", "No words": "Pas de texte", "Hate speech": "Discours de haine", "Violence": "Violence", "Taken down": "Retiré", "Closed": "Classé", "by {name}": "par {name}", "Took down a post by {name}": "Publication de {name} retirée", "Closed a report on {name}": "Signalement sur {name} classé", "Closed a report": "Signalement classé", "Open the Tribe": "Ouvrir la Tribe", "Reporter said:": "La personne qui signale a écrit :"}, "es": {"Reports": "Denuncias", "{n} open": "{n} abiertas", "No reports. All quiet.": "No hay denuncias. Todo tranquilo.", "Close": "Cerrar", "Close report": "Cerrar denuncia", "Take down": "Retirar", "Tap again to take it down everywhere": "Toca otra vez para retirarlo en todas partes", "Closed.": "Cerrada.", "Taken down. The author was told why.": "Retirado. Se avisó al autor del motivo.", "Reported {n} times": "Denunciado {n} veces", "Waiting over a day": "Esperando más de un día", "Tribe": "Tribe", "Post": "Publicación", "The post is already gone.": "La publicación ya no existe.", "Photo": "Foto", "Video": "Vídeo", "No words": "Sin texto", "Hate speech": "Discurso de odio", "Violence": "Violencia", "Taken down": "Retirado", "Closed": "Cerrada", "by {name}": "por {name}", "Took down a post by {name}": "Publicación de {name} retirada", "Closed a report on {name}": "Denuncia sobre {name} cerrada", "Closed a report": "Denuncia cerrada", "Open the Tribe": "Abrir la Tribe", "Reporter said:": "Quien denunció escribió:"}};
   const WAIT_WORDS = {"it": {"Waitlist": "Lista d'attesa", "Let in": "Fai entrare", "Remove": "Togli", "Tap again to remove": "Tocca di nuovo per togliere", "{n} waiting": "{n} in attesa", "Nobody is waiting.": "Nessuno in attesa.", "Joined the list {date}": "In lista dal {date}", "Let in {date}": "Entrato il {date}", "Let in. They have 30 days to sign up.": "Fatto entrare. Ha 30 giorni per iscriversi.", "Removed.": "Tolto.", "Already let in.": "Già fatto entrare.", "Let in {name} from the waitlist": "Fatto entrare {name} dalla lista d'attesa", "Removed {name} from the waitlist": "Tolto {name} dalla lista d'attesa", "Let in recently": "Fatti entrare di recente"}, "fr": {"Waitlist": "Liste d'attente", "Let in": "Faire entrer", "Remove": "Retirer", "Tap again to remove": "Touche encore pour retirer", "{n} waiting": "{n} en attente", "Nobody is waiting.": "Personne n'attend.", "Joined the list {date}": "Sur la liste depuis le {date}", "Let in {date}": "Entré le {date}", "Let in. They have 30 days to sign up.": "Fait entrer. Il a 30 jours pour s'inscrire.", "Removed.": "Retiré.", "Already let in.": "Déjà fait entrer.", "Let in {name} from the waitlist": "{name} entré depuis la liste d'attente", "Removed {name} from the waitlist": "{name} retiré de la liste d'attente", "Let in recently": "Entrés récemment"}, "es": {"Waitlist": "Lista de espera", "Let in": "Dejar entrar", "Remove": "Quitar", "Tap again to remove": "Toca otra vez para quitar", "{n} waiting": "{n} esperando", "Nobody is waiting.": "No hay nadie esperando.", "Joined the list {date}": "En la lista desde el {date}", "Let in {date}": "Entró el {date}", "Let in. They have 30 days to sign up.": "Dejado entrar. Tiene 30 días para registrarse.", "Removed.": "Quitado.", "Already let in.": "Ya se dejó entrar.", "Let in {name} from the waitlist": "{name} entró desde la lista de espera", "Removed {name} from the waitlist": "{name} quitado de la lista de espera", "Let in recently": "Entraron hace poco"}};
   for (const [code, words] of Object.entries(WAIT_WORDS)) Object.assign(WORDS[code], words);
@@ -519,6 +522,10 @@
   const day = iso => iso ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : "";
   const api = (path, options = {}) => fetch(`${API}${path}`, { credentials: "include", cache: "no-store", ...options });
 
+  // Who a row is about. A sign-up that never entered its email code has no name yet, so the row says that instead of an
+  // empty "@" (owner 25 Dec 2026: "Add the label"); it goes by itself after 24 hours (signup-timeout.mjs).
+  const who = member => [member.name, member.handle ? `@${member.handle}` : ""].filter(Boolean).join(" · ") || (member.codePending ? t("Email code not entered") : t("No name yet"));
+
   function memberRow(member) {
     const item = el("li", "ops-member");
     // The name opens the member's profile (owner 2026-12-06); Give credits is its own button beside it.
@@ -526,21 +533,22 @@
     link.href = `profile.html?member=${encodeURIComponent(member.id || member.userId)}`;
     const button = el("button", "ops-member__give", t("Give credits"));
     button.type = "button";
-    button.setAttribute("aria-label", `${t("Give credits")}: ${member.name || member.handle || ""}`);
+    button.setAttribute("aria-label", `${t("Give credits")}: ${member.name || member.handle || who(member)}`);
     const avatar = el("span", "ops-member__avatar", (member.name || member.handle || "?").trim().charAt(0).toUpperCase());
     avatar.setAttribute("aria-hidden", "true");
     const text = el("span", "ops-member__text");
-    text.append(el("strong", "ops-member__name", member.name || `@${member.handle}` || "--"));
+    text.append(el("strong", `ops-member__name${member.name || member.handle ? "" : " ops-member__name--none"}`, member.name || who(member)));
     // REFERRAL: who brought this member with their invite code.
     const brought = member.broughtBy ? t("Brought by {name}", { name: member.broughtBy.handle ? `@${member.broughtBy.handle}` : member.broughtBy.name || "" }) : "";
     const sub = el("span", "ops-member__sub", [member.handle ? `@${member.handle}` : "", member.joined ? t("Joined {date}", { date: day(member.joined) }) : "", brought].filter(Boolean).join(" · "));
+    if (member.codePending && (member.name || member.handle)) sub.prepend(`${t("Email code not entered")} · `);
     if (member.paused) sub.prepend(el("span", "ops-paused", t("Paused")), " ");
     text.append(sub);
     link.append(avatar, text);
     button.addEventListener("click", () => openGive(member));
     const more = el("button", "ds-icon-btn ops-member__more");
     more.type = "button";
-    more.setAttribute("aria-label", `${t("Account actions")}: ${member.name || member.handle || ""}`);
+    more.setAttribute("aria-label", `${t("Account actions")}: ${member.name || member.handle || who(member)}`);
     more.innerHTML = '<svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#shield"></use></svg>';
     more.addEventListener("click", () => openAct(member));
     item.append(link, button, more);
@@ -549,7 +557,7 @@
   function showMembers() {
     const list = byId("opsMemberList"), query = byId("opsMemberSearch").value.trim().toLowerCase().replace(/^@/, "");
     if (!members) return;
-    const shown = query ? members.filter(member => `${member.name} ${member.handle}`.toLowerCase().includes(query)) : members;
+    const shown = query ? members.filter(member => `${member.name} ${member.handle} ${member.name || member.handle ? "" : who(member)}`.toLowerCase().includes(query)) : members;
     list.replaceChildren(...shown.slice(0, 300).map(memberRow));
     byId("opsMemberCount").textContent = t("{n} members", { n: number(shown.length) });
     if (!shown.length && /@|\./.test(byId("opsMemberSearch").value)) lookUp(byId("opsMemberSearch").value.trim());
@@ -647,7 +655,7 @@
   async function openAct(member) {
     target = member;
     byId("opsActSend").hidden = false;
-    byId("opsActWho").textContent = [member.name, member.handle ? `@${member.handle}` : ""].filter(Boolean).join(" · ");
+    byId("opsActWho").textContent = who(member);
     byId("opsActStatus").textContent = "";
     byId("opsActNote").value = "";
     byId("opsReasons").replaceChildren(...REASONS.map(([key, label]) => {
@@ -1261,7 +1269,7 @@
   }
   async function openGive(member) {
     chosen = member;
-    byId("opsGiveWho").textContent = [member.name, member.handle ? `@${member.handle}` : ""].filter(Boolean).join(" · ");
+    byId("opsGiveWho").textContent = who(member);
     byId("opsGiveStatus").textContent = "";
     byId("opsNote").value = "";
     productRows(null);
