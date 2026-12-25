@@ -87,8 +87,8 @@ const sharedWords = ["post", "posts", "home", "booking", "pitch", "bio", "club",
 const alsoLocal = { it: ["in", "camera", "date", "private", "no", "come", "dove", "account", "privacy", "look", "fan", "manager", "web", "shop"], fr: ["on", "web", "contacts", "date", "dates", "plus", "look", "me", "sections", "section", "comment", "public", "photo", "photos", "message", "messages", "commentaire", "notifications", "notification", "public", "profile", "location", "page", "pages", "code", "minute", "minutes", "ticket", "tickets", "mode", "support", "terms", "venue", "items"], es: ["no", "me", "come", "solo", "online", "web", "fan", "manager", "a", "privacy"] };
 // The Dailies clapper (SCENE / TAKE) and the empty strip's film set calls ("ROLL CAMERA" … "ACTION!") are the owner's
 // film-set labels, kept as they are (CLAUDE.md "Dailies come from posts"), so they're left out of the sweep.
-// Brand names and words that are names, not English.
-const brand = /\b(DanzStak|SYNC|Mix|The Roll|The Signal|Dailies|Daily|Tribes?|Bazaar|EPK|Music HQ|HQ|Pivot|Moving Day|Night Shift|Eroticon|Stripe|Phantom|Bandcamp|Discogs|SoundCloud|Mixcloud|YouTube|Instagram|Facebook|TikTok|WhatsApp|Spotify|Apple Music|Google|Android|iPhone|Chrome|Safari)\b/g;
+// Brand names and words that are names, not English. "Share / Embed" is the button's own name on Bandcamp's English page.
+const brand = /\b(DanzStak|SYNC|Mix|The Roll|The Signal|Dailies|Daily|Tribes?|Bazaar|EPK|Music HQ|HQ|Pivot|Moving Day|Night Shift|Eroticon|Stripe|Phantom|Bandcamp|Share \/ Embed|Discogs|SoundCloud|Mixcloud|YouTube|Instagram|Facebook|TikTok|WhatsApp|Spotify|Apple Music|Google|Android|iPhone|Chrome|Safari)\b/g;
 
 function mockApi(page, lang) {
   const words = {
