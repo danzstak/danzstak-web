@@ -20,6 +20,14 @@
     const before = read(field); write(field, text); await wait(200); last = { field, before };
     return { result: flat(read(field)) === flat(text) ? "ok" : "check", replaced: Boolean(before) };
   }
+  // One reply into the comment box the member tapped, after what Facebook put there (the person's name). Never a chat, a search or a private box; never sent.
+  const COMMENT = /(comment|commento|comentario|commentaire|reply|répon|rispondi|responder|respuesta|\banswer\b)/i, WRONG = /(message|messag|mensaje|search|cerca|recherch|buscar|password|e-?mail|phone)/i;
+  async function answer(text) {
+    const active = document.activeElement, field = active?.closest?.("[contenteditable='true']") || active; if (!field || !(field.isContentEditable || field.tagName === "TEXTAREA") || field.disabled || field.readOnly) return { result: "none" };
+    if (!COMMENT.test(label(field)) || WRONG.test(label(field))) return { result: "other" }; const before = read(field); if (flat(before).includes(flat(text))) return { result: "ok" }; if (before.length > 60) return { result: "full" };
+    if (plain(field)) write(field, before ? `${before} ${text}` : text); else { field.focus(); const caret = getSelection(); caret.selectAllChildren(field); caret.collapseToEnd(); document.execCommand("insertText", false, before ? ` ${text}` : text); }
+    await wait(200); return { result: flat(read(field)).includes(flat(text)) ? "ok" : "check" };
+  }
   async function back() { if (!last?.field.isConnected) return { result: "none" }; const { field, before } = last; write(field, before); last = null; await wait(150); return { result: flat(read(field)) === flat(before) ? "back" : "check" }; }
-  root.sigmundPageBox = { put, back };
+  root.sigmundPageBox = { put, answer, back };
 })(globalThis);

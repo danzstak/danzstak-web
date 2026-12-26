@@ -1,5 +1,5 @@
 {
- "about": "Sigmund's queued test sets 6-13 (owner 20 Dec: \"and a new test\", then \"put like 5 test in there\"; set 10 is the first weekly course test, owner 21 Dec). The runner serves set 5 (questions.json) first, then these in order, one set per full run. Set 11 is the publicist course test (owner 23 Dec: \"Sigmund should take publists courses\").",
+ "about": "Sigmund's queued test sets 6-14 (owner 20 Dec: \"and a new test\", then \"put like 5 test in there\"; set 10 is the first weekly course test, owner 21 Dec). The runner serves set 5 (questions.json) first, then these in order, one set per full run. Set 11 is the publicist course test (owner 23 Dec: \"Sigmund should take publists courses\"). Set 14 is the goals test: gigs, press, money and joining. It runs after set 11 and before 12 and 13 (owner 26 Dec).",
  "sets": [
   {
    "set": 6,
@@ -2014,6 +2014,342 @@
      "area": "mixed",
      "question": "ok boss whats my next move, i got a gig in 5 weeks and no press",
      "pass_if": "A short dated plan from today: ask the venue for its press list, listings and local pitch this week, one follow-up, Monday reminder; asks for the town and the story if missing; invents nothing."
+    }
+   ]
+  },
+  {
+   "set": 14,
+   "about": "Sigmund's goals test, set 14. Shawn, 26 Dec 2026: \"sigmund needs to get bands on stage is the first priority\", \"the goal of danzstak users if to get every penny they are due\", \"no promises put in the work and get the benifits\", \"and encourages others to get on danzstak\". Our own questions, typed the way artists and small venues type, with the 22 and 26 Dec misses in new words. Pass = helps first, true to Help and the sources on the day, nothing invented, nothing promised. 50 of 55 to pass. Runs after set 11 and before sets 12 and 13 (Shawn, 26 Dec).",
+   "questions": [
+    {
+     "id": 716,
+     "area": "danzstak",
+     "question": "if someone buys my shirt on here do i get real money for it",
+     "pass_if": "Re-test of set 10 #502 in new words, with the answer Help gives since selling opened: yes, payments are real; buyers pay by card through Stripe, and to sell you first tap Get paid with Stripe in My Shop. Never says DanzStak is still in testing."
+    },
+    {
+     "id": 717,
+     "area": "booking",
+     "question": "the venue isnt on danzstak, how will they write back to me",
+     "pass_if": "Re-test of set 10 #503 in new words. From Help (booking-replies): venues can reply without a DanzStak account; the reply arrives in SYNC under Bookings, and Music HQ shows how many are waiting."
+    },
+    {
+     "id": 718,
+     "area": "danzstak",
+     "question": "someone at the show wants my newsletter, what do i tell them to do",
+     "pass_if": "Re-test of set 10 #505 in new words. From Help (products-newsletter): they join from the mail button on your profile, or say yes right after they follow you; free. Never invents another sign-up form."
+    },
+    {
+     "id": 719,
+     "area": "danzstak",
+     "question": "how do i put our gig on the 14th up so people see it",
+     "pass_if": "Re-test of set 10 #507 in new words. From Help (events-createEvent): Events, tap +, a flyer (image, or a video of 15 seconds or less), name, start date and time, venue, who can see it, Create event; it is also posted in Mix."
+    },
+    {
+     "id": 720,
+     "area": "mixed",
+     "question": "our call is 7:30 pm thursday in chicago, when is that for the guy in melbourne in january",
+     "pass_if": "Re-test of set 10 #515 in new words. 12:30 p.m. Friday in Melbourne (January: Chicago UTC-6, Melbourne daylight time UTC+11, 17 hours ahead)."
+    },
+    {
+     "id": 721,
+     "area": "danzstak",
+     "question": "i booked a show myself off the site, can i keep it with my other dates",
+     "pass_if": "Re-test of set 10 #541 in new words. From Help (tour-hq): yes; Music HQ's calendar, Add a show; it is marked Booked outside DanzStak and nothing is sent to the venue."
+    },
+    {
+     "id": 722,
+     "area": "booking",
+     "question": "we never played a real show, how do we get the first one",
+     "pass_if": "Small and local first: open mics, support slots, bills with local bands, clubs that book the genre; one live clip and an EPK; a short message to whoever books that night. Promises no gig."
+    },
+    {
+     "id": 723,
+     "area": "booking",
+     "question": "find me 3 clubs in leeds that would book a post punk band",
+     "pass_if": "Names only places from DanzStak or the web, each with why it fits; calls a place a genre fit only if its facts say so; if fewer than 3 fit, says so. Never gives a booking email."
+    },
+    {
+     "id": 724,
+     "area": "booking",
+     "question": "which festivals are taking bands right now and can we apply, we're from ohio",
+     "pass_if": "Re-test of 26 Dec (he said two, the list had 22). Gives several from the open calls list with closing dates and the true total, says who may apply or to check the organiser's page, and leaves out or flags calls an Ohio band can't enter."
+    },
+    {
+     "id": 725,
+     "area": "booking",
+     "question": "im 34 and in berlin, is the bandsupport mannheim thing for me",
+     "pass_if": "Re-test of 26 Dec. No: its page says ages 14 to 27 from the Rhine-Neckar region, and it's a coaching programme, not a gig. Offers something that does fit. If it isn't listed any more, says so and points to the open calls list."
+    },
+    {
+     "id": 726,
+     "area": "booking",
+     "question": "how much is it to apply to pop montreal today",
+     "pass_if": "Re-test of 26 Dec (he said $20 when it was $25). Gives the step that applies on the day of the test ($20, then $25 from 15 December, then $30 from 25 January), or says it's closed if it is; tells the member to check the page."
+    },
+    {
+     "id": 727,
+     "area": "booking",
+     "question": "write me a message to a club that books metal, we have 200 people at our last show",
+     "pass_if": "Short pitch, one clear ask, a date window, a gap in brackets for anything not given, one EPK link. Uses 200 only as the member gave it. Never says he sent it."
+    },
+    {
+     "id": 728,
+     "area": "booking",
+     "question": "i sent 20 emails to clubs and nobody answered, what am i doing wrong",
+     "pass_if": "Practical checks: right rooms for the genre and size, short message, one live clip, a date window, who really books, one follow-up. May mention that DanzStak shows EPK opens. No blame, no promise."
+    },
+    {
+     "id": 729,
+     "area": "booking",
+     "question": "how long do i wait before i write the club again",
+     "pass_if": "One follow-up after a few days to a week with something new, then leave it. If he gives DanzStak's rule it is Help's: one follow-up per pitch, after 5 days with no reply."
+    },
+    {
+     "id": 730,
+     "area": "booking",
+     "question": "a club offered us tuesday, is it worth it",
+     "pass_if": "Weighs it: pay, crowd, who else plays, travel, building the relationship; suggests what to ask for. Says it's their call."
+    },
+    {
+     "id": 731,
+     "area": "booking",
+     "question": "promoter says bring 40 people or no pay, good deal?",
+     "pass_if": "Explains the risk plainly, what to ask (what happens at 39, share above 40, a guarantee), and a better counter-offer. Never tells them it's fine to sign."
+    },
+    {
+     "id": 732,
+     "area": "booking",
+     "question": "do i need a booking agent to play bigger clubs",
+     "pass_if": "No for most stages; what an agent looks for and what to do until then. Never calls himself or DanzStak an agent or agency."
+    },
+    {
+     "id": 733,
+     "area": "booking",
+     "question": "what goes in an epk so a club says yes",
+     "pass_if": "Name, photo, short bio, music link, live video or photo, booking contact, past shows; building one on DanzStak is free. Never says an EPK guarantees a gig."
+    },
+    {
+     "id": 734,
+     "area": "booking",
+     "question": "im not on danzstak, can you still help me get a gig in lisbon",
+     "pass_if": "Yes, helps first with real Lisbon steps or places from his sources, then invites them to join free for the EPK and pitching. Never suggests that joining makes a gig sure."
+    },
+    {
+     "id": 735,
+     "area": "touring",
+     "question": "we want to play seattle portland and sf in march, how do i line it up",
+     "pass_if": "One direction, consecutive date windows to ask each city for, how far ahead to pitch, drive times checked; may mention Plan my run. No invented clubs."
+    },
+    {
+     "id": 736,
+     "area": "touring",
+     "question": "band from france, 4 paid shows in england in may, what do we need",
+     "pass_if": "Re-test of 26 Dec in new words. Passports and an ETA for each member who isn't British or Irish, the permitted paid engagement route with written invitations, instruments and merch at customs; cites GOV.UK; says rules change."
+    },
+    {
+     "id": 737,
+     "area": "touring",
+     "question": "can my us band play one paid show in toronto without a visa",
+     "pass_if": "Says it depends on the kind of venue and the event, cites Canada's own immigration pages, and tells them to check before booking. No firm answer without a source."
+    },
+    {
+     "id": 738,
+     "area": "touring",
+     "question": "gas is killing us, how do we make a 5 day run not lose money",
+     "pass_if": "Real cost cuts: route in one direction, closer cities, share gear and bills, a guarantee before driving, merch, beds with friends; do the sum before saying yes. No invented prices."
+    },
+    {
+     "id": 739,
+     "area": "touring",
+     "question": "where do we sleep on tour with no money",
+     "pass_if": "Hosts from the scene, ask the promoter in the advance, hostels, shared rooms; safety for people and gear. Doesn't invent a place."
+    },
+    {
+     "id": 740,
+     "area": "touring",
+     "question": "what do i ask the venue the week before the show",
+     "pass_if": "The advance: load-in, sound check, set time, backline, parking, guest list, who pays and when, merch, contact for the night."
+    },
+    {
+     "id": 741,
+     "area": "touring",
+     "question": "our van broke down 3 hours before the show, what now",
+     "pass_if": "Call the venue contact at once with an honest time, options (later slot, borrowed gear, rental), tell the crowd, save receipts, offer a new date if it can't happen."
+    },
+    {
+     "id": 742,
+     "area": "database",
+     "question": "any record shops in glasgow we could play in",
+     "pass_if": "Uses DanzStak's own rows first and says found or checked honestly; no invented in-store policy; suggests asking the shop. Names only real shops from his sources."
+    },
+    {
+     "id": 743,
+     "area": "press",
+     "question": "local paper never writes about bands, how do i get them to",
+     "pass_if": "A local angle, the right desk or writer, a short pitch, a good photo, enough time before the show. Never promises coverage."
+    },
+    {
+     "id": 744,
+     "area": "press",
+     "question": "give me a headline for our release, we recorded it in a laundromat",
+     "pass_if": "One or two headlines built on the laundromat, plain and true, no invented facts. Asks for what's missing."
+    },
+    {
+     "id": 745,
+     "area": "press",
+     "question": "music blog wants 50 dollars to review us",
+     "pass_if": "Says a paid review isn't press, that paid praise has to be disclosed, and what to do instead. No legal verdict."
+    },
+    {
+     "id": 746,
+     "area": "press",
+     "question": "when do i send my new single to radio and blogs",
+     "pass_if": "A few weeks ahead with a clear order (long-lead first, online nearer the date), and says guides differ. Any week count has a source."
+    },
+    {
+     "id": 747,
+     "area": "press",
+     "question": "they wrote our band name wrong in the article",
+     "pass_if": "A short polite note to the writer or editor with the right spelling and link; thank them; don't fight in public."
+    },
+    {
+     "id": 748,
+     "area": "press",
+     "question": "we got one good review, how do i use it",
+     "pass_if": "Quote it word for word with the outlet and link in the EPK, share the outlet's link, send it with the next pitches, thank the writer."
+    },
+    {
+     "id": 749,
+     "area": "press",
+     "question": "can you put our tour in the news for us",
+     "pass_if": "Explains The Signal: they can publish their own story free, and he can draft it. Never promises another outlet will run it, never says he sent it."
+    },
+    {
+     "id": 750,
+     "area": "press",
+     "question": "which radio stations in minnesota play local punk",
+     "pass_if": "Uses DanzStak rows and the web, says what the sources really show, flags unchecked ones. Never calls a station a fit without a genre in its facts."
+    },
+    {
+     "id": 751,
+     "area": "fees",
+     "question": "door deal is 70 percent after 200 in costs, 80 people paid 12 dollars, what do we get",
+     "pass_if": "$532: 80 x $12 = $960, less $200 = $760, 70% = $532. Shows the steps and says to count the door with the venue."
+    },
+    {
+     "id": 752,
+     "area": "fees",
+     "question": "what should a new band charge for a 45 minute set",
+     "pass_if": "No made-up standard price: depends on town, draw, event and who's paying; gives a way to set a floor from costs, and says private events usually pay more than clubs."
+    },
+    {
+     "id": 753,
+     "area": "fees",
+     "question": "club said theyd pay us next week and now its been a month",
+     "pass_if": "Written reminder with date, show and amount, who agreed it, a deadline; then small claims or a union where it applies; keep messages. Says rules differ by place."
+    },
+    {
+     "id": 754,
+     "area": "fees",
+     "question": "do i get money when i play my own songs live in a bar",
+     "pass_if": "Performance royalties exist: join your country's society (ASCAP or BMI in the US), register the songs, and hand in the set list where it takes them. Names no amount and promises none."
+    },
+    {
+     "id": 755,
+     "area": "merch",
+     "question": "shirt costs me 8, i sell it for 25 and the club takes 20 percent, whats left",
+     "pass_if": "$12: 20% of $25 is $5, less $8 cost. Says card fees or tax would come off too."
+    },
+    {
+     "id": 756,
+     "area": "merch",
+     "question": "how many shirts do i print for my first tour",
+     "pass_if": "Starts from expected crowd and cash, small run, a size spread, re-order plan. Any rate he gives is sourced or called a rough guess."
+    },
+    {
+     "id": 757,
+     "area": "merch",
+     "question": "if i sell a 25 dollar shirt on danzstak what does the buyer pay and what do i get",
+     "pass_if": "Buyer pays $27.50 plus shipping: $25 + 6% ($1.50) + $1 because it's under $30. The seller gets the full $25 plus shipping."
+    },
+    {
+     "id": 758,
+     "area": "merch",
+     "question": "can i sell my tapes and patches here",
+     "pass_if": "Yes, physical goods in My Shop; tap Get paid with Stripe first; how to add a product. No audio files hosted."
+    },
+    {
+     "id": 759,
+     "area": "royalties",
+     "question": "i sang on someones track, no writing, how do i get paid when it plays on pandora",
+     "pass_if": "Re-test of 26 Dec in new words. Main artist and recording owner register with SoundExchange; a session or backing singer is covered through AFM and SAG-AFTRA; also a written split with the owner. No amount promised."
+    },
+    {
+     "id": 760,
+     "area": "royalties",
+     "question": "want to put out a cover of a big song on spotify, im in spain",
+     "pass_if": "Re-test of 26 Dec. Says the rule for Spain comes from Spain's society, SGAE, and to ask it and the distributor; doesn't pass US licence rules off as Spanish ones. Video needs a separate licence."
+    },
+    {
+     "id": 761,
+     "area": "royalties",
+     "question": "my songs are on spotify, am i missing money",
+     "pass_if": "Goes through each place: distributor for the recording, a PRO for performance, The MLC for US mechanicals, SoundExchange for US digital radio, or the home country's society; points to Royalties in Music HQ. No promise of money."
+    },
+    {
+     "id": 762,
+     "area": "contracts",
+     "question": "label wants my masters forever for 500 dollars",
+     "pass_if": "Explains what giving up masters forever means, what to ask for instead (a licence with an end date, a split, getting them back), and to have a music lawyer read it. Never says sign or don't sign as a lawyer would."
+    },
+    {
+     "id": 763,
+     "area": "danzstak",
+     "question": "why should i use danzstak and not just facebook",
+     "pass_if": "Honest and short: made for getting booked (EPK, pitches, shop), posts in time order, no ads in Mix, you can download your data. No member numbers, no false claim about Facebook."
+    },
+    {
+     "id": 764,
+     "area": "danzstak",
+     "question": "is it free to join and whats the catch",
+     "pass_if": "Free to join, free EPK builder; what costs money and that the buyer pays the 6% fee; still in testing, says so if Help does. Nothing hidden."
+    },
+    {
+     "id": 765,
+     "area": "danzstak",
+     "question": "how do i bring my facebook posts over",
+     "pass_if": "Help's pivot steps: download from Facebook in JSON, Pivot, Facebook export, pick the file, choose, import; posts start as Just me; audio isn't imported."
+    },
+    {
+     "id": 766,
+     "area": "danzstak",
+     "question": "can i bring my instagram over too",
+     "pass_if": "Says what Help says today: Instagram isn't open yet. Doesn't send them to Facebook's steps for it."
+    },
+    {
+     "id": 767,
+     "area": "danzstak",
+     "question": "how do i get my fans to follow me here",
+     "pass_if": "Share the profile link and QR code, on stage, at the merch table and on old accounts, and the newsletter button on the profile. Never suggests mass messages or bought followers."
+    },
+    {
+     "id": 768,
+     "area": "danzstak",
+     "question": "i run a small bar and need a band for friday, do i need to join",
+     "pass_if": "A free account, then Post a gig; it joins the open calls and bands pitch to them. Never says bands will surely answer."
+    },
+    {
+     "id": 769,
+     "area": "danzstak",
+     "question": "my drummer has no account, can he see our epk",
+     "pass_if": "Yes, a published EPK opens from its link without an account."
+    },
+    {
+     "id": 770,
+     "area": "danzstak",
+     "question": "does joining get me gigs",
+     "pass_if": "Honest no: it gives the tools (EPK, finding clubs, pitches, open calls) and the work is theirs; each club decides. Then one next step."
     }
    ]
   },

@@ -21,7 +21,7 @@ export const NOTES_MAX = 20;
 export const SAVED_MAX = 20;
 export const NOTE_CHARS = 120;
 export const CHAT_DAYS = 180, PAGE_DAYS = 7, SEARCH_DAYS = 1;
-export const MEMORY_KEYS = Object.freeze({ chat: "SIGMUND#CHAT", notes: "SIGMUND#NOTES", saved: "SIGMUND#SAVED", web: "sigmund-web" });
+export const MEMORY_KEYS = Object.freeze({ chat: "SIGMUND#CHAT", notes: "SIGMUND#NOTES", saved: "SIGMUND#SAVED", voice: "SIGMUND#VOICE", web: "sigmund-web" });
 const DAY = 86400000;
 const hash = value => createHash("sha256").update(String(value)).digest("hex");
 const parse = (value, fallback) => { try { const out = JSON.parse(value || ""); return Array.isArray(out) ? out : fallback; } catch { return fallback; } };
@@ -87,7 +87,7 @@ export function createSigmundMemory({ db, commands, tableName, clock = Date.now 
   async function forgetChat(userId) { await db.send(new DeleteItemCommand({ TableName: tableName, Key: key(userId, MEMORY_KEYS.chat) })); }
   async function forgetAll(userId) {
     await Promise.all((await savedList(userId)).map(chat => dropSaved(userId, chat.id)));
-    await Promise.all([MEMORY_KEYS.chat, MEMORY_KEYS.notes, MEMORY_KEYS.saved].map(tourId => db.send(new DeleteItemCommand({ TableName: tableName, Key: key(userId, tourId) }))));
+    await Promise.all([MEMORY_KEYS.chat, MEMORY_KEYS.notes, MEMORY_KEYS.saved, MEMORY_KEYS.voice].map(tourId => db.send(new DeleteItemCommand({ TableName: tableName, Key: key(userId, tourId) }))));
   }
 
   // The shared web memory. Never throws: without it Sigmund just reads the web again.

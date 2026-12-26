@@ -7,3 +7,13 @@
 - Its ad is the first of The Signal's spots, in the place of "Places still open", which means nothing without a limit. No paid ads on Meta, Google or any other platform.
 - No limit on accounts (`SIGNUP_CAP = null`), and the founding gift for every new account (`GIFT_ON`, one word to switch off).
 - On 25 Dec 2026 the list held 7 open calls, all in Germany. From the night of 26 Dec each search is in another country.
+
+## The target (26 Dec 2026)
+
+Owner: "facebook is like shooting arrows at an unknown target. danzstak needs to pull those users to a place where the target is visible", "get danzstak users hitting the bulleye while fb users are in the dark with no direction", "danzstak users have thier eye on the target", "the goal of danzstak users if to get every penny they are due".
+
+- `gigs.html` asks two things, what they play and where. The calls that fit come first under "On target for you", the rest under "Also open". Nothing is hidden. A country counts in English, Italian, French, Spanish, German and its own language.
+- What they type stays in the browser.
+- "Get every penny you're due" (owner: "not just royalties but merch sales and performance fees"): the fee, merch, royalties, each with what DanzStak has for it today. No amount is promised.
+- Owner: "no promises put in the work and get the benifits", "sigmund just make the work understandable and easier to finish". Both close that part of the page.
+- Every Facebook link already lands here. No server change.
