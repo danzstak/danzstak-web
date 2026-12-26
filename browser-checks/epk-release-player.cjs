@@ -45,7 +45,21 @@ function accentCentre(buffer) {
       const buttons = await page.evaluate(() => [...document.querySelectorAll('.epk-rows[data-kind="release"] li')].map(li => { const b = li.querySelector(".epk-release-play"), r = b?.getBoundingClientRect(), s = li.querySelector(".epk-row__sleeve")?.getBoundingClientRect(); return { title: li.querySelector("strong").textContent, has: Boolean(b), size: r ? [Math.round(r.width), Math.round(r.height)] : null, onSleeve: Boolean(r && s && r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1), round: b ? getComputedStyle(b).borderRadius : "" }; }));
       fail(buttons[0]?.has && buttons[1]?.has && !buttons[2]?.has, `play buttons: ${JSON.stringify(buttons)}`);
       fail(buttons.slice(0, 2).every(b => b.size && b.size[0] >= 44 && b.size[1] >= 44 && b.onSleeve && b.round === "50%"), `buttons not 44px round on their sleeves: ${JSON.stringify(buttons)}`);
-      const tapCentre = async index => { const spot = await page.locator(".epk-release-play").nth(index).evaluate(async node => { node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); /* measured after the scroll has really settled (a smooth scroll on Edge moved the button away) */ if (width < 760) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y); };
+      // Tapped only once the button has kept its place for six frames (opening a player pushes the next record to another row and the page scrolls after it), and what the
+      // tap landed on is kept: on 26 Dec 2026 a tap at 1280px was lost on GitHub's runner and the check couldn't say where it went.
+      const tapCentre = async index => {
+        const spot = await page.locator(".epk-release-play").nth(index).evaluate(async node => {
+          node.scrollIntoView({ block: "center", behavior: "instant" });
+          let last = "", still = 0, r;
+          for (let frame = 0; frame < 180 && still < 6; frame++) { await new Promise(done => requestAnimationFrame(done)); r = node.getBoundingClientRect(); const now = [r.left, r.top, r.width, r.height].join(); still = now === last ? still + 1 : 0; last = now; }
+          const x = r.left + r.width / 2, y = r.top + r.height / 2; window.tapLanded = "nothing";
+          document.addEventListener("click", event => { window.tapLanded = `${event.target.tagName}.${event.target.className} at ${event.clientX},${event.clientY}`; }, { capture: true, once: true });
+          return { x, y, still, open: Boolean(document.elementFromPoint(x, y)?.closest(".epk-release-play") === node) };
+        });
+        fail(spot.still >= 6, `play button ${index + 1} never stops moving`); fail(spot.open, `something covers play button ${index + 1}`);
+        if (width < 760) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y);
+        return spot;
+      };
       // The triangle sits in the middle of its circle (owner 2026-12-01: "at least get the play button in the center of the circle").
       const shot = await page.locator('.epk-media-card.is-link .epk-player-load').first().evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" })).then(() => page.waitForTimeout(150)).then(() => page.locator('.epk-media-card.is-link .epk-player-load').first().screenshot({ animations: "disabled" })); const centre = accentCentre(shot);
       fail(centre && Math.abs(centre.x - 0.5) < 0.12 && Math.abs(centre.y - 0.5) < 0.12, `the play triangle is off-centre in its circle: ${JSON.stringify(centre)}`);
@@ -55,8 +69,8 @@ function accentCentre(buffer) {
       fail(state.frames.length === 1 && state.frames[0].startsWith("https://bandcamp.com/EmbeddedPlayer/album=4242/") && state.title === "Latch-On" && state.pressed === "true", `Bandcamp player: ${JSON.stringify(state)}`);
       fail(state.height >= 110 && state.width >= 240, `the player is too small to use (${state.width}x${state.height})`);
       fail(state.overflow <= 0, `the page scrolls sideways by ${state.overflow}px`);
-      await tapCentre(1);
-      await page.waitForFunction(() => document.querySelector("li.is-playing strong")?.textContent === "Eroticon 6");
+      const second = await tapCentre(1);
+      await page.waitForFunction(() => document.querySelector("li.is-playing strong")?.textContent === "Eroticon 6", null, { timeout: 10000 }).catch(async () => { throw new Error(`${label}: a tap at ${Math.round(second.x)},${Math.round(second.y)} on the second record didn't open its player; it landed on ${await page.evaluate(() => `${window.tapLanded}, playing: ${document.querySelector("li.is-playing strong")?.textContent || "none"}`)}`); });
       state = await page.evaluate(() => ({ frames: [...document.querySelectorAll("iframe.epk-release-player")].map(f => f.src) }));
       fail(state.frames.length === 1 && state.frames[0].startsWith("https://open.spotify.com/embed/album/4aawyAB9vmqN3uQ7FjRGTy"), `one player at a time, Spotify's own: ${JSON.stringify(state.frames)}`);
       await tapCentre(1);

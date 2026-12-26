@@ -40,7 +40,8 @@
         "Pour une date aux États-Unis, DanzStak propose BMI. BMI Live est réservé aux auteurs BMI qui ont joué ce soir-là, et tu saisis toi-même la date. Avec ASCAP, SESAC ou une autre société, déclare-la chez elle.",
         "Envoie la liste de ton logiciel DJ : rekordbox, Serato, Traktor, Engine DJ, VirtualDJ, djay ou Mixxx (TXT, CSV, M3U, M3U8, NML, XML, JSON, HTML ou PLS), ou un fichier Excel (XLSX). Le fichier est lu sur ton appareil et les fichiers audio sont refusés.",
         "Enregistre une fois tes morceaux dans Mes titres. Les auteurs BMI peuvent utiliser le fichier de catalogue de leur compte BMI (Works Catalog, Reports, Export All to CSV). Après une date, touche les titres que tu as joués et DanzStak les met dans l'ordre demandé par BMI Live. DanzStak n'a jamais besoin de ton accès BMI.",
-        "Le lendemain d'une date de ton calendrier, DanzStak te le rappelle une fois, puis une autre le troisième jour s'il n'y a pas de liste. Tu peux le désactiver en bas de Listes de titres."
+        "Le lendemain d'une date de ton calendrier, DanzStak te le rappelle une fois, puis une autre le troisième jour s'il n'y a pas de liste. Tu peux le désactiver en bas de Listes de titres.",
+        "Listes de titres → Mes titres → Vérifier mes droits compare la liste de tes œuvres auprès de ta société avec Mes titres. Tu télécharges ou copies cette liste toi-même ; elle est lue sur ton appareil et n'est pas gardée. Tu vois ce qui n'y est pas, les titres presque pareils et ceux que tu peux ajouter. Seuls les titres sont comparés, et rien ne change auprès de ta société."
       ] },
       { id: "beforeSign", q: "Comment vérifier des conditions avant de signer ?", a: [
         { price: "Gratuit" },

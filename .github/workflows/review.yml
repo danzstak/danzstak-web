@@ -301,7 +301,7 @@ jobs:
 
   browser-admin:
     runs-on: windows-latest
-    timeout-minutes: 15 # Admin's own checks (23 Dec 2026): both browser-call-media halves were full, at 25 and 27 minutes of 30
+    timeout-minutes: 30 # Admin's own checks (23 Dec 2026) and Sigmund's, about 15 minutes; it was cut off at 15 on 26 Dec. Kept under 25 minutes by scripts/browser-check-seconds.json, like the two halves above
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -354,6 +354,7 @@ jobs:
             '.\browser-checks\epk-from-page.cjs'
             '.\browser-checks\before-you-sign.cjs'
             '.\browser-checks\epk-press-saved.cjs'
+            '.\browser-checks\royalty-check.cjs'
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\mix-removed-post.cjs'
             '.\browser-checks\sigmund-fills-forms.cjs'

@@ -149,5 +149,5 @@
     out.catalog.sort((a, b) => a.title.localeCompare(b.title, "en"));
     return out;
   }
-  return { SOCIETIES, PLAIN, societyFor, roundsFor, missingWriters, layOut, toXlsx, fileName, songKey, readSongs, sortForPortal };
+  return { SOCIETIES, PLAIN, societyFor, roundsFor, missingWriters, layOut, toXlsx, fileName, songKey, splitRow, readSongs, sortForPortal };
 });

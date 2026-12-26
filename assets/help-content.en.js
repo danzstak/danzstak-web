@@ -46,7 +46,8 @@
         "For a show in the United States, DanzStak suggests BMI. BMI Live is only for BMI songwriters who performed at the show, and you type the show in there yourself. With ASCAP, SESAC or another society, report it there.",
         "Upload the list from your DJ software: rekordbox, Serato, Traktor, Engine DJ, VirtualDJ, djay or Mixxx (TXT, CSV, M3U, M3U8, NML, XML, JSON, HTML or PLS), or an Excel file (XLSX). The file is read on your device, and audio files are refused.",
         "Save your own songs once under My songs. BMI songwriters can use the catalog file from their BMI account (Works Catalog, Reports, Export All to CSV). After a gig, tap the songs you played, and DanzStak puts them in the order BMI Live asks for. DanzStak never needs your BMI login.",
-        "The day after a gig on your calendar, DanzStak reminds you once, and once more on day 3 if there is no list. You can turn this off at the bottom of Track lists."
+        "The day after a gig on your calendar, DanzStak reminds you once, and once more on day 3 if there is no list. You can turn this off at the bottom of Track lists.",
+        "Track lists → My songs → Royalty check compares your society's own list of your works with My songs. You download or copy that list yourself, and it's read on your device and not kept. You see what isn't on it, titles that are nearly the same, and songs you can add. It compares titles only, and changes nothing at your society."
       ] },
       { id: "beforeSign", q: "How do I check terms before I sign?", a: [
         { price: "Free" },
