@@ -446,20 +446,30 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
       <a href="friends.html"><span class="menu-icon" data-menu-icon="users" aria-hidden="true"></span><span class="menu-label">Friends</span></a>
       <a href="messages.html"><span class="menu-icon" data-menu-icon="chat" aria-hidden="true"></span><span class="menu-label">SYNC</span></a>
       <a href="#groups" data-feature="Groups"><span class="menu-icon" data-menu-icon="users" aria-hidden="true"></span><span class="menu-label">Tribes</span></a>
+      <!-- Owner 26 Dec 2026: "the main menu is getting a bit out of hand", "there should be a social section", "bundle".
+           Related pages fold into groups that open on tap (details/summary, no script); every page keeps its own row. -->
       <p class="menu-section-heading">Music HQ · for musicians</p>
       <a href="#hq" data-feature="HQ"><span class="menu-icon" data-menu-icon="home" aria-hidden="true"></span><span class="menu-label">Dashboard</span></a>
       <a href="epk.html"><span class="menu-icon" data-menu-icon="folder" aria-hidden="true"></span><span class="menu-label">EPK Builder</span></a>
-      <a href="booking.html"><span class="menu-icon" data-menu-icon="bus" aria-hidden="true"></span><span class="menu-label">The Stage · Gigs &amp; Tours</span></a>
-      <a href="booking-selections.html#tourManagerTitle"><span class="menu-icon" data-menu-icon="calendar" aria-hidden="true"></span><span class="menu-label">Tour Manager</span></a>
-      <a href="record-stores.html"><span class="menu-icon" data-menu-icon="disc" aria-hidden="true"></span><span class="menu-label">Record Stores</span></a>
-      <!-- NEWS part 3: your list, who can send for you, and the artists you send for. In Music HQ (owner 9 Dec). -->
-      <a href="newsletters.html" id="menuNewsLink"><span class="menu-icon" data-menu-icon="case-mail" aria-hidden="true"></span><span class="menu-label">Newsletters</span></a>
+      <details class="menu-group">
+        <summary class="menu-group-toggle"><span class="menu-icon" data-menu-icon="bus" aria-hidden="true"></span><span class="menu-label">Gigs</span></summary>
+        <a href="booking.html"><span class="menu-icon" data-menu-icon="bus" aria-hidden="true"></span><span class="menu-label">The Stage · Gigs &amp; Tours</span></a>
+        <a href="post-gig.html" id="menuPostGigLink"><span class="menu-icon" data-menu-icon="edit" aria-hidden="true"></span><span class="menu-label">Post a gig</span></a>
+        <a href="booking-selections.html#tourManagerTitle"><span class="menu-icon" data-menu-icon="calendar" aria-hidden="true"></span><span class="menu-label">Tour Manager</span></a>
+      </details>
+      <details class="menu-group">
+        <summary class="menu-group-toggle"><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">Money</span></summary>
+        <a href="numbers.html" id="menuNumbersLink"><span class="menu-icon" data-menu-icon="eye" aria-hidden="true"></span><span class="menu-label">My Numbers</span></a>
+        <a href="royalties.html" id="menuRoyaltiesLink"><span class="menu-icon" data-menu-icon="file" aria-hidden="true"></span><span class="menu-label">Royalties</span></a>
+      </details>
       <a href="setlists.html" id="menuTrackListsLink"><span class="menu-icon" data-menu-icon="cue-text" aria-hidden="true"></span><span class="menu-label">Track lists</span></a>
-      <a href="numbers.html" id="menuNumbersLink"><span class="menu-icon" data-menu-icon="disc" aria-hidden="true"></span><span class="menu-label">My Numbers</span></a>
-      <a href="royalties.html" id="menuRoyaltiesLink"><span class="menu-icon" data-menu-icon="file" aria-hidden="true"></span><span class="menu-label">Royalties</span></a>
-      <a href="facebook-page.html" id="menuFacebookPageLink"><span class="menu-icon" data-menu-icon="file" aria-hidden="true"></span><span class="menu-label">Your Facebook Page</span></a>
-      <a href="post-gig.html" id="menuPostGigLink"><span class="menu-icon" data-menu-icon="calendar" aria-hidden="true"></span><span class="menu-label">Post a gig</span></a>
-      <a href="social.html" id="menuSocialLink"><span class="menu-icon" data-menu-icon="file" aria-hidden="true"></span><span class="menu-label">Social messages</span></a>
+      <a href="record-stores.html"><span class="menu-icon" data-menu-icon="disc" aria-hidden="true"></span><span class="menu-label">Record Stores</span></a>
+      <!-- Social: where the member's own social pages live; new social pages go here, not in Music HQ (owner 26 Dec 2026). -->
+      <p class="menu-section-heading">Social · for everybody</p>
+      <a href="social.html" id="menuSocialLink"><span class="menu-icon" data-menu-icon="send" aria-hidden="true"></span><span class="menu-label">Social messages</span></a>
+      <a href="facebook-page.html" id="menuFacebookPageLink"><span class="menu-icon" data-menu-icon="globe" aria-hidden="true"></span><span class="menu-label">Your Facebook Page</span></a>
+      <!-- NEWS part 3: your list, who can send for you, and the artists you send for. Was in Music HQ (owner 9 Dec); in Social since 26 Dec 2026. -->
+      <a href="newsletters.html" id="menuNewsLink"><span class="menu-icon" data-menu-icon="case-mail" aria-hidden="true"></span><span class="menu-label">Newsletters</span></a>
       <p class="menu-section-heading">Events · for promoters</p>
       <a href="#events" data-feature="Events"><span class="menu-icon" data-menu-icon="microphone" aria-hidden="true"></span><span class="menu-label">Events</span></a>
       <p class="menu-section-heading">Bazaar · for everybody</p>
@@ -472,17 +482,23 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
       <a href="dashboard.html" id="menuDashboardLink"><span class="menu-icon" data-menu-icon="activity" aria-hidden="true"></span><span class="menu-label">Control Panel</span></a>
       <!-- Owner dashboard (spec 49): shown only when the server says this member is in the danzstak-owner group. -->
       <a href="ops.html" id="menuAdminLink" hidden><span class="menu-icon" data-menu-icon="activity" aria-hidden="true"></span><span class="menu-label">Admin</span></a>
-      <!-- $5 of DanzStak credit from a card (owner 2026-12-10): shown only while some is left (credit-menu.js). -->
-      <a href="claim.html" id="menuCreditLink" hidden><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">DanzStak credit <span class="menu-credit-amount"></span></span></a>
-      <a href="orders.html" id="menuOrdersLink"><span class="menu-icon" data-menu-icon="store" aria-hidden="true"></span><span class="menu-label">Your orders</span></a>
-      <a href="redeem.html" id="menuRedeemLink"><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">Redeem a code</span></a>
+      <details class="menu-group">
+        <summary class="menu-group-toggle"><span class="menu-icon" data-menu-icon="store" aria-hidden="true"></span><span class="menu-label">Orders &amp; codes</span></summary>
+        <a href="orders.html" id="menuOrdersLink"><span class="menu-icon" data-menu-icon="store" aria-hidden="true"></span><span class="menu-label">Your orders</span></a>
+        <a href="redeem.html" id="menuRedeemLink"><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">Redeem a code</span></a>
+        <!-- $5 of DanzStak credit from a card (owner 2026-12-10): shown only while some is left (credit-menu.js). -->
+        <a href="claim.html" id="menuCreditLink" hidden><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">DanzStak credit <span class="menu-credit-amount"></span></span></a>
+      </details>
       <a href="profile.html?saved=1#videos"><span class="menu-icon" data-menu-icon="bookmark" aria-hidden="true"></span><span class="menu-label">Saved</span></a>
       <a href="#settings" data-feature="Settings"><span class="menu-icon" data-menu-icon="settings" aria-hidden="true"></span><span class="menu-label">Settings</span></a>
-      <!-- Tell us what's broken (G7): opens a kit sheet; the report goes through the support ticket route. -->
-      <button type="button" class="menu-action" id="menuBugReport" data-bug-report><span class="menu-icon" data-menu-icon="help" aria-hidden="true"></span><span class="menu-label">Tell us what's broken</span></button>
-      <a href="support.html"><span class="menu-icon" data-menu-icon="chat" aria-hidden="true"></span><span class="menu-label">Support</span></a>
-      <a href="privacy.html"><span class="menu-icon" data-menu-icon="lock" aria-hidden="true"></span><span class="menu-label">Privacy Policy</span></a>
-      <a href="terms.html"><span class="menu-icon" data-menu-icon="file" aria-hidden="true"></span><span class="menu-label">Terms of Service</span></a>
+      <details class="menu-group">
+        <summary class="menu-group-toggle"><span class="menu-icon" data-menu-icon="help" aria-hidden="true"></span><span class="menu-label">Help &amp; legal</span></summary>
+        <!-- Tell us what's broken (G7): opens a kit sheet; the report goes through the support ticket route. -->
+        <button type="button" class="menu-action" id="menuBugReport" data-bug-report><span class="menu-icon" data-menu-icon="help" aria-hidden="true"></span><span class="menu-label">Tell us what's broken</span></button>
+        <a href="support.html"><span class="menu-icon" data-menu-icon="chat" aria-hidden="true"></span><span class="menu-label">Support</span></a>
+        <a href="privacy.html"><span class="menu-icon" data-menu-icon="lock" aria-hidden="true"></span><span class="menu-label">Privacy Policy</span></a>
+        <a href="terms.html"><span class="menu-icon" data-menu-icon="file" aria-hidden="true"></span><span class="menu-label">Terms of Service</span></a>
+      </details>
       <button type="button" class="menu-action logout-menu-link" data-logout><span class="menu-icon" data-menu-icon="logout" aria-hidden="true"></span><span class="menu-label">Logout</span></button>
     </div>
   </aside>
