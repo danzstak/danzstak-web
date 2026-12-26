@@ -348,6 +348,7 @@ jobs:
             '.\browser-checks\sigmund-fixes-profile.cjs'
             '.\browser-checks\profile-check.cjs'
             '.\browser-checks\open-calls.cjs'
+            '.\browser-checks\my-watch.cjs'
             '.\browser-checks\epk-bandcamp.cjs'
             '.\browser-checks\saved-gigs.cjs'
             '.\browser-checks\ops-page.cjs'
