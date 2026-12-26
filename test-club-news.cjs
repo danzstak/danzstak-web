@@ -24,6 +24,15 @@ const assert = require("node:assert/strict");
   assert.throws(() => m.clubMail({ to: "a@b.com", unsubscribeLink: "" }), /unsubscribe/);
   const link = "https://api.danzstak.com/outreach/unsubscribe/p." + "A".repeat(60);
   const mail = m.clubMail({ to: "booking@a.com", unsubscribeLink: link });
+
+  // Calls past their closing day drop out of the email (San Francisco day).
+  { const dec = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2026-12-26" }).text;
+    assert.match(dec, /Bandsupport Mannheim/);
+    const jan = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-01-01" }).text;
+    assert.doesNotMatch(jan, /Bandsupport Mannheim/); assert.match(jan, /NBG SOUNDS/);
+    const feb = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-02-01" }).text;
+    assert.doesNotMatch(feb, /On the list now/); assert.doesNotMatch(m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-02-01" }).html, /ON THE LIST NOW/); assert.match(feb, /See every open call/);
+    assert.deepEqual(m.openCalls("2027-02-01"), []); }
   assert.match(mail.raw, /^From: DanzStak <press@danzstak\.com>/m);
   assert.match(mail.raw, /^Subject: Are you booking bands or DJs\?/m);
   assert.match(mail.raw, /^List-Unsubscribe-Post: List-Unsubscribe=One-Click/m);
@@ -59,8 +68,9 @@ const assert = require("node:assert/strict");
 
   const fs = require("node:fs");
   const lambda = fs.readFileSync("infrastructure/auth-api/press-autosend-lambda.mjs", "utf8");
-  assert.match(lambda, /event\?\.clubNews/); assert.match(lambda, /clubnews#\$\{CLUB_NEWS\.id\}/);
+  assert.match(lambda, /event\?\.clubNews/); assert.match(lambda, /LEDGER_CLUBS = `press#\$\{CLUB_NEWS\.id\}`/);
   const t = fs.readFileSync("infrastructure/sigmund-press/template.yaml", "utf8");
+  assert.match(t, /LeadingKeys: \[.settings., .press#\*.\]/); // the club ledger must sit inside the keys the role may write
   assert.match(t, /contacts\/assets\.json/); assert.match(t, /cron\(5 17 \? \* \* \*\)/); assert.match(t, /\{"clubNews":true\}/);
   console.log("club news tests passed");
 })().catch(error => { console.error(error); process.exit(1); });
