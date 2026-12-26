@@ -54,17 +54,18 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
         const file = url.startsWith("https://ext.example/") ? path.join(folder, path.basename(new URL(url).pathname)) : "";
         return file && fs.existsSync(file) ? route.fulfill({ contentType: TYPES[path.extname(file)], body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: "" });
       });
+      const agreed = Number(/VERSION = (\d+)/.exec(fs.readFileSync(path.join(folder, "agreed.js"), "utf8"))[1]); // the text this extension asks a yes to
       const facts = require(path.join(folder, "facts.js")), held = { act: facts.act(kit, "https://danzstak.com/e/night-shift"), release: facts.release(story), photos: facts.photos([{ name: "Live at the Crocodile", type: "image/jpeg", data: JPEG }, { name: "Logo", type: "image/png", data: PNG }]) };
       let injected = 0;
       async function popup(address, keep = held, language = "en-US") {
         if (form.url() !== address) await form.goto(address);
         const page = await context.newPage(); await page.setViewportSize({ width, height: 600 }); page.on("pageerror", error => errors.push(error.message));
         await page.exposeFunction("inPage", async (files, source, args) => { for (const file of files) { injected += 1; await form.evaluate(fs.readFileSync(path.join(folder, file), "utf8")); } return source ? await form.evaluate(`(${source})(...${JSON.stringify(args)})`) : null; });
-        await page.addInitScript(([keep, address, language]) => {
+        await page.addInitScript(([keep, address, language, agreed]) => {
           Object.defineProperty(navigator, "language", { get: () => language });
           const kept = JSON.parse(sessionStorage.getItem("kept") || JSON.stringify(keep));
-          window.chrome = { storage: { local: { get: async () => ({ agreed: 5 }) }, session: { get: async () => kept, remove: async keys => { for (const key of [keys].flat()) delete kept[key]; sessionStorage.setItem("kept", JSON.stringify(kept)); } } }, tabs: { query: async () => [{ id: 1, url: address }] }, scripting: { executeScript: async ({ files = [], func, args = [] }) => [{ result: await window.inPage(files, func ? String(func) : "", args) }] } };
-        }, [keep, address, language]);
+          window.chrome = { storage: { local: { get: async () => ({ agreed }) }, session: { get: async () => kept, remove: async keys => { for (const key of [keys].flat()) delete kept[key]; sessionStorage.setItem("kept", JSON.stringify(kept)); } } }, tabs: { query: async () => [{ id: 1, url: address }] }, scripting: { executeScript: async ({ files = [], func, args = [] }) => [{ result: await window.inPage(files, func ? String(func) : "", args) }] } };
+        }, [keep, address, language, agreed]);
         await page.goto("https://ext.example/popup.html"); await page.locator("#form h1, #form p").first().waitFor(); return page;
       }
       const value = id => form.locator(`#${id}`).inputValue(), untouched = async () => { assert.equal(await form.evaluate(() => window.sent), undefined, "never submitted"); assert.equal(await form.evaluate(() => window.clicks), undefined, "never clicked"); };
