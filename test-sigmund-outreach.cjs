@@ -342,6 +342,12 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     assert.equal(t.db.get(TOURS, key)?.reason?.S, "recipient_opt_out");
     assert.equal((await t.outreach.handle({ headers: {} }, "GET", `${O.UNSUBSCRIBE_PREFIX}${"0".repeat(96)}`)).statusCode, 404);
     assert.equal((await t.outreach.handle({ headers: {} }, "GET", `${O.UNSUBSCRIBE_PREFIX}nope`)).statusCode, 404);
+    // The press emails he sends by himself (press-unsub.mjs): the same page, the address sealed in the link; the button stops both lists.
+    const U = await import("./infrastructure/auth-api/press-unsub.mjs"), pressKey = "ab".repeat(32), pressPath = `${O.UNSUBSCRIBE_PREFIX}${U.pressToken("news@press.example", pressKey)}`, off = { pk: { S: "settings" }, sk: { S: `${U.OFF_PREFIX}${U.addressHash("news@press.example")}` } }, shared = { userId: { S: "TOUR_MANAGER#GLOBAL_SUPPRESSION" }, tourId: { S: crypto.createHash("sha256").update("news@press.example").digest("hex") } };
+    assert.equal((await t.outreach.handle({ headers: {} }, "POST", pressPath)).statusCode, 404, "no key, no change"); t.db.put(MEMORY, { pk: { S: "settings" }, sk: { S: U.UNSUB_KEY }, key: { S: pressKey } });
+    const asked = await t.outreach.handle({ headers: {} }, "GET", pressPath); assert.equal(asked.statusCode, 200); assert.doesNotMatch(asked.body, /news@press/); assert.equal(t.db.get(MEMORY, off), undefined, "opening it changes nothing");
+    assert.equal((await t.outreach.handle({ headers: {} }, "POST", pressPath)).statusCode, 200); assert.ok(t.db.get(MEMORY, off)); assert.equal(t.db.get(TOURS, shared)?.reason?.S, "recipient_opt_out"); assert.doesNotMatch(JSON.stringify(t.db.get(MEMORY, off)), /@/, "no address kept");
+    assert.equal((await t.outreach.handle({ headers: {} }, "POST", `${pressPath}x`)).statusCode, 404);
   }
 
   // 11. Wiring: the router, the mail events, the sender, the deploy, the smoke check, the connector card.

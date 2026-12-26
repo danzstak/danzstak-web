@@ -58,9 +58,14 @@ const assert = require("node:assert/strict");
   assert.equal(P.releaseOpen(story, NOW), true);
 
   // The email.
-  const mail = P.releaseMail({ story, link: story.link, to: "news@a.com", outletName: "A <b>" });
+  const U = await import("./infrastructure/auth-api/press-unsub.mjs"), theKey = "ab".repeat(32), out = `${U.PRESS_UNSUBSCRIBE}${U.pressToken("News@a.com", theKey)}`;
+  assert.throws(() => P.releaseMail({ story, link: story.link, to: "news@a.com" }), /no unsubscribe link/, "no email goes without a working link");
+  const mail = P.releaseMail({ story, link: story.link, to: "news@a.com", outletName: "A <b>", unsubscribeLink: out });
   assert.match(mail.raw, /^From: DanzStak Press <press@danzstak\.com>\r\n/);
-  assert.match(mail.raw, /\r\nList-Unsubscribe: <mailto:press@danzstak\.com\?subject=unsubscribe>\r\n/);
+  assert.ok(mail.raw.includes(`\r\nList-Unsubscribe: <${out}>, <mailto:press@danzstak.com?subject=unsubscribe>\r\n`), "one-click needs the https link, first"); assert.ok(mail.text.includes(out) && mail.html.includes(out));
+  // The link holds the address sealed: only our own link opens, and it says nothing to anyone else.
+  assert.equal(U.readPressToken(new URL(out).pathname.split("/").at(-1), theKey), "news@a.com"); assert.ok(!Buffer.from(out.split("/p.")[1], "base64url").toString("latin1").includes("news"));
+  const token = U.pressToken("x@y.com", theKey), turned = token.slice(0, -3) + (token.at(-3) === "A" ? "B" : "A") + token.slice(-2); for (const [bad, with_] of [[turned, theKey], [token, "cd".repeat(32)], [token, ""], ["p.short", theKey], ["", theKey]]) assert.equal(U.readPressToken(bad, with_), "");
   assert.match(mail.raw, /\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n/);
   assert.match(mail.raw, /\r\nPrecedence: bulk\r\n/);
   assert.match(mail.text, /2063 Main St/);
@@ -76,6 +81,7 @@ const assert = require("node:assert/strict");
       outlets: async () => outlets, rows: async () => rows, sent: async () => new Set(), suppressed: async () => new Set(),
       sentToday: async () => 0,
       claim: async host => claimed.has(host) ? false : (claimed.add(host), true),
+      unsubscribeLink: async to => `${U.PRESS_UNSUBSCRIBE}${U.pressToken(to, theKey)}`,
       sentOk: async host => { ok.add(host); }, release: async host => { claimed.delete(host); }
     }, over);
   }
@@ -101,12 +107,13 @@ const assert = require("node:assert/strict");
   const D = Object.fromEntries(["GetItemCommand", "QueryCommand", "BatchGetItemCommand", "PutItemCommand", "UpdateItemCommand", "DeleteItemCommand"].map(n => [n, class extends Cmd { get kind() { return n; } }]));
   const S3 = { GetObjectCommand: class extends Cmd { get kind() { return "GetObject"; } } };
   const SES = { ListSuppressedDestinationsCommand: class extends Cmd { get kind() { return "List"; } } };
-  const writes = [];
+  const writes = []; let keyRow, offRows = [];
   let settings = { enabled: { BOOL: true }, storyId: { S: "0mxgs0szb-31f097f6" } };
   const ledger = [{ pk: { S: "press#signal-2026-12-30" }, sk: { S: "a.com" }, state: { S: "sent" }, toHash: { S: L.addressHash("news@a.com") } }, { pk: { S: "press#signal-2026-12-30" }, sk: { S: "b.com" }, state: { S: "sent" }, toHash: { S: L.addressHash("press@b.com") } }];
   const db = { send: async c => {
-    if (c.kind === "GetItemCommand") return { Item: c.input.Key.sk.S === "press" ? settings : undefined };
-    if (c.kind === "QueryCommand") return { Items: ledger };
+    if (c.kind === "GetItemCommand") return { Item: c.input.Key.sk.S === "press" ? settings : c.input.Key.sk.S === U.UNSUB_KEY ? keyRow : undefined };
+    if (c.kind === "QueryCommand") return { Items: c.input.ExpressionAttributeValues[":pk"].S === "settings" ? offRows : ledger };
+    if (c.kind === "PutItemCommand" && c.input.Item.sk.S === U.UNSUB_KEY) { assert.equal(c.input.ConditionExpression, "attribute_not_exists(pk)"); keyRow = c.input.Item; return {}; }
     if (c.kind === "BatchGetItemCommand") return { Responses: { "DANZSTAK-VenueDirectory": c.input.RequestItems["DANZSTAK-VenueDirectory"].Keys.map(k => ({ venueKey: k.venueKey, contactVerdict: { S: "verified" } })) } };
     writes.push(c); return {};
   } };
@@ -124,6 +131,9 @@ const assert = require("node:assert/strict");
   const put = writes.find(c => c.kind === "PutItemCommand");
   assert.equal(put.input.ConditionExpression, "attribute_not_exists(sk)");
   assert.doesNotMatch(JSON.stringify(put.input), /@/, "the ledger never holds an address");
+  // The key is made once and used again; an outlet that pressed Unsubscribe gets nothing more.
+  const one = await st.unsubscribeLink("news@a.com"); assert.match(keyRow.key.S, /^[a-f0-9]{64}$/); const made = keyRow.key.S, again = L.createPressStore({ db, s3, ses: { send: async () => ({}) }, D, S3, SES, env, fetcher }); await again.unsubscribeLink("b@b.com"); assert.equal(keyRow.key.S, made); assert.equal(U.readPressToken(one.split("/").at(-1), made), "news@a.com");
+  assert.equal((await again.suppressed()).size, 0); offRows = [{ sk: { S: `${U.OFF_PREFIX}${U.addressHash("news@a.com")}` } }]; assert.deepEqual([...await again.suppressed()], ["news@a.com"]); offRows = [];
   settings = { enabled: { BOOL: false }, storyId: { S: "0mxgs0szb-31f097f6" } };
   st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
   assert.equal(await st.story(), null, "switch off: no story, nothing sends");

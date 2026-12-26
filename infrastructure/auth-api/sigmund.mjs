@@ -23,7 +23,7 @@ import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
-import { MOVE_FACTS, gigFacts, NOW_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
+import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
 import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from "./sigmund-docs.mjs";
@@ -565,10 +565,10 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
   async function facebookPage(event, userId, body, language, say, ai) {
-    const ask = body.page, goal = Object.hasOwn(PAGE_GOALS, ask.goal) ? ask.goal : "", now = cleanNow(ask.now), keys = Array.isArray(body.files) ? body.files : [];
-    if (now.length > NOW_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
+    const ask = body.page, goal = Object.hasOwn(PAGE_GOALS, ask.goal) ? ask.goal : "", now = cleanNow(ask.now), want = cleanNow(ask.want), keys = Array.isArray(body.files) ? body.files : [];
+    if (now.length > NOW_MOST || want.length > WANT_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
     const kit = ask.epk && epks ? String((await epks.words(userId, String(ask.epk)))?.text || "").slice(0, 12000) : "";
-    if (!goal || !keys.length && !kit && now.length < 15) return reply(event, 400, { error: "Pick what your Page should do, and show Sigmund the Page or your EPK." });
+    if (!goal && want.length < 3 || !keys.length && !kit && now.length < 15 && want.length < 15) return reply(event, 400, { error: "Pick what your Page should do, and show Sigmund the Page or your EPK." });
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     let files = [];
     if (keys.length) {
@@ -580,10 +580,10 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
     try {
       const about = goal === "move" ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || []) : "";
-      const words = `<page-now>\n${fence(now) || "(nothing typed)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}`;
+      const words = `<page-now>\n${fence(now) || "(nothing typed)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}${want ? `\n<ask>\n${fence(want)}\n</ask>` : ""}`;
       const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: PAGE_SCHEMA, maxTokens: 2500 });
       await addCost(costCents(result)).catch(() => {});
-      const page = checkPage(result.json, `${now}\n${kit}\n${about}`); if (!page) throw new Error("no page words");
+      const page = checkPage(result.json, `${now}\n${kit}\n${about}\n${want}`); if (!page) throw new Error("no page words");
       return reply(event, 200, { ...page, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
     } catch (error) {
       log("sigmund page not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);

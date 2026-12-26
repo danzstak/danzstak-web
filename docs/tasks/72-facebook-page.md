@@ -31,6 +31,10 @@ Meta's own permission, its Pages API v27.0 (`facebook-connect.mjs`). Read 26 Dec
 
 **DanzStak's own Page:** the aim "Reach artists who want gigs" (owner accounts only) writes from today's real open calls: the call, the town, the last day, any fee; one lesson on getting booked; one on playlists and why never to pay for a place.
 
+### Tell Sigmund what you want (26 Dec 2026)
+
+Owner, on this page: "sigmund should wite shomething". He had typed "write something" in the box for what the Page says now, and the button was out of sight below. Now the first box is the wish, in his own words, with the green button right under it; the EPK is already picked, so a wish is enough. Screenshots, the Page's words, EPK and language come after it as extras. The wish goes to Sigmund as `<ask>`: he follows it within the same rules, and a fact in it counts as the artist's own.
+
 ### The owner's steps, once
 
 1. developers.facebook.com/apps/creation: name it, choose the use case **Manage everything on your Page**, finish.
