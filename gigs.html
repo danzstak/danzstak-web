@@ -26,8 +26,8 @@
   <meta name="twitter:description" content="A free list of festivals and venues taking bands and DJs, with closing dates and a warning when an act has to pay.">
   <meta name="twitter:image" content="https://danzstak.com/assets/search-guides/cards/gigs.jpg">
   <link rel="stylesheet" href="/assets/epk-howto.css?v=2">
-  <link rel="stylesheet" href="/assets/gigs.css?v=1">
-  <script src="/assets/gigs.js?v=3" defer></script>
+  <link rel="stylesheet" href="/assets/gigs.css?v=2">
+  <script src="/assets/gigs.js?v=4" defer></script>
 <script src="/assets/rampify-conversions.js?v=1" defer></script>
 <script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
 </head>
@@ -40,13 +40,19 @@
     <p class="howto-lede" data-t="lede">Festivals and venues that want acts. Every night we read the organisers' own pages, so you see the closing date and whether you have to pay.</p>
     <p data-t="need">Need a band, a singer or a DJ? Post it here free, and they pitch to you.</p>
     <a class="gig-quiet" href="/post-gig.html" data-t="postGig">Post a gig</a>
-    <label class="gig-find" for="gigFind"><span data-t="find">Town, country or style</span><input id="gigFind" type="search" maxlength="60" autocomplete="off" enterkeyhint="search"></label>
+    <section class="gig-aim">
+      <h2 data-t="aim">Get your eye on the target</h2>
+      <p data-t="aim1">Say what you play and where. The calls that fit you come first.</p>
+      <label class="gig-find" for="gigPlay"><span data-t="play">What do you play?</span><input id="gigPlay" type="search" maxlength="60" autocomplete="off" enterkeyhint="next" data-hint="playHint" placeholder="Punk band, techno DJ, singer"></label>
+      <label class="gig-find" for="gigWhere"><span data-t="where">Where do you want to play?</span><input id="gigWhere" type="search" maxlength="60" autocomplete="off" enterkeyhint="search" data-hint="whereHint" placeholder="Town or country"></label>
+    </section>
     <p id="gigSay" class="howto-small" role="status"></p>
     <ul id="gigList" class="gig-list"></ul>
     <button id="gigMore" class="gig-quiet" type="button" data-t="more" hidden>Show more</button>
     <noscript><p>Turn on JavaScript to see the list.</p></noscript>
     <section>
       <h2 data-t="how">Pitch for them free</h2>
+      <p data-t="first">DanzStak members have their eye on the target. Sigmund helps them pitch, and members come first.</p>
       <ol>
         <li data-t="how1">Join DanzStak. It costs nothing.</li>
         <li data-t="how2">Make your EPK, your press kit: your music, a photo, a live clip and how to reach you.</li>
@@ -54,6 +60,18 @@
       </ol>
       <a class="howto-go gig-join" href="/?src=gigs" data-t="join">Join DanzStak free</a>
       <p class="howto-small" data-t="fair">Each organiser decides who plays. We can't promise you a gig.</p>
+    </section>
+    <section>
+      <h2 data-t="due">Get every penny you're due</h2>
+      <h3 data-t="fee1">Your fee</h3>
+      <p data-t="fee2">Each call shows the pay when the organiser says it, and warns you when you'd have to pay. Not sure what to ask for, or what a contract means? Ask Sigmund before you say yes.</p>
+      <h3 data-t="merch1">Your merch</h3>
+      <p data-t="merch2">Open your own shop and sell records, tees and tapes to fans everywhere. You get your full price; the buyer pays the DanzStak fee.</p>
+      <a class="gig-quiet" href="/sell-band-merch.html" data-t="merch3">Sell your merch</a>
+      <h3 data-t="roy1">Your royalties</h3>
+      <p data-t="due1">Your songs can earn royalties when they're streamed, played on the radio or played live. Sigmund shows you which societies to join in your country and helps you fill in their forms.</p>
+      <a class="gig-quiet" href="/royalties.html" data-t="due3">See your royalties list</a>
+      <p><strong data-t="due2">No promises. Put in the work and get the benefits.</strong> <span data-t="due4">Sigmund makes the work easy to understand and easier to finish. What you earn is up to the organisers, your fans and the societies.</span></p>
     </section>
     <section>
       <h2 data-t="press">Looking for press?</h2>
