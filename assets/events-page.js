@@ -247,6 +247,8 @@
     screen.addEventListener("keydown", e => { if (e.key === "Escape" && !window.danzstakSheet?.isOpen()) { e.preventDefault(); closeScreen(); } });
 
     host.append(searchForm, results, myTickets, tonight, promo, yours, status);
+    // "Use it for my event" on Sigmund's flyer page: Create event opens with that flyer and its facts in it.
+    try { if (sessionStorage.getItem("danzstak_flyer_event")) openScreen(addButton); } catch { /* no storage */ }
 
     // Load upcoming nights (public) and the promoter's own nights (signed in).
     (async () => {
@@ -517,6 +519,18 @@
         switchRow(certIn, "I made this event post and DanzStak may share it."));
       startsIn.closest(".ds-field").classList.add("ds-field--fixed");
       endsIn.closest(".ds-field").classList.add("ds-field--fixed");
+      void fromSigmund();
+      async function fromSigmund() {
+        try {
+          const ready = JSON.parse(sessionStorage.getItem("danzstak_flyer_event") || "null"); if (!ready) return;
+          sessionStorage.removeItem("danzstak_flyer_event");
+          const put = (input, text) => { if (text) { input.value = String(text).slice(0, input.maxLength > 0 ? input.maxLength : 3000); input.dispatchEvent(new Event("input", { bubbles: true })); } };
+          put(titleIn, ready.title); put(venueIn, ready.venue); put(addressIn, ready.address); put(lineupIn, ready.lineup);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(ready.date || "")) { startsIn.value = `${ready.date}T20:00`; readDate(); }
+          const box = await caches.open("danzstak-flyer"), kept = await box.match("/flyer-for-event");
+          if (kept) { const blob = await kept.blob(); await caches.delete("danzstak-flyer"); await takeFile(new File([blob], "flyer.jpg", { type: "image/jpeg" })); }
+        } catch { /* the form is there to fill in */ }
+      }
       return { body: el("section", { className: "ev-creator", "aria-label": "Create event" }, flyer, hostRow, fields), foot: el("div", { className: "ev-creator-actions" }, screenStatus, publishButton) };
     }
   }

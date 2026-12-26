@@ -301,7 +301,7 @@
     load().catch(() => section.remove());
   }
 
-  window.danzstakEventArt = { FONTS, SIZES, logoGrid, pdfOf, drawFlyer };
+  window.danzstakEventArt = { FONTS, SIZES, logoGrid, pdfOf, drawFlyer, loadFont };
   window.addEventListener("danzstak:event-loaded", event => {
     const view = event.detail;
     // Only on the promoter's own event: the API sends organizerId to its organizer alone.

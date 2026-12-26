@@ -1,0 +1,14 @@
+/* Flyers from Sigmund (owner 26 Dec 2026: "3 to choose from"). */
+.flyer-page .numbers>.num-section{padding:16px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:16px}
+.flyer-page .fl-free{justify-self:start;margin:0;padding:4px 12px;border:1px solid currentColor;border-radius:999px;font-size:14px;font-weight:700;line-height:1.4}
+.fl-three{display:grid;gap:16px}
+.fl-pick{display:grid;gap:8px;min-width:0;min-height:44px;margin:0;padding:8px;border:1px solid var(--ds-muted);border-radius:16px;background:none;color:var(--ds-ink);font:700 15px/1.3 var(--ds-font);cursor:pointer}
+.fl-pick:focus-visible{outline:3px solid var(--ds-focus);outline-offset:2px}
+.fl-pick canvas,.fl-big{display:block;width:100%;height:auto;border-radius:8px}
+.fl-big{width:auto;max-width:100%;max-height:70vh;margin:0 auto;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.flyer-page .fl-all{justify-self:start}
+.fl-tick{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;line-height:1.4;cursor:pointer}
+.fl-tick input{flex:none;width:24px;height:24px;margin:0}
+.fl-colour::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;border:1px solid currentColor;border-radius:50%;vertical-align:-2px}
+.fl-colour[data-colour=orange]::before{background:#ff7a45}.fl-colour[data-colour=yellow]::before{background:#ffd23f}.fl-colour[data-colour=pink]::before{background:#ff8fb8}.fl-colour[data-colour=blue]::before{background:#7cc7ff}.fl-colour[data-colour=green]::before{background:#7fdc8c}
+@media(min-width:700px){.fl-three{grid-template-columns:repeat(3,minmax(0,1fr))}}

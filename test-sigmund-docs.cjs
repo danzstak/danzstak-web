@@ -119,9 +119,9 @@ const fs = require("node:fs");
   assert.deepEqual({ ...state.files, types: undefined }, { perQuestion: 3, perDay: 10, maxBytes: 4718592, maxImageBytes: 4718592, maxPages: 10, leftToday: 10, types: undefined });
 
   // Files are for the paid Sigmund (owner 26 Dec 2026: "no attachments are for the paid version"; "yes keep attachments for me to demo").
-  paying.clear(); assert.equal(json(await call("GET", "/sigmund")).files, undefined, "not paying: no paperclip");
+  paying.clear(); assert.equal(json(await call("GET", "/sigmund")).files, undefined, "not paying: no paperclip"); assert.equal(json(await call("GET", "/sigmund")).flyers, undefined, "nor flyers");
   for (const [route, body] of [["/sigmund/upload", { files: [{ type: "application/pdf", size: 1000 }], language: "en" }], ["/sigmund/chat", { question: "Is it fair?", files: [`users/${PREFIX.user_1}/sigmund/00000000-0000-4000-8000-000000000001.pdf`], language: "en" }]]) { const no = await call("POST", route, body); assert.equal(no.statusCode, 403); assert.match(json(no).error, /paid Sigmund, which isn't on sale yet/); }
-  paying.add("user_1").add("user_2");
+  paying.add("user_1").add("user_2"); assert.equal(json(await call("GET", "/sigmund")).flyers, true, "flyers are in the paid Sigmund");
   const house = await import("./infrastructure/auth-api/house-accounts.mjs"), mine = "11111111-1111-4111-8111-111111111111"; assert.ok(house.isHouseAccount(mine, [house.housePrint(mine)])); for (const id of [mine, "", undefined, "eroticon", "danzstak", "0212278cb1380fb9793c2b7e0b8c20b9b15271750a41b7ed4b03717d420a1349"]) assert.equal(house.isHouseAccount(id), false, "nobody else, and never by a name or a print");
   assert.match(read("infrastructure/auth-api/index.mjs"), /allowed: async userId => isHouseAccount\(userId\)/); assert.doesNotMatch(read("infrastructure/auth-api/house-accounts.mjs"), /[0-9a-f]{8}-[0-9a-f]{4}-/, "no member id in the repository");
 
