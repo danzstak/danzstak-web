@@ -334,6 +334,10 @@
       tell({ type: "call-translate-ask", lang: myLang });
       closeSheet();
       setNotice(tf("Waiting for {name} to allow live translation…", { name: firstName() }));
+      // Owner 2026-12-26: "translation takes a while to connect". While the other person reads the question, get the
+      // microphone's 16 kHz converter ready (it can take up to 3 s to load), so captions start the moment they allow.
+      // Nothing is sent: audio only goes out once the translation stream is open.
+      connectMic().catch(() => {});
     });
     box.focus();
   }
@@ -365,6 +369,10 @@
     });
     stage().appendChild(prompt);
     yes.focus();
+    // The question used to appear without a sound or buzz, so it could sit unseen (owner 2026-12-26: "translation takes a
+    // while to connect"). A short buzz says something needs an answer; the converter warms up meanwhile.
+    navigator.vibrate?.([60, 40, 60]);
+    connectMic().catch(() => {});
   }
   // The person on the call: the name they sent, else the chat's own (chat.js contactName, the name on the call screen).
   function callName() { try { if (typeof contactName !== "undefined" && contactName) return String(contactName); } catch { /* not on SYNC's page */ } return document.getElementById("conversationName")?.textContent?.trim() || ""; } // eslint-disable-line no-undef
