@@ -151,7 +151,9 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | --- | --- | --- |
 | Sigmund's open page | Anyone can ask him or have a press kit roasted with no account: 3 free a day a visitor, 80 a day for all visitors; members keep 30 a day each; his daily spending cap stays $15, members and visitors together, until DanzStak gets users. His line: **"He knows the biz."** | Owner 23 Dec 2026: "sooner or later they need to be fans of sigmund", "he knows the biz", "keep it $15", "until danzstak get users" |
 | Doors open | Thursday 24 December 2026 (Christmas Eve) | 2026-12-11 (owner: "launch date coming christmas eve"; was Wed 23 Dec) |
-| Sign-up limit | 250 accounts, anyone with the link, then a waitlist; started 29 Nov (was 25, invite-only) | 2026-11-29 |
+| The logo | On every DanzStak ad, post and printed piece. Owner: "always put the logo on any printed danzstak meterial", "on any ad on any post always use the logo" | 2026-12-26 |
+| Paid ads | DanzStak runs no paid ads on Meta, Google or any other platform. Its own ads go in The Signal. Owner: "i am not gonna run paying ads on the platforms" | 2026-12-26 |
+| Sign-up limit | None. Owner 26 Dec: "remove the 250 limit" | 2026-12-26 |
 | Grade needed | A in every category; doors never open below A | 2026-11-19 |
 | Payments at launch | Stripe went live on Tuesday 22 December 2026 (planned for 21 December), then the owner tests with his own real card (owner: "3 days before doors i want the stripe to go to live and test with a real crdit card"). Plan: `docs/tasks/61-stripe-live.md` | 2026-12-14 (was: test mode until the owner approves live keys, 2026-11-19) |
 | Gift codes for launch | 10 each of AI EPK, AI Shop Manager, SYNC Translation, AI profile (40) | 2026-11-19 |
@@ -161,7 +163,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | Sigmund reads documents | Members can upload a document to Ask Sigmund (PDF, Word, text, spreadsheets, PowerPoint, Pages/Numbers/Keynote, saved emails, or a photo of a page; contracts, offers from clubs, promoters, festivals, labels, publishers, brands and others (laid out, compared with what's usual, warning signs flagged), riders, stage plots, settlement sheets, splits, tax forms and more; royalty and sales statements included, explained by track, platform, country and month; with all of them uploaded he lists which kinds of royalties are coming in and which may be missing (performance, mechanical, digital performance, neighbouring rights, publishing, sync, Content ID and others) and where to sign up; 10 MB, 50 pages, 10 a day) and ask about it. It stays private with that chat, goes with Forget my chats and Delete my account, is never used for his learning or to train a model; a statement's money is never shown anywhere else. For anything binding he says to ask an entertainment lawyer. | 2026-12-18 |
 | Flyers from Sigmund | Members upload their own logo and photos to Ask Sigmund and he makes a flyer (3 layouts; square, story, poster, print A4/letter with bleed). The logo is placed as uploaded, never redrawn by AI. Free, 3 flyers each 24 hours. | 2026-12-18 |
 | Release watch | Sigmund checks each member artist's own music pages once a day; a new release gets a notice and a draft press release for The Signal. Publishing on The Signal is free; sending it to outlets is a Signal send ($31.74). Nothing goes out without the artist's tap; members can switch it off. | 2026-12-18 |
-| Founding members | Every account in the first 250 gets a free AI EPK (with its 2 redesigns) and a free AI profile, once, given automatically; the members already in get theirs too. Public words say "founding members", never the number. Owner 17 Dec: "nobody gonna join unless you offer something real"; he chose the AI EPK and AI profile, for everyone in the first 250 | 2026-12-17 |
+| Founding members | Every new account, past 250 too, until the owner says stop (26 Dec: "keep the gift on until i say take it off even if its more than 250"), gets a free AI EPK (with its 2 redesigns) and a free AI profile, once, given automatically; the members already in get theirs too. Public words say "founding members", never the number. Owner 17 Dec: "nobody gonna join unless you offer something real"; he chose the AI EPK and AI profile, for everyone in the first 250 | 2026-12-17 |
 | Bring a friend | Each member gets their own invite code and link. Bring 1 friend: 1 booking email credit. Bring 3: 4 more (5 in all). A friend counts once their profile is 75% done. Owner: "bring a 1 friend get 1 credit bring 3 get 5 credits. make a invite code"; on 17 Dec he chose booking email credits, 5 in all, and counting at 75% | 2026-12-17 |
 
 ## Changed (old values, so nobody brings them back)
@@ -173,7 +175,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | Seller or promoter pays 6% out of the payout; buyers pay the flat price | Buyer pays 6% + $1 under $30 | 2026-11-16 |
 | 5% + Stripe fee | 6% flat, DanzStak pays Stripe | 2026-11-16 |
 | DS numbers not sold | DS number $3 for SYNC call registration only | 2026-11-19 |
-| 25 test accounts, invite-only | 250 accounts, anyone with the link | 2026-11-29 |
+| 25 test accounts, then 250 with a waitlist | No limit on accounts | 2026-12-26 |
 | StakGuard (data-broker removal, $4 a month monitoring), planned | Not a DanzStak product. Don't build, price or mention it | 2026-11-30 |
 | AI EPK: 1 EPK + 2 free redesigns, more redesigns $6.30 each | $6.30 per EPK, unlimited redesigns of it; AI newsletter $6.30 per newsletter, unlimited redesigns of it; AI profile one-time $6.30, unlimited drafts | 2026-12-07 |
 

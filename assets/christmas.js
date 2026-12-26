@@ -26,7 +26,7 @@
     .then(response => response.ok ? response.json() : null)
     .then(status => {
       const left = Number(status?.left), line = document.getElementById("xmasPlaces");
-      if (!line || status?.open === false || !Number.isInteger(left) || left < 1 || left > 250) return;
+      if (!line || status?.open === false || status?.gift !== true && (!Number.isInteger(left) || left < 1 || left > 250)) return;
       // The founding member gift while places are open (FOUNDING-GIFT, owner 2026-12-17); no count, no price.
       line.textContent = words.left;
       line.hidden = false;

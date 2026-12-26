@@ -39,6 +39,6 @@ Meta's own permission, its Pages API v27.0 (`facebook-connect.mjs`). Read 26 Dec
 4. CloudShell (us-west-1), the App ID and App Secret typed there and nowhere else:
    `read -p "App ID: " A && read -s -p "App Secret: " B && echo && aws secretsmanager create-secret --region us-west-1 --name danzstak/meta/app-key --secret-string "{\"appId\":\"$A\",\"appSecret\":\"$B\",\"tokenKey\":\"$(openssl rand -hex 32)\"}" --query Name --output text; unset A B`
 
-### Reaching thousands (plan, not built)
+### No paid ads
 
-Paid Meta ads to people interested in music making, pointing at the gig list. The owner sets the budget and presses Publish; Sigmund writes the ads. No names collected, no messages to strangers, no member emails uploaded to Meta.
+Owner, 26 Dec 2026: "i am not running meta ads", "or google ads", "but i am not gonna run paying ads on the platforms". Artists are reached with free posts on DanzStak's own Page and the public gig list (spec 74).

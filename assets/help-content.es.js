@@ -120,10 +120,10 @@
         "Tus publicaciones se muestran por orden de tiempo. No se clasifica nada, no hay anuncios en Mix y puedes descargar tus datos cuando quieras." ] },
       { id: "join", q: "¿Cómo me uno?", a: [
         { steps: ["Abre danzstak.com y marca la casilla para aceptar las Condiciones del servicio y la Política de privacidad.", "Toca Registrarse y crea tu cuenta con un correo y una contraseña.", "Elige tu nombre y tu @usuario. Todo el mundo los elige antes de usar DanzStak; los dos deben ser únicos.", "Después DanzStak te ofrece configurar SYNC en este dispositivo. Puedes hacerlo ahora o tocar \"Más tarde — solo mensajes\"."] },
-        "DanzStak está en pruebas con un número limitado de cuentas. Cuando todas las plazas están ocupadas, la página dice \"Las plazas de prueba están completas\": deja tu correo en la lista de espera y te escribiremos una vez cuando se abran plazas." ] },
+        "Cualquiera puede unirse. DanzStak sigue en pruebas, así que algunas cosas pueden cambiar." ] },
       { id: "founding", q: "¿Qué es el regalo para miembros fundadores?", a: [
         "Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA. Regístrate gratis.",
-        "Llega solo cuando te unes mientras quedan plazas, y también lo reciben los miembros que ya estaban dentro. La campana te avisa, y Mix muestra una tarjeta hasta que crees tu EPK con IA o cierres la tarjeta.",
+        "Llega solo cuando te unes, y también lo reciben los miembros que ya estaban dentro. La campana te avisa, y Mix muestra una tarjeta hasta que crees tu EPK con IA o cierres la tarjeta.",
         "El EPK con IA incluye lo mismo que uno comprado: sus rediseños con IA y un email de contratación." ] },
       { id: "install", q: "¿Cómo pongo DanzStak en mi teléfono?", a: [
         { list: ["Android: abre danzstak.com en Chrome y toca Instalar para Android (o el menú ⋮ de Chrome y luego Instalar aplicación).", "iPhone y iPad: abre danzstak.com en Safari, toca Compartir y luego Añadir a pantalla de inicio."] },

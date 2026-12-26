@@ -82,7 +82,7 @@ signupBtn.addEventListener("click", async () => {
   }
 });
 
-// Doors open for 250 accounts (owner 2026-11-29). When every place is taken, Sign Up gives way to the waitlist;
+// No limit on accounts since 26 Dec 2026 (owner: "remove the 250 limit"). If one ever comes back and every place is taken, Sign Up gives way to the waitlist;
 // members still log in.
 const waitlist = document.getElementById("waitlist");
 const waitlistStatus = document.getElementById("waitlistStatus");
@@ -165,7 +165,7 @@ async function checkPlaces(params) {
     // "nobody gonna join unless you offer something real"); no count and no price (owner 2026-12-15: "no numbers in
     // print"). When every place is taken, the waitlist line shows instead.
     const left = Number(places?.left), shown = document.getElementById("signupPlaces");
-    if (shown && Number.isInteger(left) && left > 0 && left <= 250 && !signupBtn.hidden) {
+    if (shown && (places?.gift === true || Number.isInteger(left) && left > 0 && left <= 250) && !signupBtn.hidden) {
       shown.textContent = say("Founding members get a free AI EPK and AI profile. Sign up free.");
       shown.hidden = false;
     }

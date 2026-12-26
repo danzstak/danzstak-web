@@ -72,7 +72,7 @@ import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
-import { CALLS_KEY, callsForMembers } from "./sigmund-gigs.mjs";
+import { CALLS_KEY, callsForMembers, gigsForAnyone } from "./sigmund-gigs.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
@@ -1529,9 +1529,9 @@ async function signupStatus(event) {
   const headers = corsHeaders(event.headers?.origin);
   const visit = visitField(event.queryStringParameters?.visit);
   if (visit) await ops.bump({ [visit]: 1 });
-  const { open, left } = await signupCap.status();
+  const { open, left, gift } = await signupCap.status();
   // How many places are left, so the landing page can say so (owner 2026-12-03: "do what it takes to get users").
-  return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify(Number.isFinite(left) ? { open, left } : { open }) };
+  return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify({ open, ...(Number.isFinite(left) ? { left } : {}), ...(open && gift ? { gift: true } : {}) }) };
 }
 
 // Owner dashboard (ops.mjs). Daily counts live in the sessions table, one record a day, removed after 120 days.
@@ -2510,7 +2510,7 @@ const ops = createOps({
       ExpressionAttributeValues: { ":type": { S: "ops_day" }, ":expires": { N: String(expiresAt) }, ":hash": { SS: [hash] } }
     }));
   },
-  async places() { const status = await signupCap.status({ fresh: true }); return Number.isFinite(status.left) ? { taken: status.cap - status.left, cap: status.cap } : null; },
+  async places() { const status = await signupCap.status({ fresh: true }); return Number.isFinite(status.taken) ? { taken: status.taken, cap: status.cap } : null; },
   async waitlist() { const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: `${SEAT_COUNTER_ID}-waitlist` } } })); return opsNumber(found.Item?.count) ?? 0; },
   async epksPublished() {
     let total = 0, start;
@@ -9297,6 +9297,11 @@ async function routeRequest(event) {
     if (path.startsWith("/epk/verify")) { const verification = await artistVerificationService().handle(event, method, path); if (verification) return verification; }
     const epkOutreachMatch = path.match(/^\/epk\/outreach\/([a-f0-9]{32})$/i);
     if (method === "POST" && epkOutreachMatch) return await outreachEpkShare(event, method, epkOutreachMatch[1].toLowerCase());
+    // The public gig list, gigs.html (owner 2026-12-26: "Build gig list & ads"): the same open calls, for anyone. No links out and no member data.
+    if (method === "GET" && path === "/gigs/open") {
+      const found = await stageOpenCalls().catch(() => null), headers = corsHeaders(event.headers?.origin);
+      return found ? { statusCode: 200, headers: { ...headers, "cache-control": "public, max-age=300" }, body: JSON.stringify(gigsForAnyone(found)) } : { statusCode: 503, headers, body: JSON.stringify({ error: "Open calls can't be read right now. Try again in a minute." }) };
+    }
     if (method === "GET" && path === "/epk/search") return await searchEpks(event);
     if (method === "GET" && path === "/mix/slots") return await mixSlots(event);
     if (path === "/epk/mixes") { const mixes = await epkMixesService()(event); if (mixes) return mixes; }

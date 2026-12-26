@@ -98,4 +98,6 @@
   $("soForm").addEventListener("submit", event => { event.preventDefault(); void ask(); });
   box.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void ask(); } });
   choose("roast"); showLeft();
+  // A post's own ?src= goes on to sign-up, so Admin can tell them apart.
+  const brought = new URLSearchParams(location.search).get("src") || ""; if (/^[a-z0-9-]{1,24}$/.test(brought)) for (const link of document.querySelectorAll('a[href="/?src=sigmund"]')) link.href = `/?src=${brought}`;
 })();

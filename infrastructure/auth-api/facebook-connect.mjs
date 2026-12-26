@@ -11,6 +11,8 @@ import { INTRO_MOST } from "./sigmund-page.mjs";
 export const GRAPH = "https://graph.facebook.com/v27.0", DIALOG = "https://www.facebook.com/v27.0/dialog/oauth", CALLBACK = "https://api.danzstak.com/facebook/callback", HOME = "https://danzstak.com/facebook-page.html";
 export const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_read_user_engagement", "pages_manage_metadata", "pages_manage_posts", "pages_manage_engagement"];
 export const PAGE_KEY = "FACEBOOK#PAGE", STATE_KEY = "FACEBOOK#STATE", PLAN_KEY = "FACEBOOK#PLAN", UNDO_KEY = "FACEBOOK#UNDO";
+// DanzStak's own posts always show the logo (owner 2026-12-26: "on any ad on any post always use the logo"): this page's link card carries it.
+export const GIG_CARD = "https://danzstak.com/gigs.html?src=facebook";
 const TEN_MINUTES = 600000, HOUR = 3600000, DAY = 86400000, REMOVE_MOST = 20, WORDS = { about: INTRO_MOST, description: 2000, pinned: 2000, post1: 2000, post2: 2000, post3: 2000 }, LATER = { post1: 2, post2: 4, post3: 6 };
 const text = value => String(value ?? "").trim(), hash = value => createHash("sha256").update(String(value)).digest("hex"), same = value => text(value).normalize("NFC").toLowerCase().replace(/\s+/g, " ");
 
@@ -67,7 +69,7 @@ export function createFacebook({ secret, store, authenticate, isOwner, corsHeade
     const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 2500) || "(empty)"}`, now.website ? `Website: ${text(now.website).slice(0, 200)}` : "Website: (empty)", "Newest posts:", ...own.slice(0, 10).map(post => `${String(post.created_time).slice(0, 10)}: ${text(post.message).slice(0, 250)}`)].join("\n").slice(0, 6000);
     const out = await write(event, userId, { page: { goal: body.goal, epk: body.epk, now: seen }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     const before = { about: text(now.about), description: text(now.description) }, changes = found.pieces.map(piece => { const id = piece.id === "intro" ? "about" : piece.id === "about" ? "description" : piece.id; return { id, text: piece.text, ...(id in before ? { before: before[id] } : { on: LATER[id] ? new Date(clock() + LATER[id] * DAY).toISOString() : "" }) }; }), doubles = doublesOf(posts, page.id), plan = randomId();
-    await store.put(userId, PLAN_KEY, { plan, page: page.id, before, changes: changes.map(({ id }) => id), doubles: doubles.map(({ id }) => id), until: clock() + HOUR });
+    await store.put(userId, PLAN_KEY, { plan, page: page.id, goal: body.goal === "gigs" ? "gigs" : "", before, changes: changes.map(({ id }) => id), doubles: doubles.map(({ id }) => id), until: clock() + HOUR });
     return reply(event, 200, { plan, page: { name: page.name }, first: found.first, works: found.works, fixes: found.fixes, changes, doubles, asksLeftToday: found.asksLeftToday });
   }
   // After the member's Yes: only what was listed, only once. Words first, then posts, then the doubles.
@@ -80,7 +82,7 @@ export function createFacebook({ secret, store, authenticate, isOwner, corsHeade
     const run = async (id, work) => { if (clock() > ends) { done.push({ id, ok: false }); return; } try { await work(); done.push({ id, ok: true }); } catch (error) { log("facebook change refused", { what: /^\d/.test(id) ? "remove" : id, code: Number(error?.code) || 0 }); done.push({ id, ok: false, ...(error?.code === 190 ? { reconnect: true } : {}) }); } };
     for (const change of changes) {
       if (change.id in kept.before) await run(change.id, async () => { await call(`/${page.id}`, { method: "POST", params: { [change.id]: text(change.text) } }); undo[change.id] = kept.before[change.id]; });
-      else await run(change.id, async () => { const later = LATER[change.id], made = await call(`/${page.id}/feed`, { method: "POST", params: { message: text(change.text), ...(later ? { published: "false", scheduled_publish_time: String(Math.floor(clock() / 1000) + later * 86400) } : {}) } }); if (made.id) undo.posts.push(String(made.id)); });
+      else await run(change.id, async () => { const later = LATER[change.id], made = await call(`/${page.id}/feed`, { method: "POST", params: { message: text(change.text), ...(kept.goal === "gigs" ? { link: GIG_CARD } : {}), ...(later ? { published: "false", scheduled_publish_time: String(Math.floor(clock() / 1000) + later * 86400) } : {}) } }); if (made.id) undo.posts.push(String(made.id)); });
     }
     for (let at = 0; at < remove.length; at += 4) await Promise.all(remove.slice(at, at + 4).map(id => run(id, () => call(`/${id}`, { method: "DELETE" }))));
     if (undo.posts.length || "about" in undo || "description" in undo) await store.put(userId, UNDO_KEY, undo);

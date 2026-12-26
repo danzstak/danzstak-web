@@ -120,10 +120,10 @@
         "I tuoi post sono mostrati in ordine di tempo. Niente viene messo in classifica, in Mix non c'è pubblicità e puoi scaricare i tuoi dati quando vuoi." ] },
       { id: "join", q: "Come mi iscrivo?", a: [
         { steps: ["Apri danzstak.com e spunta la casella per accettare i Termini di servizio e l'Informativa sulla privacy.", "Tocca Registrati e crea il tuo account con un'email e una password.", "Scegli il tuo nome e il tuo @username. Tutti li scelgono prima di usare DanzStak; devono essere unici tutti e due.", "DanzStak ti propone poi di configurare SYNC su questo dispositivo. Puoi farlo subito o toccare \"Più tardi — solo messaggi\"."] },
-        "DanzStak è in prova con un numero limitato di account. Quando tutti i posti sono presi, la pagina dice \"I posti di prova sono finiti\": lascia la tua email in lista d'attesa e ti scriviamo una volta quando si aprono i posti." ] },
+        "Chiunque può iscriversi. DanzStak è ancora in prova, quindi qualcosa può cambiare." ] },
       { id: "founding", q: "Cos'è il regalo per i membri fondatori?", a: [
         "I membri fondatori ricevono gratis un AI EPK e un profilo AI. Iscriviti gratis.",
-        "Arriva da solo quando ti iscrivi mentre ci sono posti liberi, e lo ricevono anche i membri che erano già dentro. Te lo dice la campanella, e Mix mostra una scheda finché non crei il tuo AI EPK o chiudi la scheda.",
+        "Arriva da solo quando ti iscrivi, e lo ricevono anche i membri che erano già dentro. Te lo dice la campanella, e Mix mostra una scheda finché non crei il tuo AI EPK o chiudi la scheda.",
         "L'AI EPK include quello che include uno acquistato: i suoi restyling AI e un'email di booking." ] },
       { id: "install", q: "Come metto DanzStak sul telefono?", a: [
         { list: ["Android: apri danzstak.com in Chrome e tocca Installa per Android (oppure il menu ⋮ di Chrome, poi Installa app).", "iPhone e iPad: apri danzstak.com in Safari, tocca Condividi, poi Aggiungi alla schermata Home."] },

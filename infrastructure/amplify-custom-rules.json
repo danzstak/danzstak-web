@@ -165,6 +165,11 @@
     "status": "301"
   },
   {
+    "source": "/gigs.html/",
+    "target": "/gigs.html",
+    "status": "301"
+  },
+  {
     "source": "/dj-gigs.html/",
     "target": "/dj-gigs.html",
     "status": "301"
