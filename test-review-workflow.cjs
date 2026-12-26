@@ -114,7 +114,8 @@ for (const job of browserJobs) {
 // goes in the half with room and a slow one can't tip a job over its limit unnoticed.
 const measured = JSON.parse(fs.readFileSync(path.join(root, "scripts", "browser-check-seconds.json"), "utf8"));
 assert.match(measured.measured, /^\d{4}-\d{2}-\d{2}$/, "browser-check-seconds.json says when it was measured");
-for (const half of browserJobs.filter(job => /^  browser-call-media(-2)?:/.test(job))) {
+// browser-admin joined on 26 Dec 2026: it filled its 15 minutes one new check at a time and was cancelled in its last check, with nothing to warn of it.
+for (const half of browserJobs.filter(job => /^  (?:browser-call-media(-2)?|browser-admin):/.test(job))) {
   const name = half.match(/^  ([\w-]+):/)[1];
   const checks = [...half.matchAll(/'\.\\browser-checks\\([^' ]+)[^']*'/g)].map(match => match[1]); // a line can hold two
   assert.ok(checks.length >= 20, `${name}: its checks were read (${checks.length})`);
@@ -122,7 +123,7 @@ for (const half of browserJobs.filter(job => /^  browser-call-media(-2)?:/.test(
   // (facebook-import-looks.cjs, 23 Dec 2026).
   for (const check of checks) { const source = fs.readFileSync(path.join(root, "browser-checks", check), "utf8"); assert.ok(!source.includes("DANZSTAK_BASE_URL") || /DANZSTAK_LOCAL_URL|127\.0\.0\.1:8017/.test(source), `${name}: ${check} doesn't read DANZSTAK_LOCAL_URL, so it can't find the site there`); }
   const seconds = checks.reduce((sum, check) => sum + (measured.seconds[check] ?? 60), 0);
-  assert.ok(seconds <= 25 * 60, `${name}: its checks add up to ${Math.round(seconds / 60)} minutes; keep each half under 25 of its 30 (move checks to the other half)`);
+  assert.ok(seconds <= 25 * 60, `${name}: its checks add up to ${Math.round(seconds / 60)} minutes; keep each job under 25 of its 30 (move checks to a job with room)`);
 }
 const accountJobs = browserJobs.filter(job => /^  browser-account-security(-2)?:/.test(job));
 assert.equal(accountJobs.length, 2, "the signed-in checks run on two runners");
