@@ -140,7 +140,7 @@ export function numbersOf({ orders, reports, catalogue, period }) {
   };
 }
 
-export function createMyNumbers({ db, commands, authenticate, corsHeaders, toursTable, marketplaceTable, newId, clock = Date.now }) {
+export function createMyNumbers({ db, commands, authenticate, corsHeaders, toursTable, marketplaceTable, newId, watch = null, clock = Date.now }) {
   const { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand } = commands;
   const streams = createMyStreams({ db, commands, toursTable, newId, clock });
   const iso = () => new Date(clock()).toISOString();
@@ -216,6 +216,7 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
   async function change(userId, data) {
     const op = String(data?.op || "");
     if (op === "streams-add") return await streams.add(userId, data);
+    if (watch && ["video-add", "video-remove", "alerts"].includes(op)) return await watch.change(userId, data);
     if (op === "streams-delete") return await streams.remove(userId, data);
     const catalogue = await catalogueOf(userId), { releases, listings } = catalogue;
     const saveCatalogue = (nextReleases, nextListings) => put(userId, RELEASES_KEY, "My releases", { releases: nextReleases, listings: nextListings }, catalogue.revision);
@@ -272,6 +273,24 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
     return { status: 400, error: "That isn't something My Numbers can do." };
   }
 
+  // What sold on the Bazaar since a day, by release, or by listing while it isn't matched (my-watch.mjs). "Not a record" stays out.
+  async function soldBy(userId, since) {
+    const [{ orders }, { releases, listings }] = await Promise.all([ordersOf(userId, since), catalogueOf(userId)]), names = new Map(releases.map(release => [release.id, release.title]));
+    return orders.filter(order => !listings[order.productId]?.skip).map(order => { const release = listings[order.productId]?.releaseId, known = names.has(release); return { key: known ? release : order.productId, title: known ? names.get(release) : order.title, units: order.quantity, date: order.paidOn }; });
+  }
+  // The signed-in member's own numbers for Ask Sigmund (owner 2026-12-25: "Sigmund answers artists about their own numbers, never
+  // anyone else's"). Spotify's terms keep its data out of AI models, so its numbers are named, not given; YouTube's the same.
+  async function forSigmund(userId) {
+    const [now, sources] = await Promise.all([overview(userId, 30), streams.summary(userId).catch(() => [])]), value = count => count === null || count === undefined ? "not known (nobody reported it)" : count, lines = [`Records sold, ${now.from} to ${now.to} (UTC days). Bazaar (paid live orders): ${now.totals.bazaar.value}, the 30 days before: ${now.totals.bazaar.prev}. At shows (what the member reported): ${value(now.totals.shows.value)}.`];
+    for (const release of [...now.releases].sort((a, b) => b.bazaar - a.bazaar).slice(0, 15)) lines.push(`${release.title}: Bazaar ${release.bazaar}, at shows ${value(release.shows)}.`);
+    const loose = now.listings.filter(listing => listing.units && !listing.releaseId && !listing.skip); if (loose.length) lines.push(`Sold but not matched to a release yet, so not in the totals: ${loose.slice(0, 5).map(listing => `${listing.title} ${listing.units}`).join("; ")}.`);
+    for (const { source, buckets } of sources) {
+      const month = buckets.filter(bucket => bucket.month && Number.isFinite(bucket.streams)).sort((a, b) => b.month.localeCompare(a.month))[0];
+      if (source === "spotify") lines.push("Spotify streams: the member added a report. Its numbers aren't given to you; they are on My Numbers."); else if (month) lines.push(`Streams in ${month.month} from the member's own ${source === "other" ? "distributor" : source} report, added ${month.addedOn}: ${month.streams}.`);
+    }
+    return { kind: "numbers", title: "My Numbers", subtitle: "", url: "https://danzstak.com/numbers.html", facts: lines.join("\n").slice(0, 4000) };
+  }
+
   async function handle(event, method) {
     const headers = { ...corsHeaders(event.headers?.origin), "content-type": "application/json", "cache-control": "no-store" };
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
@@ -283,11 +302,12 @@ export function createMyNumbers({ db, commands, authenticate, corsHeaders, tours
       const { status, error, ...found } = await streams.detail(userId, String(asked.source || ""), String(asked.bucket), asked.full === "1");
       return error ? reply(status, { error }) : reply(200, found);
     }
+    if (method === "GET" && asked.view === "watch" && watch) return reply(200, await watch.view(userId));
     if (method === "GET") return reply(200, await overview(userId, event.queryStringParameters?.days));
     if (method !== "POST") return reply(405, { error: "Method not allowed" });
     let data; try { data = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || ""); } catch { return reply(400, { error: "That couldn't be read." }); }
     const { status, error, ...result } = await change(userId, data);
     return error ? reply(status, { error }) : reply(200, result);
   }
-  return { handle };
+  return { handle, soldBy, forSigmund };
 }

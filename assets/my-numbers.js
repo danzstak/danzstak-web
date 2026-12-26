@@ -53,7 +53,9 @@
   // Streams from the artist's report files (my-streams.js) use this page's own tools.
   let made = null;
   const loadZip = () => window.fflate ? Promise.resolve(window.fflate) : new Promise((resolve, reject) => { const script = el("script"); script.src = "assets/vendor/fflate-0.8.3.js"; script.onload = () => window.fflate ? resolve(window.fflate) : reject(new Error("zip")); script.onerror = reject; document.head.append(script); });
-  const streams = () => made ||= window.danzstakMyStreams?.({ API, lang, number, dateLabel, el, button, icon, row, list, input, select, form, screen, go, done, tell, signIn, send, removeButton, readZip: loadZip, field: (label, control) => { const node = field("", control); node.firstChild.textContent = label; return node; }, releases: () => state.releases });
+  const tools = () => ({ API, lang, number, dateLabel, el, button, icon, row, list, input, select, form, screen, go, done, tell, signIn, send, removeButton, readZip: loadZip, field: (label, control) => { const node = field("", control); node.firstChild.textContent = label; return node; }, releases: () => state.releases }), streams = () => made ||= window.danzstakMyStreams?.(tools());
+  // Views on YouTube, and the switch for the sales notice (my-watch.js).
+  let watched = null; const watch = () => watched ||= window.danzstakMyWatch?.(tools());
 
   // ---- The numbers ----
   function stat(label, data, source, color) {
@@ -131,7 +133,7 @@
     }
     const gigs = el("div", "num-list"); for (const gig of state.gigs.slice(0, 5)) gigs.append(row(gig.venue, [dateLabel(gig.date), gig.city].filter(Boolean).join(" · "), null, () => go(() => editReport({ ...gig, lines: [] }))));
     const canReport = state.releases.length > 0;
-    screen(t("My Numbers"), top, streams()?.home(),
+    screen(t("My Numbers"), top, streams()?.home(), watch()?.home(),
       section("Releases", releases.length ? list(releases.map(release => row(release.title, [release.artist, release.year].filter(Boolean).join(" · "), pair(release), () => go(() => editRelease(release))))) : el("p", "num-note", t("Add your records here, then match your Bazaar listings to them.")), button(`ds-btn ${releases.length ? "ds-btn--quiet" : "ds-btn--go"}`, t("Add a release"), () => go(() => editRelease(null)))),
       state.byFormat.length ? section("By format", list(state.byFormat.map(entry => row(formatName(entry.format), "", pair(entry))))) : null,
       listings,

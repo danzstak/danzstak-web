@@ -34,11 +34,14 @@ The design below is Claude's (the owner's main chat and this session), not the o
 - Rows are in the member's own `streams#<member>` partition: erased with the account, in Download my data line by line.
 - **Not tried: a real export from any of the four sites.** The layouts come from their column names as published; the owner can help with one report from each, money columns removed.
 
-## Part 3: daily watching and alerts (TODO)
+## Part 3: YouTube views, the sales notice, Sigmund (built 25 Dec 2026; A3 of the owner's list, spec 67)
 
-- YouTube views of videos the member confirmed, through YouTube's official API, once a day, in its own labelled panel, never in a total or the chart. Read YouTube's developer policies on storing statistics first; if history isn't allowed, show the current count only. Needs an API key from the owner (Secrets Manager, never the repo).
-- One bell notice at most a day when a release's weekly sales or a video clearly jumps against its own average, with a minimum count and an off switch.
-- Sigmund may read the signed-in member's own numbers only. Buyers' places only as totals, hidden under 5 orders.
+- **YouTube's rules** ([Developer Policies](https://developers.google.com/youtube/terms/developer-policies), read 25 Dec 2026): public statistics may not be stored over 30 days without the channel owner's authorisation (III.E.4.b); API data may not be used "to create new or derived data or metrics" (III.E.4.h). Its guide shows some simple sums as acceptable, but says that without YouTube's own approval for analytics apps: "don't create derived metrics". **So there is no "views jumped" notice, no history and no totals.** That changes only if YouTube approves DanzStak through its compliance audit.
+- **What is built:** the member says which videos are theirs (offered from their EPKs, or by link; 50 at most). `my-watch.mjs` asks `videos.list` when the page opens and shows the title, channel and count with the time. Only the video ids are kept. One call reads up to 50 videos and costs 1 of the 10,000 units a day.
+- **The sales notice** is about DanzStak's own live Bazaar orders: at least 5 in the last 7 full days and twice the usual week of the 4 before (Claude's numbers, not the owner's). One a day at most, the same record not again within 7 days, a switch on My Numbers. A sale puts the seller on a short list; the hourly schedule looks once a day from 17:00 UTC (9 a.m. in San Francisco).
+- **Sigmund** gives the signed-in member their own Bazaar and show sales and stream totals from reports. Whose they are comes from the sign-in. Spotify's and YouTube's numbers are never sent to the AI.
+- **The key (owner, once):** Google Cloud, a new project "DanzStak YouTube", enable **YouTube Data API v3**, Credentials, Create API key, restrict it to that one API. Then in CloudShell: `read -rs K && aws secretsmanager create-secret --region us-west-1 --name danzstak/youtube/data-key --secret-string "{\"apiKey\":\"$K\"}" --query Name; unset K`. Never in the repo or a chat. Until then the YouTube part stays hidden.
+- Not built: a push notice with its own words (the phone's general line shows until the next call-signaling deploy).
 
 ## Part 4: The DanzStak Chart (TODO)
 
