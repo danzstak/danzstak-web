@@ -23,11 +23,11 @@ export const SUBJECT = "Are you booking bands or DJs?";
 // Open calls DanzStak lists (owner-approved draft, 26 Dec). Named only as calls on the list, never as partners.
 // Check each is still open before it goes out; take one off here when it closes.
 // Calls named in the email, each with the day it closes (San Francisco day). A call past its day drops out by itself;
-// the box shows only when at least one is still open. Checked open on the gig list on 26 Dec 2026.
+// the box shows only when at least one is still open. Each one read on the organiser's own page first: open, who may
+// apply, no fee (26 Dec 2026). Mannheim (a youth coaching programme), Oslo Impro (comedy) and NBG SOUNDS (not read)
+// were taken off on 26 Dec.
 export const ON_THE_LIST = Object.freeze([
-  { line: "Bandsupport Mannheim · support slot, no fee", until: "2026-12-31" },
-  { line: "NBG SOUNDS 2027, Nürnberg · showcase, no fee", until: "2027-01-24" },
-  { line: "Oslo Impro Festival 2027 · no fee", until: "2027-01-24" },
+  { line: "NXNE 2027, Toronto · artist applications, no fee", until: "2026-12-31" },
 ]);
 export const openCalls = (day = "") => ON_THE_LIST.filter(c => !day || c.until >= day).map(c => c.line);
 

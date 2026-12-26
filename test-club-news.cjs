@@ -27,16 +27,15 @@ const assert = require("node:assert/strict");
 
   // Calls past their closing day drop out of the email (San Francisco day).
   { const dec = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2026-12-26" }).text;
-    assert.match(dec, /Bandsupport Mannheim/);
-    const jan = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-01-01" }).text;
-    assert.doesNotMatch(jan, /Bandsupport Mannheim/); assert.match(jan, /NBG SOUNDS/);
-    const feb = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-02-01" }).text;
-    assert.doesNotMatch(feb, /On the list now/); assert.doesNotMatch(m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-02-01" }).html, /ON THE LIST NOW/); assert.match(feb, /See every open call/);
-    assert.deepEqual(m.openCalls("2027-02-01"), []); }
+    assert.match(dec, /NXNE 2027/);
+    for (const gone of [/Mannheim/, /Oslo Impro/, /NBG SOUNDS/]) assert.doesNotMatch(dec, gone, "taken off 26 Dec");
+    const feb = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-01-01" }).text;
+    assert.doesNotMatch(feb, /On the list now/); assert.doesNotMatch(m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-01-01" }).html, /ON THE LIST NOW/); assert.match(feb, /See every open call/);
+    assert.deepEqual(m.openCalls("2027-01-01"), []); }
   assert.match(mail.raw, /^From: DanzStak <press@danzstak\.com>/m);
   assert.match(mail.raw, /^Subject: Are you booking bands or DJs\?/m);
   assert.match(mail.raw, /^List-Unsubscribe-Post: List-Unsubscribe=One-Click/m);
-  for (const words of ["Got an open call? We'll post it free.", "https://danzstak.com/post-gig.html", "https://danzstak.com/gigs.html", "Bandsupport Mannheim", "2063 Main St. #237, Oakley, CA 94561", "We won't write again unless you reply.", "Shawn Finkelstein"]) assert.ok(mail.text.includes(words), words);
+  for (const words of ["Got an open call? We'll post it free.", "https://danzstak.com/post-gig.html", "https://danzstak.com/gigs.html", "NXNE 2027", "2063 Main St. #237, Oakley, CA 94561", "We won't write again unless you reply.", "Shawn Finkelstein"]) assert.ok(mail.text.includes(words), words);
   assert.ok(!/<img/i.test(mail.html), "no remote picture in a first email");
 
   // runClubNews: switch, claim before send, one each, a refused send gives the slot back, a sent one never does.
