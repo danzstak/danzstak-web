@@ -38,10 +38,10 @@ const fits = text => !outsideLink(text) && !memberCount(text);
 export function callsPost(calls, since) {
   const fresh = (calls || []).filter(call => String(call.foundAt || "") > String(since || "")).map(call => {
     const by = /^\d{4}-\d{2}-\d{2}/.test(call.applyBy || "") ? new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${call.applyBy.slice(0, 10)}T00:00:00Z`)) : "";
-    return `• ${[oneLine(call.title, 90), oneLine(call.town, 60)].filter(Boolean).join(", ")}${by ? ` (apply by ${by})` : ""}`;
+    return `• ${[oneLine(call.title, 90), oneLine(call.town, 60)].filter(Boolean).join(", ")}${by ? ` (apply by ${by})` : ""}${call.kind === "coaching" ? ", a coaching programme" : ""}`;
   }).filter((line, index, all) => line.length > 4 && fits(line) && all.indexOf(line) === index).slice(0, 3);
   if (!fresh.length) return "";
-  return `Looking for a gig? ${fresh.length === 1 ? "I found an open call" : "I found some open calls"}:\n${fresh.join("\n")}\n\nApplying is up to you, and pitching from DanzStak is free. See them all: https://danzstak.com/booking.html?tab=calls`;
+  return `Looking for a gig? ${fresh.length === 1 ? "I found an open call" : "I found some open calls"}:\n${fresh.join("\n")}\n\nCheck who can apply first. Applying is up to you, and pitching from DanzStak is free. See them all: https://danzstak.com/booking.html?tab=calls`;
 }
 export function storyPost(story) {
   const headline = oneLine(story?.headline, 160);

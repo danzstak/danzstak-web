@@ -32,6 +32,10 @@ const NOW = Date.parse("2026-12-24T10:00:00Z"), DAY = 86400000;
   assert.deepEqual([check({ town: "<UNKNOWN>", country: "N/A" }).call.town, check({ country: "N/A" }).call.country], ["", ""], "a missing town is blank, not a word");
   assert.equal(check({ organiser: "<UNKNOWN>" }).why, "no_name");
 
+  // Who may apply, in the page's own words only; what is sold to performers is no open call; coaching isn't a gig (his teacher, 26 Dec 2026).
+  const mannheim = "Bandsupport Mannheim. Bewerben: kontaktiere uns einfach bis zum 31.12.2026. Ihr seid zwischen 14 und 27 Jahren alt, kommt aus der Metropolregion Rhein-Neckar und habt eigene Songs. Wöchentliche Bandcoachings 2027.", young = check({ kind: "coaching", title: "Bandsupport Mannheim", organiser: "Bandsupport Mannheim", openWords: "kontaktiere uns einfach bis zum 31.12.2026", applyBy: "2026-12-31", applyByWords: "bis zum 31.12.2026", fee: "not_said", feeWords: "", payWords: "", when: "", whoWords: ["zwischen 14 und 27 Jahren alt", "kommt aus der Metropolregion Rhein-Neckar", "nur aus Bayern", "zwischen 14 und 27 Jahren alt"] }, mannheim).call;
+  assert.deepEqual([young.kind, young.who, young.reader], ["coaching", ["zwischen 14 und 27 Jahren alt", "kommt aus der Metropolregion Rhein-Neckar"], G.READER], "a limit that isn't on the page is never kept"); assert.deepEqual(check().call.who, []); assert.equal(check({ sold: true }).why, "sold"); assert.match(G.callPrompt("2026-12-26"), /tuition[\s\S]*travel or hotel package[\s\S]*whoWords/);
+
   // Links: https, not a listing site, looks like applying; a form service counts.
   const html = `<a href="/form?x=1&amp;y=2">Apply here</a><a href="http://harbourfest.example/apply">apply</a><a href="https://www.sonicbids.com/apply">Apply on Sonicbids</a><a href="https://docs.google.com/forms/d/1">Form</a><a href="/news">News</a><a href="javascript:apply()">Apply</a>`;
   assert.deepEqual(G.applyLinks(html, url).map(link => link.url), ["https://harbourfest.example/form?x=1&y=2", "https://docs.google.com/forms/d/1"]);
@@ -71,6 +75,10 @@ const NOW = Date.parse("2026-12-24T10:00:00Z"), DAY = 86400000;
   night.clock = NOW + 6 * DAY; const again = await night.run(); assert.deepEqual([again.rechecked, again.gone, again.found, again.open], [1, 0, 0, 1]); assert.equal(JSON.parse(night.file).calls[0].seenAt, new Date(night.clock).toISOString());
   night.pages = {}; night.clock = NOW + 12 * DAY; assert.equal((await night.run()).open, 1, "a page that didn't answer keeps its call for now"); assert.equal(JSON.parse(night.file).calls[0].seenAt, new Date(NOW + 6 * DAY).toISOString());
   night.pages = { [url]: page(text) }; night.answer = { ...good, open: false }; night.clock = NOW + 18 * DAY; const closed = await night.run(); assert.deepEqual([closed.gone, closed.open], [1, 0], "closed on its page: off the list"); assert.equal((await night.run()).pages, 0, "and not read again tomorrow");
+
+  // A call read before he looked for limits is read again at the next run, not in five days, once.
+  const early = JSON.parse(setup.first); delete early.calls[0].reader; early.calls[0].title = "Harbour Fest 2027 (under 25s)"; const fresh = setup({ file: JSON.stringify(early), results: [], answer: { ...good, whoWords: ["Punk, ska and indie welcome"] } }); assert.equal((await fresh.run()).rechecked, 1); const reread = G.callsForMembers(fresh.file, NOW).calls[0]; assert.deepEqual([reread.title, reread.who, G.gigsForAnyone(G.callsForMembers(fresh.file, NOW)).calls[0].who], ["Harbour Fest 2027", ["Punk, ska and indie welcome"], ["Punk, ska and indie welcome"]]); assert.equal((await fresh.run()).rechecked, 0);
+  const trip = setup({ file: JSON.stringify(early), results: [], answer: { ...good, sold: true } }); assert.deepEqual([(await trip.run()).gone, JSON.parse(trip.file).calls.length], [1, 0], "a sold trip leaves the list");
 
   // A list from before the countries were mixed starts the new order from its first search, and keeps its calls.
   const older = setup({ file: JSON.stringify({ version: 1, cursor: 25, calls: JSON.parse(setup.first).calls, seen: {} }), pages: {} }), asked = []; await older.run({ search: { search: async q => { asked.push(q); return []; } } });
