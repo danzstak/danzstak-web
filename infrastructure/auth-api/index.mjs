@@ -107,6 +107,8 @@ import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTI
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
+import { createFacebook } from "./facebook-connect.mjs";
+import { pickClubs, planRun } from "./sigmund-booking.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
 import { VENUE_REPORT_OWNER, cleanReport, freshness, signalFromItem, signalUpdate, sortByFreshness, validSignalVenueKey, venueSignalKey } from "./booking-venue-signals.mjs";
@@ -534,6 +536,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   ownNumbers: userId => myNumbers.forSigmund(userId),
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls,
+  booking: { plan: sigmundRun },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
   epks: {
@@ -907,6 +910,26 @@ const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemC
 const releaseWatch = createReleaseWatch({ db, commands: { GetItemCommand, PutItemCommand, QueryCommand }, toursTable, noticesTable: engagementNotificationsTable, publicPartition: "epk-public", emailForUser: userId => accountForSub(userId), fetchJson: safeFetchJson({ hosts: ["api.deezer.com", "itunes.apple.com"], timeoutMs: 4000 }), paused: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending) });
 // Track lists for royalties (set-lists.mjs): the member's own lists and the reminder the day after a gig.
 const setLists = createSetLists({ releases: releaseWatch, db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+// Connect Facebook (facebook-connect.mjs): Meta's own permission for a Page. Off until the secret danzstak/meta/app-key is there (JSON {"appId",
+// "appSecret","tokenKey"}); read once per 10 minutes. The rows sit with the member's own records, so Delete my account takes them too.
+let metaKeyCache = { value: null, at: 0 };
+async function metaKey() {
+  if (Date.now() - metaKeyCache.at < 10 * 60 * 1000) return metaKeyCache.value;
+  let value = null; try { value = JSON.parse((await secretsManager.send(new GetSecretValueCommand({ SecretId: "danzstak/meta/app-key" }))).SecretString || "null"); }
+  catch (error) { if (!["ResourceNotFoundException", "AccessDeniedException"].includes(error.name)) console.warn("Meta key unavailable", { reason: error.name || "error" }); }
+  metaKeyCache = { value, at: Date.now() }; return value;
+}
+const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
+const facebook = createFacebook({
+  secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
+  store: {
+    get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
+    put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),
+    take: async (userId, key) => facebookData((await db.send(new DeleteItemCommand({ ...facebookRow(userId, key), ReturnValues: "ALL_OLD" }))).Attributes)
+  },
+  write: (event, userId, body) => sigmundHandler()({ ...event, isBase64Encoded: false, body: JSON.stringify(body) })
+});
+
 // My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.
 // YouTube's official API, for the counts of a member's own videos (my-watch.mjs): the key is in Secrets Manager danzstak/youtube/data-key
 // (JSON {"apiKey": ...}). Read once per 10 minutes; without it the YouTube part of My Numbers stays hidden.
@@ -1360,7 +1383,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html" || path === "/royalties.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -8244,6 +8267,24 @@ async function bookingOwnShow(userId, data, reply) {
   return reply(200, { ownShows: result.shows, ...(result.show ? { show: result.show } : {}), revision });
 }
 
+// Sigmund lines up the clubs the member ticked (sigmund-booking.mjs): their own saved clubs, their own published EPK, their own dates taken.
+async function sigmundRun(userId, ask) {
+  const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }));
+  let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
+  const venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(await bookingSendItems(userId))), picked = pickClubs(venues, ask, new Date().toISOString().slice(0, 10));
+  if (picked.error) return picked;
+  const link = String(saved.artist?.epk || ""), epkId = epkIdOf(ask.epk || "main"), { Item } = epkId ? await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } }, ConsistentRead: true })) : {}, kit = epkKitOf(Item);
+  if (!kit || !/^https:\/\//.test(link) || !epkGate(Item).ready) return { status: 409, error: "Finish and publish your EPK first. Sigmund writes from it." };
+  const homeText = String(ask.home || saved.artist?.hometown || "").trim().slice(0, 160); let home;
+  if (!homeText) return { status: 400, error: "Add your home town so the route can start there." };
+  try { const place = await geocodeTourPlace(homeText); home = { name: place.label, position: place.position }; } catch { return { status: 422, error: "Sigmund couldn't find your home town on the map. Try \"City, Country\"." }; }
+  // A club saved without its place on the map is looked up by its address, a few at a time.
+  const lost = picked.clubs.filter(venue => !Array.isArray(venue.position) && venue.address);
+  await Promise.all(lost.map(async venue => { try { venue.position = (await geocodeTourPlace(venue.address)).position; } catch { /* listed as not placed */ } }));
+  const run = planRun({ home, from: ask.from, to: ask.to, clubs: picked.clubs, venues, ownShows: storedOwnShows(saved.ownShows) });
+  return run.error ? { status: 400, ...run } : { ...run, act: String(kit.artistName || saved.artist?.name || "").trim(), link, words: epkWords(epkForViewer(kit, true)).slice(0, 12000) };
+}
+
 async function bookingRouteDates(userId, data, reply) {
   const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }));
   let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
@@ -9016,6 +9057,7 @@ async function routeRequest(event) {
     // Saved media and Pictures (SIGMUND-ART) before Ask Sigmund's /sigmund/*, which answers 405 to any other path
     // (owner 18 Dec: Saved media "Couldn't load": a signed-in GET /sigmund/art never reached its handler).
     if (path === EVENT_ART_PATH) { const eventArtResponse = await eventArt.handle(event, method, path); if (eventArtResponse) return eventArtResponse; }
+    if (path === "/sigmund/chat" || path?.startsWith("/facebook/")) { const facebookResponse = await facebook.handle(event, method, path); if (facebookResponse) return facebookResponse; }
     if (path === "/sigmund/chat") { const guestResponse = await sigmundGuest().handle(event, method, path); if (guestResponse) return guestResponse; }
     if (path === "/sigmund/chat") { const buildsResponse = await sigmundBuilds.handle(event, method, path); if (buildsResponse) return buildsResponse; }
     if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }

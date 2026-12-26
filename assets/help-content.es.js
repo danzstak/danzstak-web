@@ -50,6 +50,18 @@
         "Con la extensión de Sigmund, él pone nombres, títulos y códigos en los formularios de SoundExchange y The MLC contigo. Las reglas de los otros sitios no lo permiten, o no pudo leerlas, así que ahí copias tú.",
         "Documento, impuestos, banco, firma y Enviar siempre te tocan a ti. DanzStak nunca pide un número de la Seguridad Social, de cuenta ni una contraseña. Las regalías nunca se prometen: el registro te permite cobrar lo que te corresponde.",
         "Una vez al día Sigmund busca tus lanzamientos nuevos en Deezer y Apple Music, desde tu EPK publicado. Cuando encuentra uno, un aviso abre su chat y te enseña a rellenar los formularios. Puedes apagarlo en la página Regalías." ] },
+      { id: "facebookPage", q: "¿Puede Sigmund arreglar mi página de Facebook?", a: [
+        { price: "Gratis" },
+        "Music HQ → Tu página de Facebook (está en el Menú). Elige qué debe conseguir la página y enséñasela a Sigmund: pega lo que dice, añade capturas cuando se ofrezca, o usa tu EPK. La mira como un publicista: qué se ve primero, qué mantener y qué cambiar.",
+        "Escribe la línea bajo tu nombre, tu Información, una publicación para fijar y tres más. Léelas y cambia lo que quieras.",
+        "Con su extensión, abre tu página en Chrome en un ordenador, toca el cuadro que quieres cambiar y luego Sigmund. Él pone las palabras y puede deshacerlo. Guardar o Publicar lo tocas tú. Sin la extensión, copia cada parte.",
+        "Si ves Conectar Facebook, puedes pulsar Permitir una vez en Facebook. Sigmund mira tu página, te enseña cada cambio y los hace cuando digas que sí. Sin eso, no lee tu página ni publica por ti. Cada vez usa una de tus preguntas del día." ] },
+      { id: "social", q: "¿Puede Sigmund escribir a gente en redes sociales?", a: [
+        { price: "Gratis" },
+        "Music HQ → Mensajes en redes (está en el Menú). Di para quién es y de qué trata. Sigmund escribe un mensaje corto con tus palabras y tu EPK, y puedes cambiarlo todo.",
+        "Lo envías tú, a una persona cada vez. Con la extensión de Sigmund, abre el chat de alguien en Facebook, TikTok o Bluesky, escribe su nombre y él pone el mensaje en el cuadro. En otras redes lo copia. Para Telegram, un enlace abre el chat con las palabras listas.",
+        "Sigmund nunca toca Enviar, no lee tus chats y no escribe a todos los de una página. Para en 20 al día, porque las redes bloquean cuentas que parecen spam. Para llegar a todos tus fans a la vez, envía una newsletter.",
+        "Cada mensaje que escribe usa una de tus preguntas del día. DanzStak no guarda el mensaje ni los nombres." ] },
       { id: "beforeSign", q: "¿Cómo reviso unas condiciones antes de firmar?", a: [
         { price: "Gratis" },
         "Music HQ → Lee antes de firmar (está en el Menú). Pega las condiciones de un festival, una distribuidora o un sello.",

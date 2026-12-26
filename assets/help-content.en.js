@@ -56,6 +56,18 @@
         "With Sigmund's browser extension, he puts names, titles and codes into the SoundExchange and The MLC forms with you. The other sites' rules don't allow it, or he couldn't read them, so there you copy.",
         "ID, tax, bank, signature and Submit are always yours. DanzStak never asks for a Social Security number, a bank number or a password. Royalties are never promised: a sign-up lets you collect what is due.",
         "Once a day Sigmund looks for your new records on Deezer and Apple Music, from your published EPK. When one is out, a notice opens his chat and he shows you how to fill out the forms. You can switch it off on the Royalties page." ] },
+      { id: "facebookPage", q: "Can Sigmund fix my Facebook Page?", a: [
+        { price: "Free" },
+        "Music HQ → Your Facebook Page (it's in the Menu). Pick what the Page should do for you, then show it to Sigmund: paste what it says, add screenshots when that's offered, or use your EPK. He looks at it like a publicist: what people see first, what to keep and what to change.",
+        "He writes the line under your name, your About, a post to pin and three more posts. Read them and change anything.",
+        "With his browser extension, open your Page in Chrome on a computer, tap in the box you want to change, then tap Sigmund. He puts the words in and can take them back. You tap Save or Post. Without it, copy each part.",
+        "When you see Connect Facebook, you can press Allow once on Facebook. Then Sigmund looks at your Page, shows every change, and makes them after your yes. Without that he never reads your Page or posts for you. Each look uses one of your questions for the day." ] },
+      { id: "social", q: "Can Sigmund write to people on social networks?", a: [
+        { price: "Free" },
+        "Music HQ → Social messages (it's in the Menu). Say who it's for and what it's about. Sigmund writes a short message from your words and your EPK, and you can change any of it.",
+        "You send it yourself, one person at a time. With Sigmund's browser extension, open someone's chat on Facebook, TikTok or Bluesky, type their name and he puts the message in the box. On other networks he copies it. For Telegram, a link opens the chat with the words ready.",
+        "Sigmund never taps Send, never reads your chats and never messages everyone on a page. He stops at 20 a day, because networks block accounts that look like spam. To reach all your fans at once, send a newsletter.",
+        "Each message he writes uses one of your questions for the day. DanzStak doesn't keep the message or anyone's name." ] },
       { id: "beforeSign", q: "How do I check terms before I sign?", a: [
         { price: "Free" },
         "Music HQ → Read before you sign (it's in the Menu). Paste the terms of a festival, a distributor or a label.",
