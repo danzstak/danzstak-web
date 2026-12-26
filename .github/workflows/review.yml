@@ -353,6 +353,7 @@ jobs:
             '.\browser-checks\saved-gigs.cjs'
             '.\browser-checks\epk-from-page.cjs'
             '.\browser-checks\before-you-sign.cjs'
+            '.\browser-checks\epk-press-saved.cjs'
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\mix-removed-post.cjs'
             '.\browser-checks\sigmund-fills-forms.cjs'

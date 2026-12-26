@@ -16,9 +16,9 @@ async function take(message, from) {
   await chrome.storage.session.set(key === "act" && !same ? { act: value, photos: sigmundFacts.photos(message.photos) } : { [key]: value });
   return { ok: true, reason: "" };
 }
-// What was read from a page waits here for the one DanzStak page that takes it (a gig: Open calls; the act's own page: My EPK). That
+// What was read from a page waits here for the one DanzStak page that takes it (a gig: Open calls; the act's own page, or an article: My EPK). That
 // page asks for it, and says when the artist saved or cancelled it.
-const TAKES = { gig: /^https:\/\/danzstak\.com\/booking\.html([?#]|$)/, page: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/ };
+const TAKES = { gig: /^https:\/\/danzstak\.com\/booking\.html([?#]|$)/, page: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/, press: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/ };
 async function waiting(message, from) {
   const [kind, step] = message.type.split("-");
   if (!TAKES[kind].test(from) || !await sigmundAgreed.has()) return { ok: false, found: null };
@@ -27,6 +27,6 @@ async function waiting(message, from) {
 }
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (sender.id !== chrome.runtime.id) return false;
-  (/^(gig|page)-(ask|done)$/.test(message?.type) ? waiting : take)(message, sender.url || "").then(answer, () => answer({ ok: false, reason: "failed" }));
+  (/^(gig|page|press)-(ask|done)$/.test(message?.type) ? waiting : take)(message, sender.url || "").then(answer, () => answer({ ok: false, reason: "failed" }));
   return true; // the answer comes later
 });

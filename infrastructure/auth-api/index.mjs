@@ -7119,6 +7119,12 @@ function cleanEpk(data, ownerPrefix = "") {
     const quote = text(item.quote, 500), source = text(item.source, 160), url = https(item.url);
     return quote && source ? { quote, source, url } : null;
   });
+  // In the press: articles about the act (67, B6). Headline, outlet, day and link only.
+  const mentions = list(data.pressMentions, 20, item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const headline = text(item.headline, 300), outlet = text(item.outlet, 120), url = https(item.url), date = /^(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(item.date) ? item.date : "";
+    return headline && outlet && url ? { headline, outlet, date, url } : null;
+  });
   // Owner 2026-12-02 ("lost images"): the server used to keep the first 40 files and drop the rest without a word, and an
   // AI build alone adds up to 60 pictures plus covers. An EPK now holds up to EPK_MEDIA_MAX files; more is refused, never cut.
   if (Array.isArray(data.media) && data.media.length > EPK_MEDIA_MAX) return null;
@@ -7168,7 +7174,7 @@ function cleanEpk(data, ownerPrefix = "") {
     genres: list(data.genres, 8, item => text(item, 60)), shortPitch: text(data.shortPitch, 300),
     shortBio: text(data.shortBio, 1000), bio: text(data.bio, 5000), lineup: list(data.lineup, 16, item => text(item, 160)),
     releases: list(data.releases, 20, item => text(item, 300)), achievements: list(data.achievements, 20, item => text(item, 300)),
-    notableShows: list(data.notableShows, 20, item => text(item, 240)), pressQuotes: quotes,
+    notableShows: list(data.notableShows, 20, item => text(item, 240)), pressQuotes: quotes, pressMentions: mentions,
     musicLinks: links(data.musicLinks, 60), videoLinks: links(data.videoLinks), socialLinks: links(data.socialLinks),
     heroImage: https(data.heroImage), logoImage: https(data.logoImage), media,
     stageRequirements: text(data.stageRequirements, 3000), production: { plotItems, inputs }, techRequirements: text(data.techRequirements, 5000), hospitalityRequirements: text(data.hospitalityRequirements, 3000),

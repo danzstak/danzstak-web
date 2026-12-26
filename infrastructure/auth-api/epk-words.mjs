@@ -23,13 +23,13 @@ export function epkWords(kit) {
   const say = (label, value) => { const said = (Array.isArray(value) ? value.map(line).filter(Boolean).slice(0, 30).join("; ") : words(value)); if (said) out.push(`${label}: ${said}`); };
   say("Home town", kit.hometown); say("Genres", kit.genres); say("One-line pitch", kit.shortPitch); say("Short bio", kit.shortBio); say("Full bio", kit.bio);
   say("Line-up", kit.lineup); say("Numbers", kit.stats); say("For fans of", kit.fansOf); say("Releases", kit.releases); say("Highlights", kit.achievements);
-  say("Shows played", kit.notableShows); say("Upcoming shows", kit.upcomingShows); say("Press quotes", kit.pressQuotes); say("What you're booking", kit.liveFacts); say("Formats", kit.formats);
+  say("Shows played", kit.notableShows); say("Upcoming shows", kit.upcomingShows); say("Press quotes", kit.pressQuotes); say("Articles about the act", (kit.pressMentions || []).map(item => `${item?.headline || ""} (${[item?.outlet, item?.date].filter(Boolean).join(", ")})`)); say("What you're booking", kit.liveFacts); say("Formats", kit.formats);
   say("Available for", kit.availableFor); say("Open dates", kit.openDates); say("Reply time", kit.replyTime);
   say("Music links", kit.musicLinks); say("Videos", kit.videoLinks); say("Socials", kit.socialLinks); say("Stage needs", kit.stageRequirements); say("Tech rider", kit.techRequirements); say("Hospitality", kit.hospitalityRequirements);
   const roles = (kit.media || []).map(item => words(item?.role).replace(/-/g, " ")).filter(Boolean), counts = new Map(); for (const role of roles) counts.set(role, (counts.get(role) || 0) + 1);
   if (counts.size) out.push(`Files shown: ${[...counts].map(([role, n]) => `${n} ${role}`).join(", ")}`);
   out.push(`Booking contact shown: ${[kit.bookingName && "a name", kit.bookingEmail && "an email", kit.bookingPhone && "a phone"].filter(Boolean).join(", ") || "none"}`);
-  const missing = [["a full bio", kit.bio], ["press quotes", kit.pressQuotes?.length], ["shows played", kit.notableShows?.length], ["upcoming shows", kit.upcomingShows?.length], ["video", kit.videoLinks?.length || roles.includes("live video")], ["music", kit.musicLinks?.length], ["photos", roles.length || kit.heroImage]].filter(([, there]) => !there).map(([name]) => name);
+  const missing = [["a full bio", kit.bio], ["press quotes or articles", kit.pressQuotes?.length || kit.pressMentions?.length], ["shows played", kit.notableShows?.length], ["upcoming shows", kit.upcomingShows?.length], ["video", kit.videoLinks?.length || roles.includes("live video")], ["music", kit.musicLinks?.length], ["photos", roles.length || kit.heroImage]].filter(([, there]) => !there).map(([name]) => name);
   if (missing.length) out.push(`Not on this kit: ${missing.join(", ")}`);
   return out.join("\n");
 }
