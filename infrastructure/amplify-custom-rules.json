@@ -295,6 +295,11 @@
     "status": "301"
   },
   {
+    "source": "/sign.html/",
+    "target": "/sign.html",
+    "status": "301"
+  },
+  {
     "source": "/shows.html/",
     "target": "/shows.html",
     "status": "301"
