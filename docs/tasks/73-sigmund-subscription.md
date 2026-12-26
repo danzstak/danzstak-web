@@ -11,7 +11,7 @@
 - Asked if members keep attaching files free until then: "no attachments are for the paid version"; for the Eroticon and DanzStak accounts: "yes keep attachments for me to demo"
 - Asked "does Sigmund only write the press release, or also send it to outlets?": "Write and send"
 - On the price, later the same day: "$1 a day for the sigmund artist manager is a good price", "$30 a month"
-- Through Sigmund's teacher chat, the same evening: "yes to all three" to "$30 a month in all, fee included" and to adding the Monday plan, the money tracker and gig agreements; on the name, "the product is not called sigmund artis manager", "that would be the account to activate all od sigmunds features"; on Sigmund without it, "or its just a chatbot"; "like taking browser controls for facebook and others forms this is a paid feature"
+- Through Sigmund's teacher chat, the same evening: "yes to all three" to "$30 a month in all, fee included" and to adding the Monday plan, the money tracker and gig agreements; on the name, "the product is not called sigmund artis manager", "that would be the account to activate all od sigmunds features"; on Sigmund without it, "or its just a chatbot"; "like taking browser controls for facebook and others forms this is a paid feature", then "for the ext", "and the mcp as well"
 - "give extra features such as contracts and flyer, what other features should be in there"
 - "but not chrges ever on the eroticon and danzstak account for any product"
 
@@ -28,6 +28,7 @@ The rest is Claude's proposal.
 | Files in Ask Sigmund | No. Pasting words still works | Yes: agreements, riders, statements, screenshots. Sigmund reads them and makes suggestions |
 | Flyers (owner 26 Dec: "this will be a paid feature of sigmund", "in the monthly plan") | No: Sigmund writes the flyer's words. Promoters selling tickets here keep their free ones | Yes: three to choose from each time (spec 79). Claude's proposal: 3 different flyers in 24 hours, counted on the server before the plan is sold |
 | Working in the browser (the extension): Facebook and Instagram posts, answering a post, filling in forms | The copy buttons (proposal). **Members have all of it today; when it closes is not decided** | Yes, checked on the server by account |
+| Sigmund in other AI apps (the connector) | Asking him, finding clubs and outlets (proposal) | His work there: runs, press releases, promo plans, EPK reviews, and anything on the member's own account (proposal for which). **Nothing changes on the live connector yet:** it is being reviewed for a directory, and the check needs its sign-in, which is off. When is not decided |
 | The week (spec 80) | Asking "what should I do this week" (proposal) | Monday plan: it comes by itself |
 | Show pack with a gig agreement (spec 82) | No | Yes. Only the house accounts until a lawyer has read the blank agreement |
 | Money tracker | No | After each gig: what was paid, merch sold, what is still owed. Private; not counted as DanzStak sales |
