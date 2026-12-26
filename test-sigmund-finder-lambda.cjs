@@ -53,6 +53,8 @@ const fs = require("node:fs");
   await judge({ model: "haiku", lane: "link", host: "crew.example", city: "Paris", country: "France", text: "Hi" });
   assert.match(calls[2].user, /Linked from a place's site in: Paris, France/, "a link says where it was linked from, not what was searched");
   assert.match(calls[2].system, /which one it is/);
+  { const said = [], plain = L.createJudge({ haiku: { complete: async ask => { said.push(ask.user); return { json: {} }; } } }), ask = { model: "haiku", lane: "club", host: "x.example", text: "Hi" };
+    await plain(ask); await plain({ ...ask, dateChecked: true }); assert.ok(!said[0].includes("NO_DATE")); assert.ok(said[1].indexOf(L.DATE_CHECKED) > 0 && said[1].indexOf(L.DATE_CHECKED) < said[1].indexOf("<page>"), "said outside the page's own text"); }
   await assert.rejects(L.createJudge({ haiku: null, sonnet: null })({ model: "haiku", lane: "club", host: "x.example", text: "" }));
   assert.match(calls[0].user, /Searched for: Berlin, Germany\n/);
   await judge({ model: "haiku", lane: "radio", host: "radio.example", city: "", country: "France", text: "Hi" });
@@ -240,6 +242,10 @@ const fs = require("node:fs");
   assert.equal(Number(looks[1].input.Item.expiresAt.N), Math.floor(NOW / 1000) + 730 * 86400, "each look's log line is kept 2 years");
   assert.deepEqual(await store.seen("new.example"), { code: "OK", recheckAfter: "2027-01-12T03:00:00.000Z", read: true, why: "" }, "read back from his own table (its recheck date still decides, in the core)");
   assert.equal(await store.seen("nothing.example"), null);
+  // The second look (26 Dec 2026): a club, promoter or record shop dropped as NO_DATE before it began is read once more; a station or another code waits.
+  const old = (host, kind, code, at) => { aws.memory[`place#${host}|now`] = { pk: { S: `place#${host}` }, sk: { S: "now" }, kind: { S: kind }, code: { S: code }, at: { S: at }, recheckAfter: { S: "2027-01-20T00:00:00.000Z" } }; return store.seen(host).then(seen => seen.recheckAfter); };
+  assert.equal(await old("dropped.example", "club", "NO_DATE", "2026-12-20T09:00:00.000Z"), "");
+  for (const [kind, code, at] of [["radio", "NO_DATE", "2026-12-20T09:00:00.000Z"], ["outlet", "NO_DATE", "2026-12-20T09:00:00.000Z"], ["club", "STALE", "2026-12-20T09:00:00.000Z"], ["club", "NO_DATE", "2026-12-28T09:00:00.000Z"]]) assert.equal(await old("waits.example", kind, code, at), "2027-01-20T00:00:00.000Z", `${kind} ${code}`);
   assert.equal(await store.seen("not a host"), null, "a host the table can't key is simply not seen");
   // Part 3c: a site that refused us rests 90 days, read with the place in one go; the owner's Never wins over everything.
   assert.ok(await store.siteAnswered("refusing.example", "refused"), "a refusal is kept as the site's lesson");
