@@ -110,6 +110,19 @@ export function releaseMail({ story, link, to, outletName = "", unsubscribeLink 
   return { subject, text, html, raw: lines.join("\r\n") };
 }
 
+// One test email to DanzStak's own press mailbox and nobody else, built like the real ones, so the Unsubscribe in it can be
+// pressed for real before a release goes out. It touches no ledger. Once that address has unsubscribed it is refused, as an outlet is.
+export const TEST_TO = /^press\+unsub-test[a-z0-9-]{0,20}@danzstak\.com$/;
+export const TEST_STORY = Object.freeze({ headline: "TEST: press email from Sigmund", body: "This is a test of DanzStak's press emails. It went only to DanzStak's own mailbox.\n\nPress Unsubscribe below to check that it works." });
+export async function runPressTest({ store, send, to }) {
+  const report = { test: true, sent: 0, stopped: "" };
+  if (!TEST_TO.test(String(to || ""))) return { ...report, stopped: "NOT_OUR_ADDRESS" };
+  if ((await store.suppressed([to])).has(to)) return { ...report, stopped: "UNSUBSCRIBED" };
+  const mail = releaseMail({ story: TEST_STORY, link: "https://danzstak.com/signal.html", to, outletName: "DanzStak", unsubscribeLink: await store.unsubscribeLink(to) });
+  await send(mail.raw, { release: "test" });
+  return { ...report, sent: 1, stopped: "DONE" };
+}
+
 // One pass: pick, brake-check, claim each slot, send, record. store and send are injected (tests use fakes).
 // countOnly (the dry run): picks and counts who would get it, even before the story is out, and sends nothing.
 export async function runPress({ store, send, now = () => Date.now(), log = () => {}, countOnly = false }) {

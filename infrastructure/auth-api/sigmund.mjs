@@ -23,6 +23,7 @@ import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
+import { WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
@@ -260,7 +261,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|job|act|did)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -591,6 +592,23 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // One step of a job in the member's own browser (sigmund-works.mjs). Part of the paid version, like files: the same accounts have it.
+  async function work(event, userId, body, language, say, ai) {
+    if (!docs || !await docs.onFor(userId)) return reply(event, 403, { error: docWords(language).off, paid: true });
+    const ask = cleanWork(body.work); if (!ask) return reply(event, 400, { error: say.ask });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    try {
+      const result = await ai.complete({ purpose: "write", system: workSystem(language, day()), user: workWords(ask, fence), schema: WORK_SCHEMA, maxTokens: 3000 });
+      await addCost(costCents(result)).catch(() => {});
+      const next = checkWork(result.json, ask); if (!next) throw new Error("no next step");
+      return reply(event, 200, { ...next, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    } catch (error) {
+      log("sigmund job step not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
+      return reply(event, 502, { error: say.failed || say.off });
+    }
+  }
+
   // "anybody should be able to post a gig in sigmund" (owner 2026-12-26; posted-gigs.mjs): he fills the form from their words for one question,
   // given back when he fails. Posting, pitching, closing and reporting cost none.
   async function gig(event, userId, body, language, say, ai) {
@@ -699,6 +717,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const ai = await resolve(llm);
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
     if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
+    if (body.work && typeof body.work === "object") return work(event, userId, body, language, say, ai);
     if (body.book && typeof body.book === "object") return book(event, userId, body, language, say, ai);
     if (body.gig && typeof body.gig === "object") return gig(event, userId, body, language, say, ai);
     if (body.message && typeof body.message === "object") return socialMessage(event, userId, body, language, say, ai);
