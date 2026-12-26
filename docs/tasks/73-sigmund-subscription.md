@@ -10,6 +10,7 @@
 - On reading an agreement before signing: "i think this should be for the paid version of sigmund"
 - Asked if members keep attaching files free until then: "no attachments are for the paid version"; for the Eroticon and DanzStak accounts: "yes keep attachments for me to demo"
 - Asked "does Sigmund only write the press release, or also send it to outlets?": "Write and send"
+- On the price, later the same day: "$1 a day for the sigmund artist manager is a good price", "$30 a month"
 - "but not chrges ever on the eroticon and danzstak account for any product"
 
 The rest is Claude's proposal.
@@ -22,10 +23,13 @@ The rest is Claude's proposal.
 | Club pitches | Pay as today | 10 a month: the contact, the booking email and its one follow-up |
 | Files in Ask Sigmund | No. Pasting words still works | Yes: agreements, riders, statements, screenshots. Sigmund reads them and makes suggestions |
 | Flyers (owner 26 Dec: "this will be a paid feature of sigmund", "in the monthly plan") | No: Sigmund writes the flyer's words. Promoters selling tickets here keep their free ones | Yes: three to choose from each time (spec 79). Claude's proposal: 3 different flyers in 24 hours, counted on the server before the plan is sold |
+| The manager's week (spec 80) | To decide with the owner | "What should I do this week" from the artist's own shows, follow-ups and fees |
 | Press release | Pay as today | 1 a month: Sigmund writes it, and after the artist's yes it goes to The Signal's outlets (sold alone at $29, $31.74 with the fee) |
 | More | Wait for tomorrow | Credits (approved 18 Dec): 50 for $6.30, 150 for $13.72, 500 for $37.10. More pitches at today's prices |
 
 - **The artist pays $31.80:** $30 and the 6% buyer fee. Shown as $31.80 a month everywhere.
+- **To ask the owner:** exactly $30 with the fee inside, which is what "$1 a day" says, or $31.80 as above.
+- **The name to ask about:** the owner said "sigmund artist manager". Until that is settled, Sigmund still says he works like a manager and is nobody's legal manager or licensed agent (owner, 21 Dec).
 - **Compared with today:** 10 contacts ($8.95) and 10 booking emails ($27.50) are $36.45.
 - **What it costs DanzStak (estimate):** about 3 cents a question, from 835 answers in the 14 days to 26 Dec (about 12,200 tokens in, 450 out, at the prices in `sigmund.mjs`, plus a search). 300 is about $10; 20 a day would have been about $20. Stripe's fee and the emails are on top.
 - **Paying members get their own allowance.** Today everyone shares one $15 a day; a busy day must never stop someone who pays.
