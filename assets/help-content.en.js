@@ -56,12 +56,12 @@
         "With Sigmund's browser extension, he puts names, titles and codes into the SoundExchange and The MLC forms with you. The other sites' rules don't allow it, or he couldn't read them, so there you copy.",
         "ID, tax, bank, signature and Submit are always yours. DanzStak never asks for a Social Security number, a bank number or a password. Royalties are never promised: a sign-up lets you collect what is due.",
         "Once a day Sigmund looks for your new records on Deezer and Apple Music, from your published EPK. When one is out, a notice opens his chat and he shows you how to fill out the forms. You can switch it off on the Royalties page." ] },
-      { id: "beforeSign", q: "How do I check terms before I sign?", a: [
+      { id: "beforeSign", q: "How do I check an agreement before I sign?", a: [
         { price: "Free" },
-        "Music HQ → Read before you sign (it's in the Menu). Paste the terms of a festival, a distributor or a label.",
-        "Sigmund points out five things, in their own words: fees, paying to play, who keeps the rights, how long it lasts and how to leave. What isn't in the text says so, and he suggests questions to ask.",
-        "This isn't legal advice, and Sigmund never tells you to sign or not to sign. He can miss things. Have a music lawyer read it all before you sign.",
-        "The text goes to the AI service that writes his answer. DanzStak doesn't keep it. Each reading uses one of your questions for the day. For a PDF or a photo, attach it to a question in Ask Sigmund." ] },
+        "Tap Sigmund, then the paperclip beside the box, and attach the agreement: a PDF, a text file or photos of the pages. Up to 3 files, 10 pages each. Then ask him what to look at.",
+        "Sigmund lays it out in plain words, points to fees, paying to play, who keeps the rights, how long it lasts and how to leave, says what is missing, and suggests what to ask for.",
+        "These are suggestions, not legal advice, and he never tells you to sign or not to sign. He can miss things. Have a music lawyer read it all before you sign.",
+        "The file goes to the AI service that writes his answer and stays in your own private folder. Forget my chats and notes deletes it. It uses one of your questions for the day." ] },
       { id: "numbers", q: "How does My Numbers work?", a: [
         { price: "Free" },
         "Music HQ → My Numbers shows the records you sold over 7, 30 or 90 days, by release, by format and by day.",

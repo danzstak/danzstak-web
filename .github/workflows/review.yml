@@ -352,7 +352,6 @@ jobs:
             '.\browser-checks\epk-bandcamp.cjs'
             '.\browser-checks\saved-gigs.cjs'
             '.\browser-checks\epk-from-page.cjs'
-            '.\browser-checks\before-you-sign.cjs'
             '.\browser-checks\royalties.cjs'
             '.\browser-checks\epk-press-saved.cjs'
             '.\browser-checks\royalty-check.cjs'

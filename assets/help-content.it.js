@@ -50,12 +50,12 @@
         "Con l'estensione di Sigmund, lui mette nomi, titoli e codici nei moduli di SoundExchange e The MLC insieme a te. Le regole degli altri siti non lo permettono, o non ha potuto leggerle, quindi lì copi tu.",
         "Documento, tasse, banca, firma e Invia sono sempre tuoi. DanzStak non chiede mai codici fiscali, numeri di conto o password. Le royalty non sono mai promesse: l'iscrizione ti permette di incassare ciò che ti spetta.",
         "Una volta al giorno Sigmund cerca le tue nuove uscite su Deezer e Apple Music, dal tuo EPK pubblicato. Quando ne trova una, un avviso apre la sua chat e lui ti mostra come compilare i moduli. Puoi spegnerlo nella pagina Royalty." ] },
-      { id: "beforeSign", q: "Come controllo le condizioni prima di firmare?", a: [
+      { id: "beforeSign", q: "Come controllo un accordo prima di firmare?", a: [
         { price: "Gratis" },
-        "Music HQ → Leggi prima di firmare (è nel Menu). Incolla le condizioni di un festival, un distributore o un'etichetta.",
-        "Sigmund ti indica cinque cose, con le loro parole: costi, pagare per suonare, a chi restano i diritti, quanto dura e come uscirne. Se nel testo qualcosa manca, te lo dice, e ti suggerisce le domande da fare.",
-        "Non è un parere legale, e Sigmund non ti dice mai di firmare o di non firmare. Può sfuggirgli qualcosa. Prima di firmare, fai leggere tutto a un avvocato musicale.",
-        "Il testo va al servizio di IA che scrive la risposta. DanzStak non lo conserva. Ogni lettura usa una delle tue domande del giorno. Un PDF o una foto si allegano a una domanda in Chiedi a Sigmund." ] },
+        "Tocca Sigmund, poi la graffetta accanto al campo, e allega l'accordo: un PDF, un file di testo o le foto delle pagine. Fino a 3 file, 10 pagine ciascuno. Poi chiedigli cosa guardare.",
+        "Sigmund te lo spiega con parole semplici, ti indica costi, pagare per suonare, a chi restano i diritti, quanto dura e come uscirne, ti dice cosa manca e suggerisce cosa chiedere.",
+        "Sono suggerimenti, non un parere legale, e non ti dice mai di firmare o di non firmare. Può sfuggirgli qualcosa. Prima di firmare, fai leggere tutto a un avvocato musicale.",
+        "Il file va al servizio di IA che scrive la risposta e resta nella tua cartella privata. Dimentica chat e note lo cancella. Usa una delle tue domande del giorno." ] },
       { id: "numbers", q: "Come funziona I miei numeri?", a: [
         { price: "Gratis" },
         "Music HQ → I miei numeri mostra i dischi venduti in 7, 30 o 90 giorni, per uscita, per formato e per giorno.",
