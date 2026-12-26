@@ -1,7 +1,7 @@
 "use strict";
-// On DanzStak's own track lists, EPK, Signal and Open calls pages only: says the extension is here, passes on the one thing the member
+// On DanzStak's own track lists, EPK, Signal, Royalties and Open calls pages only: says the extension is here, passes on the one thing the member
 // taps to send, and tells the page what became of it. Before the member agreed, only the ask goes on, never the details.
-document.documentElement.dataset.sigmundExtension = "6";
+document.documentElement.dataset.sigmundExtension = "7";
 document.dispatchEvent(new CustomEvent("danzstak:sigmund-extension"));
 window.addEventListener("message", async event => {
   if (event.source !== window || event.origin !== location.origin) return;
@@ -12,7 +12,7 @@ window.addEventListener("message", async event => {
     if (asks[3] === "ask") window.postMessage({ type: `danzstak:sigmund-${asks[2]}`, [asks[2]]: found }, location.origin);
     return;
   }
-  const data = event.data, message = data?.type === "danzstak:track-list" ? { type: "track-list", list: data.list } : data?.type === "danzstak:act" ? { type: "act", kit: data.kit, epkUrl: data.epkUrl, photos: data.photos } : data?.type === "danzstak:release" ? { type: "release", story: data.story } : null;
+  const data = event.data, message = data?.type === "danzstak:track-list" ? { type: "track-list", list: data.list } : data?.type === "danzstak:act" ? { type: "act", kit: data.kit, epkUrl: data.epkUrl, photos: data.photos } : data?.type === "danzstak:release" ? { type: "release", story: data.story } : data?.type === "danzstak:royalty" ? { type: "royalty", sheet: data.sheet } : null;
   if (!message) return;
   let answer;
   try { answer = await chrome.runtime.sendMessage(await sigmundAgreed.has() ? message : { type: "ask" }); } catch { /* the extension was updated or switched off since this page opened */ }

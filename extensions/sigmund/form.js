@@ -116,7 +116,7 @@
   }
   const photoTypes = (field, label) => match.photo(label) && !match.yours(about(field)) ? ["image/jpeg", "image/png"].filter(type => { const takes = (field.accept || "").toLowerCase().split(",").map(part => part.trim()).filter(Boolean); return !takes.length || takes.some(part => part === type || part === "image/*" || part === "*/*" || (type === "image/jpeg" ? [".jpg", ".jpeg"] : [".png"]).includes(part)); }) : [];
 
-  async function fill({ act, release, mode }) {
+  async function fill({ act, release, royalty, mode }) {
     // Tapped again: the boxes in view are done afresh, and photos and other pages stay as they are.
     lastMode = mode; unmark(); const afresh = item => here(item) && !item.file; filled = [...filled.filter(item => !afresh(item)), ...takeBack(filled.filter(afresh))]; yours = yours.filter(item => !here(item));
     const fields = every(), all = fields.filter(shown), had = filled.length + yours.length;
@@ -137,7 +137,7 @@
           continue;
         }
         if (!usable(field)) continue;
-        const found = match.answer(label, type, act, release, mode), most = match.limit(`${label} | ${field.placeholder || ""} | ${byIds(field.getAttribute("aria-describedby"))}`, field.maxLength);
+        const found = mode === "royalty" ? match.royal(label, royalty) : match.answer(label, type, act, release, mode), most = match.limit(`${label} | ${field.placeholder || ""} | ${byIds(field.getAttribute("aria-describedby"))}`, field.maxLength);
         Object.assign(item, { fact: found.fact, value: found.values.find(value => match.fits(value, most) && (type === "textarea" || !value.includes("\n"))) || "" });
       }
       return items;
@@ -150,6 +150,8 @@
     const asks = pattern => best.some(item => pattern.test(match.plain(item.label))), split = asks(/\b(area|country) code\b/), address = asks(/\b(street|address line|postal|zip|postcode|state|province|country|venue|event)\b/), mailing = asks(/\b(street|address line|postal|zip|postcode|venue|event)\b/);
     for (const item of best) if (split && item.fact === "bookingPhone" || address && item.fact === "hometown" && /^(city|town|citta|ville|ciudad)\b/.test(match.plain(item.label)) || mailing && item.fact === "country") item.value = "";
     // A page the form drew again has new boxes: his own words in them are still his to undo.
+    // One song, one writer: a second row of writer boxes stays empty.
+    const once = new Set(); if (mode === "royalty") for (const item of best) if (item.value) { if (once.has(item.fact)) item.value = ""; else once.add(item.fact); }
     const page = best.map(item => item.label).join("|"), gone = [...filled, ...yours].filter(item => item.page === page && !item.field.isConnected); filled = filled.filter(item => !gone.includes(item)); yours = yours.filter(item => !gone.includes(item));
     for (const { field, fields, label, value, picks } of best) {
       const item = { field, fields, label: label.slice(0, 120), value, page };

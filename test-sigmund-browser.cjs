@@ -44,7 +44,7 @@ for (const site of sites.off) { assert.ok(["terms", "unread", "home"].includes(s
 // What it asks Chrome for, and what its code can't do.
 const manifest = JSON.parse(read("extensions/sigmund/manifest.json")), code = name => read(`extensions/sigmund/${name}.js`);
 assert.deepEqual(manifest.permissions, ["storage", "activeTab", "scripting"]); assert.equal(manifest.host_permissions, undefined); assert.equal(manifest.optional_host_permissions, undefined); assert.equal(manifest.externally_connectable, undefined); assert.ok(manifest.description.length <= 132);
-for (const at of manifest.content_scripts.flatMap(script => script.matches)) assert.match(at, /^https:\/\/danzstak\.com\/(setlists|epk|booking|signal)/);
+for (const at of manifest.content_scripts.flatMap(script => script.matches)) assert.match(at, /^https:\/\/danzstak\.com\/(setlists|epk|booking|royalties|signal)/);
 // One click in the whole extension, inside press(): a choice, or the Next button nextButton() found.
 assert.equal(code("form").match(/\.click\(/g).length, 1); assert.match(code("form"), /function press\(node, what\) \{ if \(what === "choice" \? isChoice\(node\) : what === "next" && node === nextButton\(\)\) node\.click\(\); \}/);
 assert.equal(code("form").match(/\.files\s*=/g).length, 1, "a file only from attach()");
@@ -63,7 +63,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
   const EPK = "https://danzstak.com/epk.html", sent = { type: "act", kit, epkUrl: "" };
   hear.installed({ reason: "update" }); assert.equal(opened.length, 0); hear.installed({ reason: "install" }); assert.deepEqual(opened, ["chrome-extension://x/welcome.html"]);
   assert.deepEqual(await say(sent, EPK), { ok: false, reason: "consent" }); assert.deepEqual(session, {}, "nothing kept before the yes"); assert.equal(opened.length, 2, "the question is shown instead");
-  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 6 }, "only the yes itself outlives the browser");
+  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 7 }, "only the yes itself outlives the browser");
   assert.deepEqual(await say(sent, EPK), { ok: true, reason: "" }); assert.equal(session.act.artistName, "Night Shift");
   const photo = { name: "Live", type: "image/jpeg", data: "/9j/AAAA" }; await say({ ...sent, photos: [photo, { ...photo, type: "text/html" }] }, EPK); assert.deepEqual(session.photos.map(item => item.name), ["Live.jpg"]); await say(sent, EPK); assert.equal(session.photos.length, 1, "the same act keeps its photos"); await say({ ...sent, kit: { ...kit, artistName: "Other" } }, EPK); assert.equal(session.photos.length, 0, "another act's photos never stay behind"); assert.deepEqual(await say(sent, "https://danzstak.com/booking.html?tab=calls"), { ok: true, reason: "" });
   for (const [message, url] of [[sent, "https://danzstak.com/shows.html"], [sent, "https://danzstak.com/setlists.html"], [sent, "https://evil.example/epk.html"], [{ type: "act", kit: {} }, EPK], [{ type: "constructor" }, EPK], [null, EPK]]) assert.deepEqual(await say(message, url), { ok: false, reason: "nothing" });

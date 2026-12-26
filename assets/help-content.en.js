@@ -49,6 +49,13 @@
         "The day after a gig on your calendar, DanzStak reminds you once, and once more on day 3 if there is no list. You can turn this off at the bottom of Track lists.",
         "Track lists → My songs → Royalty check compares your society's own list of your works with My songs. You download or copy that list yourself, and it's read on your device and not kept. You see what isn't on it, titles that are nearly the same, and songs you can add. It compares titles only, and changes nothing at your society."
       ] },
+      { id: "royalties", q: "How do I sign up for royalties?", a: [
+        { price: "Free" },
+        "Music HQ → Royalties (it's in the Menu). A few questions show which sign-ups you need: ASCAP or BMI, SoundExchange, The MLC, Songtrust or the Harry Fox Agency, or your own country's society.",
+        "Type your details and your songs once, with each writer and share. Every organization's page then gives you its form's link, your answers to copy, and what only you can do.",
+        "With Sigmund's browser extension, he puts names, titles and codes into the SoundExchange and The MLC forms with you. The other sites' rules don't allow it, or he couldn't read them, so there you copy.",
+        "ID, tax, bank, signature and Submit are always yours. DanzStak never asks for a Social Security number, a bank number or a password. Royalties are never promised: a sign-up lets you collect what is due.",
+        "Once a day Sigmund looks for your new records on Deezer and Apple Music, from your published EPK. When one is out, a notice opens his chat and he shows you how to fill out the forms. You can switch it off on the Royalties page." ] },
       { id: "beforeSign", q: "How do I check terms before I sign?", a: [
         { price: "Free" },
         "Music HQ → Read before you sign (it's in the Menu). Paste the terms of a festival, a distributor or a label.",

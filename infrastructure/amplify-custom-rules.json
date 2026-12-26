@@ -300,6 +300,11 @@
     "status": "301"
   },
   {
+    "source": "/royalties.html/",
+    "target": "/royalties.html",
+    "status": "301"
+  },
+  {
     "source": "/shows.html/",
     "target": "/shows.html",
     "status": "301"
