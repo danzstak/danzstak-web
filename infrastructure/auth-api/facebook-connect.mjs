@@ -7,10 +7,13 @@
 // opens it to everyone). The Page key is kept encrypted, on the server only; never in an answer, an address or a log.
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import { INTRO_MOST } from "./sigmund-page.mjs";
+import { createInstagram } from "./instagram-posts.mjs";
 import { GIG_CARD, POSTS_KEY, POST_ACTIONS, createPosts, houseName } from "./facebook-posts.mjs";
 
 export const GRAPH = "https://graph.facebook.com/v27.0", DIALOG = "https://www.facebook.com/v27.0/dialog/oauth", CALLBACK = "https://api.danzstak.com/facebook/callback", HOME = "https://danzstak.com/facebook-page.html";
 export const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_read_user_content", "pages_manage_metadata", "pages_manage_posts", "pages_manage_engagement"];
+// Asked only when the member taps Add Instagram: Facebook refuses the whole request when the app doesn't have one of them yet.
+export const IG_SCOPES = ["instagram_basic", "instagram_content_publish"];
 export const PAGE_KEY = "FACEBOOK#PAGE", STATE_KEY = "FACEBOOK#STATE", PLAN_KEY = "FACEBOOK#PLAN", UNDO_KEY = "FACEBOOK#UNDO";
 // DanzStak's own posts always show the logo (owner 2026-12-26: "on any ad on any post always use the logo"): this page's link card carries it.
 export { GIG_CARD };
@@ -28,7 +31,7 @@ export function doublesOf(posts, pageId) {
 }
 
 // store: get(userId, key) → object | null; put(userId, key, value); take(userId, key) → the value, removed in the same step, or null.
-export function createFacebook({ secret, store, authenticate, isOwner, corsHeaders, allowedOrigin = () => true, write, pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
+export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, corsHeaders, allowedOrigin = () => true, write, pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) }), go = location => ({ statusCode: 302, headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" }, body: "" });
   async function keys(userId) { const found = await secret().catch(() => null); if (!found?.appId || !found.appSecret || !/^[a-f0-9]{64}$/.test(found.tokenKey || "")) return null; return found.open === true || await isOwner(userId) ? found : null; }
   // One call to Meta. The token goes in the body or a header-safe query on graph.facebook.com only; an error keeps Meta's number, never its text.
@@ -42,13 +45,14 @@ export function createFacebook({ secret, store, authenticate, isOwner, corsHeade
     const form = new FormData(); for (const [name, value] of Object.entries({ ...params, access_token: token, appsecret_proof: createHmac("sha256", app.appSecret).update(token).digest("hex") })) form.set(name, value); form.set("source", new Blob([file.bytes], { type: file.type }), file.type === "image/png" ? "picture.png" : "picture.jpg");
     const response = await fetchImpl(`${GRAPH}${path}`, { method: "POST", redirect: "error", signal: AbortSignal.timeout(12000), body: form }), data = await response.json().catch(() => ({})); if (!response.ok || data.error || !data.id) { const error = new Error("facebook refused"); error.code = Number(data.error?.code || response.status); throw error; } return data;
   }
-  const posts = createPosts({ store, graph, photo, pictures, write, reply, randomId, clock, log });
-  const pageOf = async (userId, app) => { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return null; try { return { id: kept.id, name: kept.name, house: houseName(kept.name) && await isOwner(userId), token: unseal(kept.token, app.tokenKey, userId) }; } catch { return null; } };
+  const instagram = createInstagram({ store, queue, graph, pictures, randomId, clock, log, wait, pageOf: async userId => { const app = await keys(userId), page = app && await pageOf(userId, app); return page ? { ...page, app } : null; } });
+  const posts = createPosts({ instagram, store, graph, photo, pictures, write, reply, randomId, clock, log });
+  const pageOf = async (userId, app) => { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return null; try { return { id: kept.id, name: kept.name, house: houseName(kept.name) && await isOwner(userId), token: unseal(kept.token, app.tokenKey, userId), ...(kept.instagram ? { instagram: kept.instagram } : {}) }; } catch { return null; } };
 
   async function connect(event) {
     const userId = await authenticate(event); if (!userId) return go("https://api.danzstak.com/auth/login?next=%2Ffacebook-page.html"); const app = await keys(userId); if (!app) return go(HOME);
-    const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES });
-    return go(`${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: SCOPES.join(","), auth_type: "rerequest" })}`);
+    const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES, ...(event.queryStringParameters?.instagram === "1" ? { instagram: true } : {}) });
+    return go(`${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: [...SCOPES, ...(event.queryStringParameters?.instagram === "1" ? IG_SCOPES : [])].join(","), auth_type: "rerequest" })}`);
   }
   async function callback(event) {
     const said = event.queryStringParameters || {}, userId = await authenticate(event), back = how => go(`${HOME}?facebook=${how}`); if (!userId) return back("signin");
@@ -57,7 +61,7 @@ export function createFacebook({ secret, store, authenticate, isOwner, corsHeade
       const first = await graph("/oauth/access_token", { params: { client_id: app.appId, redirect_uri: CALLBACK, client_secret: app.appSecret, code: said.code } });
       const long = await graph("/oauth/access_token", { params: { grant_type: "fb_exchange_token", client_id: app.appId, client_secret: app.appSecret, fb_exchange_token: first.access_token } });
       const { data = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } });
-      const pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId) }));
+      const old = await store.get(userId, PAGE_KEY), pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}) }));
       if (!pages.length) return back("nopage"); await store.take(userId, PLAN_KEY); await store.take(userId, UNDO_KEY); await store.take(userId, POSTS_KEY);
       // The person's own key is dropped here: only the chosen Page's is kept.
       if (pages.length === 1) { await store.put(userId, PAGE_KEY, pages[0]); return back("connected"); }
@@ -67,7 +71,9 @@ export function createFacebook({ secret, store, authenticate, isOwner, corsHeade
 
   async function status(userId, app) {
     const kept = await store.get(userId, PAGE_KEY), undo = await store.get(userId, UNDO_KEY), owner = await isOwner(userId); if (kept?.choices) return kept.until > clock() ? { available: true, choices: kept.choices.map(({ id, name }) => ({ id, name })), owner } : { available: true, owner };
-    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name, ...(houseName(kept.name) && owner ? { house: true } : {}) } } : {}), ...(undo ? { undo: true } : {}) };
+    // The Instagram account linked to that Page, looked up until there is one.
+    if (kept?.token && app && kept.wanted && !kept.instagram) { const page = await pageOf(userId, app), found = page && (await graph(`/${page.id}`, { app, token: page.token, params: { fields: "instagram_business_account{id,username}" } }).catch(error => { log("instagram not found", { code: Number(error?.code) || 0 }); return {}; })).instagram_business_account; if (/^\d{1,30}$/.test(found?.id || "")) { kept.instagram = { id: found.id, name: text(found.username).slice(0, 60) }; await store.put(userId, PAGE_KEY, kept); } }
+    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name, ...(houseName(kept.name) && owner ? { house: true } : {}), ...(kept.instagram ? { instagram: { name: kept.instagram.name } } : owner ? { addInstagram: kept.wanted ? "unlinked" : "ask" } : {}) } } : {}), ...(undo ? { undo: true } : {}) };
   }
   async function look(event, userId, app, body, language) {
     const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true });
@@ -102,10 +108,12 @@ export function createFacebook({ secret, store, authenticate, isOwner, corsHeade
   }
 
   async function handle(event, method, path) {
-    if (method === "GET" && path === "/facebook/connect") return connect(event); if (method === "GET" && path === "/facebook/callback") return callback(event); if (method !== "POST" || path !== "/sigmund/chat") return null;
+    if (method === "GET" && path === "/facebook/connect") return connect(event); if (method === "GET" && path === "/facebook/callback") return callback(event);
+    if (method === "GET" && path.startsWith("/facebook/picture/")) { const bytes = await instagram.picture(path.slice(18)).catch(() => null); return bytes ? { statusCode: 200, headers: { "content-type": "image/jpeg", "cache-control": "no-store", "x-robots-tag": "noindex" }, body: Buffer.from(bytes).toString("base64"), isBase64Encoded: true } : { statusCode: 404, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: '{"error":"Not found."}' }; }
+    if (method !== "POST" || path !== "/sigmund/chat") return null;
     let body; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } const ask = body?.facebook; if (!ask || typeof ask !== "object") return null;
     if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
-    if (ask.action === "disconnect") { for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
+    if (ask.action === "disconnect") { await instagram.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
     const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
     try {
       if (ask.action === "status") return reply(event, 200, await status(userId, app));
@@ -115,5 +123,5 @@ export function createFacebook({ secret, store, authenticate, isOwner, corsHeade
       return reply(event, 400, { error: "Unknown action." });
     } catch (error) { log("facebook failed", { action: ["look", "apply", "undo", "pick", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
   }
-  return { handle };
+  return { handle, instagram: instagram.run };
 }

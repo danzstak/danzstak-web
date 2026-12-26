@@ -41,7 +41,19 @@ Meta's own permission, its Pages API v27.0 (`facebook-connect.mjs`). Read 26 Dec
 - **DanzStak's own Page** (the name, and an owner's account): his own voice, as DanzStak's AI, never a person (`HOUSE_VOICE`); subjects with a source (`HOUSE_SUBJECTS`, from his teacher) and today's open calls. A post with a picture gets the logo drawn on; one without gets the logo card.
 - **Not tried on Facebook itself yet:** pictures in a scheduled post, moving one, and whether outsiders see the posts before Meta's review.
 - **Not decided:** the Page's name, profile picture and cover. They stay as they are until the owner says.
-- **Instagram, next:** Meta documents no "post later" there, so DanzStak's server has to hold the post and send it at its time. It needs a professional account linked to the Page and new permissions. Same box, same Coming up.
+- **Instagram:** part 4.
+
+## Part 4: Instagram too (26 Dec 2026)
+
+Owner: "and instagram too". Extension 2.2.0 and `instagram-posts.mjs`. Same box, same Yes, same Coming up; each post says where it goes: both, only Facebook, only Instagram.
+
+- **Meta's rules, read 26 Dec 2026** (developers.facebook.com/docs/instagram-platform/content-publishing and the ig-user/media and media_publish references): a professional account linked to the Page; `instagram_basic` and `instagram_content_publish` on top of the Page's permissions; JPEG only, 8 MB, 4:5 to 1.91:1, 320 to 1440 wide, "on a public server"; no scheduling; a container lasts 24 hours.
+- **DanzStak keeps the post and sends it.** The row sits with the member's own records. A queue row says only whose post is due and when; whoever takes it out sends it, so it goes up once. When Instagram doesn't answer, he asks it whether the post is up before trying again. After six tries it stops and says so in Coming up.
+- **The timer:** an EventBridge rule `DANZSTAK-Instagram-Posts`, every 5 minutes, on DANZSTAK-Auth-API with the input `{"source":"danzstak.instagram"}`. Set up once by hand (the deploy role can't make it). **Until it exists nothing goes to Instagram**, so set it up before offering Add Instagram.
+- **The picture** opens at `/facebook/picture/<64 letters>.jpg` from ten minutes before the post until it is up.
+- **Permissions are asked only on Add Instagram.** Facebook refuses the whole request when the app lacks one, so plain Connect Facebook asks for what it always did. Until Meta's review only DanzStak's owners see it.
+- **A picture that doesn't fit** gets white at its sides, never a cut. DanzStak's own post without a picture shows the logo card.
+- **Not tried on Instagram itself yet.** Meta's guide says the Page's key publishes; its reference says the person's. The Page's is the one kept, so that is tried first.
 
 ### Tell Sigmund what you want (26 Dec 2026)
 

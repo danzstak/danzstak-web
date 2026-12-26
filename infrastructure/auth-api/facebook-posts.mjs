@@ -2,29 +2,32 @@
 // (developers.facebook.com/docs/pages-api/posts, .../graph-api/reference/page/scheduled_posts, .../page/photos, .../page-post): Facebook holds the post
 // and puts it up itself; "between 10 minutes and 30 days"; a scheduled post's photo goes up first with published=false and temporary=true; "An app can
 // only update a Page post if the post was made using that app".
+// A post can go to the linked Instagram account too, or only there (where: facebook, instagram, both): instagram-posts.mjs keeps and sends that one.
 //   { facebook: { action } }: plan (writes, changes nothing), schedule (after the Yes, once), coming, move, cancel
+import { fitsInstagram } from "./instagram-posts.mjs";
 import { LATEST, POSTS_MOST, POST_WORDS, SOONEST, validZone } from "./sigmund-posts.mjs";
 
 export const POSTS_KEY = "FACEBOOK#POSTS", GIG_CARD = "https://danzstak.com/gigs.html?src=facebook";
 export const POST_ACTIONS = Object.freeze(["plan", "schedule", "coming", "move", "cancel"]);
 // DanzStak's own Page: its name says so and one of DanzStak's owners connected it. A Page of that name on another account is nobody special.
 export const houseName = name => /\bdanzstak\b/i.test(String(name || ""));
-const HOUR = 3600000, text = value => String(value ?? "").trim(), OLD = "This list is old. Ask Sigmund again.", TIME = "Facebook takes a post 10 minutes to 30 days ahead. Pick another time.";
+const HOUR = 3600000, text = value => String(value ?? "").trim(), OLD = "This list is old. Ask Sigmund again.", NO_PICTURE = "Instagram needs a picture on every post.", TIME = "Facebook takes a post 10 minutes to 30 days ahead. Pick another time.";
 
 // graph and photo are Meta's calls (facebook-connect.mjs); pictures(userId, keys, language) → the member's own checked uploads.
-export function createPosts({ store, graph, photo, pictures, write, reply, randomId, clock, log }) {
+export function createPosts({ instagram, store, graph, photo, pictures, write, reply, randomId, clock, log }) {
   const moment = value => { const at = typeof value === "number" || /^\d+$/.test(value || "") ? Number(value) * 1000 : Date.parse(value || ""); return Number.isFinite(at) ? at : 0; };
   const inTime = at => at >= clock() + SOONEST && at <= clock() + LATEST;
+  async function all(userId, page, call) { const [there, here] = await Promise.all([coming(page, call), instagram.coming(userId, page)]); return [...there, ...here].sort((a, b) => a.at.localeCompare(b.at)); }
   async function coming(page, call) {
     const { data } = await call(`/${page.id}/scheduled_posts`, { params: { fields: "id,message,scheduled_publish_time", limit: "100" } });
     return (Array.isArray(data) ? data : []).filter(post => /^[\d_]{3,80}$/.test(post?.id || "")).map(post => ({ id: post.id, text: text(post.message).slice(0, POST_WORDS), at: moment(post.scheduled_publish_time) })).filter(post => post.at).sort((a, b) => a.at - b.at).map(post => ({ ...post, at: new Date(post.at).toISOString() }));
   }
   async function plan(event, userId, page, call, body, language) {
     if (!validZone(body.zone)) return reply(event, 400, { error: "Unknown time zone." }); const keys = Array.isArray(body.files) ? body.files.slice(0, 3).map(String) : [], house = page.house === true;
-    const [now, feed, later] = await Promise.all([call(`/${page.id}`, { params: { fields: "about,description" } }), call(`/${page.id}/feed`, { params: { fields: "message,created_time,from", limit: "15" } }), coming(page, call)]);
+    const [now, feed, later] = await Promise.all([call(`/${page.id}`, { params: { fields: "about,description" } }), call(`/${page.id}/feed`, { params: { fields: "message,created_time,from", limit: "15" } }), all(userId, page, call)]);
     const own = (Array.isArray(feed.data) ? feed.data : []).filter(post => post?.from?.id === page.id && text(post.message)).slice(0, 8);
     const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 1500) || "(empty)"}`, "Newest posts:", ...own.map(post => text(post.message).slice(0, 250)), "Already scheduled:", ...later.slice(0, 20).map(post => `${post.at}: ${post.text.slice(0, 120)}`)].join("\n").slice(0, 6000);
-    const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house, instagram: Boolean(page.instagram) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     const id = randomId(); if (found.posts.length) await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: found.posts.length, files: keys, until: clock() + HOUR });
     return reply(event, 200, { plan: id, say: found.say, posts: found.posts, asksLeftToday: found.asksLeftToday });
   }
@@ -34,11 +37,15 @@ export function createPosts({ store, graph, photo, pictures, write, reply, rando
     const posts = Array.isArray(body.posts) ? body.posts : [], kept = await store.get(userId, POSTS_KEY); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: OLD });
     if (!posts.length || posts.length > Math.min(kept.count, POSTS_MOST) || posts.some(post => !text(post?.text) || [...text(post.text)].length > POST_WORDS || !Number.isInteger(post.picture) || post.picture < 0 || post.picture > kept.files.length)) return reply(event, 400, { error: "Check the words: one is empty or too long." });
     if (posts.some(post => !inTime(Date.parse(post.at)))) return reply(event, 400, { error: TIME });
+    const there = post => post.where !== "instagram", here = post => ["instagram", "both"].includes(post.where);
+    if (posts.some(post => post.where !== undefined && !["facebook", "instagram", "both"].includes(post.where)) || posts.some(here) && !page.instagram) return reply(event, 400, { error: "Add your Instagram on DanzStak first." });
+    if (posts.some(post => here(post) && !post.picture && !page.house)) return reply(event, 400, { error: NO_PICTURE });
     let files = []; if (posts.some(post => post.picture)) { const loaded = await pictures(userId, kept.files, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; }
+    if (posts.some(post => here(post) && post.picture && !fitsInstagram(files[post.picture - 1]))) return reply(event, 400, { error: "Instagram can't take that picture. Add it again in Sigmund." });
     if (!await store.take(userId, POSTS_KEY)) return reply(event, 409, { error: OLD });
-    const ends = clock() + 18000, done = [];
+    const keptFile = post => kept.files[post.picture - 1], ends = clock() + 18000, done = [];
     const one = async (post, index) => {
-      const at = Math.floor(Date.parse(post.at) / 1000), message = text(post.text), told = { index, ok: false, at: post.at };
+      const at = Math.floor(Date.parse(post.at) / 1000), message = text(post.text), told = { index, ok: false, at: post.at }; if (!there(post)) return;
       try {
         if (clock() > ends) { done.push(told); return; }
         const params = { message, published: "false", scheduled_publish_time: String(at), unpublished_content_type: "SCHEDULED" };
@@ -48,22 +55,33 @@ export function createPosts({ store, graph, photo, pictures, write, reply, rando
       } catch (error) { log("facebook post not scheduled", { picture: Boolean(post.picture), code: Number(error?.code) || 0 }); done.push({ ...told, ...(error?.code === 190 ? { reconnect: true } : {}) }); }
     };
     for (let at = 0; at < posts.length; at += 4) await Promise.all(posts.slice(at, at + 4).map((post, index) => one(post, at + index)));
-    const later = await coming(page, call).catch(() => null);
+    let later = await coming(page, call).catch(() => null);
     for (const item of done) if (!item.ok && later?.some(post => post.text === text(posts[item.index].text) && Math.abs(Date.parse(post.at) - Date.parse(item.at)) < 60000)) item.ok = true;
+    // Then Instagram, on DanzStak's own list. One that missed says where, so only that place is tried again.
+    for (const [index, post] of posts.entries()) if (here(post)) {
+      const ok = await instagram.schedule(userId, page, { text: text(post.text), at: post.at, file: post.picture ? keptFile(post) : "", house: page.house === true }).catch(error => { log("instagram post not kept", { reason: error?.name || "Error" }); return false; });
+      const told = done.find(item => item.index === index); if (!told) done.push({ index, ok, at: post.at, ...(ok ? {} : { missed: "instagram" }) }); else if (!ok) { told.missed = told.ok ? "instagram" : "both"; told.ok = false; } else if (!told.ok) told.missed = "facebook";
+    }
+    if (later) later = await all(userId, page, call).catch(() => null);
     const missed = done.filter(item => !item.ok).length, again = missed && later ? randomId() : ""; if (again) await store.put(userId, POSTS_KEY, { ...kept, plan: again, count: missed });
     return reply(event, 200, { done: done.sort((a, b) => a.index - b.index), ...(again ? { plan: again } : {}), ...(later ? { coming: later } : {}) });
   }
   // One post on Facebook's own list of what is coming. The rest stays as it is.
-  async function change(event, page, call, body) {
-    const later = await coming(page, call), post = later.find(item => item.id === body.id); if (!post) return reply(event, 409, { error: "That post isn't scheduled any more.", coming: later });
+  async function change(event, userId, page, call, body) {
+    if (String(body.id).startsWith("ig_")) {
+      if (body.action === "move" && !inTime(Date.parse(body.at))) return reply(event, 400, { error: TIME }); const why = await instagram.change(userId, page, body), list = await all(userId, page, call);
+      return why ? reply(event, 409, { error: why === "gone" ? "That post isn't scheduled any more." : "That post is going up now. Look at Instagram.", coming: list }) : reply(event, 200, { coming: list });
+    }
+    const more = await instagram.coming(userId, page), withMore = list => [...list, ...more].sort((a, b) => a.at.localeCompare(b.at));
+    const later = await coming(page, call), post = later.find(item => item.id === body.id); if (!post) return reply(event, 409, { error: "That post isn't scheduled any more.", coming: withMore(later) });
     const at = Date.parse(body.at); if (body.action === "move" && !inTime(at)) return reply(event, 400, { error: TIME });
     try { await call(`/${post.id}`, body.action === "move" ? { method: "POST", params: { scheduled_publish_time: String(Math.floor(at / 1000)) } } : { method: "DELETE" }); }
-    catch (error) { if (error?.code === 190) throw error; log("facebook post not changed", { action: body.action, code: Number(error?.code) || 0 }); return reply(event, 409, { error: "Facebook didn't let Sigmund change that post. Change it on Facebook.", coming: later }); }
-    return reply(event, 200, { coming: await coming(page, call).catch(() => body.action === "move" ? later.map(item => item.id === post.id ? { ...item, at: new Date(at).toISOString() } : item) : later.filter(item => item.id !== post.id)) });
+    catch (error) { if (error?.code === 190) throw error; log("facebook post not changed", { action: body.action, code: Number(error?.code) || 0 }); return reply(event, 409, { error: "Facebook didn't let Sigmund change that post. Change it on Facebook.", coming: withMore(later) }); }
+    return reply(event, 200, { coming: withMore(await coming(page, call).catch(() => body.action === "move" ? later.map(item => item.id === post.id ? { ...item, at: new Date(at).toISOString() } : item) : later.filter(item => item.id !== post.id))) });
   }
   return async (event, userId, app, page, body, language) => {
     const call = (path, options = {}) => graph(path, { app, token: page.token, ...options });
     if (body.action === "plan") return plan(event, userId, page, call, body, language); if (body.action === "schedule") return schedule(event, userId, page, call, body, language, app);
-    if (body.action === "coming") return reply(event, 200, { coming: await coming(page, call) }); return change(event, page, call, body);
+    if (body.action === "coming") return reply(event, 200, { coming: await all(userId, page, call) }); return change(event, userId, page, call, body);
   };
 }

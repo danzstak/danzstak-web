@@ -110,6 +110,7 @@ import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
 import { createPostedGigs, gigPitchFields } from "./posted-gigs.mjs";
 import { createFacebook } from "./facebook-connect.mjs";
+import { isInstagramInvoke } from "./instagram-posts.mjs";
 import { pickClubs, planRun } from "./sigmund-booking.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
@@ -942,7 +943,14 @@ const facebook = createFacebook({
   store: {
     get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
     put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),
-    take: async (userId, key) => facebookData((await db.send(new DeleteItemCommand({ ...facebookRow(userId, key), ReturnValues: "ALL_OLD" }))).Attributes)
+    take: async (userId, key) => facebookData((await db.send(new DeleteItemCommand({ ...facebookRow(userId, key), ReturnValues: "ALL_OLD" }))).Attributes),
+    list: async (userId, prefix) => { const out = []; let ExclusiveStartKey; do { const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :user AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":user": { S: userId }, ":prefix": { S: prefix } }, ConsistentRead: true, ExclusiveStartKey })); for (const item of page.Items || []) { const value = facebookData(item); if (value) out.push({ key: item.tourId.S, value }); } ExclusiveStartKey = page.LastEvaluatedKey; } while (ExclusiveStartKey); return out; }
+  },
+  // Whose Instagram post is due and when, nothing else (instagram-posts.mjs).
+  queue: {
+    put: async ({ at, userId, id }) => { const key = `${at}#${userId}#${id}`; await db.send(new PutItemCommand({ TableName: toursTable, Item: facebookRow("INSTAGRAM#DUE", key).Key })); return key; },
+    take: async key => Boolean(key && (await db.send(new DeleteItemCommand({ ...facebookRow("INSTAGRAM#DUE", key), ReturnValues: "ALL_OLD" }))).Attributes),
+    due: async until => ((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :due AND tourId <= :until", ExpressionAttributeValues: { ":due": { S: "INSTAGRAM#DUE" }, ":until": { S: `${until}~` } }, ConsistentRead: true, Limit: 25 }))).Items || []).map(item => { const [, userId, id] = item.tourId.S.split("#"); return { key: item.tourId.S, userId, id }; })
   },
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
   write: (event, userId, body) => sigmundHandler()({ ...event, isBase64Encoded: false, body: JSON.stringify(body) })
@@ -9036,7 +9044,7 @@ const OPENAI_APPS_CHALLENGE_PATH = "/.well-known/openai-apps-challenge";
 const OPENAI_APPS_CHALLENGE_TOKEN = "duXdasngdOvf2JpbBa_shUV3b7v-75LiYVhhSE8Nee4";
 const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body: OPENAI_APPS_CHALLENGE_TOKEN });
 
-export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await facebook.instagram() : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
