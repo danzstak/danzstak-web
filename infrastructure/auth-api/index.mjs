@@ -158,6 +158,7 @@ import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
+import { deskFacts, deskItem } from "./sigmund-manager.mjs";
 import { createMyNumbers } from "./my-numbers.mjs";
 import { createSavedGigs } from "./saved-gigs.mjs";
 import { createSignalChart } from "./signal-chart.mjs";
@@ -552,6 +553,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
   ownNumbers: userId => myNumbers.forSigmund(userId),
+  ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
   booking: { plan: sigmundRun },
@@ -8293,6 +8295,14 @@ async function bookingOwnShow(userId, data, reply) {
     throw error;
   }
   return reply(200, { ownShows: result.shows, ...(result.show ? { show: result.show } : {}), revision });
+}
+
+// The member's own shows, pitches and follow-ups, for "what should I do this week" (sigmund-manager.mjs). Read only.
+async function sigmundDesk(userId, today) {
+  const [workspace, sends] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true })), bookingSendItems(userId)]);
+  let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
+  const venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends));
+  return deskItem(deskFacts({ venues, ownShows: storedOwnShows(saved.ownShows), followedUp: new Set(sends.filter(item => item.followUpTo?.S).map(item => item.venueKey?.S)), today }));
 }
 
 // Sigmund lines up the clubs the member ticked (sigmund-booking.mjs): their own saved clubs, their own published EPK, their own dates taken.
