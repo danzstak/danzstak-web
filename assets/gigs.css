@@ -16,3 +16,8 @@
 .gig-sigmund img{flex:none;border-radius:50%;object-fit:cover}
 .gig-sigmund p{margin:0}
 .gig-signal{display:block;width:72px;height:72px;margin:14px 0;border-radius:10px}
+.gig-aim{margin:24px 0 8px}
+.gig-aim h2{margin-top:0}
+.gig-aim .gig-find{margin:14px 0 0}
+.howto .gig-list .gig-head{margin:22px 0 10px;padding:0;border:0;background:none}
+.gig-head h2{margin:0}
