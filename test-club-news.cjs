@@ -59,8 +59,9 @@ const assert = require("node:assert/strict");
 
   const fs = require("node:fs");
   const lambda = fs.readFileSync("infrastructure/auth-api/press-autosend-lambda.mjs", "utf8");
-  assert.match(lambda, /event\?\.clubNews/); assert.match(lambda, /clubnews#\$\{CLUB_NEWS\.id\}/);
+  assert.match(lambda, /event\?\.clubNews/); assert.match(lambda, /LEDGER_CLUBS = `press#\$\{CLUB_NEWS\.id\}`/);
   const t = fs.readFileSync("infrastructure/sigmund-press/template.yaml", "utf8");
+  assert.match(t, /LeadingKeys: \[.settings., .press#\*.\]/); // the club ledger must sit inside the keys the role may write
   assert.match(t, /contacts\/assets\.json/); assert.match(t, /cron\(5 17 \? \* \* \*\)/); assert.match(t, /\{"clubNews":true\}/);
   console.log("club news tests passed");
 })().catch(error => { console.error(error); process.exit(1); });

@@ -133,10 +133,10 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
   };
 }
 
-// DanzStak News for clubs (club-news.mjs). Its own ledger (clubnews#<id>, a hash of each address), its own switch
+// DanzStak News for clubs (club-news.mjs). Its own ledger (press#<id>, inside the role's press# keys, a hash of each address), its own switch
 // (settings / club-news, enabled), the press sender's unsubscribe key and suppression checks.
 export function createClubStore({ db, s3, D, S3, env, press }) {
-  const memory = env.MEMORY_TABLE, contacts = env.CONTACTS_BUCKET, LEDGER_CLUBS = `clubnews#${CLUB_NEWS.id}`;
+  const memory = env.MEMORY_TABLE, contacts = env.CONTACTS_BUCKET, LEDGER_CLUBS = `press#${CLUB_NEWS.id}`;
   let assetsCache = null, ledgerCache = null;
   const ledgerItems = async () => {
     if (ledgerCache) return ledgerCache;
