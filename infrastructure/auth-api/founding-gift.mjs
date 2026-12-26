@@ -66,10 +66,10 @@ export function createFoundingGift({
     catch (error) { if (alreadyGiven(error)) return "already"; throw error; }
   }
 
-  // Called once a sign-in completes, with signupCap.claim's answer. Only a new place under the limit gives; it never
+  // Called once a sign-in completes, with signupCap.claim's answer. Every new account while the gift is on (signup-cap.mjs GIFT_ON); it never
   // stops a sign-in.
   async function onSignup(accountId, seat) {
-    if (!seat?.ok || seat.existing !== false || seat.pass || seat.unchecked) return "none";
+    if (!seat?.ok || seat.existing !== false || seat.pass || seat.gift === false || seat.unchecked) return "none";
     try { return await give(accountId, { via: "signup", by: "signup" }); }
     catch (error) { log("Founding gift could not be given", error?.name || "Error"); return "failed"; }
   }

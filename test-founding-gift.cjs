@@ -72,6 +72,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
     assert.equal(await g.onSignup(b, { ok: true, existing: true }), "none", "a second sign-in gives nothing");
     assert.equal(await g.onSignup(b, { ok: true, existing: false, pass: true }), "none", "a place past the limit (waitlist pass) gets nothing");
     assert.equal(await g.onSignup(b, { ok: true, existing: false, unchecked: true }), "none", "an unchecked place gets nothing");
+    assert.equal(await g.onSignup(b, { ok: true, existing: false, gift: false }), "none", "once the owner takes the gift off: in, no gift");
     assert.equal(await g.onSignup(b, { ok: false }), "none", "a refused sign-up gets nothing");
     assert.equal(await g.onSignup(b, null), "none");
     assert.equal(store.calls.length, 2, "only the two tries for the new place wrote");

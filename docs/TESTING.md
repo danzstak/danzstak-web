@@ -5,8 +5,7 @@ broken, and what doesn't work yet.
 
 ## Getting in
 
-1. Open the link you were sent, or go to **danzstak.com**, and tap **Sign Up**. The first 250 accounts get in; after
-   that you join the waitlist.
+1. Open the link you were sent, or go to **danzstak.com**, and tap **Sign Up**. Anyone can join.
 2. Choose your name and @username.
 3. Add DanzStak to your home screen (your browser's menu → **Add to Home screen** or **Install**). Test from that icon:
    it's the app people will use.

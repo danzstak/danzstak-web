@@ -43,6 +43,17 @@
     const host = url.hostname.toLowerCase().replace(/\.$/, "");
     return off.find(site => host === site.host || host.endsWith(`.${site.host}`))?.why || "";
   }
-  const api = { off, read, reason };
+  // Private messages, one person at a time, Send always the member's (docs/tasks/70-social-messages.md). fill: the terms read on that date bar
+  // spam and collecting data, and say nothing against a member's own words put in their own message box. copy: automated messages or any
+  // automated means barred (LinkedIn, WhatsApp, YouTube), or terms not read. Nothing else is done on these sites.
+  const chats = { fill: [["facebook.com", "2026-12-26"], ["messenger.com", "2026-12-26"], ["tiktok.com", "2026-12-26"], ["bsky.app", "2026-12-26"]], copy: ["instagram.com", "threads.net", "threads.com", "x.com", "twitter.com", "linkedin.com", "reddit.com", "whatsapp.com", "youtube.com", "discord.com", "snapchat.com", "telegram.org"] };
+  function chat(address) {
+    let url; try { url = new URL(address); } catch { return ""; }
+    const host = url.hostname.toLowerCase().replace(/\.$/, ""), at = name => host === name || host.endsWith(`.${name}`);
+    return url.protocol !== "https:" ? "" : chats.fill.some(([name]) => at(name)) ? "fill" : chats.copy.some(at) ? "copy" : "";
+  }
+  // The member's own Facebook Page: only words they send over, into the box they tapped (docs/tasks/72-facebook-page.md; terms as for chats above).
+  const pageBox = address => { try { const url = new URL(address), host = url.hostname.toLowerCase(); return url.protocol === "https:" && (host === "facebook.com" || host.endsWith(".facebook.com")); } catch { return false; } };
+  const api = { pageBox, chats, chat, off, read, reason };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundSites = api;
 })(typeof self === "undefined" ? this : self);

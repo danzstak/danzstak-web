@@ -411,7 +411,7 @@
   }
 
   // Every platform spot opens with a picture: Sigmund's face, or the spot's own drawing (vector, in colour, with a little motion).
-  const SPOT_ART = new Set(["epk", "ai-epk", "booking", "newsletters", "sync", "bazaar", "places"]);
+  const SPOT_ART = new Set(["epk", "ai-epk", "booking", "newsletters", "sync", "bazaar", "gigs"]);
   function spotArt(spot) {
     const art = el("span", "sg-spot__art");
     const src = spot.id === "sigmund" ? "/assets/sigmund-face.jpg" : SPOT_ART.has(spot.id) ? `/assets/signal/spots/${spot.id}.svg?v=1` : "";
@@ -422,27 +422,22 @@
   // ---- The platform between the stories (spec 58 v2): spots from signal-spots.json, never a price (owner 16 Dec: "no prices in ads").
   async function loadSpots() {
     let data;
-    try { data = await (await fetch("/assets/signal-spots.json?v=3", { cache: "no-cache" })).json(); } catch { return; }
+    try { data = await (await fetch("/assets/signal-spots.json?v=4", { cache: "no-cache" })).json(); } catch { return; }
     const pick = map => (map && (map[language] || map.en)) || "";
-    let places = null;
-    const placesSpot = (data.spots || []).find(spot => spot.places);
-    if (placesSpot) {
-      try { const doors = await (await fetch(`${API}/signup/status`, { cache: "no-store" })).json(); if (doors && doors.open && Number(doors.left) > 0) places = Number(doors.left); } catch { places = null; }
-    }
     const card = spot => {
       const words = pick(spot.words);
       const box = el("div", "sg-spot");
       // The tile's words sit over its picture, like a magazine card.
       const art = spotArt(spot), over = el("span", "sg-spot__over");
-      over.append(el("span", "sg-spot__tag", words.tag || pick(data.tag)), el("b", "sg-spot__name", String(words.name || "").replace("{n}", places)));
-      art.append(over); box.append(art);
-      // No prices or costs in a spot (owner 16 Dec: "no prices in ads"); only the places spot has a line here.
-      if (spot.places && words.price) box.append(el("span", "sg-spot__price", words.price));
+      over.append(el("span", "sg-spot__tag", words.tag || pick(data.tag)), el("b", "sg-spot__name", String(words.name || "")));
+      // The logo on every ad (owner 26 Dec 2026: "on any ad on any post always use the logo").
+      const logo = el("img", "sg-spot__logo"); logo.src = "/assets/danzstak-logo-192.png"; logo.alt = "DanzStak"; logo.width = 48; logo.height = 48; logo.loading = "lazy"; logo.decoding = "async";
+      art.append(over, logo); box.append(art);
       box.append(el("p", "sg-spot__copy", words.copy || ""));
       const go = el("a", "sg-spot__go", `${words.go} →`); go.href = spot.link; box.append(go);
       return box;
     };
-    const shown = (data.spots || []).filter(spot => !spot.places || (places && !who.signedIn));
+    const shown = data.spots || [];
     byId("sgSpots1").replaceChildren(...shown.slice(0, 4).map(card));
     byId("sgSpots2").replaceChildren(...shown.slice(4, 8).map(card));
 

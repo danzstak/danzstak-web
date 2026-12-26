@@ -11,7 +11,7 @@
 
   function open({ venues, first = "", opener, beforePay = async () => {} }) {
     if (!window.danzstakSheet || !venues.length) return null;
-    const chosen = new Set(venues.some(venue => venue.venueKey === first) ? [first] : []);
+    const chosen = new Set(venues.map(venue => venue.venueKey).filter(key => [].concat(first).includes(key)).slice(0, MAX));
     const box = el("div", "unlock-sheet"), list = el("ul", "unlock-sheet__list"), sum = el("p", "unlock-sheet__sum"), status = el("p", "unlock-sheet__status");
     const all = el("button", "ds-pill unlock-sheet__all"), pay = el("button", "ds-btn ds-btn--go ds-btn--block unlock-sheet__pay");
     all.type = pay.type = "button"; status.setAttribute("role", "status"); sum.setAttribute("aria-live", "polite");

@@ -59,6 +59,13 @@ const checks = [
     status: 404,
     body: json => Boolean(json && json.error),
   },
+  // The public gig list (owner 2026-12-26): open to everyone, and no address of an organiser's page in it.
+  {
+    name: "Auth API (public gig list)",
+    path: "/gigs/open",
+    status: 200,
+    body: json => Array.isArray(json?.calls) && json.calls.every(call => call.title && !("page" in call) && !("apply" in call)),
+  },
   // EPK search (owner 2026-11-30): anyone can look up a published EPK; one letter is too short, so it answers 400 itself.
   {
     name: "Auth API (EPK search)",
@@ -73,7 +80,7 @@ const checks = [
     status: 200,
     body: json => Boolean(json) && Array.isArray(json.epks) && Array.isArray(json.verified),
   },
-  // Doors open for 250 accounts: the landing page asks this before it offers Sign Up.
+  // The landing page asks this before it offers Sign Up.
   {
     name: "Auth API (sign-up places)",
     path: "/signup/status",

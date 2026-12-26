@@ -1,0 +1,111 @@
+// Connect Facebook (owner 2026-12-26: "i should able tp type clean up my page and sigmud does the tasks on meta"; "Facebook first";
+// docs/tasks/72-facebook-page.md part 2). Meta's own permission: the member presses Allow on Facebook and picks a Page; Sigmund reads that Page,
+// lists every change, and after one Yes makes them. Meta's guides, read 26 Dec 2026 (developers.facebook.com/docs/pages-api/manage-pages,
+// .../posts, .../facebook-login/guides/advanced/manual-flow, .../access-tokens/get-long-lived, .../graph-api/guides/secure-requests).
+//   GET  /facebook/connect, /facebook/callback     POST /sigmund/chat { facebook: { action } }: status, pick, look, apply, undo, disconnect
+// Off without the secret danzstak/meta/app-key {"appId","appSecret","tokenKey"}. Until Meta's review only DanzStak's owners see it ("open": true
+// opens it to everyone). The Page key is kept encrypted, on the server only; never in an answer, an address or a log.
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
+import { INTRO_MOST } from "./sigmund-page.mjs";
+
+export const GRAPH = "https://graph.facebook.com/v27.0", DIALOG = "https://www.facebook.com/v27.0/dialog/oauth", CALLBACK = "https://api.danzstak.com/facebook/callback", HOME = "https://danzstak.com/facebook-page.html";
+export const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_read_user_engagement", "pages_manage_metadata", "pages_manage_posts", "pages_manage_engagement"];
+export const PAGE_KEY = "FACEBOOK#PAGE", STATE_KEY = "FACEBOOK#STATE", PLAN_KEY = "FACEBOOK#PLAN", UNDO_KEY = "FACEBOOK#UNDO";
+// DanzStak's own posts always show the logo (owner 2026-12-26: "on any ad on any post always use the logo"): this page's link card carries it.
+export const GIG_CARD = "https://danzstak.com/gigs.html?src=facebook";
+const TEN_MINUTES = 600000, HOUR = 3600000, DAY = 86400000, REMOVE_MOST = 20, WORDS = { about: INTRO_MOST, description: 2000, pinned: 2000, post1: 2000, post2: 2000, post3: 2000 }, LATER = { post1: 2, post2: 4, post3: 6 };
+const text = value => String(value ?? "").trim(), hash = value => createHash("sha256").update(String(value)).digest("hex"), same = value => text(value).normalize("NFC").toLowerCase().replace(/\s+/g, " ");
+
+export function seal(value, key, owner) { const iv = randomBytes(12), cipher = createCipheriv("aes-256-gcm", Buffer.from(key, "hex"), iv).setAAD(Buffer.from(owner)), body = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]); return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64"); }
+export function unseal(value, key, owner) { const raw = Buffer.from(value, "base64"), open = createDecipheriv("aes-256-gcm", Buffer.from(key, "hex"), raw.subarray(0, 12)).setAAD(Buffer.from(owner)); open.setAuthTag(raw.subarray(12, 28)); return Buffer.concat([open.update(raw.subarray(28)), open.final()]).toString("utf8"); }
+
+// The Page's own posts with the same words twice or more: the newest stays, the others may go. Only the Page's own, only long enough to be sure.
+export function doublesOf(posts, pageId) {
+  const seen = new Map(), out = [];
+  for (const post of [...posts].filter(post => post?.from?.id === pageId && same(post.message).length >= 25).sort((a, b) => String(b.created_time).localeCompare(String(a.created_time)))) { const key = same(post.message); if (seen.has(key)) out.push({ id: post.id, text: text(post.message).slice(0, 200), at: String(post.created_time || "").slice(0, 10) }); else seen.set(key, post.id); }
+  return out.slice(0, REMOVE_MOST);
+}
+
+// store: get(userId, key) → object | null; put(userId, key, value); take(userId, key) → the value, removed in the same step, or null.
+export function createFacebook({ secret, store, authenticate, isOwner, corsHeaders, allowedOrigin = () => true, write, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
+  const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) }), go = location => ({ statusCode: 302, headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" }, body: "" });
+  async function keys(userId) { const found = await secret().catch(() => null); if (!found?.appId || !found.appSecret || !/^[a-f0-9]{64}$/.test(found.tokenKey || "")) return null; return found.open === true || await isOwner(userId) ? found : null; }
+  // One call to Meta. The token goes in the body or a header-safe query on graph.facebook.com only; an error keeps Meta's number, never its text.
+  async function graph(path, { method = "GET", token = "", app, params = {} } = {}) {
+    const query = new URLSearchParams(params); if (token) { query.set("access_token", token); query.set("appsecret_proof", createHmac("sha256", app.appSecret).update(token).digest("hex")); }
+    const url = `${GRAPH}${path}`, response = await fetchImpl(method === "POST" ? url : `${url}?${query}`, { method, redirect: "error", signal: AbortSignal.timeout(8000), ...(method === "POST" ? { headers: { "content-type": "application/x-www-form-urlencoded" }, body: query.toString() } : {}) }), data = await response.json().catch(() => ({}));
+    if (!response.ok || data.error) { const error = new Error("facebook refused"); error.code = Number(data.error?.code || response.status); throw error; } return data;
+  }
+  const pageOf = async (userId, app) => { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return null; try { return { id: kept.id, name: kept.name, token: unseal(kept.token, app.tokenKey, userId) }; } catch { return null; } };
+
+  async function connect(event) {
+    const userId = await authenticate(event); if (!userId) return go("https://api.danzstak.com/auth/login?next=%2Ffacebook-page.html"); const app = await keys(userId); if (!app) return go(HOME);
+    const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES });
+    return go(`${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: SCOPES.join(","), auth_type: "rerequest" })}`);
+  }
+  async function callback(event) {
+    const said = event.queryStringParameters || {}, userId = await authenticate(event), back = how => go(`${HOME}?facebook=${how}`); if (!userId) return back("signin");
+    const asked = await store.take(userId, STATE_KEY), app = await keys(userId); if (!app || !asked || asked.until < clock() || !said.state || hash(said.state) !== asked.state) return back("failed"); if (said.error || !said.code) return back("cancelled");
+    try {
+      const first = await graph("/oauth/access_token", { params: { client_id: app.appId, redirect_uri: CALLBACK, client_secret: app.appSecret, code: said.code } });
+      const long = await graph("/oauth/access_token", { params: { grant_type: "fb_exchange_token", client_id: app.appId, client_secret: app.appSecret, fb_exchange_token: first.access_token } });
+      const { data = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } });
+      const pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId) }));
+      if (!pages.length) return back("nopage"); await store.take(userId, PLAN_KEY); await store.take(userId, UNDO_KEY);
+      // The person's own key is dropped here: only the chosen Page's is kept.
+      if (pages.length === 1) { await store.put(userId, PAGE_KEY, pages[0]); return back("connected"); }
+      await store.put(userId, PAGE_KEY, { choices: pages, until: clock() + TEN_MINUTES }); return back("pick");
+    } catch (error) { log("facebook not connected", { code: Number(error?.code) || 0 }); return back("failed"); }
+  }
+
+  async function status(userId, app) {
+    const kept = await store.get(userId, PAGE_KEY), undo = await store.get(userId, UNDO_KEY), owner = await isOwner(userId); if (kept?.choices) return kept.until > clock() ? { available: true, choices: kept.choices.map(({ id, name }) => ({ id, name })), owner } : { available: true, owner };
+    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name } } : {}), ...(undo ? { undo: true } : {}) };
+  }
+  async function look(event, userId, app, body, language) {
+    const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true });
+    const [now, feed] = await Promise.all([graph(`/${page.id}`, { app, token: page.token, params: { fields: "about,description,website" } }), graph(`/${page.id}/feed`, { app, token: page.token, params: { fields: "id,message,created_time,from", limit: "50" } })]);
+    const posts = Array.isArray(feed.data) ? feed.data : [], own = posts.filter(post => post?.from?.id === page.id && text(post.message));
+    const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 2500) || "(empty)"}`, now.website ? `Website: ${text(now.website).slice(0, 200)}` : "Website: (empty)", "Newest posts:", ...own.slice(0, 10).map(post => `${String(post.created_time).slice(0, 10)}: ${text(post.message).slice(0, 250)}`)].join("\n").slice(0, 6000);
+    const out = await write(event, userId, { page: { goal: body.goal, epk: body.epk, now: seen }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const before = { about: text(now.about), description: text(now.description) }, changes = found.pieces.map(piece => { const id = piece.id === "intro" ? "about" : piece.id === "about" ? "description" : piece.id; return { id, text: piece.text, ...(id in before ? { before: before[id] } : { on: LATER[id] ? new Date(clock() + LATER[id] * DAY).toISOString() : "" }) }; }), doubles = doublesOf(posts, page.id), plan = randomId();
+    await store.put(userId, PLAN_KEY, { plan, page: page.id, goal: body.goal === "gigs" ? "gigs" : "", before, changes: changes.map(({ id }) => id), doubles: doubles.map(({ id }) => id), until: clock() + HOUR });
+    return reply(event, 200, { plan, page: { name: page.name }, first: found.first, works: found.works, fixes: found.fixes, changes, doubles, asksLeftToday: found.asksLeftToday });
+  }
+  // After the member's Yes: only what was listed, only once. Words first, then posts, then the doubles.
+  async function apply(event, userId, app, body) {
+    const changes = Array.isArray(body.changes) ? body.changes : [], remove = Array.isArray(body.remove) ? [...new Set(body.remove)] : []; const kept = await store.get(userId, PLAN_KEY), page = await pageOf(userId, app);
+    if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: "This list is old. Look at your Page again first." });
+    if (!changes.length && !remove.length || changes.some(change => !kept.changes.includes(change?.id) || !text(change.text) || [...text(change.text)].length > WORDS[change.id]) || new Set(changes.map(change => change.id)).size !== changes.length || remove.some(id => !kept.doubles.includes(id))) return reply(event, 400, { error: "Check the words: one is empty or too long." });
+    if (!await store.take(userId, PLAN_KEY)) return reply(event, 409, { error: "This list is old. Look at your Page again first." });
+    const done = [], undo = { page: page.id, posts: [], until: clock() + 30 * DAY }, ends = clock() + 20000, call = (path, options) => graph(path, { app, token: page.token, ...options });
+    const run = async (id, work) => { if (clock() > ends) { done.push({ id, ok: false }); return; } try { await work(); done.push({ id, ok: true }); } catch (error) { log("facebook change refused", { what: /^\d/.test(id) ? "remove" : id, code: Number(error?.code) || 0 }); done.push({ id, ok: false, ...(error?.code === 190 ? { reconnect: true } : {}) }); } };
+    for (const change of changes) {
+      if (change.id in kept.before) await run(change.id, async () => { await call(`/${page.id}`, { method: "POST", params: { [change.id]: text(change.text) } }); undo[change.id] = kept.before[change.id]; });
+      else await run(change.id, async () => { const later = LATER[change.id], made = await call(`/${page.id}/feed`, { method: "POST", params: { message: text(change.text), ...(kept.goal === "gigs" ? { link: GIG_CARD } : {}), ...(later ? { published: "false", scheduled_publish_time: String(Math.floor(clock() / 1000) + later * 86400) } : {}) } }); if (made.id) undo.posts.push(String(made.id)); });
+    }
+    for (let at = 0; at < remove.length; at += 4) await Promise.all(remove.slice(at, at + 4).map(id => run(id, () => call(`/${id}`, { method: "DELETE" }))));
+    if (undo.posts.length || "about" in undo || "description" in undo) await store.put(userId, UNDO_KEY, undo);
+    return reply(event, 200, { done, undo: Boolean(undo.posts.length || "about" in undo || "description" in undo) });
+  }
+  // The words as they were, and the posts he put up taken down. A post that was deleted can't come back.
+  async function undo(event, userId, app) {
+    const page = await pageOf(userId, app), old = await store.take(userId, UNDO_KEY); if (!page || !old || old.page !== page.id) return reply(event, 409, { error: "There is nothing to take back." }); let failed = 0, call = (path, options) => graph(path, { app, token: page.token, ...options }).catch(() => { failed += 1; });
+    for (const field of ["about", "description"]) if (field in old) await call(`/${page.id}`, { method: "POST", params: { [field]: old[field] } }); for (const id of old.posts) await call(`/${id}`, { method: "DELETE" }); return reply(event, 200, { failed });
+  }
+
+  async function handle(event, method, path) {
+    if (method === "GET" && path === "/facebook/connect") return connect(event); if (method === "GET" && path === "/facebook/callback") return callback(event); if (method !== "POST" || path !== "/sigmund/chat") return null;
+    let body; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } const ask = body?.facebook; if (!ask || typeof ask !== "object") return null;
+    if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
+    if (ask.action === "disconnect") { for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, STATE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
+    const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
+    try {
+      if (ask.action === "status") return reply(event, 200, await status(userId, app));
+      if (ask.action === "pick") { const kept = await store.get(userId, PAGE_KEY), page = kept?.until > clock() && kept.choices?.find(item => item.id === ask.id); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, page); return reply(event, 200, await status(userId, app)); }
+      if (ask.action === "look") return await look(event, userId, app, ask, body.language); if (ask.action === "apply") return await apply(event, userId, app, ask); if (ask.action === "undo") return await undo(event, userId, app);
+      return reply(event, 400, { error: "Unknown action." });
+    } catch (error) { log("facebook failed", { action: ["look", "apply", "undo", "pick", "status"].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
+  }
+  return { handle };
+}

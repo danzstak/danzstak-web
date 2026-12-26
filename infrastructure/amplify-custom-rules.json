@@ -165,6 +165,11 @@
     "status": "301"
   },
   {
+    "source": "/gigs.html/",
+    "target": "/gigs.html",
+    "status": "301"
+  },
+  {
     "source": "/dj-gigs.html/",
     "target": "/dj-gigs.html",
     "status": "301"
@@ -302,6 +307,16 @@
   {
     "source": "/royalties.html/",
     "target": "/royalties.html",
+    "status": "301"
+  },
+  {
+    "source": "/social.html/",
+    "target": "/social.html",
+    "status": "301"
+  },
+  {
+    "source": "/facebook-page.html/",
+    "target": "/facebook-page.html",
     "status": "301"
   },
   {

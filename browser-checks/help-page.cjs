@@ -67,7 +67,7 @@ async function centreTap(page, selector) {
             const p = price && price.getBoundingClientRect(), t = text.getBoundingClientRect();
             return { id: row.parentElement.id, price: price ? price.querySelector(".help-price__usd").textContent : "", euros: price && price.querySelector(".help-price__eur") ? price.querySelector(".help-price__eur").textContent : "", inside: Boolean(p) && p.left >= box.left && p.right <= box.right, apart: Boolean(p) && t.right <= p.left + 0.5 };
           }));
-          assert.equal(rows.length, 21, "every product is listed (Royalties since 26 Dec)");
+          assert.equal(rows.length, 23, "every product is listed (Your Facebook Page since 26 Dec)");
           for (const row of rows) {
             assert.ok(row.price, `${row.id} shows its price`);
             assert.ok(row.inside && row.apart, `${row.id}: the price sits inside the row, beside the question`);

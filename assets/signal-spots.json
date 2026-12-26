@@ -11,6 +11,42 @@
   },
   "spots": [
     {
+      "id": "gigs",
+      "link": "/gigs.html?src=signal",
+      "words": {
+        "en": {
+          "name": "Who wants bands and DJs now?",
+          "copy": "Open calls from festivals and venues, checked every night. See the closing date and whether you have to pay.",
+          "go": "See the open calls"
+        },
+        "it": {
+          "name": "Chi cerca band e DJ adesso?",
+          "copy": "I bandi aperti di festival e locali, controllati ogni notte. Vedi la scadenza e se bisogna pagare.",
+          "go": "Guarda i bandi"
+        },
+        "fr": {
+          "name": "Qui cherche des groupes et des DJ ?",
+          "copy": "Les appels des festivals et des salles, vérifiés chaque nuit. Vous voyez la date limite et s'il faut payer.",
+          "go": "Voir les appels"
+        },
+        "es": {
+          "name": "¿Quién busca bandas y DJ?",
+          "copy": "Convocatorias de festivales y salas, revisadas cada noche. Ves la fecha límite y si hay que pagar.",
+          "go": "Ver convocatorias"
+        },
+        "de": {
+          "name": "Wer sucht gerade Bands und DJs?",
+          "copy": "Offene Ausschreibungen von Festivals und Clubs, jede Nacht geprüft. Mit Bewerbungsschluss und Hinweis, wenn Acts zahlen müssen.",
+          "go": "Ausschreibungen ansehen"
+        },
+        "pt": {
+          "name": "Quem procura bandas e DJs agora?",
+          "copy": "Chamadas abertas de festivais e casas de show, verificadas toda noite. Veja o prazo e se é preciso pagar.",
+          "go": "Ver as chamadas"
+        }
+      }
+    },
+    {
       "id": "epk",
       "link": "/epk.html",
       "words": {
@@ -259,55 +295,6 @@
           "name": "Pergunte ao Sigmund",
           "copy": "Respostas com fontes reais: booking, lançamentos, edição, licenças.",
           "go": "Pergunte"
-        }
-      }
-    },
-    {
-      "id": "places",
-      "link": "https://danzstak.com/?src=signal",
-      "places": true,
-      "words": {
-        "en": {
-          "tag": "Doors open",
-          "name": "Places still open",
-          "copy": "DanzStak is letting in its first members. Pivot off those platforms.",
-          "go": "Claim your place",
-          "price": "Free to join"
-        },
-        "it": {
-          "tag": "Porte aperte",
-          "name": "Posti ancora liberi",
-          "copy": "DanzStak fa entrare i suoi primi membri. Lascia quelle piattaforme.",
-          "go": "Prendi il tuo posto",
-          "price": "Iscrizione gratuita"
-        },
-        "fr": {
-          "tag": "Portes ouvertes",
-          "name": "Places encore libres",
-          "copy": "DanzStak accueille ses premiers membres. Quittez ces plateformes.",
-          "go": "Prendre votre place",
-          "price": "Inscription gratuite"
-        },
-        "es": {
-          "tag": "Puertas abiertas",
-          "name": "Quedan plazas",
-          "copy": "DanzStak abre a sus primeros miembros. Deja esas plataformas.",
-          "go": "Reserva tu plaza",
-          "price": "Registro gratis"
-        },
-        "de": {
-          "tag": "Türen offen",
-          "name": "Noch Plätze frei",
-          "copy": "DanzStak lässt seine ersten Mitglieder rein. Raus aus diesen Plattformen.",
-          "go": "Platz sichern",
-          "price": "Kostenlos beitreten"
-        },
-        "pt": {
-          "tag": "Portas abertas",
-          "name": "Ainda há vagas",
-          "copy": "O DanzStak abre para os primeiros membros. Saia dessas plataformas.",
-          "go": "Garanta sua vaga",
-          "price": "Cadastro grátis"
         }
       }
     }

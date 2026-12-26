@@ -5,7 +5,7 @@
 // - the section nav is sticky, every item is 44px, and centre taps switch sections (Tours narrows the News list);
 // - every story row shows a picture, never a bare letter; the Watch band hides when no story has a video and plays
 //   the provider's player only after a tap;
-// - the platform spots show no prices (owner 16 Dec: "no prices in ads"), "Places still open" only for a visitor;
+// - the platform spots show no prices (owner 16 Dec: "no prices in ads"), the gig list first;
 //   the distribution box never shows an outlet count; Around the scene links out in a new tab;
 // - text on the page reaches 4.5:1 contrast;
 // - the writer still works: Publish your story → write → Preview (every word) → Publish sends exactly what was typed;
@@ -219,12 +219,12 @@ const contrastFailures = page => page.evaluate(() => {
         const rows = page.locator("#signalList .sg-row");
         assert.equal(await rows.count(), 4);
         assert.equal(await page.locator("#signalList .sg-row img.sg-row__pic").count(), 4, `${where}: a picture on every story`);
-        // Spots: the knowledge base's prices; "Places still open" (no count) for a visitor.
+        // Spots: the knowledge base's prices; the gig list first.
         assert.equal(await page.locator(".sg-spot").count(), 8, `${where}: eight platform spots for a visitor`);
         // No prices in ads (owner 16 Dec): no amount on any spot or in the distribution box.
         assert.doesNotMatch((await page.locator(".sg-spot").allTextContents()).join(" "), /[$€£]\s?\d|\d\s?[$€£]|\d+(?:[.,]\d+)?\s?%/, `${where}: no price on any spot`);
-        assert.equal(await page.locator(".sg-spot__price").count(), 1, `${where}: only the places spot has a line under its name`);
-        assert.match(await page.locator(".sg-spot__name").last().textContent(), italian ? /^Posti ancora liberi$/ : /^Places still open$/, `${where}: places still open, no count`);
+        assert.equal(await page.locator(".sg-spot__price").count(), 0, `${where}: no price line`); assert.equal(await page.locator(".sg-spot__logo[alt=DanzStak]").count(), 8, `${where}: the logo on every ad`);
+        assert.match(await page.locator(".sg-spot__name").first().textContent(), italian ? /^Chi cerca band e DJ adesso\?$/ : /^Who wants bands and DJs now\?$/, `${where}: the gig list first`);
         assert.doesNotMatch(await page.locator("#sgDist").textContent(), /[$€£]\s?\d/, `${where}: no price in the distribution box`);
         assert.doesNotMatch(await page.locator("#sgDist").textContent(), /\d+\+/, `${where}: never a made-up outlet count`);
         // Owner 11 Dec: the distribution box sits near the bottom, right above Contact, then the footer.
@@ -323,7 +323,7 @@ const contrastFailures = page => page.evaluate(() => {
         assert.deepEqual(errors, [], `${where}: no page errors`);
         await context.close();
       }
-      // A member, no story with a video: the Watch band hides; no places spot; Get on the list joins DanzStak News.
+      // A member, no story with a video: the Watch band hides; every spot; Get on the list joins DanzStak News.
       if (width === 360 || width === 1280) {
         const { context, page, errors, joined } = await open(browser, width, locale, "writer", { video: false, news: false, past: true });
         await page.waitForSelector("#sgSpots1 .sg-spot");
@@ -333,7 +333,7 @@ const contrastFailures = page => page.evaluate(() => {
         assert.equal(await page.locator("#sgShelf .sg-iss").count(), 1, `${where}: only the closed issue`);
         assert.equal(await page.locator("#sgShelf .sg-iss").getAttribute("href"), "https://danzstak.com/signal/issue/0");
         assert.equal(await page.locator('.sg-nav__item[data-go="back"]').isVisible(), true, `${where}: the Back issues tab shows`);
-        assert.equal(await page.locator(".sg-spot").count(), 7, `${where}: no places spot for a member`);
+        assert.equal(await page.locator(".sg-spot").count(), 8, `${where}: the same spots for a member`);
         await tapCentre(page, page.locator("#sgDistJoin"), width, `${where}: Get on the list`);
         await page.waitForSelector("#sgDistNote:not([hidden])");
         assert.deepEqual(joined, [{ member: "danzstak", language: italian ? "it" : "en" }], `${where}: joins DanzStak News`);

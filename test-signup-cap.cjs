@@ -9,8 +9,8 @@ const { pathToFileURL } = require("node:url");
 const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
 
 (async () => {
-  const { createSignupCap, SIGNUP_CAP, validWaitlistEmail, waitlistLanguage } = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/signup-cap.mjs")).href);
-  assert.equal(SIGNUP_CAP, 250, "the owner's number");
+  const { createSignupCap, SIGNUP_CAP, GIFT_ON, validWaitlistEmail, waitlistLanguage } = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/signup-cap.mjs")).href);
+  assert.equal(SIGNUP_CAP, null, "owner 26 Dec 2026: remove the 250 limit"); assert.equal(GIFT_ON, true, "same day: keep the gift on until the owner says take it off");
 
   const conditional = () => Object.assign(new Error("condition"), { name: "ConditionalCheckFailedException" });
   function world({ existing = 0, cap = 3, created = {}, clock = { now: Date.parse("2026-12-01T10:00:00Z") } } = {}) {
@@ -29,7 +29,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
 
   // Seeded once from the accounts that already exist; they keep their places without being counted twice.
   let w = world({ existing: 2, cap: 4, created: { old1: "2026-11-01T00:00:00.000Z", new1: "2026-12-02T00:00:00.000Z", new2: "2026-12-02T01:00:00.000Z", new3: "2026-12-02T02:00:00.000Z" } });
-  assert.deepEqual(await w.capRule.status(), { open: true, cap: 4, left: 2 }, "and says how many places are left");
+  assert.deepEqual(await w.capRule.status(), { open: true, cap: 4, taken: 2, gift: true, left: 2 }, "and says how many places are left");
   assert.equal(w.table.get("signup-seats").count, 2);
   assert.deepEqual(await w.capRule.claim("old1"), { ok: true, existing: true }, "an account from before the limit is let in");
   assert.equal(w.table.get("signup-seats").count, 2, "and not counted again");
@@ -40,10 +40,15 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.deepEqual(await w.capRule.claim("new3"), { ok: false }, "the place after the last one is refused");
   assert.equal(w.table.get("signup-seats").count, 4, "a refusal takes nothing");
   assert.equal(w.table.has("h(seat:new3)"), false);
-  assert.deepEqual(await w.capRule.status({ fresh: true }), { open: false, cap: 4, left: 0 });
+  assert.deepEqual(await w.capRule.status({ fresh: true }), { open: false, cap: 4, taken: 4, gift: true, left: 0 });
   assert.deepEqual(await w.capRule.claim("new1"), { ok: true, existing: true }, "members still get in when it is full");
   assert.deepEqual(await w.capRule.claim("old1"), { ok: true, existing: true });
   assert.equal(w.calls.list, 1, "the directory is counted once");
+
+  // No limit: everyone gets in, nobody meets the waitlist, and everyone gets the gift until it is switched off.
+  w = world({ existing: 260, cap: null }); assert.deepEqual(await w.capRule.status(), { open: true, cap: null, taken: 260, gift: true });
+  assert.deepEqual(await Promise.all(["n1", "n2"].map(id => w.capRule.claim(id))), [{ ok: true, existing: false }, { ok: true, existing: false }]); assert.equal(w.table.get("signup-seats").count, 262); assert.deepEqual(await w.capRule.claim("n2"), { ok: true, existing: true });
+  assert.deepEqual(await createSignupCap({ ...w.deps, gift: false }).claim("n3"), { ok: true, existing: false, gift: false });
 
   // Many people at once: never more places than the limit.
   w = world({ existing: 0, cap: 5 });
@@ -72,7 +77,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   await rule.status(); const afterFirst = reads; await rule.status(); await rule.status();
   assert.equal(reads, afterFirst, "no table read while the answer is fresh");
   await rule.claim("a");
-  assert.deepEqual(await rule.status(), { open: false, cap: 2, left: 0 }, "a place taken shows straight away");
+  assert.deepEqual(await rule.status(), { open: false, cap: 2, taken: 2, gift: true, left: 0 }, "a place taken shows straight away");
 
   assert.ok(validWaitlistEmail("ana@example.com")); assert.ok(!validWaitlistEmail("ana@")); assert.ok(!validWaitlistEmail("a b@example.com")); assert.ok(!validWaitlistEmail(`${"a".repeat(250)}@example.com`));
   assert.equal(waitlistLanguage("it-IT"), "it"); assert.equal(waitlistLanguage(""), "en"); assert.equal(waitlistLanguage("1x"), "en");
@@ -102,6 +107,6 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   const words = ["Testing is full", "Join the waitlist", "You're on the list. We'll write once when places open.", "That didn't save. Check your connection and try again.", "Already a member? Log In still works.", "Enter a valid email address.", "Email"];
   const i18n = read("assets/i18n.js");
   for (const word of words) assert.ok(i18n.split(JSON.stringify(word) + ":").length - 1 >= 3, `"${word}" is translated (it/fr/es)`);
-  assert.match(read("assets/help-content.en.js"), /Testing is full/, "the Help says what a full house looks like");
+  for (const lang of ["en", "it", "fr", "es"]) assert.doesNotMatch(read(`assets/help-content.${lang}.js`), /Testing is full|limited number of accounts|numero limitato di account|nombre limité de comptes|número limitado de cuentas/, "Help says anyone can join");
   console.log("signup cap: ok");
 })().catch(error => { console.error(error); process.exit(1); });

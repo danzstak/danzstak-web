@@ -1,0 +1,61 @@
+# 73 · Sigmund, $30 a month (plan, nothing built)
+
+## The owner's words, 26 Dec 2026
+
+- "if oyou can get sigmuind dope enough to use as a proper business tool i would start a subsciption for it"
+- "i would do $30 a month with 10 club pitches. and 20 questions day, or a token system"
+- "need to figure out how to charge for sigmund"
+- Asked "Should I write up the $30 plan with 300 questions a month and credits for extra?": "yes make the plan for that"
+- "in the pay for sigmund add 1 press release as well"
+- "but not chrges ever on the eroticon and danzstak account for any product"
+
+The rest is Claude's proposal.
+
+## What it is
+
+| | Free | Sigmund, $30 a month |
+|---|---|---|
+| Questions | 10 a day (members have 30 today) | 300 a month |
+| Club pitches | Pay as today | 10 a month: the contact, the booking email and its one follow-up |
+| Press release | Pay as today | 1. *To ask the owner:* does Sigmund only write it, or does it also go out to The Signal's outlets (sold alone at $29, $31.74 with the fee, once that opens)? |
+| More | Wait for tomorrow | Credits (approved 18 Dec): 50 for $6.30, 150 for $13.72, 500 for $37.10. More pitches at today's prices |
+
+- **The artist pays $31.80:** $30 and the 6% buyer fee. Shown as $31.80 a month everywhere.
+- **Compared with today:** 10 contacts ($8.95) and 10 booking emails ($27.50) are $36.45.
+- **What it costs DanzStak (estimate):** about 3 cents a question, from 835 answers in the 14 days to 26 Dec (about 12,200 tokens in, 450 out, at the prices in `sigmund.mjs`, plus a search). 300 is about $10; 20 a day would have been about $20. Stripe's fee and the emails are on top.
+- **Paying members get their own allowance.** Today everyone shares one $15 a day; a busy day must never stop someone who pays.
+
+## Accounts never charged
+
+The Eroticon and DanzStak accounts are never charged for any DanzStak product, on sale now or later: the subscription, credits, booking emails, contacts, AI EPK, AI profile, AI shop, newsletters, DS number, translation.
+
+- **One check on the server, before every checkout.** For these accounts it gives the product at once, as a gift, and never opens Stripe. No price is shown.
+- **By member ID, in a private setting,** never by name: a name can be changed or copied. The IDs are not in the repository.
+- Gifts are counted apart, so income is never overstated. Sending limits still apply.
+- **To ask the owner:** something bought from another member (a Bazaar item, a ticket) pays that seller. This plan leaves it as it is.
+
+## Rules it changes, only when the owner says go
+
+- KNOWLEDGE-BASE.md: "None. Every purchase is one-time; nothing renews".
+- Spec 12's "tell members nothing renews", its line in the purchase pop-up, and the "payment mode only" rule.
+- Terms, refund words and Help in four languages. A lawyer checks the renewal and cancelling words: the rules differ by country.
+
+## How it behaves
+
+1. **Starting:** price, what is included and the next payment date on one screen, then Stripe. Only Stripe's signed message turns it on.
+2. **Using it:** Sigmund shows what is left. Asked for more than is left, he says so before doing anything.
+3. **Each month:** pitches and questions start fresh. *Open:* do unused pitches carry over? Claude suggests one month.
+4. **A pitch nobody opened** comes back, as today.
+5. **Cancelling:** two taps in Settings, works until the paid month ends, nothing they made is lost.
+6. **A card that fails:** Stripe tries again, the member is told, then the account goes back to free.
+7. **In other AI apps:** no selling there (OpenAI's rules, read 18 Dec). Sigmund says where to add more on DanzStak, without a payment link.
+
+## Order
+
+1. Accounts never charged, for every product on sale today.
+2. Five or so real bands use Sigmund free for a month. Measure: runs sent, answers, gigs, cost of each band.
+3. Allowances and "what is left". Free goes to 10 questions a day.
+4. The subscription in Stripe Test Mode: start, renew, cancel, failed card, refund.
+5. Terms and Help, the lawyer's check, the owner's yes, then live.
+
+**Ready to sell when** at least some of those bands got answers or gigs from it and say they would miss it.

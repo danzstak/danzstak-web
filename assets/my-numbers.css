@@ -52,3 +52,6 @@
 
 /* Read before you sign (sign.html, before-you-sign.js) */
 .sign-find{display:grid;gap:6px;min-width:0;padding:12px 0;border-bottom:1px solid var(--ds-hairline)}.sign-find blockquote{margin:0;padding:2px 0 2px 14px;border-left:4px solid var(--ds-accent,#ff5a1f);font-size:17px;line-height:1.5;overflow-wrap:anywhere}.sign-ask{display:grid;gap:8px;margin:0;padding-left:20px;font-size:16px;line-height:23px;overflow-wrap:anywhere}.sign-page main:focus{outline:0}
+/* facebook-page.html: the picture picker is one of our buttons, in the visitor's language. */
+.fbp-choose{position:relative;justify-self:start;overflow:hidden;cursor:pointer}.fbp-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.fbp-choose:focus-within{outline:3px solid #ff5a1f;outline-offset:2px}
+.fbp-tick{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;cursor:pointer}.fbp-tick input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ds-btn-go,#15803d)}
