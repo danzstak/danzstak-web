@@ -517,7 +517,9 @@ try {
     Statement = @(@{ Sid = "GooglePlacesKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/places/google-key-*" },
       # YouTube's official API (My Numbers, my-watch.mjs): the key in danzstak/youtube/data-key. In this policy, so the role keeps the
       # same number of attached policies.
-      @{ Sid = "YouTubeKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/youtube/data-key-*" })
+      @{ Sid = "YouTubeKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/youtube/data-key-*" },
+      # Connect Facebook (facebook-connect.mjs): Meta's app key in danzstak/meta/app-key.
+      @{ Sid = "MetaKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/meta/app-key-*" })
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $placesPolicy -Encoding ascii
   aws iam get-policy --policy-arn $placesPolicyArn --output json 2>$null | Out-Null
   $placesPolicyExists = $LASTEXITCODE -eq 0
@@ -528,7 +530,7 @@ try {
   } } else {
     $placesCurrent = aws iam get-policy --policy-arn $placesPolicyArn --query 'Policy.DefaultVersionId' --output text
     $placesDocument = aws iam get-policy-version --policy-arn $placesPolicyArn --version-id $placesCurrent --query 'PolicyVersion.Document' --output json
-    if (-not ($placesDocument -match 'YouTubeKey')) { Invoke-Change "Update managed policy $placesPolicyName (read danzstak/youtube/data-key)" {
+    if (-not ($placesDocument -match 'MetaKey')) { Invoke-Change "Update managed policy $placesPolicyName (read danzstak/meta/app-key)" {
       $placesVersions = @(aws iam list-policy-versions --policy-arn $placesPolicyArn --query 'Versions[?IsDefaultVersion==`false`].VersionId' --output json | ConvertFrom-Json)
       foreach ($old in $placesVersions) { aws iam delete-policy-version --policy-arn $placesPolicyArn --version-id $old | Out-Null }
       aws iam create-policy-version --policy-arn $placesPolicyArn --policy-document "file://$placesPolicy" --set-as-default --output json | Out-Null

@@ -107,6 +107,7 @@ import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTI
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
+import { createFacebook } from "./facebook-connect.mjs";
 import { pickClubs, planRun } from "./sigmund-booking.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
@@ -909,6 +910,26 @@ const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemC
 const releaseWatch = createReleaseWatch({ db, commands: { GetItemCommand, PutItemCommand, QueryCommand }, toursTable, noticesTable: engagementNotificationsTable, publicPartition: "epk-public", emailForUser: userId => accountForSub(userId), fetchJson: safeFetchJson({ hosts: ["api.deezer.com", "itunes.apple.com"], timeoutMs: 4000 }), paused: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending) });
 // Track lists for royalties (set-lists.mjs): the member's own lists and the reminder the day after a gig.
 const setLists = createSetLists({ releases: releaseWatch, db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+// Connect Facebook (facebook-connect.mjs): Meta's own permission for a Page. Off until the secret danzstak/meta/app-key is there (JSON {"appId",
+// "appSecret","tokenKey"}); read once per 10 minutes. The rows sit with the member's own records, so Delete my account takes them too.
+let metaKeyCache = { value: null, at: 0 };
+async function metaKey() {
+  if (Date.now() - metaKeyCache.at < 10 * 60 * 1000) return metaKeyCache.value;
+  let value = null; try { value = JSON.parse((await secretsManager.send(new GetSecretValueCommand({ SecretId: "danzstak/meta/app-key" }))).SecretString || "null"); }
+  catch (error) { if (!["ResourceNotFoundException", "AccessDeniedException"].includes(error.name)) console.warn("Meta key unavailable", { reason: error.name || "error" }); }
+  metaKeyCache = { value, at: Date.now() }; return value;
+}
+const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
+const facebook = createFacebook({
+  secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
+  store: {
+    get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
+    put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),
+    take: async (userId, key) => facebookData((await db.send(new DeleteItemCommand({ ...facebookRow(userId, key), ReturnValues: "ALL_OLD" }))).Attributes)
+  },
+  write: (event, userId, body) => sigmundHandler()({ ...event, isBase64Encoded: false, body: JSON.stringify(body) })
+});
+
 // My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.
 // YouTube's official API, for the counts of a member's own videos (my-watch.mjs): the key is in Secrets Manager danzstak/youtube/data-key
 // (JSON {"apiKey": ...}). Read once per 10 minutes; without it the YouTube part of My Numbers stays hidden.
@@ -9036,6 +9057,7 @@ async function routeRequest(event) {
     // Saved media and Pictures (SIGMUND-ART) before Ask Sigmund's /sigmund/*, which answers 405 to any other path
     // (owner 18 Dec: Saved media "Couldn't load": a signed-in GET /sigmund/art never reached its handler).
     if (path === EVENT_ART_PATH) { const eventArtResponse = await eventArt.handle(event, method, path); if (eventArtResponse) return eventArtResponse; }
+    if (path === "/sigmund/chat" || path?.startsWith("/facebook/")) { const facebookResponse = await facebook.handle(event, method, path); if (facebookResponse) return facebookResponse; }
     if (path === "/sigmund/chat") { const guestResponse = await sigmundGuest().handle(event, method, path); if (guestResponse) return guestResponse; }
     if (path === "/sigmund/chat") { const buildsResponse = await sigmundBuilds.handle(event, method, path); if (buildsResponse) return buildsResponse; }
     if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }

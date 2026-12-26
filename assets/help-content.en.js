@@ -61,7 +61,7 @@
         "Music HQ → Your Facebook Page (it's in the Menu). Pick what the Page should do for you, then show it to Sigmund: paste what it says, add screenshots when that's offered, or use your EPK. He looks at it like a publicist: what people see first, what to keep and what to change.",
         "He writes the line under your name, your About, a post to pin and three more posts. Read them and change anything.",
         "With his browser extension, open your Page in Chrome on a computer, tap in the box you want to change, then tap Sigmund. He puts the words in and can take them back. You tap Save or Post. Without it, copy each part.",
-        "Sigmund never signs in to Facebook, never reads your Page by himself and never posts for you. Each look uses one of your questions for the day." ] },
+        "When you see Connect Facebook, you can press Allow once on Facebook. Then Sigmund looks at your Page, shows every change, and makes them after your yes. Without that he never reads your Page or posts for you. Each look uses one of your questions for the day." ] },
       { id: "social", q: "Can Sigmund write to people on social networks?", a: [
         { price: "Free" },
         "Music HQ → Social messages (it's in the Menu). Say who it's for and what it's about. Sigmund writes a short message from your words and your EPK, and you can change any of it.",

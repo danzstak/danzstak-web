@@ -55,7 +55,7 @@
         "Music HQ → Ta Page Facebook (dans le Menu). Choisis ce que la Page doit t'apporter, puis montre-la à Sigmund : colle ce qu'elle dit, ajoute des captures d'écran quand c'est proposé, ou utilise ton EPK. Il la regarde comme un attaché de presse : ce qu'on voit en premier, quoi garder, quoi changer.",
         "Il écrit la ligne sous ton nom, ton À propos, une publication à épingler et trois autres. Lis-les et change ce que tu veux.",
         "Avec son extension, ouvre ta Page dans Chrome sur un ordinateur, touche la zone à changer, puis touche Sigmund. Il met les mots et peut annuler. C'est toi qui touches Enregistrer ou Publier. Sans extension, copie chaque partie.",
-        "Sigmund ne se connecte jamais à Facebook, ne lit pas ta Page tout seul et ne publie pas pour toi. Chaque fois utilise une de tes questions du jour." ] },
+        "Si tu vois Connecter Facebook, tu peux appuyer une fois sur Autoriser sur Facebook. Sigmund regarde ta Page, montre chaque changement et les fait après ton oui. Sans cela, il ne lit pas ta Page et ne publie pas pour toi. Chaque fois utilise une de tes questions du jour." ] },
       { id: "social", q: "Sigmund peut-il écrire aux gens sur les réseaux sociaux ?", a: [
         { price: "Gratuit" },
         "Music HQ → Messages sur les réseaux (dans le Menu). Dis pour qui c'est et de quoi ça parle. Sigmund écrit un court message avec tes mots et ton EPK, et tu peux tout changer.",
