@@ -346,6 +346,7 @@ jobs:
         run: |
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\landing-signup.cjs'
+            '.\browser-checks\flyer.cjs'
             '.\browser-checks\sigmund-fixes-epk.cjs'
             '.\browser-checks\sigmund-fixes-profile.cjs'
             '.\browser-checks\profile-check.cjs'
