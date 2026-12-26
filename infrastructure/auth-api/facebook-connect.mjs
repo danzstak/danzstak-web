@@ -9,7 +9,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes }
 import { INTRO_MOST } from "./sigmund-page.mjs";
 
 export const GRAPH = "https://graph.facebook.com/v27.0", DIALOG = "https://www.facebook.com/v27.0/dialog/oauth", CALLBACK = "https://api.danzstak.com/facebook/callback", HOME = "https://danzstak.com/facebook-page.html";
-export const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_read_user_engagement", "pages_manage_metadata", "pages_manage_posts", "pages_manage_engagement"];
+export const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_read_user_content", "pages_manage_metadata", "pages_manage_posts", "pages_manage_engagement"];
 export const PAGE_KEY = "FACEBOOK#PAGE", STATE_KEY = "FACEBOOK#STATE", PLAN_KEY = "FACEBOOK#PLAN", UNDO_KEY = "FACEBOOK#UNDO";
 // DanzStak's own posts always show the logo (owner 2026-12-26: "on any ad on any post always use the logo"): this page's link card carries it.
 export const GIG_CARD = "https://danzstak.com/gigs.html?src=facebook";
