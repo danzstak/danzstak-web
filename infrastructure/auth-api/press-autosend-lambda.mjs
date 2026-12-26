@@ -88,6 +88,13 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
       return rows;
     },
     async sent() { return new Set((await getLedger()).map(item => item.sk.S).filter(sk => !sk.startsWith("#"))); },
+    // Addresses already sent (or claimed) this release: the ledger keeps only hashes, matched to the contact store.
+    async sentTo() {
+      const hashes = new Set((await getLedger()).filter(item => !item.sk.S.startsWith("#")).map(item => item.toHash?.S).filter(Boolean));
+      const out = new Set();
+      for (const outlet of Object.values(await outletsJson())) { const to = String(outlet?.to || "").trim().toLowerCase(); if (to && hashes.has(addressHash(to))) out.add(to); }
+      return out;
+    },
     // SES's list, and every outlet that pressed Unsubscribe (kept as a hash, matched to the addresses in the contact store).
     async suppressed() {
       const off = new Set(); let start;

@@ -33,6 +33,11 @@ const assert = require("node:assert/strict");
   assert.deepEqual(picked.fresh.map(o => o.host), ["a.com"]);
   assert.deepEqual(picked.backlog.map(o => o.host), ["b.com", "h.com"]);
   assert.deepEqual(picked.skipped, { notVerified: 1, rowNotVerified: 2, rowOut: 1, suppressed: 1, sent: 1 });
+  // An address listed under two sites gets it once, also when the first site was sent on an earlier run.
+  const twin = { "x.com": { to: "news@shared.com", verdict: "verified" }, "y.com": { to: "News@shared.com", verdict: "verified" } }, twinRows = new Map([["x.com", row()], ["y.com", row()]]);
+  assert.equal(P.pickRecipients({ outlets: twin, rows: twinRows, now: NOW }).backlog.length, 1, "same run");
+  const later = P.pickRecipients({ outlets: twin, rows: twinRows, sent: new Set(["x.com"]), sentTo: new Set(["news@shared.com"]), now: NOW });
+  assert.equal(later.backlog.length, 0, "a later run"); assert.equal(later.skipped.sameAddress, 1);
   // Verified before the story opened counts as backlog, even if verified in the last 48 hours.
   const early = P.pickRecipients({ outlets: { "q.com": { to: "news@q.com", verdict: "verified" } }, rows: new Map([["q.com", row({ verifiedAt: "2026-12-30T10:00:00.000Z" })]]), now: Date.parse("2026-12-30T18:00:00.000Z") });
   assert.equal(early.fresh.length, 0); assert.equal(early.backlog.length, 1);
@@ -100,6 +105,12 @@ const assert = require("node:assert/strict");
   report = await P.runPress({ store: s, send, now: () => NOW });
   assert.deepEqual(sentMail, ["a.com", "f.com", "g.com", "h.com"]); assert.equal(report.sent, 4); assert.equal(report.fresh, 1); assert.equal(report.backlog, 3); assert.equal(report.failed, 1);
   assert.ok(!s.claimed.has("b.com"), "a failed send gives the slot back");
+  // SES took the email but recording it failed: the slot is kept, so the next run doesn't send it again.
+  const mailed = [], kept = fakeStore({ sentOk: async () => { throw Object.assign(new Error("x"), { name: "ProvisionedThroughputExceeded" }); } });
+  report = await P.runPress({ store: kept, send: async (raw, meta) => { mailed.push(meta.host); }, now: () => NOW });
+  assert.equal(report.unrecorded, report.sent); assert.equal(report.failed, 0); assert.ok(mailed.every(h => kept.claimed.has(h)), "slots stay taken");
+  const second = await P.runPress({ store: kept, send: async (raw, meta) => { mailed.push(meta.host); }, now: () => NOW });
+  assert.equal(second.sent, 0, "nothing goes twice");
 
   // The AWS store (press-autosend-lambda.mjs): switches, the public story, the ledger with hashes only.
   const L = await import("./infrastructure/auth-api/press-autosend-lambda.mjs");
@@ -127,6 +138,7 @@ const assert = require("node:assert/strict");
   assert.deepEqual(await st.counts(), { sent: 2, bounces: 0, complaints: 1 });
   assert.equal((await st.rows()).get("a.com").verdict, "verified");
   assert.ok((await st.sent()).has("a.com"));
+  assert.deepEqual([...await st.sentTo()], ["news@a.com"], "addresses already sent, from the ledger's hashes");
   assert.ok(await st.claim("a.com", "fresh", "2026-12-31"));
   const put = writes.find(c => c.kind === "PutItemCommand");
   assert.equal(put.input.ConditionExpression, "attribute_not_exists(sk)");
