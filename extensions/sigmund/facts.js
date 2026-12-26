@@ -39,6 +39,12 @@
     const out = { name: words(found.name, 160), place: words(found.place, 160), when: words(found.when, 160), applyBy: /^20\d{2}-\d{2}-\d{2}$/.test(found.applyBy) ? found.applyBy : "", applyByWords: words(found.applyByWords, 200), fee: words(found.fee, 200), url };
     return url ? out : null;
   }
-  const api = { act, release, photos, gig };
+  // The act's own page as mypage.js read it: words, https links to pages (never a music file) and release titles.
+  function page(found) {
+    if (!found || typeof found !== "object") return null;
+    const pages = value => (Array.isArray(value) ? value : []).slice(0, 20).map(link => ({ label: line(link?.label, 100), url: https(link?.url) })).filter(link => link.url && !/\.(mp3|wav|flac|aiff?|ogg|m4a|aac|wma)$/i.test(new URL(link.url).pathname)), out = { bio: block(found.bio, 5000), releases: lines(found.releases, 20, item => line(item, 160)), musicLinks: pages(found.musicLinks), videoLinks: pages(found.videoLinks), socialLinks: pages(found.socialLinks), from: https(found.from) };
+    return out.from && (out.bio || [out.releases, out.musicLinks, out.videoLinks, out.socialLinks].some(list => list.length)) ? out : null;
+  }
+  const api = { act, release, photos, gig, page };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);

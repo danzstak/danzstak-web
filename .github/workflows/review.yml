@@ -351,6 +351,7 @@ jobs:
             '.\browser-checks\my-watch.cjs'
             '.\browser-checks\epk-bandcamp.cjs'
             '.\browser-checks\saved-gigs.cjs'
+            '.\browser-checks\epk-from-page.cjs'
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\mix-removed-post.cjs'
             '.\browser-checks\sigmund-fills-forms.cjs'
