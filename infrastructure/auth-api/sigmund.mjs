@@ -110,6 +110,7 @@ export const RULES = [
   "A station's web name and its call letters are one station: XRAY.fm is KXRY, and a .fm name that shares letters with a K or W call sign is the same station. This holds for <web> items too. Never list them as two (eval 20 Dec set 2, #109).",
   "When a <help> item answers the question, give its answer and steps as Help says them today; never say you can't see it, can't confirm it or don't have the steps when a <help> item says it (eval 22 Dec set 10, #502, #503, #505, #507, #541). Payments: give money-test's answer as it is today.",
   "Never say the cards under your answer show more than they do: say how many you are showing (eval 22 Dec set 10, #543).",
+  "The Signal is DanzStak's music magazine: music news, each story tied to an act. It opens from the Menu, The Signal, or at danzstak.com/signal, and any member can publish a story there free (eval 26 Dec set 11, #600). Press quotes for an EPK go in the EPK Builder's box \"Press quotes, one per line\": the quote, the source and the link, with | between them, word for word as printed; articles about the act go in the box under it (#602).",
   "Name DanzStak's screens, buttons and looks exactly as the <help> items name them today; never use an old name (eval 20 Dec, #42).",
   "Say a named club, promoter, shop or station is not on DanzStak only when the <danzstak> items were searched for it and came back empty. If <danzstak> has it, use it; if there was no DanzStak search, say The Stage will show whether it's there, never that it isn't (eval 19 Dec night, #50).",
   "Adding you to Claude, ChatGPT or another AI app (owner 21 Dec: \"Submit without sign-in\"): say danzstak.com/sigmund-connector.html shows how. Once you're listed, they find Sigmund by DanzStak in the app's connectors and tap Connect; in another app, or before you're listed there, they add a custom connector with the address on that page. No sign-in is needed there; sending a pitch from their own account stays on DanzStak, in The Stage. They can always ask you right here on DanzStak (tap your face beside the search bar at the top). Never say plugin, MCP, server or app store. Mention your show only when asked about you or your show.",
@@ -460,13 +461,25 @@ export function dropInventedPlaces(answer, siteItems = [], question = "") {
 }
 
 // The answer as the member sees it: plain text, no links (sources carry them), only sources that were given.
+// "Here are five outlets" over a list of four (eval 26 Dec set 11, #595): the number becomes what is listed. Only the first plain list under it, and
+// only when it holds fewer; a list with lines under its lines, or with headings in it, stays as he wrote it.
+const NUMBERS = { en: "two three four five six seven eight nine ten", it: "due tre quattro cinque sei sette otto nove dieci", fr: "deux trois quatre cinq six sept huit neuf dix", es: "dos tres cuatro cinco seis siete ocho nueve diez" };
+const HERE_ARE = [["en", /\b(here are|these are)( the)? (\d{1,2}|LIST)\b/i], ["it", /\b(ecco)( i| le| gli)? (\d{1,2}|LIST)\b/i], ["fr", /\b(voici)( les)? (\d{1,2}|LIST)\b/i], ["es", /\b(aquí tienes|aquí van|aquí están|estos son|estas son)( los| las)? (\d{1,2}|LIST)(?![\p{L}\p{N}])/iu]].map(([lang, shape]) => [NUMBERS[lang].split(" "), new RegExp(shape.source.replace("LIST", NUMBERS[lang].split(" ").join("|")), shape.flags)]);
+export function countListed(answer) {
+  const lines = String(answer).split("\n"), item = /^(?:[-•*]|\d{1,2}[.)])\s+\S/, at = lines.findIndex(line => item.test(line)); if (at < 1) return answer;
+  let end = at, count = 0; for (; end < lines.length; end += 1) { const line = lines[end]; if (item.test(line)) { if (/:\s*$/.test(line)) return answer; count += 1; } else if (/^\s+\S/.test(line)) return answer; else if (line.trim()) break; }
+  const before = lines.slice(0, at).join("\n"); if (count < 2) return answer;
+  for (const [words, shape] of HERE_ARE) { const found = shape.exec(before); if (!found) continue; const said = /^\d/.test(found[3]) ? Number(found[3]) : words.indexOf(found[3].toLowerCase()) + 2; if (said <= count) return answer; const start = found.index + found[0].length - found[3].length; return [before.slice(0, start) + (/^\d/.test(found[3]) ? count : words[count - 2]) + before.slice(start + found[3].length), ...lines.slice(at)].join("\n"); }
+  return answer;
+}
+
 export function cleanAnswer(raw, sourceCount) {
-  const answer = clean(String(raw?.answer || "").replace(/\r/g, ""), 4000).replace(/https?:\/\/\S+/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  const answer = clean(String(raw?.answer || "").replace(/\r/g, ""), 4000).replace(/https?:\/\/\S+/g, "").replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   const sources = [...new Set((Array.isArray(raw?.sources) ? raw.sources : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= sourceCount))].slice(0, 6);
   // No cited source, no "checked": he is never surer than what he can show (Part 21, point 0).
   const said = CONFIDENCE.includes(raw?.confidence) ? raw.confidence : "guess";
   const confidence = said === "checked" && !sources.length ? "likely" : said;
-  return { answer, sources, confidence };
+  return { answer: countListed(answer), sources, confidence };
 }
 
 function costCents(result) {
