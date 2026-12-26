@@ -41,4 +41,6 @@ const page = read("assets/flyer.js"), body = page.replace(/WORDS = \{.*\};/, "")
 for (const [, text] of body.matchAll(/\bt\("((?:[^"\\]|\\.)*)"/g)) assert.ok(F.WORDS.it[text], text); for (const text of Object.keys(F.WORDS.it)) assert.ok(body.includes(`"${text}"`), `not used: ${text}`);
 assert.doesNotMatch(body, /innerHTML|\.fee\b|show\.contact|show\.notes/); assert.equal((code.match(/flyerOn: "/g) || []).length, 4);
 for (const file of ["/flyer.html", "/assets/flyer.js", "/assets/flyer.css"]) assert.ok(read("service-worker.js").includes(`"${file}"`)); assert.match(read("infrastructure/auth-api/index.mjs"), /path === "\/flyer\.html"/); assert.match(read("infrastructure/auth-api/sigmund.mjs"), /never say DanzStak has no flyer maker/); assert.match(read("assets/events-page.js"), /danzstak_flyer_event/);
+// Part of the paid Sigmund (owner 26 Dec 2026: "in the monthly plan"): only who the server says, on the page and in his panel (who that is: test-sigmund-docs.cjs).
+assert.match(code, /state\?\.flyers === true && asksForFlyer/); assert.match(body, /plan\.data\.flyers !== true\) \{ closed\(\); return; \}/); for (const text of Object.keys(F.WORDS.it)) assert.ok(!/\bfree\b/i.test(text) || text === "Join DanzStak free", text);
 console.log("PASS flyers: read from the words, the right show, three layouts that hold their words, 3 a day, four languages");
