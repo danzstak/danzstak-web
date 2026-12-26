@@ -60,6 +60,13 @@
         writers: (Array.isArray(song?.writers) ? song.writers : []).slice(0, 20).map(writer => ({ first: line(writer?.first, 100), last: line(writer?.last, 100), ipi: digits(writer?.ipi) })) })).filter(song => song.title) };
     return out.songs.length || Object.values(out.me).some(Boolean) ? out : null;
   }
-  const api = { act, release, photos, gig, page, press, royalty };
+  // A social message from social.html, and the same words for one person: their name once, a line of their own after the first sentence.
+  function message(found) { const text = typeof found?.text === "string" ? found.text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim() : ""; return text && text.length <= 1000 ? { text } : null; }
+  function personal(text, name, own) {
+    const who = line(name, 60), extra = line(own, 200), words = String(text || "").replace(/\{name\}/g, () => who).replace(/ +([,.!?])/g, "$1").trim(); if (!extra) return words;
+    const at = words.search(/[.!?](\s|$)/), cut = at < 0 ? words.length : at + 1;
+    return `${words.slice(0, cut).trim()} ${extra} ${words.slice(cut).trim()}`.trim();
+  }
+  const api = { message, personal, act, release, photos, gig, page, press, royalty };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);

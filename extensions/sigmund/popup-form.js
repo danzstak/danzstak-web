@@ -9,8 +9,9 @@ const sigmundFormReady = (async () => {
   const link = (text, href) => { const node = el("a", "go", text); node.href = href; node.target = "_blank"; node.rel = "noopener noreferrer"; return node; };
   if (!await sigmundAgreed.has()) { sigmundConsent.ask(main, () => location.reload()); return false; }
   document.getElementById("more").append(sigmundConsent.more());
-  const kept = await chrome.storage.session.get(["act", "release", "list", "photos", "royalty"]), photos = sigmundFacts.photos(kept.photos), act = kept.act || null, release = kept.release || null, royalty = kept.royalty || null;
+  const kept = await chrome.storage.session.get(["act", "release", "list", "photos", "royalty", "message"]), photos = sigmundFacts.photos(kept.photos), act = kept.act || null, release = kept.release || null, royalty = kept.royalty || null;
   const open = () => { const acts = el("div", "acts"); acts.append(link(t("Open my EPK"), "https://danzstak.com/epk.html"), link(t("Open The Signal"), "https://danzstak.com/signal"), link(t("Open my royalty sheet"), "https://danzstak.com/royalties.html")); return acts; };
+  if (!act && !release && !royalty && (kept.message || sigmundSites.chat((await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.url || ""))) { main.dataset.held = "1"; return true; } // popup-message.js has the page
   if (!act && !release && !royalty) { main.append(el("h1", "", t("Fill this form")), el("p", "", t("To fill in forms, open your EPK or your stories in The Signal on DanzStak and tap Send to the Sigmund extension.")), open()); return true; }
   main.dataset.held = "1";
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }), why = sigmundSites.reason(tab?.url || "");

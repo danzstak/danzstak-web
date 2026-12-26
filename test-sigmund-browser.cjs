@@ -44,12 +44,12 @@ for (const site of sites.off) { assert.ok(["terms", "unread", "home"].includes(s
 // What it asks Chrome for, and what its code can't do.
 const manifest = JSON.parse(read("extensions/sigmund/manifest.json")), code = name => read(`extensions/sigmund/${name}.js`);
 assert.deepEqual(manifest.permissions, ["storage", "activeTab", "scripting"]); assert.equal(manifest.host_permissions, undefined); assert.equal(manifest.optional_host_permissions, undefined); assert.equal(manifest.externally_connectable, undefined); assert.ok(manifest.description.length <= 132);
-for (const at of manifest.content_scripts.flatMap(script => script.matches)) assert.match(at, /^https:\/\/danzstak\.com\/(setlists|epk|booking|royalties|signal)/);
+for (const at of manifest.content_scripts.flatMap(script => script.matches)) assert.match(at, /^https:\/\/danzstak\.com\/(setlists|epk|booking|royalties|social|signal)/);
 // One click in the whole extension, inside press(): a choice, or the Next button nextButton() found.
 assert.equal(code("form").match(/\.click\(/g).length, 1); assert.match(code("form"), /function press\(node, what\) \{ if \(what === "choice" \? isChoice\(node\) : what === "next" && node === nextButton\(\)\) node\.click\(\); \}/);
 assert.equal(code("form").match(/\.files\s*=/g).length, 1, "a file only from attach()");
 assert.doesNotMatch(code("form") + code("match"), /\.submit\(|requestSubmit|dispatchEvent\(new (Mouse|Pointer|Keyboard)|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|innerHTML|eval\(|new Function|location\s*=|chrome\./);
-const SHIPPED = ["agreed", "consent", "form", "match", "facts", "sites", "gig", "mypage", "press", "popup-gig", "popup-page", "popup-press", "popup-form", "popup", "background", "handoff", "list", "adapters"];
+const SHIPPED = ["agreed", "consent", "form", "match", "facts", "sites", "gig", "mypage", "press", "popup-gig", "popup-page", "popup-press", "popup-message", "chat", "popup-form", "popup", "background", "handoff", "list", "adapters"];
 for (const name of SHIPPED) { assert.doesNotMatch(code(name), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|innerHTML|eval\(|new Function|import\(|storage\.sync|cookies|console\./, name); if (name !== "agreed") assert.doesNotMatch(code(name), /storage\.local/, `${name}: only the yes is kept past the browser's close`); }
 assert.deepEqual([...new Set(SHIPPED.flatMap(name => [...code(name).matchAll(/\bchrome\.(\w+)/g)].map(hit => hit[1])))].sort(), ["runtime", "scripting", "storage", "tabs"], "every Chrome API it touches; tabs needs no permission for the open tab or a new one");
 assert.match(manifest.content_security_policy.extension_pages, /^default-src 'none'; script-src 'self';/); assert.equal(manifest.manifest_version, 3);
@@ -63,7 +63,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
   const EPK = "https://danzstak.com/epk.html", sent = { type: "act", kit, epkUrl: "" };
   hear.installed({ reason: "update" }); assert.equal(opened.length, 0); hear.installed({ reason: "install" }); assert.deepEqual(opened, ["chrome-extension://x/welcome.html"]);
   assert.deepEqual(await say(sent, EPK), { ok: false, reason: "consent" }); assert.deepEqual(session, {}, "nothing kept before the yes"); assert.equal(opened.length, 2, "the question is shown instead");
-  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 7 }, "only the yes itself outlives the browser");
+  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 8 }, "only the yes itself outlives the browser");
   assert.deepEqual(await say(sent, EPK), { ok: true, reason: "" }); assert.equal(session.act.artistName, "Night Shift");
   const photo = { name: "Live", type: "image/jpeg", data: "/9j/AAAA" }; await say({ ...sent, photos: [photo, { ...photo, type: "text/html" }] }, EPK); assert.deepEqual(session.photos.map(item => item.name), ["Live.jpg"]); await say(sent, EPK); assert.equal(session.photos.length, 1, "the same act keeps its photos"); await say({ ...sent, kit: { ...kit, artistName: "Other" } }, EPK); assert.equal(session.photos.length, 0, "another act's photos never stay behind"); assert.deepEqual(await say(sent, "https://danzstak.com/booking.html?tab=calls"), { ok: true, reason: "" });
   for (const [message, url] of [[sent, "https://danzstak.com/shows.html"], [sent, "https://danzstak.com/setlists.html"], [sent, "https://evil.example/epk.html"], [{ type: "act", kit: {} }, EPK], [{ type: "constructor" }, EPK], [null, EPK]]) assert.deepEqual(await say(message, url), { ok: false, reason: "nothing" });
@@ -88,7 +88,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
 }
 // The store zip: only what runs, every file the extension names, the 128px icon the store asks for.
 {
-  const { FILES } = require("./scripts/build-sigmund-extension.cjs"), named = [manifest.background.service_worker, manifest.action.default_popup, ...Object.values(manifest.icons), ...manifest.content_scripts.flatMap(script => script.js), ...["popup.html", "welcome.html"].flatMap(page => [...read(`extensions/sigmund/${page}`).matchAll(/(?:src|href)="([^"]+)"/g)].map(hit => hit[1])), ...[...code("background").matchAll(/"([\w-]+\.(?:js|html))"/g)].map(hit => hit[1]), "match.js", "form.js", "gig.js", "mypage.js", "press.js", "manifest.json"];
+  const { FILES } = require("./scripts/build-sigmund-extension.cjs"), named = [manifest.background.service_worker, manifest.action.default_popup, ...Object.values(manifest.icons), ...manifest.content_scripts.flatMap(script => script.js), ...["popup.html", "welcome.html"].flatMap(page => [...read(`extensions/sigmund/${page}`).matchAll(/(?:src|href)="([^"]+)"/g)].map(hit => hit[1])), ...[...code("background").matchAll(/"([\w-]+\.(?:js|html))"/g)].map(hit => hit[1]), "match.js", "form.js", "gig.js", "mypage.js", "press.js", "chat.js", "manifest.json"];
   assert.deepEqual([...FILES].sort(), [...new Set(named)].sort()); for (const file of FILES) assert.ok(fs.existsSync(`${__dirname}/extensions/sigmund/${file}`), file); for (const file of ["README.md", "fill.js"]) assert.ok(!FILES.includes(file), file);
   for (const size of [16, 32, 48, 128]) { const png = fs.readFileSync(`${__dirname}/extensions/sigmund/icons/${size}.png`); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]); }
 }
