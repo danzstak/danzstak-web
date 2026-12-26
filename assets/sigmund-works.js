@@ -7,13 +7,21 @@
   const lang = [saved, ...(navigator.languages || [])].map(tag => String(tag || "").toLowerCase().slice(0, 2)).find(code => code === "en" || WORDS[code]) || "en", t = text => WORDS[lang]?.[text] || text; document.documentElement.lang = lang;
   const main = document.getElementById("workMain"), el = (tag, className = "", text = "") => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
   const call = (path, options = {}) => fetch(`${API}${path}`, { credentials: "include", cache: "no-store", ...options }).then(async response => ({ status: response.status, data: await response.json().catch(() => ({})) }), () => ({ status: 0, data: {} }));
+  const post = (path, body) => call(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  // Posts for the member's Facebook Page (facebook-posts.mjs): the pictures go to the member's private folder first, then the question with their names.
+  const FACEBOOK = ["status", "plan", "schedule", "coming", "move", "cancel", "look", "apply", "undo"];
+  async function forPage(facebook, pictures, language) {
+    const shots = (Array.isArray(pictures) ? pictures : []).slice(0, 3).map(shot => new Blob([Uint8Array.from(atob(String(shot).split(",")[1] || ""), letter => letter.charCodeAt(0))], { type: "image/jpeg" })); if (!shots.length) return post("/sigmund/chat", { facebook, language });
+    const signed = await post("/sigmund/upload", { language, files: shots.map(shot => ({ type: shot.type, size: shot.size })) }); if (signed.status !== 200 || signed.data.uploads?.length !== shots.length) return signed.status === 200 ? { status: 0, data: {} } : signed;
+    const sent = await Promise.all(signed.data.uploads.map((target, at) => fetch(target.url, { method: "PUT", body: shots[at], headers: { "content-type": shots[at].type } }).then(answer => answer.ok, () => false))); return sent.every(Boolean) ? post("/sigmund/chat", { facebook: { ...facebook, files: signed.data.uploads.map(target => target.key) }, language }) : { status: 0, data: {} };
+  }
   let working = false;
   const how = () => { const list = el("ol"); for (const line of ["Open your EPK in Chrome on a computer and tap Send to the Sigmund extension.", "Go to a festival's or club's site, tap Sigmund, then tap Do the whole job for me.", "He finds the form and fills it in while you watch. You check it and press Submit."]) list.append(el("li", "", t(line))); const node = el("section", "num-section"); node.append(el("h2", "", t("How it works")), list, el("p", "num-small", t("This comes with the paid version of Sigmund, which isn't on sale yet."))); return node; };
   const logIn = () => { const link = el("a", "ds-btn ds-btn--go", t("Log In")); link.href = `${API}/auth/login?next=${encodeURIComponent("/sigmund-works.html")}`; main.replaceChildren(el("p", "num-note", t("Log in to use this.")), link, how()); };
   window.addEventListener("message", async event => {
-    const { type, id, ask, language } = event.data || {}; if (event.source !== window || event.origin !== location.origin || type !== "danzstak:works-ask" || !ask) return;
+    const { type, id, ask, facebook, pictures, language } = event.data || {}; if (event.source !== window || event.origin !== location.origin || type !== "danzstak:works-ask" || !ask && !FACEBOOK.includes(facebook?.action)) return;
     if (!working) { working = true; main.replaceChildren(el("p", "num-note", t("Sigmund's extension opened this tab for a job in your browser. Leave it open. It closes when he's done."))); }
-    const { status, data } = await call("/sigmund/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ work: ask, language }) }); if (status === 401) { working = false; logIn(); }
+    const { status, data } = ask ? await post("/sigmund/chat", { work: ask, language }) : await forPage(facebook, pictures, language); if (status === 401) { working = false; logIn(); }
     window.postMessage({ type: "danzstak:works-answer", id, status, data }, location.origin);
   });
   document.getElementById("workTitle").textContent = t("Sigmund at work"); document.title = `${t("Sigmund at work")} | DanzStak`; document.getElementById("workBack").setAttribute("aria-label", t("Back")); main.replaceChildren(how());
