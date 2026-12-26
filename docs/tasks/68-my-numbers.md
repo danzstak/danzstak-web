@@ -43,9 +43,14 @@ The design below is Claude's (the owner's main chat and this session), not the o
 - **The key (owner, once):** Google Cloud, a new project "DanzStak YouTube", enable **YouTube Data API v3**, Credentials, Create API key, restrict it to that one API. Then in CloudShell: `read -rs K && aws secretsmanager create-secret --region us-west-1 --name danzstak/youtube/data-key --secret-string "{\"apiKey\":\"$K\"}" --query Name; unset K`. Never in the repo or a chat. Until then the YouTube part stays hidden.
 - Not built: a push notice with its own words (the phone's general line shows until the next call-signaling deploy).
 
-## Part 4: The DanzStak Chart (TODO)
+## Part 4: DanzStak Chart - Weekly (built 25 Dec 2026; A4 of the owner's list, spec 67)
 
-- Weekly in The Signal, Friday to Thursday, units only, overall and by broad genre. Opt-in per release, off by default.
-- Ranked on Bazaar units; units reported by artists are shown beside them and don't move the rank. (An earlier note to the owner said both would rank; this is the safer design, since anyone can type a number.)
-- At most 4 units per buyer, release and week; never the seller's own account; refunds out. No chart until 10 releases from 5 artists qualify. Published weeks are fixed; corrections are shown.
-- Never called SoundScan, Billboard or official industry data.
+- In The Signal, below the news (`assets/signal-chart.js`; `signal-chart.mjs`, `GET /signal/chart`). Hidden until there is a chart. en, it, fr, es, de, pt.
+- **Opt-in per release, off by default:** a release's page on My Numbers has the switch and says what becomes public: title, artist name, units sold that week on the Bazaar and at shows.
+- **Rank: Bazaar units only.** Live paid orders of listings matched to the release, on the day they were paid; refunds and lost disputes out. At most 4 units for each buyer, release and week, across formats; the seller's own purchases never count. The buyer is read only to count this and never leaves the server's sum. The same number is the same rank.
+- Sales the artist reported from shows that week stand beside it, labelled, and move nothing. Nobody reported: nothing is shown.
+- **Week:** Friday to Thursday, UTC days. The hourly schedule publishes it once, on Friday from 17:00 UTC (9 a.m. in San Francisco; 10 a.m. in summer). A run out of time writes nothing and starts again the next hour.
+- **No chart until 10 releases from 5 artists qualify,** each with at least one Bazaar unit. That means 5 different artist names **and** 5 different accounts (owner, 25 Dec 2026: "yes"), so one account can't fill it with made-up names. 40 places at most, 10 shown first.
+- **A published week stays as it was** (a later refund doesn't change it), except: a release taken off, deleted, or whose account is deleted is blanked in every week ("Taken off the chart"; the place stays), and one from a paused account is hidden.
+- Never called SoundScan, Billboard or official; the page says it isn't official industry data.
+- Not built: charts by genre (a release has no genre yet). Not caught: one person buying from several accounts; the owner can pause such an account.

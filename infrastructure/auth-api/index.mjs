@@ -155,6 +155,7 @@ import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
 import { createMyNumbers } from "./my-numbers.mjs";
 import { createSavedGigs } from "./saved-gigs.mjs";
+import { createSignalChart } from "./signal-chart.mjs";
 import { createMyWatch, salesJumpFields } from "./my-watch.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -916,7 +917,9 @@ async function youtubeKey() {
 const myWatch = createMyWatch({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, noticesTable: engagementNotificationsTable, newId: length => randomUUID().replace(/-/g, "").slice(0, length), youtubeKey, soldBy: (...args) => myNumbers.soldBy(...args), emailForUser: userId => accountForSub(userId),
   // The videos on the member's own EPKs: offered, and theirs only when they say so.
   epkVideos: async userId => (await Promise.all((await epkSummaries(userId)).slice(0, 5).map(async ({ tourId }) => epkKitOf((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } }, ConsistentRead: true }))).Item)?.videoLinks || []))).flat() });
-const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, watch: myWatch, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+// DanzStak Chart - Weekly in The Signal (signal-chart.mjs): opted-in releases only, published by the hourly schedule on Fridays.
+const signalChart = createSignalChart({ db, commands: { PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, corsHeaders, newId: length => randomUUID().replace(/-/g, "").slice(0, length), salesOf: (...args) => myNumbers.chartSales(...args), hidden: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending) });
+const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, watch: myWatch, chart: signalChart, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 const savedGigs = createSavedGigs({ db, commands: { GetItemCommand, PutItemCommand }, tableName: toursTable, newId: length => randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length) });
 const ticketOrders = createTicketOrders({
   db,
@@ -8943,10 +8946,16 @@ async function hourly() {
     try { salesWatch = await myWatch.daily({ deadline: start + 26500 }); }
     catch (error) { console.error("Sales watch failed", { errorName: error?.name || "Error" }); }
   }
+  // The week's chart, on Fridays from 17:00 UTC (signal-chart.mjs).
+  let chart = null;
+  if (Date.now() < start + 26000) {
+    try { chart = await signalChart.publish({ deadline: start + 26500 }); }
+    catch (error) { console.error("Weekly chart failed", { errorName: error?.name || "Error" }); }
+  }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, pickup };
+  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
@@ -9070,6 +9079,7 @@ async function routeRequest(event) {
     if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return path === "/fans/newsletter" || path === "/fans/newsletter/ai" ? sigmundBuilds.decorate(path, fanResponse) : fanResponse; }
     if (path?.startsWith("/signal-invite/")) { const inviteResponse = await signalInviteService().handle(event, method, path); if (inviteResponse) return inviteResponse; }
     if (method === "GET" && path === "/signal/videos") return await signalVideos(event);
+    if (method === "GET" && path === "/signal/chart") return await signalChart.handle(event);
     if (path?.startsWith("/signal/") || path?.startsWith("/share/signal/")) { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);

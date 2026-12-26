@@ -28,6 +28,7 @@ const checks = [
   // News videos (news-videos.mjs): public, always a list (empty while no feed has been read yet).
   { name: "Auth API (News videos route reaches the function)", path: "/signal/videos", status: code => code === 200, expected: "200 with a list", body: json => Array.isArray(json?.videos) },
   // The Signal (spec 53): an unknown story answers our own JSON 404.
+  { name: "Auth API (The weekly chart route reaches the function)", path: "/signal/chart", status: code => code === 200, expected: "200 with the chart, or none yet", body: json => json && "chart" in json && Array.isArray(json.weeks) },
   { name: "Auth API (The Signal issue route reaches the function)", path: "/signal/issue/9999", status: code => code === 404, expected: "our own 404", body: json => json?.error === "That issue of The Signal isn't out." },
   { name: "Auth API (The Signal story route reaches the function)", path: "/signal/story/000000000-00000000", status: code => code === 404, expected: "our own 404", body: json => json?.error === "This story isn't on The Signal." },
   // Ad spaces (spec 59): a tap on an ad that doesn't exist answers our own JSON 404, never API Gateway's "Not Found".
