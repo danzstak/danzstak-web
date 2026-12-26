@@ -112,7 +112,7 @@
   function state(reason = "") {
     // A box the member has answered since is off the list. One on a page the form has thrown away can't be checked any more.
     yours = yours.filter(item => { if (!item.field.isConnected || !answered(item)) return true; unmark(item.field); return false; });
-    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item) })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [] })) };
+    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item), wrote: item.wrote === true })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [] })) };
   }
   const photoTypes = (field, label) => match.photo(label) && !match.yours(about(field)) ? ["image/jpeg", "image/png"].filter(type => { const takes = (field.accept || "").toLowerCase().split(",").map(part => part.trim()).filter(Boolean); return !takes.length || takes.some(part => part === type || part === "image/*" || part === "*/*" || (type === "image/jpeg" ? [".jpg", ".jpeg"] : [".png"]).includes(part)); }) : [];
 
@@ -207,5 +207,7 @@
     return { ...state(), moved: false };
   }
   function show(list, index) { const field = (list === "filled" ? filled : yours)[index]?.field; if (!field?.isConnected || !shown(field)) return false; field.scrollIntoView({ block: "center" }); field.focus({ preventScroll: true }); return true; }
-  root.sigmundForm = { fill, undo, show, state, attach, next };
+  // What works.js uses when the member gave Sigmund a job: the same boxes, the same guards. What he adds is undone with the rest.
+  const add = item => { yours = yours.filter(other => other.field !== item.field); unmark(item.field); filled.push(item); mark(item.field, "#15803d"); };
+  root.sigmundForm = { fill, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, mark, add, next: nextButton } };
 })(globalThis);

@@ -45,7 +45,7 @@ const GIG = `<!doctype html><title>Apply | Harbour</title><main><h1>Harbour Fest
     const lists = await context.newPage(); await lists.goto("https://danzstak.com/setlists.html"); await lists.locator(".set-open", { hasText: "Paradiso" }).click(); const sendList = lists.getByRole("button", { name: "Send to the Sigmund extension" });
     await sendList.click(); await lists.getByText("Sigmund asks you first.").waitFor(); assert.deepEqual(await held(), { session: {}, local: {} });
     welcome = await found(); await welcome.getByRole("button", { name: "No thanks" }).click(); await welcome.getByText("Sigmund does nothing and keeps nothing").waitFor(); assert.deepEqual(await held(), { session: {}, local: {} });
-    await welcome.reload(); await welcome.getByRole("button", { name: "I agree" }).click(); await welcome.getByRole("heading", { name: "Sigmund is ready" }).waitFor(); assert.deepEqual(await held(), { session: {}, local: { agreed: 10 } }); await welcome.close();
+    await welcome.reload(); await welcome.getByRole("button", { name: "I agree" }).click(); await welcome.getByRole("heading", { name: "Sigmund is ready" }).waitFor(); assert.deepEqual(await held(), { session: {}, local: { agreed: 11 } }); await welcome.close();
 
     // The toolbar button, pressed on a tab. Playwright doesn't take Chrome's popup for a page, so it is driven over the
     // debugging protocol: the same popup, in the same place, with the access that Chrome gave it for this one tab.
@@ -82,7 +82,8 @@ const GIG = `<!doctype html><title>Apply | Harbour</title><main><h1>Harbour Fest
     // A real form, through the real button: Chrome itself decides what he can reach.
     const form = await context.newPage(); await form.goto("https://festival.example/apply"); const values = () => Promise.all(["a", "b", "c", "d", "e", "f", "g"].map(id => form.locator(`#${id}`).inputValue()));
     assert.match(await worker.evaluate(async () => { const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); if (tab.url) return `address seen: ${tab.url}`; return chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => 1 }).then(() => "reached", error => `refused: ${error.message}`); }), /^refused: /, "without a tap the page and its address are closed to him");
-    let popup = await press(form); await popup.tap("Fill with Night Shift"); await popup.see("Filled in (5)");
+    let popup = await press(form); await popup.tap("Do the whole job for me"); let beside; for (let tries = 0; tries < 50 && !beside; tries += 1) { beside = (await browser.send("Target.getTargets", {})).targetInfos.find(target => target.url.startsWith(`chrome-extension://${id}/panel.html?tab=`)); await new Promise(done => setTimeout(done, 100)); } assert.ok(beside, "Chrome's side panel opened beside the page"); await browser.send("Target.closeTarget", { targetId: beside.targetId }).catch(() => {}); await popup.close();
+    popup = await press(form); await popup.tap("Fill with Night Shift"); await popup.see("Filled in (5)");
     assert.deepEqual(await values(), ["Night Shift", "Ana Diaz", "book@nightshift.example", "my own number", "Seattle, WA", "", "Night Shift play house."]); assert.equal(await form.evaluate(() => window.sent), undefined, "never submitted");
     await popup.picture("popup-filled.png"); if (shots) await form.screenshot({ path: path.join(shots, "form-filled.png") });
     await popup.tap("Undo all"); await popup.see("Undone."); assert.deepEqual(await values(), ["", "", "", "my own number", "", "", ""]);
