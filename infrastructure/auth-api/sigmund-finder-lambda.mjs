@@ -13,6 +13,7 @@ import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
 import { GOOGLE_HOLD, GOOGLE_PLACES_ON } from "./google-keep.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
+import { decodeHtml } from "./ai-epk.mjs";
 import { samePlaceKey } from "./place-key.mjs";
 import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
@@ -375,7 +376,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
             const page = await db.send(new ScanCommand({ TableName: tables.directory, Segment, TotalSegments: 4, ProjectionExpression: "#k, #n, #l, #rw", ExpressionAttributeNames: { "#k": "kind", "#n": "name", "#l": "locality", "#rw": "rejectedWhy" }, ...(ExclusiveStartKey ? { ExclusiveStartKey } : {}) }));
             // A row held out of use because Google gave it (rejectedWhy google-terms-hold, 14 Dec 2026) doesn't count: the
             // same club found on its own website is added again. Any other rejected row still keeps its place out.
-            for (const item of page.Items || []) { if (item.rejectedWhy?.S === GOOGLE_HOLD) continue; const placeAt = samePlaceKey(item.kind?.S || "", item.name?.S || "", item.locality?.S || ""); if (placeAt) places.add(placeAt); }
+            for (const item of page.Items || []) { if (item.rejectedWhy?.S === GOOGLE_HOLD) continue; const placeAt = samePlaceKey(item.kind?.S || "", decodeHtml(item.name?.S || ""), item.locality?.S || ""); if (placeAt) places.add(placeAt); }
             ExclusiveStartKey = page.LastEvaluatedKey;
           } while (ExclusiveStartKey);
         })).then(() => places, () => new Set());
