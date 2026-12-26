@@ -10,7 +10,7 @@ const whole = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "ut
 const auditStart = whole.indexOf("\n  AuditRole:\n"), auditEnd = whole.indexOf("\n  FinderFunction:\n");
 assert.ok(auditStart > 0 && auditEnd > auditStart, "the audit role sits just before the finder function");
 const t = whole.slice(0, auditStart) + whole.slice(auditEnd);
-assert.match(t, /ScheduleExpression: cron\(0 10-13 \? \* \* \*\)/, "four runs a night, 2-5 am Pacific (owner 18 Dec)");
+assert.match(t, /ScheduleExpression: cron\(0 8-13 \? \* \* \*\)/, "six runs a night, midnight-5 am Pacific (owner 26 Dec)");
 assert.match(t, /State: DISABLED/, "the schedule is created switched off");
 assert.ok(!/State: ENABLED/.test(t));
 assert.match(t, /ReservedConcurrentExecutions: 1/, "one run at a time");
