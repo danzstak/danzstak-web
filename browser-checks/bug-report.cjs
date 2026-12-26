@@ -74,6 +74,10 @@ async function centreTap(page, locator, label) {
         // The phone tab bar's Menu tab opens feed.html?view=feed&menu=1 (app-tabs.js); the token checks the query never travels.
         await page.goto(`${base}/feed.html?view=feed${touch ? "&menu=1" : ""}&token=secret123`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.danzstakBugReport && window.danzstakSheet, null, { timeout: 15000 });
+        // Since 26 Dec 2026 the row sits in the Menu's "Help & legal" group (owner: "bundle"): open it the way a member does.
+        const group = page.locator("details.menu-group:has(#menuBugReport) > summary");
+        await group.scrollIntoViewIfNeeded();
+        await centreTap(page, group, `${name} Help & legal group`);
         await page.waitForFunction(() => { const row = document.getElementById("menuBugReport"); return row && row.getBoundingClientRect().height > 0; }, null, { timeout: 10000 });
         const row = page.locator("#menuBugReport");
         await page.waitForFunction(text => document.querySelector("#menuBugReport .menu-label")?.textContent.trim() === text, words.row, { timeout: 10000 });
