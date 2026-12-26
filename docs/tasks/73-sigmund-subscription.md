@@ -11,6 +11,7 @@
 - Asked if members keep attaching files free until then: "no attachments are for the paid version"; for the Eroticon and DanzStak accounts: "yes keep attachments for me to demo"
 - Asked "does Sigmund only write the press release, or also send it to outlets?": "Write and send"
 - On the price, later the same day: "$1 a day for the sigmund artist manager is a good price", "$30 a month"
+- "give extra features such as contracts and flyer, what other features should be in there"
 - "but not chrges ever on the eroticon and danzstak account for any product"
 
 The rest is Claude's proposal.
@@ -33,6 +34,18 @@ The rest is Claude's proposal.
 - **Compared with today:** 10 contacts ($8.95) and 10 booking emails ($27.50) are $36.45.
 - **What it costs DanzStak (estimate):** about 3 cents a question, from 835 answers in the 14 days to 26 Dec (about 12,200 tokens in, 450 out, at the prices in `sigmund.mjs`, plus a search). 300 is about $10; 20 a day would have been about $20. Stripe's fee and the emails are on top.
 - **Paying members get their own allowance.** Today everyone shares one $15 a day; a busy day must never stop someone who pays.
+
+## More in the plan (Claude's answer, 26 Dec 2026; the owner has not chosen yet)
+
+| Feature | Today |
+|---|---|
+| Contracts (the owner's own ask) | Reading an uploaded one is built. Writing a simple show agreement from the agreed date, fee and terms is not |
+| Show pack: contract, flyer, show-day sheet and the posts for one gig, from one confirmed show | Flyer and posts built; contract and show-day sheet not |
+| Money due: fees, merch and tickets for each show, what is paid and what is still to collect, and a polite reminder to send | Not built |
+| Chaser: every Monday, follow-ups and replies ready to send with one yes | The week's plan is built (spec 80); the Monday message is not |
+| Monthly report: pitches, answers, shows, money, next steps | Not built |
+
+Proposed to stay free, because they bring artists in: open calls, finding clubs, the royalties page.
 
 ## Accounts never charged
 
