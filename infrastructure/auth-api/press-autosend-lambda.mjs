@@ -5,12 +5,12 @@
 // the published Signal story. The story is read from The Signal's public page (api.danzstak.com/signal/story/<id>), so
 // a story that isn't public yet sends nothing. Addresses come only from the private contact store
 // (contacts/outlets.json); the ledger keeps a hash of each address, never the address.
-import { createHash } from "node:crypto";
-import { RELEASE, runPress } from "./press-autosend.mjs";
+import { addressHash, newUnsubKey, OFF_PREFIX, PRESS_UNSUBSCRIBE, pressToken, UNSUB_KEY } from "./press-unsub.mjs";
+import { RELEASE, runPress, runPressTest } from "./press-autosend.mjs";
 
 const SIGNAL_API = "https://api.danzstak.com";
 const LEDGER = `press#${RELEASE.id}`;
-export const addressHash = email => createHash("sha256").update(`press:${String(email).trim().toLowerCase()}`).digest("hex").slice(0, 32);
+export { addressHash };
 
 export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch }) {
   const memory = env.MEMORY_TABLE, directory = env.DIRECTORY_TABLE, contacts = env.CONTACTS_BUCKET;
@@ -41,6 +41,15 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
     if (outletsCache) return outletsCache;
     const object = await s3.send(new S3.GetObjectCommand({ Bucket: contacts, Key: "contacts/outlets.json" }));
     return outletsCache = JSON.parse(await object.Body.transformToString());
+  };
+  // One key for every link, made once: an old email's link keeps working after later runs.
+  let unsubKey = "";
+  const getUnsubKey = async () => {
+    if (unsubKey) return unsubKey;
+    const Key = { pk: { S: "settings" }, sk: { S: UNSUB_KEY } }, read = async () => (await db.send(new D.GetItemCommand({ TableName: memory, Key, ConsistentRead: true }))).Item?.key?.S || "";
+    let key = await read();
+    if (!key) { try { await db.send(new D.PutItemCommand({ TableName: memory, Item: { ...Key, key: { S: newUnsubKey() } }, ConditionExpression: "attribute_not_exists(pk)" })); } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } key = await read(); }
+    return unsubKey = key;
   };
   const toByHost = new Map();
   return {
@@ -79,7 +88,25 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
       return rows;
     },
     async sent() { return new Set((await getLedger()).map(item => item.sk.S).filter(sk => !sk.startsWith("#"))); },
-    async suppressed() { return new Set((await getSuppression()).keys()); },
+    // Addresses already sent (or claimed) this release: the ledger keeps only hashes, matched to the contact store.
+    async sentTo() {
+      const hashes = new Set((await getLedger()).filter(item => !item.sk.S.startsWith("#")).map(item => item.toHash?.S).filter(Boolean));
+      const out = new Set();
+      for (const outlet of Object.values(await outletsJson())) { const to = String(outlet?.to || "").trim().toLowerCase(); if (to && hashes.has(addressHash(to))) out.add(to); }
+      return out;
+    },
+    // SES's list, and every outlet that pressed Unsubscribe (kept as a hash, matched to the addresses in the contact store).
+    async suppressed(also = []) {
+      const off = new Set(); let start;
+      do {
+        const page = await db.send(new D.QueryCommand({ TableName: memory, KeyConditionExpression: "pk = :pk AND begins_with(sk, :off)", ExpressionAttributeValues: { ":pk": { S: "settings" }, ":off": { S: OFF_PREFIX } }, ExclusiveStartKey: start, ConsistentRead: true }));
+        for (const item of page.Items || []) off.add(item.sk.S.slice(OFF_PREFIX.length)); start = page.LastEvaluatedKey;
+      } while (start);
+      const all = new Set((await getSuppression()).keys());
+      for (const outlet of [...Object.values(await outletsJson()), ...also.map(to => ({ to }))]) { const to = String(outlet?.to || "").trim().toLowerCase(); if (to && off.has(addressHash(to))) all.add(to); }
+      return all;
+    },
+    async unsubscribeLink(to) { return `${PRESS_UNSUBSCRIBE}${pressToken(to, await getUnsubKey())}`; },
     async sentToday(day) {
       const item = (await db.send(new D.GetItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: `#day#${day}` } }, ConsistentRead: true }))).Item;
       return Number(item?.backlog?.N || 0);
@@ -104,7 +131,8 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
   };
 }
 
-export async function handler() {
+// The hourly rule sends no "test". { test: { to } } sends one test email, only to DanzStak's own press mailbox (runPressTest).
+export async function handler(event = {}) {
   const [D, S3, SES] = await Promise.all([import("@aws-sdk/client-dynamodb"), import("@aws-sdk/client-s3"), import("@aws-sdk/client-sesv2")]);
   const db = new D.DynamoDBClient({}), s3 = new S3.S3Client({}), ses = new SES.SESv2Client({ region: "us-east-1" });
   const dry = process.env.DRY_RUN === "1";
@@ -115,6 +143,7 @@ export async function handler() {
     if (dry) return;
     await ses.send(new SES.SendEmailCommand({ ConfigurationSetName: process.env.CONFIGURATION_SET || undefined, FromEmailAddress: "press@danzstak.com", EmailTags: [{ Name: "DanzStakPress", Value: meta.release.replace(/[^A-Za-z0-9_-]/g, "_") }], Content: { Raw: { Data: Buffer.from(raw) } } }));
   };
+  if (event?.test) { const report = { ...await runPressTest({ store: real, send, to: event.test.to }), dryRun: dry }; console.log(JSON.stringify(report)); return report; }
   const report = await runPress({ store, send, countOnly: dry, log: (...parts) => console.log(parts.join(" ")) });
   report.dryRun = dry;
   console.log(JSON.stringify(report));

@@ -12,21 +12,23 @@ const assert = require("node:assert/strict");
   const N = await import("./infrastructure/auth-api/sigmund-night.mjs");
   const at = (time) => Date.parse(`2026-12-18T${time}Z`);
 
-  // The window: the rule's four UTC hours (owner 18 Dec: "4 runs a night") are 2-5 a.m. in San Francisco in winter and 3-6 a.m. in summer, and fall on
+  // The window: the rule's six UTC hours (owner 26 Dec: midnight and 1 a.m. added) are midnight-5 a.m. in San Francisco in winter and 1-6 a.m. in summer, and fall on
   // the same calendar day in both, so a night is its UTC date.
-  assert.deepEqual(N.NIGHT_HOURS_UTC, [10, 11, 12, 13]);
+  assert.deepEqual(N.NIGHT_HOURS_UTC, [8, 9, 10, 11, 12, 13]);
+  assert.deepEqual(N.nightOf(at("08:00:03")), { night: "2026-12-18", hour: 8 }, "midnight San Francisco in December");
+  for (const file of ["infrastructure/sigmund-finder/template.yaml"]) assert.match(require("node:fs").readFileSync(`${__dirname}/${file}`, "utf8"), new RegExp(`cron\\(0 ${N.NIGHT_HOURS_UTC[0]}-${N.NIGHT_HOURS_UTC.at(-1)} \\?`), "the rule and the night report agree");
   assert.deepEqual(N.nightOf(at("10:00:02")), { night: "2026-12-18", hour: 10 }, "2 a.m. San Francisco in December");
   assert.deepEqual(N.nightOf(Date.parse("2026-07-01T13:00:00Z")), { night: "2026-07-01", hour: 13 }, "6 a.m. San Francisco in July");
   assert.equal(N.nightOf(at("14:00:00")), null, "6 a.m. in December is past the last run");
   assert.equal(N.nightOf(at("19:00:00")), null, "a Run now at 11 a.m. is not part of the night");
-  assert.equal(N.nightOf(at("09:59:59")), null);
+  assert.equal(N.nightOf(at("07:59:59")), null);
   const sf = ms => new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", hour12: false }).formatToParts(new Date(ms));
   for (const day of ["2026-12-18", "2027-07-01"]) for (const hour of N.NIGHT_HOURS_UTC) {
-    const parts = Object.fromEntries(sf(Date.parse(`${day}T${hour}:00:00Z`)).map(part => [part.type, part.value]));
+    const parts = Object.fromEntries(sf(Date.parse(`${day}T${String(hour).padStart(2, "0")}:00:00Z`)).map(part => [part.type, part.value]));
     assert.equal(`${parts.year}-${parts.month}-${parts.day}`, day, "the night's UTC date is its San Francisco date");
-    assert.ok(Number(parts.hour) >= 2 && Number(parts.hour) <= 7, `inside 2-9 a.m. San Francisco (${day} ${hour}:00Z)`);
+    assert.ok(Number(parts.hour) % 24 <= 6, `inside midnight-9 a.m. San Francisco (${day} ${hour}:00Z)`);
   }
-  assert.equal(N.nightToShow(at("09:00:00")), "2026-12-17", "before the first run, last night shows");
+  assert.equal(N.nightToShow(at("07:00:00")), "2026-12-17", "before the first run, last night shows");
   assert.equal(N.nightToShow(at("10:05:00")), "2026-12-18");
   assert.equal(N.nightToShow(Date.parse("2026-12-19T01:00:00Z")), "2026-12-18", "5 p.m. San Francisco still shows that morning's night");
 
@@ -34,31 +36,31 @@ const assert = require("node:assert/strict");
   // database (a step that didn't run alarms).
   const none = N.nightLines(null, at("15:00:00"));
   assert.equal(none.night, "2026-12-18");
-  assert.deepEqual(none.lines[0].runs.map(run => run.state), ["missed", "missed", "missed", "missed"]);
+  assert.deepEqual(none.lines[0].runs.map(run => run.state), ["missed", "missed", "missed", "missed", "missed", "missed"]);
   assert.deepEqual(none.lines.map(line => line.state), ["red", "red", "red"]);
-  assert.equal(none.red, 6);
+  assert.equal(none.red, 8);
   // Before its time an hour is only due; 20 minutes after its start, with no run, it is missed.
-  const early = N.nightLines(null, at("10:10:00"));
-  assert.deepEqual(early.lines[0].runs.map(run => run.state), ["due", "due", "due", "due"]);
+  const early = N.nightLines(null, at("08:10:00"));
+  assert.deepEqual(early.lines[0].runs.map(run => run.state), ["due", "due", "due", "due", "due", "due"]);
   assert.equal(early.red, 0);
   assert.equal(early.lines[0].state, "running");
-  assert.equal(N.nightLines(null, at("10:21:00")).lines[0].runs[0].state, "missed");
+  assert.equal(N.nightLines(null, at("08:21:00")).lines[0].runs[0].state, "missed");
 
-  // A whole night: three runs, then the finder switched off for the 5 a.m. one.
+  // A whole night: five runs, then the finder switched off for the 5 a.m. one.
   const report = (time, extra = {}) => ({ at: `2026-12-18T${time}Z`, stopped: "DONE", dryRun: false, codes: { OK: 4, STALE: 2 }, saved: { club: 1, outlet: 1 }, verified: { club: 1, outlet: 1 }, held: { "none-on-site": 1, "dach-held": 1 }, ...extra });
   let night = null;
-  for (const time of ["10:00:01.000", "11:00:00.500", "12:00:02.000"]) night = N.addRun(night, N.nightRun(report(time)));
+  for (const time of ["08:00:01.000", "09:00:01.000", "10:00:01.000", "11:00:00.500", "12:00:02.000"]) night = N.addRun(night, N.nightRun(report(time)));
   night = N.addRun(night, N.nightRun(report("13:00:00.000", { stopped: "OFF", codes: {}, saved: {}, verified: {}, held: {} })));
-  assert.equal(night.runs.length, 4);
+  assert.equal(night.runs.length, 6);
   assert.ok(!/@/.test(JSON.stringify(night)), "counts and times only");
   assert.deepEqual(Object.keys(night.runs[0]).sort(), ["added", "at", "byKind", "dryRun", "found", "held", "stopped", "verified"]);
   const lines = N.nightLines(night, at("15:00:00"));
-  assert.deepEqual(lines.lines[0].runs.map(run => run.state), ["done", "done", "done", "off"]);
-  assert.equal(lines.lines[0].runs[3].stopped, "OFF", "the stop word says why the hour did nothing");
+  assert.deepEqual(lines.lines[0].runs.map(run => run.state), ["done", "done", "done", "done", "done", "off"]);
+  assert.equal(lines.lines[0].runs[5].stopped, "OFF", "the stop word says why the hour did nothing");
   assert.equal(lines.lines[0].state, "red");
-  assert.equal(lines.lines[0].ran, 3);
-  assert.deepEqual(lines.lines[1], { step: "verify", state: "green", found: 12, verified: 6, held: 6 });
-  assert.deepEqual(lines.lines[2], { step: "insert", state: "green", added: 6, byKind: { club: 3, outlet: 3 } });
+  assert.equal(lines.lines[0].ran, 5);
+  assert.deepEqual(lines.lines[1], { step: "verify", state: "green", found: 20, verified: 10, held: 10 });
+  assert.deepEqual(lines.lines[2], { step: "insert", state: "green", added: 10, byKind: { club: 5, outlet: 5 } });
   assert.equal(lines.red, 1);
   // The morning's saved report opens with the night, and stays clean (no address, key or IP).
   const Sec = await import("./infrastructure/auth-api/sigmund-security.mjs");
@@ -68,7 +70,7 @@ const assert = require("node:assert/strict");
   assert.ok(!("night" in Sec.reportFile({ security: { date: "2026-12-18", at: "", red: 0, amber: 0, green: 0, lines: [] } })), "no night record, no night section");
   // A practice run is amber and adds nothing; a new night starts afresh; a run outside the window isn't kept.
   const practice = N.addRun(null, N.nightRun(report("10:00:00.000", { dryRun: true })));
-  assert.equal(N.nightLines(practice, at("10:30:00")).lines[0].runs[0].state, "practice");
+  assert.equal(N.nightLines(practice, at("10:30:00")).lines[0].runs[2].state, "practice");
   assert.equal(N.nightLines(practice, at("10:30:00")).lines[2].added, 0);
   assert.equal(N.addRun(night, N.nightRun({ ...report("10:00:00.000"), at: "2026-12-19T10:00:00Z" })).runs.length, 1);
   assert.equal(N.addRun(night, N.nightRun({ ...report("10:00:00.000"), at: "2026-12-18T19:00:00Z" })), night);

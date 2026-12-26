@@ -8,12 +8,13 @@
 //   the directory is still verified and not rejected or left (owner 25 Dec: "Deliver to all addresses"; the DACH
 //   addresses go too). Only an address on the shared suppression list (unsubscribed, bounced, complained) never goes.
 // - Each outlet gets each release once, ever: the send ledger is written (with a condition) before the email goes; a
-//   send that fails on our side gives the slot back.
+//   send that SES refuses gives the slot back. Once SES has taken the email, the slot is never given back, even if
+//   recording it fails (the claimed row keeps it out of every later run). An address listed under two sites gets it once.
 // - Newly verified outlets go first, within the hour. Outlets verified before go BACKLOG_PER_DAY a San Francisco day.
 // - Brakes: no send after any complaint on this release; no send once bounces pass BOUNCE_BRAKE of a batch of at least
 //   BRAKE_MIN. A braked day waits for the next one; the owner hears about it in the report.
-// - Every email: From press@danzstak.com, DanzStak's postal address, a one-click unsubscribe (List-Unsubscribe with
-//   mailto and List-Unsubscribe-Post), "Precedence: bulk". No tracking pixels.
+// - Every email: From press@danzstak.com, DanzStak's postal address, a one-click unsubscribe (press-unsub.mjs: an https link
+//   first, as one-click asks for, and mailto second), "Precedence: bulk". No tracking pixels.
 
 export const RELEASE = Object.freeze({
   id: "signal-2026-12-30",
@@ -43,8 +44,9 @@ export function deskAddress(raw) {
 }
 
 // Who gets the release now. outlets: contacts/outlets.json (host -> {to, verdict}); rows: host -> {verdict, status,
-// outletStatus, verifiedAt}; sent: hosts already sent this release.
-export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(), suppressed = new Set(), sentToday = 0, now = Date.now() }) {
+// outletStatus, verifiedAt}; sent: hosts already sent this release; sentTo: addresses already sent this release (an
+// address listed under two sites gets it once, even when the two come up on different runs).
+export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(), sentTo = new Set(), suppressed = new Set(), sentToday = 0, now = Date.now() }) {
   const fresh = [], backlog = [], skipped = {};
   const skip = why => { skipped[why] = (skipped[why] || 0) + 1; };
   const seenTo = new Set();
@@ -57,7 +59,7 @@ export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(
     const to = deskAddress(entry.to);
     if (!to) { skip("notDesk"); continue; }
     if (suppressed.has(to)) { skip("suppressed"); continue; }
-    if (seenTo.has(to)) { skip("sameAddress"); continue; }
+    if (seenTo.has(to) || sentTo.has(to)) { skip("sameAddress"); continue; }
     seenTo.add(to);
     const since = Date.parse(row.verifiedAt || entry.checkedAt || "");
     const item = { host, to, name: row.name || host, verifiedAt: row.verifiedAt || entry.checkedAt || "" };
@@ -90,10 +92,10 @@ const word = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer
 const b64 = text => Buffer.from(text, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n").trimEnd();
 
 // The email: the story as written, its link, contact lines and the unsubscribe. Raw MIME for SES.
-export function releaseMail({ story, link, to, outletName = "", boundary = "danzstak-press" }) {
+export function releaseMail({ story, link, to, outletName = "", unsubscribeLink = "", boundary = "danzstak-press" }) {
   const subject = headerText(story.headline).slice(0, 180);
   const paras = String(story.body).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-  const unsubscribe = `mailto:${REPLY_TO}?subject=unsubscribe`;
+  const unsubscribe = String(unsubscribeLink); if (!/^https:\/\/api\.danzstak\.com\/outreach\/unsubscribe\/p\.[A-Za-z0-9_-]+$/.test(unsubscribe)) throw new Error("no unsubscribe link"); // no email goes without a working one
   const why = `You are getting this because ${outletName ? headerText(outletName) + " lists" : "your outlet lists"} this address for news on its own website. Reply "unsubscribe" or use the link below and we will not write again.`;
   const text = ["FOR IMMEDIATE RELEASE", "", subject, "", ...paras.flatMap(p => [p, ""]), `Read it on The Signal: ${link}`, "", "Media contact:", "DanzStak", REPLY_TO, "https://danzstak.com", "", "###", "", why, `Unsubscribe: ${unsubscribe}`, POSTAL_ADDRESS].join("\n");
   const html = `<!doctype html><html><body style="margin:0;padding:24px;font:15px/1.55 Georgia,'Times New Roman',serif;color:#111">`
@@ -102,23 +104,36 @@ export function releaseMail({ story, link, to, outletName = "", boundary = "danz
     + `<p><a href="${esc(link)}">Read it on The Signal</a></p><p style="font:13px Arial,sans-serif">Media contact:<br>DanzStak<br>${esc(REPLY_TO)}<br><a href="https://danzstak.com">danzstak.com</a></p><p>###</p>`
     + `<p style="font:12px Arial,sans-serif;color:#555">${esc(why)}<br><a href="${esc(unsubscribe)}">Unsubscribe</a><br>${esc(POSTAL_ADDRESS)}</p></body></html>`;
   const lines = [`From: ${FROM}`, `To: ${to}`, `Reply-To: ${REPLY_TO}`, `Subject: ${word(subject)}`, "MIME-Version: 1.0", "Precedence: bulk",
-    `List-Unsubscribe: <${unsubscribe}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
+    `List-Unsubscribe: <${unsubscribe}>, <mailto:${REPLY_TO}?subject=unsubscribe>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
     `Content-Type: multipart/alternative; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64(text),
     `--${boundary}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64(html), `--${boundary}--`, ""];
   return { subject, text, html, raw: lines.join("\r\n") };
 }
 
+// One test email to DanzStak's own press mailbox and nobody else, built like the real ones, so the Unsubscribe in it can be
+// pressed for real before a release goes out. It touches no ledger. Once that address has unsubscribed it is refused, as an outlet is.
+export const TEST_TO = /^press\+unsub-test[a-z0-9-]{0,20}@danzstak\.com$/;
+export const TEST_STORY = Object.freeze({ headline: "TEST: press email from Sigmund", body: "This is a test of DanzStak's press emails. It went only to DanzStak's own mailbox.\n\nPress Unsubscribe below to check that it works." });
+export async function runPressTest({ store, send, to }) {
+  const report = { test: true, sent: 0, stopped: "" };
+  if (!TEST_TO.test(String(to || ""))) return { ...report, stopped: "NOT_OUR_ADDRESS" };
+  if ((await store.suppressed([to])).has(to)) return { ...report, stopped: "UNSUBSCRIBED" };
+  const mail = releaseMail({ story: TEST_STORY, link: "https://danzstak.com/signal.html", to, outletName: "DanzStak", unsubscribeLink: await store.unsubscribeLink(to) });
+  await send(mail.raw, { release: "test" });
+  return { ...report, sent: 1, stopped: "DONE" };
+}
+
 // One pass: pick, brake-check, claim each slot, send, record. store and send are injected (tests use fakes).
 // countOnly (the dry run): picks and counts who would get it, even before the story is out, and sends nothing.
 export async function runPress({ store, send, now = () => Date.now(), log = () => {}, countOnly = false }) {
-  const report = { release: RELEASE.id, at: new Date(now()).toISOString(), stopped: "", sent: 0, fresh: 0, backlog: 0, failed: 0, waiting: 0, skipped: {} };
+  const report = { release: RELEASE.id, at: new Date(now()).toISOString(), stopped: "", sent: 0, fresh: 0, backlog: 0, failed: 0, unrecorded: 0, waiting: 0, skipped: {} };
   const story = await store.story();
   const open = releaseOpen(story, now());
   if (!open && !countOnly) { report.stopped = "NOT_PUBLISHED"; return report; }
   const counts = await store.counts();
   const brake = brakeReason(counts);
   if (brake && !countOnly) { report.stopped = brake; return report; }
-  const picked = pickRecipients({ outlets: await store.outlets(), rows: await store.rows(), sent: await store.sent(), suppressed: await store.suppressed(), sentToday: await store.sentToday(sfDay(now())), now: now() });
+  const picked = pickRecipients({ outlets: await store.outlets(), rows: await store.rows(), sent: await store.sent(), sentTo: store.sentTo ? await store.sentTo() : new Set(), suppressed: await store.suppressed(), sentToday: await store.sentToday(sfDay(now())), now: now() });
   Object.assign(report, { waiting: picked.waiting, skipped: picked.skipped });
   if (countOnly) {
     Object.assign(report, { stopped: open ? (brake || "COUNT_ONLY") : "NOT_PUBLISHED", wouldSendNow: Math.min(BATCH, picked.fresh.length + picked.backlog.length), freshReady: picked.fresh.length, backlogToday: picked.backlog.length, eligible: picked.fresh.length + picked.backlog.length + picked.waiting });
@@ -128,14 +143,16 @@ export async function runPress({ store, send, now = () => Date.now(), log = () =
   for (const outlet of queue) {
     if (!(await store.claim(outlet.host, outlet.lane, sfDay(now())))) continue;
     try {
-      const mail = releaseMail({ story, link: story.link, to: outlet.to, outletName: outlet.name });
+      const mail = releaseMail({ story, link: story.link, to: outlet.to, outletName: outlet.name, unsubscribeLink: await store.unsubscribeLink(outlet.to) });
       await send(mail.raw, { host: outlet.host, release: RELEASE.id });
-      await store.sentOk(outlet.host);
-      report.sent++; report[outlet.lane]++;
     } catch (error) {
       await store.release(outlet.host);
       report.failed++; log("press send failed", outlet.host, error?.name || "error");
+      continue;
     }
+    // SES has the email now: whatever happens next, the slot stays taken so the outlet never gets it twice.
+    report.sent++; report[outlet.lane]++;
+    try { await store.sentOk(outlet.host); } catch (error) { report.unrecorded++; log("press sent, not recorded", outlet.host, error?.name || "error"); }
   }
   report.stopped = queue.length ? "DONE" : "NOTHING_TO_SEND";
   return report;

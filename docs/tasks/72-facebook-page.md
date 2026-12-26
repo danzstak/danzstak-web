@@ -6,7 +6,7 @@ The rest is Claude's design.
 
 ## Part 1, built 26 Dec 2026
 
-- **Typed:** "clean up my page" (en/it/fr/es) in Ask Sigmund opens `facebook-page.html`; no question used. "DanzStak page" and "my profile" stay the DanzStak profile. The extension on facebook.com has a button to the same page.
+- **Typed:** "clean up my page" (en/it/fr/es) in Ask Sigmund opens `facebook-page.html`; no question used. "DanzStak page" and "my profile" stay the DanzStak profile. The extension on facebook.com holds that page's form (below).
 - **Looks:** the artist pastes the Page's words, adds up to 3 screenshots (only while the `docs` connector is on) and picks an EPK. `sigmund-page.mjs`, with four lessons of the publicist course: what people see first, what to keep, what to change. One question, given back on failure.
 - **Writes:** the line under the name (100 characters at most: Meta's Page reference, read 26 Dec 2026), About, a post to pin, three posts. A sentence with a number or link the artist didn't give, or with a gap, is dropped.
 - **Puts in (extension 1.8.0):** one part at a time, only in the box the artist tapped, with Take it back. Never a message, comment, search or sign-in box. Never Save or Post. The extension doesn't read the Page: Facebook's terms (1 Jan 2025) bar collecting data "using automated means (without our prior permission)".
@@ -30,6 +30,14 @@ Meta's own permission, its Pages API v27.0 (`facebook-connect.mjs`). Read 26 Dec
 **Safety:** only what was on the list, once, within an hour. The Page key is encrypted and stays on the server; the person's own key is dropped. State is tied to the member and used once. No personal profile, Messenger, followers or other people's posts. Logs hold Meta's error number only. Before review only DanzStak's owner accounts see it; `"open": true` in the secret opens it to everyone, after review.
 
 **DanzStak's own Page:** the aim "Reach artists who want gigs" (owner accounts only) writes from today's real open calls: the call, the town, the last day, any fee; one lesson on getting booked; one on playlists and why never to pay for a place.
+
+### Tell Sigmund what you want (26 Dec 2026)
+
+Owner, on this page: "sigmund should wite shomething". He had typed "write something" in the box for what the Page says now, and the button was out of sight below. Now the first box is the wish, in his own words, with the green button right under it; the EPK is already picked, so a wish is enough. Screenshots, the Page's words, EPK and language come after it as extras. The wish goes to Sigmund as `<ask>`: he follows it within the same rules, and a fact in it counts as the artist's own.
+
+### Filled in from the extension (1.9.0, 26 Dec 2026)
+
+Owner, with a picture of this page: "need sigmund to be able to fill out these in the ext". On their Page the artist opens Sigmund, picks the aim (he writes the wish; they can change it), and may tap for a picture of what they see (up to 3) or for the words they marked. "Fill it in on DanzStak" opens this page with the form filled in, once; on this page itself the popup says "Fill it in here". Only the artist's tap on the green button sends it to the AI. He takes a picture only on a tap and never in Messages, and never reads Facebook's page. The consent text changed (number 10), so everyone is asked again.
 
 ### The owner's steps, once
 

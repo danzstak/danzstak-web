@@ -868,7 +868,7 @@ const fs = require("node:fs");
   assert.equal(lOut.lists.listed, 9);
   assert.equal(lOut.lists.read, 4, "only the four new, own sites are read");
   for (const host of ["known.example", "seen.example", "facebook.com", "nameless.example", "hotel2.example"]) assert.ok(!fetched.some(url => url.includes(host)), `${host} is not read`);
-  assert.deepEqual(lOut.lists.skipped, { bad: 2, platform: 1, dach: 0, seen: 1, known: 1, unread: 1, parked: 1, mxError: 0, taken: 0 });
+  assert.deepEqual(lOut.lists.skipped, { bad: 2, platform: 1, dach: 0, seen: 1, known: 1, unread: 1, parked: 1, unfit: 0, unjudged: 0, mxError: 0, taken: 0 });
   assert.deepEqual(lOut.lists.verdicts, { verified: 1, "free-mail": 1 });
   assert.deepEqual(lOut.lists.added, { outlet: 1 });
   const listed = lStore.rows.find(row => row.venueKey === "outlet:news-a.example");
@@ -891,6 +891,47 @@ const fs = require("node:fs");
   assert.ok(lStore.writes.some(write => write[0] === "seen" && write[1] === "news-p.example" && write[2] === "PARKED"));
   assert.deepEqual(lStore.listFrom, [14], "the next run starts after the slice");
   assert.ok(!JSON.stringify(lOut).includes("@"), "the run log holds counts only");
+  assert.equal(lOut.lists.judged, 0, "a news site isn't judged: its desk is enough");
+  {
+  // Venue lists (26 Dec 2026): a hotel with a working desk address is no club. Those kinds are judged first, and never saved unjudged.
+  const newDay = new Date(deps(makeStore()).clock?.() ?? Date.now()).toISOString().slice(0, 10), venue = (host, name, extra = {}) => ({ host, name, kind: "club", country: "France", ...extra });
+  const venuePages = Object.fromEntries(["v-club", "v-hotel", "v-german", "v-silent", "v-old"].map(name => [`https://${name}.example/`, { ok: true, url: `https://${name}.example/`, body: `<h1>${name}</h1><p>${name === "v-old" ? "12 March 2019" : newDay} concert</p><p>Booking: booking@${name}.example</p>` }]));
+  const venueDeps = (store, more = {}) => ({ ...deps(store), search: null, dryRun: false, fetchPage: async url => venuePages[url] || { ok: false, reason: "down" }, judge: async ({ host, kind }) => { judged.push([host, kind]); return host.startsWith("v-silent") ? null : host.startsWith("v-hotel") ? { code: "OFF_TOPIC", sure: true } : { code: "OK", sure: true, name: "The Cellar", city: "Lyon", country: host.startsWith("v-german") ? "Germany" : "France" }; }, ...more });
+  let judged = []; const venues = [venue("v-club.example", "Rock &amp;amp; Roll Cellar"), venue("v-hotel.example", "Grand Hotel"), venue("v-german.example", "Keller", { country: "" }), venue("v-silent.example", "Silent"), venue("v-old.example", "Old Hall")];
+  const vStore = listStore(venues, 0, 5), vOut = await S.createSigmundFinder(venueDeps(vStore)).run();
+  assert.deepEqual(vStore.rows.map(row => [row.venueKey, row.name]), [["club:v-club.example", "Rock & Roll Cellar"]], "only the club, its name without HTML codes");
+  assert.equal(judged.length, 4, "a site with only old dates is refused before the judge"); assert.equal(vOut.lists.judged, 4); assert.deepEqual([vOut.lists.skipped.unfit, vOut.lists.skipped.dach, vOut.lists.skipped.unjudged], [2, 1, 1]);
+  assert.ok(!vStore.looks.some(look => look.host === "v-silent.example"), "no answer: read again another night"); assert.ok(vStore.writes.some(write => write[0] === "seen" && write[1] === "v-hotel.example" && write[2] === "OFF_TOPIC"));
+  // The day's money is gone: the pass stops at the first club and the next run starts there. The judge switched off: clubs wait, news goes on.
+  judged = []; const broke = listStore(venues, 0, 5); broke.dayUsage = async () => ({ brave: 0, usd: 3 }); await S.createSigmundFinder(venueDeps(broke)).run(); assert.deepEqual([broke.rows, judged, broke.listFrom], [[], [], [0]]);
+  assert.equal(S.LIST_CAPS.judged * S.COST.listJudge <= 0.1, true, "a run's list judging stays small beside the hunt");
+  // Names: the two saved on 25 Dec, as the search results' judge gave them.
+  for (const [raw, name] of [["SHOCK-RECORDS &amp;amp; COFFEE", "SHOCK-RECORDS & COFFEE"], ["Ella &amp;amp; Louis", "Ella & Louis"]]) { const nStore = listStore([venue("v-club.example", raw)], 0, 1); await S.createSigmundFinder(venueDeps(nStore)).run(); assert.equal(nStore.rows[0].name, name); }
+  }
+  {
+  // The second look (owner 26 Dec 2026): no date on a club's, promoter's or record shop's home page, so one linked page, or this year and its own address.
+  const pad = "Live music, a long bar and a good room in the middle of the old town. ".repeat(3), read = [], asked = [], told = {};
+  const site = (host, body, more = {}) => Object.fromEntries([["", body], ...Object.entries(more)].map(([path, html]) => [`https://${host}/${path}`, { ok: true, url: `https://${host}/${path}`, body: html }]));
+  const web = { ...site("gigs.example", `<p>${pad}</p><a href="/cart">Cart</a><a href="/privacy">Privacy news</a><a href="/news.php">News</a><a href="gigs.php">Dates</a><p>booking@gigs.example</p>`, { "gigs.php": "<li>Sat 19 Dec The Band</li>" }),
+    ...site("shop.example", `<p>${pad} Open Mon to Sat 11 to 19. © 2026</p><p>info@shop.example</p>`), ...site("noaddress.example", `<p>${pad} © 2026</p><p>shop@gmail.com</p>`),
+    ...site("stale.example", `<p>${pad} © 2026</p><a href="/news">Actualités</a><p>info@stale.example</p>`, { news: "<p>12 March 2019: we moved</p>" }), ...site("radio.example", `<p>${pad} © 2026</p><a href="/events">Events</a><p>info@radio.example</p>`, { events: "<li>Sat 19 Dec</li>" }),
+    ...site("empty.example", "<p>© 2026</p><a href='/events'>Events</a><p>info@empty.example</p>", { events: "<li>Sat 19 Dec</li>" }), ...site("dated.example", `<p>${pad} Sat 19 Dec</p><p>booking@dated.example</p>`), ...site("fair.example", `<p>${pad} Trade fair 2026</p><p>info@fair.example</p>`) };
+  const twice = (store, entries, more = {}) => S.createSigmundFinder({ ...deps(store), search: null, dryRun: false, fetchPage: async url => { read.push(url); return web[url] || { ok: false, reason: "down" }; }, judge: async ({ host, text, dateChecked }) => { asked.push(host); told[host] = dateChecked; assert.ok(!text.includes("The Band"), "the judge reads the home page, as before"); return host.startsWith("fair") ? { code: "OFF_TOPIC", sure: true } : { code: "OK", sure: true, name: host, city: host, country: "France" }; }, ...more }).run();
+  const names = [["gigs", "club"], ["shop", "record_shop"], ["noaddress", "record_shop"], ["stale", "promoter"], ["empty", "club"], ["fair", "club"]].map(([name, kind]) => ({ host: `${name}.example`, name, kind, country: "France" })), sStore = listStore(names, 0, 6), sOut = await twice(sStore, names);
+  assert.deepEqual(sStore.rows.map(row => row.venueKey).sort(), ["club:gigs.example", "record_shop:shop.example"]); assert.deepEqual([...asked].sort(), ["fair.example", "gigs.example", "shop.example"]);
+  assert.deepEqual(sOut.noDate, { looked: 6, byLink: { passed: 1, ok: 1 }, byYear: { passed: 2, ok: 1 } });
+  const kept = Object.fromEntries(sStore.writes.filter(write => write[0] === "seen").map(write => [write[1], write[2]])); assert.deepEqual([kept["noaddress.example"], kept["stale.example"], kept["empty.example"], kept["fair.example"]], ["NO_DATE", "STALE", "NO_DATE", "OFF_TOPIC"]);
+  assert.ok(read.includes("https://gigs.example/gigs.php") && !read.some(url => /cart|privacy|news\.php|empty\.example\/events/.test(url)), "one linked page, the programme before the news");
+  // The hunt does the same; a radio station keeps the old rule.
+  const hunt = (host, kind) => { const store = makeStore(); return twice(store, [], { search: { search: async () => [{ url: `https://${host}/` }] } }).then(out => ({ out, store, kind })); };
+  assert.equal(S.SECOND_LOOK_KINDS.includes("radio") || S.SECOND_LOOK_KINDS.includes("outlet"), false); const hunted = await hunt("gigs.example"); assert.equal(hunted.out.codes.OK, 1); assert.deepEqual(hunted.out.noDate.byLink, { passed: 1, ok: 1 });
+  await hunt("dated.example"); assert.deepEqual([told["gigs.example"], told["shop.example"], told["dated.example"]], [true, true, undefined], "the judge is told the activity was checked only after a second look");
+  // January: last year's still counts; March: it doesn't. A Spanish poster page isn't a shopping cart.
+  const look = (nowMs, year) => S.secondLook({ page: { url: "https://shop.example/", body: `<p>${pad} ${year}</p><p>info@shop.example</p>` }, host: "shop.example", nowMs, fetchPage: async () => null, take: () => true }).then(out => out.code);
+  assert.deepEqual([await look(Date.UTC(2027, 0, 5), 2026), await look(Date.UTC(2027, 2, 5), 2026), await look(Date.UTC(2027, 2, 5), 2027)], ["", "NO_DATE", ""]);
+  const pick = links => S.datedPage(links.map(([href, label]) => `<a href="${href}">${label}</a>`).join(""), "https://c.example/", "c.example").replace("https://c.example", "");
+  assert.equal(pick([["/cartelera", "Conciertos"]]), "/cartelera"); assert.equal(pick([["/newsletter", "News"], ["https://other.example/events", "Events"], ["/programm.pdf", "Programm"], ["#events", "Events"]]), ""); assert.equal(pick([["/a/b/events", "x"], ["/aktuelles", "Aktuelles"], ["/spielplan", "Spielplan"]]), "/spielplan");
+  }
   // The end of the list: the next run starts over.
   const lEnd = listStore(listEntries.slice(0, 2), 398, 400);
   await S.createSigmundFinder({ ...deps(lEnd), search: null, dryRun: false }).run();

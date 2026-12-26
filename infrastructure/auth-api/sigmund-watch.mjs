@@ -19,7 +19,7 @@ import { PRESS_RELEASES } from "./press-results.mjs";
 // joins the list so the nightly watch reads it like any other.
 export const TOUCH_KINDS = Object.freeze(["read", "sent", "replied", "published", "pitched", "directory", "mentioned"]);
 export const WATCH_EVERY_DAYS = 7;          // every site is read at least once a week
-export const RUNS_PER_NIGHT = 4;            // the finder's 2, 3, 4 and 5 a.m. Pacific starts
+export const RUNS_PER_NIGHT = 6;            // the finder's midnight to 5 a.m. Pacific starts
 export const MAX_REQUESTS_PER_SITE = 4;     // home page, feed, site search, one more (PRESS-PICKUP's reader rules)
 export const BLOCKED_REST_DAYS = 90;        // a site that refuses us or whose robots.txt says no rests, like lesson#site
 export const TITLE_MAX = 120;
@@ -158,8 +158,8 @@ export function findMentions(items, host, { ownerNames = [], now = Date.now(), r
 // The touched-hosts snapshot and the owner's names list, both in the private contacts bucket (never in the repo or a log).
 export const TOUCHED_KEY = "contacts/touched-hosts.json";
 export const OWNER_NAMES_KEY = "contacts/owner-names.json";
-// One run's share of the watch. Claude's choice, not the owner's: 75 sites and 300 requests a run (4 runs a night, so
-// up to 2,100 sites a week, enough for the 2,087 outlets the launch release went to: owner 16 Dec, "The list of sites
+// One run's share of the watch. Claude's choice, not the owner's: 75 sites and 300 requests a run (6 runs a night, so
+// up to 3,150 sites a week, enough for the 2,087 outlets the launch release went to: owner 16 Dec, "The list of sites
 // would be the emails that was sent out for the outleta press release"), 6 sites read at once, and 4 minutes of the
 // run's 15, taken before the hunt so the weekly read never waits on it. Past that, the run says how many sites are
 // behind a week.

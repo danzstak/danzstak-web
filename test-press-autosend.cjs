@@ -33,6 +33,11 @@ const assert = require("node:assert/strict");
   assert.deepEqual(picked.fresh.map(o => o.host), ["a.com"]);
   assert.deepEqual(picked.backlog.map(o => o.host), ["b.com", "h.com"]);
   assert.deepEqual(picked.skipped, { notVerified: 1, rowNotVerified: 2, rowOut: 1, suppressed: 1, sent: 1 });
+  // An address listed under two sites gets it once, also when the first site was sent on an earlier run.
+  const twin = { "x.com": { to: "news@shared.com", verdict: "verified" }, "y.com": { to: "News@shared.com", verdict: "verified" } }, twinRows = new Map([["x.com", row()], ["y.com", row()]]);
+  assert.equal(P.pickRecipients({ outlets: twin, rows: twinRows, now: NOW }).backlog.length, 1, "same run");
+  const later = P.pickRecipients({ outlets: twin, rows: twinRows, sent: new Set(["x.com"]), sentTo: new Set(["news@shared.com"]), now: NOW });
+  assert.equal(later.backlog.length, 0, "a later run"); assert.equal(later.skipped.sameAddress, 1);
   // Verified before the story opened counts as backlog, even if verified in the last 48 hours.
   const early = P.pickRecipients({ outlets: { "q.com": { to: "news@q.com", verdict: "verified" } }, rows: new Map([["q.com", row({ verifiedAt: "2026-12-30T10:00:00.000Z" })]]), now: Date.parse("2026-12-30T18:00:00.000Z") });
   assert.equal(early.fresh.length, 0); assert.equal(early.backlog.length, 1);
@@ -58,9 +63,14 @@ const assert = require("node:assert/strict");
   assert.equal(P.releaseOpen(story, NOW), true);
 
   // The email.
-  const mail = P.releaseMail({ story, link: story.link, to: "news@a.com", outletName: "A <b>" });
+  const U = await import("./infrastructure/auth-api/press-unsub.mjs"), theKey = "ab".repeat(32), out = `${U.PRESS_UNSUBSCRIBE}${U.pressToken("News@a.com", theKey)}`;
+  assert.throws(() => P.releaseMail({ story, link: story.link, to: "news@a.com" }), /no unsubscribe link/, "no email goes without a working link");
+  const mail = P.releaseMail({ story, link: story.link, to: "news@a.com", outletName: "A <b>", unsubscribeLink: out });
   assert.match(mail.raw, /^From: DanzStak Press <press@danzstak\.com>\r\n/);
-  assert.match(mail.raw, /\r\nList-Unsubscribe: <mailto:press@danzstak\.com\?subject=unsubscribe>\r\n/);
+  assert.ok(mail.raw.includes(`\r\nList-Unsubscribe: <${out}>, <mailto:press@danzstak.com?subject=unsubscribe>\r\n`), "one-click needs the https link, first"); assert.ok(mail.text.includes(out) && mail.html.includes(out));
+  // The link holds the address sealed: only our own link opens, and it says nothing to anyone else.
+  assert.equal(U.readPressToken(new URL(out).pathname.split("/").at(-1), theKey), "news@a.com"); assert.ok(!Buffer.from(out.split("/p.")[1], "base64url").toString("latin1").includes("news"));
+  const token = U.pressToken("x@y.com", theKey), turned = token.slice(0, -3) + (token.at(-3) === "A" ? "B" : "A") + token.slice(-2); for (const [bad, with_] of [[turned, theKey], [token, "cd".repeat(32)], [token, ""], ["p.short", theKey], ["", theKey]]) assert.equal(U.readPressToken(bad, with_), "");
   assert.match(mail.raw, /\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n/);
   assert.match(mail.raw, /\r\nPrecedence: bulk\r\n/);
   assert.match(mail.text, /2063 Main St/);
@@ -76,6 +86,7 @@ const assert = require("node:assert/strict");
       outlets: async () => outlets, rows: async () => rows, sent: async () => new Set(), suppressed: async () => new Set(),
       sentToday: async () => 0,
       claim: async host => claimed.has(host) ? false : (claimed.add(host), true),
+      unsubscribeLink: async to => `${U.PRESS_UNSUBSCRIBE}${U.pressToken(to, theKey)}`,
       sentOk: async host => { ok.add(host); }, release: async host => { claimed.delete(host); }
     }, over);
   }
@@ -94,6 +105,12 @@ const assert = require("node:assert/strict");
   report = await P.runPress({ store: s, send, now: () => NOW });
   assert.deepEqual(sentMail, ["a.com", "f.com", "g.com", "h.com"]); assert.equal(report.sent, 4); assert.equal(report.fresh, 1); assert.equal(report.backlog, 3); assert.equal(report.failed, 1);
   assert.ok(!s.claimed.has("b.com"), "a failed send gives the slot back");
+  // SES took the email but recording it failed: the slot is kept, so the next run doesn't send it again.
+  const mailed = [], kept = fakeStore({ sentOk: async () => { throw Object.assign(new Error("x"), { name: "ProvisionedThroughputExceeded" }); } });
+  report = await P.runPress({ store: kept, send: async (raw, meta) => { mailed.push(meta.host); }, now: () => NOW });
+  assert.equal(report.unrecorded, report.sent); assert.equal(report.failed, 0); assert.ok(mailed.every(h => kept.claimed.has(h)), "slots stay taken");
+  const second = await P.runPress({ store: kept, send: async (raw, meta) => { mailed.push(meta.host); }, now: () => NOW });
+  assert.equal(second.sent, 0, "nothing goes twice");
 
   // The AWS store (press-autosend-lambda.mjs): switches, the public story, the ledger with hashes only.
   const L = await import("./infrastructure/auth-api/press-autosend-lambda.mjs");
@@ -101,12 +118,13 @@ const assert = require("node:assert/strict");
   const D = Object.fromEntries(["GetItemCommand", "QueryCommand", "BatchGetItemCommand", "PutItemCommand", "UpdateItemCommand", "DeleteItemCommand"].map(n => [n, class extends Cmd { get kind() { return n; } }]));
   const S3 = { GetObjectCommand: class extends Cmd { get kind() { return "GetObject"; } } };
   const SES = { ListSuppressedDestinationsCommand: class extends Cmd { get kind() { return "List"; } } };
-  const writes = [];
+  const writes = []; let keyRow, offRows = [];
   let settings = { enabled: { BOOL: true }, storyId: { S: "0mxgs0szb-31f097f6" } };
   const ledger = [{ pk: { S: "press#signal-2026-12-30" }, sk: { S: "a.com" }, state: { S: "sent" }, toHash: { S: L.addressHash("news@a.com") } }, { pk: { S: "press#signal-2026-12-30" }, sk: { S: "b.com" }, state: { S: "sent" }, toHash: { S: L.addressHash("press@b.com") } }];
   const db = { send: async c => {
-    if (c.kind === "GetItemCommand") return { Item: c.input.Key.sk.S === "press" ? settings : undefined };
-    if (c.kind === "QueryCommand") return { Items: ledger };
+    if (c.kind === "GetItemCommand") return { Item: c.input.Key.sk.S === "press" ? settings : c.input.Key.sk.S === U.UNSUB_KEY ? keyRow : undefined };
+    if (c.kind === "QueryCommand") return { Items: c.input.ExpressionAttributeValues[":pk"].S === "settings" ? offRows : ledger };
+    if (c.kind === "PutItemCommand" && c.input.Item.sk.S === U.UNSUB_KEY) { assert.equal(c.input.ConditionExpression, "attribute_not_exists(pk)"); keyRow = c.input.Item; return {}; }
     if (c.kind === "BatchGetItemCommand") return { Responses: { "DANZSTAK-VenueDirectory": c.input.RequestItems["DANZSTAK-VenueDirectory"].Keys.map(k => ({ venueKey: k.venueKey, contactVerdict: { S: "verified" } })) } };
     writes.push(c); return {};
   } };
@@ -120,10 +138,25 @@ const assert = require("node:assert/strict");
   assert.deepEqual(await st.counts(), { sent: 2, bounces: 0, complaints: 1 });
   assert.equal((await st.rows()).get("a.com").verdict, "verified");
   assert.ok((await st.sent()).has("a.com"));
+  assert.deepEqual([...await st.sentTo()], ["news@a.com"], "addresses already sent, from the ledger's hashes");
   assert.ok(await st.claim("a.com", "fresh", "2026-12-31"));
   const put = writes.find(c => c.kind === "PutItemCommand");
   assert.equal(put.input.ConditionExpression, "attribute_not_exists(sk)");
   assert.doesNotMatch(JSON.stringify(put.input), /@/, "the ledger never holds an address");
+  // The key is made once and used again; an outlet that pressed Unsubscribe gets nothing more.
+  const one = await st.unsubscribeLink("news@a.com"); assert.match(keyRow.key.S, /^[a-f0-9]{64}$/); const made = keyRow.key.S, again = L.createPressStore({ db, s3, ses: { send: async () => ({}) }, D, S3, SES, env, fetcher }); await again.unsubscribeLink("b@b.com"); assert.equal(keyRow.key.S, made); assert.equal(U.readPressToken(one.split("/").at(-1), made), "news@a.com");
+  assert.equal((await again.suppressed()).size, 0); offRows = [{ sk: { S: `${U.OFF_PREFIX}${U.addressHash("news@a.com")}` } }]; assert.deepEqual([...await again.suppressed()], ["news@a.com"]); offRows = [];
+  // The test email: only DanzStak's own press mailbox, a real unsubscribe link, no ledger; refused after its Unsubscribe is pressed.
+  const TO = "press+unsub-test1@danzstak.com", mails = [], ran = writes.length, quiet = { send: async () => ({}) };
+  const tester = L.createPressStore({ db, s3, ses: quiet, D, S3, SES, env, fetcher }), sendTest = async raw => { mails.push(raw); };
+  for (const to of ["news@a.com", "press@danzstak.com", "press+unsub-test@danzstak.com.evil.com", "x@y.com,press+unsub-test@danzstak.com", "press+unsub-test@danzstak.com\r\nBcc: x@y.com", "", undefined]) assert.equal((await P.runPressTest({ store: tester, send: sendTest, to })).stopped, "NOT_OUR_ADDRESS");
+  assert.equal(mails.length, 0);
+  assert.deepEqual(await P.runPressTest({ store: tester, send: sendTest, to: TO }), { test: true, sent: 1, stopped: "DONE" });
+  assert.match(mails[0], /^To: press\+unsub-test1@danzstak\.com\r$/m); assert.match(mails[0], /^Subject: TEST:/m);
+  assert.equal(U.readPressToken(/unsubscribe\/(p\.[A-Za-z0-9_-]+)>/.exec(mails[0])[1], keyRow.key.S), TO, "the link opens to that address");
+  offRows = [{ sk: { S: `${U.OFF_PREFIX}${U.addressHash(TO)}` } }];
+  assert.equal((await P.runPressTest({ store: tester, send: sendTest, to: TO })).stopped, "UNSUBSCRIBED"); offRows = [];
+  assert.equal(mails.length, 1); assert.equal(writes.length, ran, "a test writes no ledger row");
   settings = { enabled: { BOOL: false }, storyId: { S: "0mxgs0szb-31f097f6" } };
   st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
   assert.equal(await st.story(), null, "switch off: no story, nothing sends");

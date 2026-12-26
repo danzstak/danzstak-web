@@ -320,6 +320,11 @@
     "status": "301"
   },
   {
+    "source": "/sigmund-works.html/",
+    "target": "/sigmund-works.html",
+    "status": "301"
+  },
+  {
     "source": "/shows.html/",
     "target": "/shows.html",
     "status": "301"

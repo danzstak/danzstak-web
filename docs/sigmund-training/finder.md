@@ -10,7 +10,7 @@ This file is the finder's spec. It continues spec 53 Part 1b ("Sigmund finds the
 
 ## What the finder does
 
-Five runs a night, at 2, 3, 4, 5 and 6 am Pacific (owner, 14 Dec: "turn him on for 2-6am", "to gather assets"; 17 Dec: "between 2am-9am sigmud is busy", then "Keep 6am run"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
+Six runs a night, at midnight, 1, 2, 3, 4 and 5 am Pacific (owner, 26 Dec: yes to adding midnight and 1 a.m.; before that, 14 Dec: "turn him on for 2-6am", "to gather assets"; 17 Dec: "between 2am-9am sigmud is busy", then "Keep 6am run"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
 1. It reads the kill switch, the brain, the day's spend and the suppression list. If any one is missing, it stops before any search and writes why in the run log.
 2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list. The radio lane also makes up to 6 station-directory lookups (see Sources).
 3. For each result, it opens the place's **own** site, never a listing, a social profile or a paid list.
@@ -30,7 +30,7 @@ Nothing the finder does sends anything to anyone.
 | Lambda and adapters | `infrastructure/auth-api/sigmund-finder-lambda.mjs`, tested by `test-sigmund-finder-lambda.cjs` | part 2 |
 | Template | `infrastructure/sigmund-finder/template.yaml`, tested by `test-sigmund-finder-template.cjs` | part 2 |
 | Lambda | `DANZSTAK-Sigmund-Finder`: Node 22, 900 s, reserved concurrency 1 | part 2 |
-| Schedule | EventBridge rule, `cron(0 10-14 ? * * *)`: 10:00-14:00 UTC, 2-6 am Pacific in winter and 3-7 am from March to November (a rule's cron is UTC). Five runs a night, 300 searches at most, inside the day's 400 (owner 17 Dec: "between 2am-9am sigmud is busy"; verify, insert and the morning check follow by 9). Was `cron(0 10-13 ? * * *)` until 17 Dec, `rate(3 hours)` until 14 Dec. **Created DISABLED** | part 2 |
+| Schedule | EventBridge rule, `cron(0 8-13 ? * * *)`: 8:00-13:00 UTC, midnight-5 am Pacific in winter and 1-6 am from March to November (a rule's cron is UTC). Six runs a night share the day's 400 searches and $3 (owner 26 Dec: yes to two more runs; owner 17 Dec: "between 2am-9am sigmud is busy"; verify, insert and the morning check follow by 9). Was `cron(0 10-13 ? * * *)` from 18 to 26 Dec and until 17 Dec, `cron(0 10-14 ? * * *)` for a day between, `rate(3 hours)` until 14 Dec. **Created DISABLED** | part 2 |
 | Kill switch | `finderEnabled` on `settings` / `switch` in his own table DANZSTAK-Sigmund (missing = off). Until part 3b it was on the `ops#sigmund` record in DANZSTAK-Sessions, which turns nothing on any more. | parts 2, 3b |
 | Brain | private bucket `danzstak-sigmund-private`, prefix `finder/` (cities, lanes, search templates, each lane's cursor). Never in this repo. Without it, the run stops with `NO_BRAIN`. | part 3 |
 | Ledger | one item per host, `place#<host>` / `now` in DANZSTAK-Sigmund, with the judge's code, `recheckAfter`, the lane's kind and how he found it, and a `log#<time>` line for each look (kept 2 years). Until part 3b it was `sigmund#seen:<host>` in DANZSTAK-Sessions. Kept apart from the directory table, so directory scans and totals never see it. | parts 2, 3b |
@@ -111,7 +111,14 @@ How the rules read a date (Claude's choices, 18 Dec, after checking live home pa
 - month names count in English, French, Spanish, Portuguese, Italian, German and Dutch, in full or short ("Dic", "déc.", "Dez"); not words that are everyday English on a music page ("set", "ago", "out", "may" in small letters);
 - a day with no year ("Fri 18 Dec", "Dec. 25", "18.12.") is read as the nearest such day to now, the way a calendar is read, so it never makes a page `STALE`; the model still judges the page.
 
-A page with no date anywhere, often a site that fills in its calendar after loading, is still `NO_DATE`.
+A page with no date anywhere, often a site that fills in its calendar after loading, is still `NO_DATE`, with one exception:
+
+**The second look (owner 26 Dec 2026: "yes", after 54 dropped places were read again: 3 had a fresh date on a linked page and about 6 more looked live).** For clubs, promoters and record shops only, in the hunt, the list check and tasks alike, a home page with no date goes on to the judge when either is true:
+
+1. **One linked page has a fresh date.** One extra page on the same site is read, from the run's own fetch cap: its programme, events, calendar or concerts page first, then its news page (words in English, German, French, Italian, Spanish, Dutch and Portuguese). Never a cart, newsletter, privacy or sign-in page, a single story, or a file. A stale linked page means `STALE`.
+2. **The home page names this year** (in January and February, last year's too) and shows an address at the site's own domain.
+
+Neither: `NO_DATE`, as before. A page with under 150 characters of text stays `NO_DATE`. The judge is told the activity has been checked, so it doesn't drop the place for that again; everything else it decides, and the desk test, are unchanged, so a trade fair or a T-shirt shop is still turned away there. Radio stations and outlets keep the old rule, and so does a site found through another place's link, because its kind isn't known until it is judged. Places of these kinds dropped as `NO_DATE` before 27 December, midnight San Francisco time, count as not seen yet, once. The run log counts both ways (`noDate`: looked, and for byLink and byYear how many passed to the judge and how many the judge said `OK` to).
 
 Then Haiku answers with one code and the facts it read (name, city, country, genres, contact page). Sonnet is asked only when Haiku says it isn't sure; if Sonnet isn't sure either, the site is `NO_INTAKE`, not `OK`.
 
@@ -401,7 +408,7 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
      3. **Links tasks.** The home pages of up to 15 of the task's places. The places they link to are read first among the run's link pointers.
      4. **The regular lanes** take the searches that are left, and the regular verify pass takes what is left of its cap. A row a task already checked is passed over.
    - **What a task finds goes through the same steps as the lanes:**
-     - judged on its own site (own site, a dated post within 183 days, the right kind of place in the scene, a way in, a reason code on a miss);
+     - judged on its own site (own site, a dated post within 183 days or, for a club, promoter or record shop, the second look, the right kind of place in the scene, a way in, a reason code on a miss);
      - the desk checked with the four-part test;
      - saved only when new (dedupe by host);
      - counted in Our assets.
@@ -970,7 +977,7 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
 
    **Built so far (SIGMUND-WATCH part 2, 16 Dec):**
    - **The step.** The watch runs in each finder run after the inbox, before the brain and the hunt, while the `watch` and `web` switches are on.
-   - **Its limits are Claude's choice, not the owner's:** 4 minutes, 75 sites, 300 requests and 6 sites at once a run. At 4 runs a night that is about 2,100 sites a week. A list longer than that can't all be read in a week, and Admin says how many sites are over a week unread.
+   - **Its limits are Claude's choice, not the owner's:** 4 minutes, 75 sites, 300 requests and 6 sites at once a run. At 6 runs a night that is about 3,150 sites a week. A list longer than that can't all be read in a week, and Admin says how many sites are over a week unread.
    - **The first list (owner 16 Dec: "The list of sites would be the emails that was sent out for the outleta press release"):** the 2,087 outlets the launch release went to, 11–15 Dec, written by the managing session on 16 Dec as `contacts/touched-hosts.json` (hosts and send dates only, kind `sent`; San Francisco time). None is in DE, AT, CH or LI. The watch reads it once this PR is merged and the finder update is on.
    - **What Admin shows:** the last run's counts (read, turned him away, didn't answer, moved, over a week unread) and the newest mentions (up to 20), each linking to its own page.
    - **A practice run** reads and counts, and keeps nothing.
@@ -1578,3 +1585,5 @@ On 24 Dec the managing session checked about 19,000 news sites by hand from open
 5. **Only a verified desk becomes a row.** It gets the name, region and topics from the list, `contactVerdict` verified, `contactCheckedBy` sigmund-list-checker, `contactFoundOn`, and `firstFoundVia` list:<name>. An outlet starts as a candidate for The Signal. The desk goes only to his private contacts file, and the counters move by one verified place.
 6. **Anything else is remembered, not added:** his memory keeps the site with its verdict and looks again after its recheck (60 days).
 7. The run log keeps counts only (`lists`: listed, read, verdicts, added, skipped). Nothing is sent to anyone.
+
+**Judged before saved (26 Dec 2026, from Sigmund's chat).** A venue list also holds hotels, restaurants and halls, and a working desk address doesn't make one of them a club. So a club, promoter or record shop from a list goes through the same page rules and judge as a search result before it is saved; a place that doesn't fit is remembered and not added. News outlets and stations stay as they were. At most 40 are judged a run (about US$0.08; Claude's choice, so the hunts keep the day's money). With no judging left the pass stops there and the next run goes on from that site. Nothing of these kinds is ever saved unjudged. Names are saved with their HTML codes decoded ("&amp;amp;" is "&").
