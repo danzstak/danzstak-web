@@ -32,6 +32,11 @@ const NOW = Date.parse("2026-12-24T10:00:00Z"), DAY = 86400000;
   assert.deepEqual([check({ town: "<UNKNOWN>", country: "N/A" }).call.town, check({ country: "N/A" }).call.country], ["", ""], "a missing town is blank, not a word");
   assert.equal(check({ organiser: "<UNKNOWN>" }).why, "no_name");
 
+  // Free for the crowd isn't free to apply.
+  const crowd = `${text} Das Kulturspektakel ist ein kostenloses und ehrenamtliches Festival. Free entry for all visitors. Die Teilnahme am Festival ist für Bands kostenlos. Applying is free.`;
+  for (const [words, fee] of [["kostenloses und ehrenamtliches Festival", ""], ["Free entry for all visitors", ""], ["Die Teilnahme am Festival ist für Bands kostenlos", "no"], ["Applying is free", "no"]]) assert.equal(check({ fee: "no", feeWords: words }, crowd).call.fee, fee, words);
+  assert.match(G.callPrompt("2026-12-26"), /free festival, free entry or free admission is about visitors/);
+
   // Who may apply, in the page's own words only; what is sold to performers is no open call; coaching isn't a gig (his teacher, 26 Dec 2026).
   const mannheim = "Bandsupport Mannheim. Bewerben: kontaktiere uns einfach bis zum 31.12.2026. Ihr seid zwischen 14 und 27 Jahren alt, kommt aus der Metropolregion Rhein-Neckar und habt eigene Songs. Wöchentliche Bandcoachings 2027.", young = check({ kind: "coaching", title: "Bandsupport Mannheim", organiser: "Bandsupport Mannheim", openWords: "kontaktiere uns einfach bis zum 31.12.2026", applyBy: "2026-12-31", applyByWords: "bis zum 31.12.2026", fee: "not_said", feeWords: "", payWords: "", when: "", whoWords: ["zwischen 14 und 27 Jahren alt", "kommt aus der Metropolregion Rhein-Neckar", "nur aus Bayern", "zwischen 14 und 27 Jahren alt"] }, mannheim).call;
   assert.deepEqual([young.kind, young.who, young.reader], ["coaching", ["zwischen 14 und 27 Jahren alt", "kommt aus der Metropolregion Rhein-Neckar"], G.READER], "a limit that isn't on the page is never kept"); assert.deepEqual(check().call.who, []); assert.equal(check({ sold: true }).why, "sold"); assert.match(G.callPrompt("2026-12-26"), /tuition[\s\S]*travel or hotel package[\s\S]*whoWords/);
