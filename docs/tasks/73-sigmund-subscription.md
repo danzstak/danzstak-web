@@ -11,6 +11,7 @@
 - Asked if members keep attaching files free until then: "no attachments are for the paid version"; for the Eroticon and DanzStak accounts: "yes keep attachments for me to demo"
 - Asked "does Sigmund only write the press release, or also send it to outlets?": "Write and send"
 - On the price, later the same day: "$1 a day for the sigmund artist manager is a good price", "$30 a month"
+- Through Sigmund's teacher chat, the same evening: "yes to all three" to "$30 a month in all, fee included" and to adding the Monday plan, the money tracker and gig agreements; on the name, "the product is not called sigmund artis manager", "that would be the account to activate all od sigmunds features"; on Sigmund without it, "or its just a chatbot"; "like taking browser controls for facebook and others forms this is a paid feature"
 - "give extra features such as contracts and flyer, what other features should be in there"
 - "but not chrges ever on the eroticon and danzstak account for any product"
 
@@ -18,19 +19,23 @@ The rest is Claude's proposal.
 
 ## What it is
 
+**The product is Sigmund. The Artist Manager account is what turns on all his features,** $30 a month. Without it he answers questions; with it he does the work. New features follow that rule. Nothing members have today moves behind it unless the owner says so for that one thing.
+
 | | Free | Sigmund, $30 a month |
 |---|---|---|
 | Questions | 10 a day (members have 30 today) | 300 a month |
 | Club pitches | Pay as today | 10 a month: the contact, the booking email and its one follow-up |
 | Files in Ask Sigmund | No. Pasting words still works | Yes: agreements, riders, statements, screenshots. Sigmund reads them and makes suggestions |
 | Flyers (owner 26 Dec: "this will be a paid feature of sigmund", "in the monthly plan") | No: Sigmund writes the flyer's words. Promoters selling tickets here keep their free ones | Yes: three to choose from each time (spec 79). Claude's proposal: 3 different flyers in 24 hours, counted on the server before the plan is sold |
-| The manager's week (spec 80) | To decide with the owner | "What should I do this week" from the artist's own shows, follow-ups and fees |
+| Working in the browser (the extension): Facebook and Instagram posts, answering a post, filling in forms | The copy buttons (proposal). **Members have all of it today; when it closes is not decided** | Yes, checked on the server by account |
+| The week (spec 80) | Asking "what should I do this week" (proposal) | Monday plan: it comes by itself |
+| Show pack with a gig agreement (spec 82) | No | Yes. Only the house accounts until a lawyer has read the blank agreement |
+| Money tracker | No | After each gig: what was paid, merch sold, what is still owed. Private; not counted as DanzStak sales |
 | Press release | Pay as today | 1 a month: Sigmund writes it, and after the artist's yes it goes to The Signal's outlets (sold alone at $29, $31.74 with the fee) |
 | More | Wait for tomorrow | Credits (approved 18 Dec): 50 for $6.30, 150 for $13.72, 500 for $37.10. More pitches at today's prices |
 
-- **The artist pays $31.80:** $30 and the 6% buyer fee. Shown as $31.80 a month everywhere.
-- **To ask the owner:** exactly $30 with the fee inside, which is what "$1 a day" says, or $31.80 as above.
-- **The name to ask about:** the owner said "sigmund artist manager". Until that is settled, Sigmund still says he works like a manager and is nobody's legal manager or licensed agent (owner, 21 Dec).
+- **The artist pays $30 a month in all.** DanzStak's 6% fee is inside it. On the page once it is on sale: $1 a day.
+- **Sigmund and DanzStak are never called an agent or an agency** (owner, 17 Dec). The artist books and sends; Sigmund prepares. No public line says he finds or books gigs for the fee.
 - **Compared with today:** 10 contacts ($8.95) and 10 booking emails ($27.50) are $36.45.
 - **What it costs DanzStak (estimate):** about 3 cents a question, from 835 answers in the 14 days to 26 Dec (about 12,200 tokens in, 450 out, at the prices in `sigmund.mjs`, plus a search). 300 is about $10; 20 a day would have been about $20. Stripe's fee and the emails are on top.
 - **Paying members get their own allowance.** Today everyone shares one $15 a day; a busy day must never stop someone who pays.

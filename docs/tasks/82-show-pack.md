@@ -21,7 +21,7 @@ Typed to Sigmund: "show pack", "make a contract for my show", "show day sheet".
 
 ## Before the plan is sold
 
-- Someone who knows contract law reads the agreement in each language.
+- **A lawyer reads the blank agreement in each language.** Nobody but the two house accounts gets it before that.
 - To decide with the owner: keeping a show's papers on DanzStak, so they open on another device.
 
 Checks: `test-show-pack.cjs`, `browser-checks/show-pack.cjs`. Works from the website once the server has the flyers update; Sigmund mentioning it and the sign-in return need the next Auth API deploy.
