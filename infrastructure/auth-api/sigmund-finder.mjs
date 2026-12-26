@@ -34,6 +34,7 @@
 
 import { DACH_HOLD } from "./dach-hold.mjs";
 import { OPEN_STATUSES, SEARCHES_PER_PLACE, SITE_SEARCHES, TASK_LIMITS, TASK_RUN, askRule, normalizeCard, taskCost } from "./sigmund-tasks.mjs";
+import { decodeHtml } from "./ai-epk.mjs";
 import { samePlaceKey } from "./place-key.mjs";
 import { nightOf, nightRun } from "./sigmund-night.mjs";
 
@@ -68,7 +69,11 @@ export const VERIFIER_BY = "sigmund-verifier";
 // row. The list only ever points to a site and gives its name and region; it is never inserted as it is. A site that
 // fails is remembered with its verdict and looked at again after its recheck, never added. Its own caps, so the hunt
 // keeps its fetches; the run's minutes and the day's US$ still hold.
-export const LIST_CAPS = Object.freeze({ sites: 150, fetches: 600 });
+export const LIST_CAPS = Object.freeze({ sites: 150, fetches: 600, judged: 40 });
+// A venue list also holds hotels, restaurants and halls, and a working desk address doesn't make one of them a club. So these kinds are
+// judged like a search result before they are saved; a news site or a station isn't. 40 a run is Claude's choice: the hunt already spends
+// about US$0.50 a run of the day's US$3. With no judging left the pass stops there and the next run goes on from that site.
+export const LIST_JUDGED = Object.freeze(["club", "promoter", "record_shop"]);
 export const LIST_PARALLEL = 4;
 export const LIST_BY = "sigmund-list-checker";
 // Link pointers (run 4): a place judged OK links to its scene (the promoters on its calendar, the shop that sells the
@@ -78,7 +83,7 @@ export const LINKS_PER_PAGE = 5;
 export const LINK_LANE = "link";
 export const DAY_CAPS = Object.freeze({ brave: 400, usd: 3 });
 // Cost estimates per call, in US dollars, for the day cap (Brave: $5 per 1,000 searches; the model calls are short).
-export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0, stations: 0, verify: 0, links: 0 });
+export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0, stations: 0, verify: 0, links: 0, listJudge: 0.002 });
 // How long before a host is looked at again, by the judge's code.
 export const RECHECK_DAYS = Object.freeze({ OK: 30, STALE: 60, NO_DATE: 30, PARKED: 90, HIJACKED: 180, PLATFORM: 365, OFF_TOPIC: 180, MAINSTREAM: 180, NO_INTAKE: 60, REFUSES: 180, DUPLICATE: 365, BAD_NAME: 60, PERSON: 90, NOT_CREW: 180 });
 export const RUN_PREFIX = "sigmund#run#";
@@ -757,7 +762,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
     const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, dach: {}, held: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0, held: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
-      lists: { listed: 0, read: 0, fetches: 0, verdicts: {}, added: {}, flagged: 0, skipped: { bad: 0, platform: 0, dach: 0, seen: 0, known: 0, unread: 0, parked: 0, mxError: 0, taken: 0 } },
+      lists: { listed: 0, read: 0, judged: 0, fetches: 0, verdicts: {}, added: {}, flagged: 0, skipped: { bad: 0, platform: 0, dach: 0, seen: 0, known: 0, unread: 0, parked: 0, unfit: 0, unjudged: 0, mxError: 0, taken: 0 } },
       site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } },
       lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [], inbox: null, watch: null, web: null, brand: null, gigs: null }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
@@ -810,7 +815,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     if (!brain || !brain.lanes || !Array.isArray(brain.cities) || !brain.cities.length) return finish("NO_BRAIN");
     const dayUsed = await store.dayUsage().catch(() => null);
     if (!dayUsed) return finish("NO_LEDGER");
-    const budget = createBudget({ dayUsed, endMs, clock, runCaps: { ...RUN_CAPS, lists: LIST_CAPS.sites, listFetches: LIST_CAPS.fetches, brave: RUN_CAPS.brave + (typeof gigs === "function" ? GIG_SEARCHES : 0), places: MAP_CAPS.places, osm: MAP_CAPS.osm }, dayCaps: { ...DAY_CAPS, places: MAP_CAPS.placesDay } });
+    const budget = createBudget({ dayUsed, endMs, clock, runCaps: { ...RUN_CAPS, lists: LIST_CAPS.sites, listFetches: LIST_CAPS.fetches, listJudge: LIST_CAPS.judged, brave: RUN_CAPS.brave + (typeof gigs === "function" ? GIG_SEARCHES : 0), places: MAP_CAPS.places, osm: MAP_CAPS.osm }, dayCaps: { ...DAY_CAPS, places: MAP_CAPS.placesDay } });
     const supp = suppressed ? await suppressed().catch(() => null) : new Set();
     if (!supp) return finish("NO_SUPPRESSION_LIST");
     // No search key (14 Dec 2026: the key was missing and every search came back empty, which counted searches never
@@ -992,6 +997,8 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       const seen = await store.seen(host);
       if (seen && (seen.read === false || Date.parse(seen.recheckAfter || "") > clock())) { L.skipped.seen += 1; return ""; }
       if (await store.exists(host)) { L.skipped.known += 1; return ""; }
+      if (LIST_JUDGED.includes(kind) && !canJudge) { L.skipped.unjudged += 1; return ""; }
+      if (LIST_JUDGED.includes(kind) && budget.room("listJudge") < 1) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
       if (!budget.take("lists")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
       if (!budget.take("listFetches")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
       L.read += 1; L.fetches += 1;
@@ -1004,7 +1011,22 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         return "";
       }
       const early = preJudge({ host, html: page.body, nowMs: clock() });
+      if (LIST_JUDGED.includes(kind) && early && early !== "PARKED" && early !== "HIJACKED") { L.skipped.unfit += 1; if (!dryRun) await store.markSeen(host, early, recheck(early), look()); return ""; }
       if (early === "PARKED" || early === "HIJACKED") { L.skipped.parked += 1; if (!dryRun) await store.markSeen(host, early, recheck(early), look()); return ""; }
+      if (LIST_JUDGED.includes(kind)) {
+        if (!budget.take("listJudge")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
+        L.judged += 1;
+        const lane = LANES.find(item => item.kind === kind);
+        const facts = await judge({ model: "haiku", lane: lane.lane, kind, host, city: "", country: cleanText(entry.country, 60), text: plainText(page.body).slice(0, 12000) }).catch(() => null);
+        if (!facts) { L.skipped.unjudged += 1; return ""; } // no answer: not saved, not remembered, read again next time round
+        if (coldEmailBlocked(host, facts.country)) { L.skipped.dach += 1; return ""; } // the site says Germany, Austria or Switzerland
+        let code = JUDGE_CODES.includes(facts.code) ? facts.code : "OFF_TOPIC";
+        if (code === "OK" && facts.sure === false) code = "NO_INTAKE";
+        const same = code === "OK" ? samePlaceKey(kind, name, cleanText(facts.city, 80)) : "";
+        if (same && (namedThisRun.has(same) || await store.knownPlace?.(same))) code = "DUPLICATE";
+        if (code !== "OK") { L.skipped.unfit += 1; if (code === "PERSON") { L.flagged += 1; report.flagged += 1; } if (!dryRun) await store.markSeen(host, code, recheck(code), look()); return ""; }
+        if (same) namedThisRun.add(same);
+      }
       const contact = await listDesk({ page, host, kind, onFetch: () => { L.fetches += 1; } });
       if (contact.verdict === "held") { L.skipped.mxError += 1; return ""; }
       L.verdicts[contact.verdict] = (L.verdicts[contact.verdict] || 0) + 1;
@@ -1416,4 +1438,5 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
   return { run };
 }
 const cleanText = (value, max) => String(value || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
-const cleanName = value => { const name = cleanText(value, 120); return name.length >= 2 && !/@|https?:|www\./i.test(name) ? name : ""; };
+// HTML codes are decoded first, also when coded twice: "SHOCK-RECORDS &amp;amp; COFFEE" is "SHOCK-RECORDS & COFFEE".
+const cleanName = value => { const name = cleanText(decodeHtml(value), 120); return name.length >= 2 && !/@|https?:|www\./i.test(name) ? name : ""; };
