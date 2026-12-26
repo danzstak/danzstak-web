@@ -421,6 +421,45 @@ export function preJudge({ host, html, nowMs }) {
   return "";
 }
 
+// The second look (owner 26 Dec 2026: "yes" to loosening the no-date rule): a club, promoter or record shop with no date
+// on its home page goes on to the judge when one linked page of the same site (its programme, calendar or news) has a
+// fresh date, or when the home page names this year and shows an address at the site's own domain. The rest of preJudge,
+// the judge and the desk test stay as they are. Returns { code, way }: "" to go on, with the way it got there.
+export const SECOND_LOOK_KINDS = Object.freeze(["club", "promoter", "record_shop"]), EMPTY_PAGE = 150;
+const NOT_A_LETTER = "(?<![a-zà-ÿ])", END = "(?![a-zà-ÿ])";
+const DATED_EVENTS = new RegExp(`${NOT_A_LETTER}(?:events?|eventi|eventos?|[eé]v[eé]nements?|evenement(?:en)?|veranstaltung(?:en)?|termine|programm?e?s?|programma|programmation|programaci[oó]n|programa[cç][aã]o|agenda|calendar|calendrier|calend[aá]rio|kalender|spielplan|gigs?|shows|concerts?|konzerte?|concerti|conciertos?|concertos?|concerten|line-?up|what'?s-?on|upcoming)${END}`, "i");
+const DATED_NEWS = new RegExp(`${NOT_A_LETTER}(?:news|neuigkeiten|aktuelles|actualit[eé]s?|notizie|novit[aà]|noticias|not[ií]cias|nieuws)${END}`, "i");
+const NOT_DATED = /cart(?![a-z])|basket|checkout|warenkorb|panier|carrito|carrello|carrinho|winkelwagen|newsletter|privacy|datenschutz|cookie|login|sign-?in|account/i;
+export function datedPage(html, pageUrl, host) {
+  const base = pageUrl || `https://${host}/`, found = [];
+  for (const match of String(html || "").matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
+    let url, path;
+    try { url = new URL(decodeEntities(match[1]).trim(), base); path = decodeURIComponent(url.pathname); } catch { continue; }
+    if (!/^https?:$/.test(url.protocol) || !sameSite(url.hostname, host) || storyLink(url.pathname)) continue;
+    url.protocol = "https:"; url.hash = "";
+    const words = `${path} ${decodeEntities(match[2]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)}`;
+    if (url.pathname === new URL(base).pathname && !url.search || NOT_DATED.test(`${words} ${url.search}`) || /\.(?:pdf|jpe?g|png|gif|webp|zip|mp3|mp4|ics|xml|docx?)$/i.test(url.pathname)) continue;
+    const rank = DATED_EVENTS.test(words) ? 0 : DATED_NEWS.test(words) ? 1 : -1;
+    if (rank >= 0) found.push({ href: url.href, rank, deep: path.split("/").filter(Boolean).length });
+  }
+  return found.sort((a, b) => a.rank - b.rank || a.deep - b.deep)[0]?.href || "";
+}
+// The year the home page names: this one, and in January and February last year's too.
+const namesThisYear = (text, nowMs) => { const now = new Date(nowMs), year = now.getUTCFullYear(), years = now.getUTCMonth() < 2 ? [year, year - 1] : [year]; return years.some(value => new RegExp(`(?<!\\d)${value}(?!\\d)`).test(text)); };
+export async function secondLook({ page, host, nowMs, fetchPage, take, onFetch = () => {} }) {
+  const text = plainText(page.body), none = { code: "NO_DATE", way: "" }; if (text.trim().length < EMPTY_PAGE) return none;
+  const link = datedPage(page.body, page.url, host);
+  if (link && take()) {
+    onFetch();
+    const more = await fetchPage(link).catch(() => null);
+    if (more && more.ok !== false && more.body && sameSite(hostOf(more.url) || host, host)) {
+      const code = preJudge({ host, html: more.body, nowMs }); if (!code) return { code: "", way: "byLink" }; if (code !== "NO_DATE") return { code, way: "" };
+    }
+  }
+  const own = [...readAddresses(page.body, host)].some(email => baseDomain(email.split("@")[1]) === baseDomain(host));
+  return own && namesThisYear(text, nowMs) ? { code: "", way: "byYear" } : none;
+}
+
 // The site pass (Part 4c). The searches: the place's name in quotes with its town, its street, and words that pull up its
 // own site, SITE_SEARCHES different queries in all.
 const SITE_WORD = { record_shop: "records", radio: "radio" };
@@ -717,7 +756,7 @@ export function mergeTaskUpdates(tasks, updates, at) {
 
 // One run of the finder. Everything it touches is passed in:
 //   search.search(query, count) → [{ url, title, snippet }]     fetchPage(url) → { ok, url, body } (robots.txt and SSRF guard inside)
-//   judge({ model, lane, kind, host, city, country, text }) → { code, sure, kind, name, city, country, genres, contactUrl }
+//   judge({ model, lane, kind, host, city, country, text, dateChecked }) → { code, sure, kind, name, city, country, genres, contactUrl }
 //   (addresses are read by the core itself: readAddresses, contactPages, deskContactReader)
 //   mx(domain) → "ok" | "none" | "err"                            suppressed() → Set of suppressed addresses
 //   stations (optional): search({ tag, countrycode, limit }) → [{ url }], station homepages from a public station directory
@@ -763,6 +802,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, dach: {}, held: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0, held: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
       lists: { listed: 0, read: 0, judged: 0, fetches: 0, verdicts: {}, added: {}, flagged: 0, skipped: { bad: 0, platform: 0, dach: 0, seen: 0, known: 0, unread: 0, parked: 0, unfit: 0, unjudged: 0, mxError: 0, taken: 0 } },
+      noDate: { looked: 0, byLink: { passed: 0, ok: 0 }, byYear: { passed: 0, ok: 0 } }, // the second look: how many went on to the judge each way, and how many the judge said OK to
       site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } },
       lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [], inbox: null, watch: null, web: null, brand: null, gigs: null }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
@@ -856,6 +896,13 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const tally = (task, name, n = 1) => { if (task) task.tally[name] += n; };
     // The desk contact: the same reader for a new place and for a row already in the directory (see deskContactReader).
     const deskContact = deskContactReader({ fetchPage, mx, suppressed: supp, take: () => budget.take("fetches") });
+    // The second look at a home page with no date, counted by the way it got through (secondLook).
+    const lookTwice = async (page, host, take, onFetch) => {
+      report.noDate.looked += 1;
+      const second = await secondLook({ page, host, nowMs: clock(), fetchPage, take, onFetch });
+      if (second.way) report.noDate[second.way].passed += 1;
+      return second;
+    };
     // A place's home page. When the bare name can't be reached (no address, down), its www name is tried once; a site
     // that refuses us (401, 403, 429, 503) or whose robots.txt says no is left alone.
     const readHome = async (host, onFetch, fetchKind = "fetches") => {
@@ -905,17 +952,19 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         if (outcome && !dryRun && typeof store.siteAnswered === "function" && await store.siteAnswered(host, outcome).catch(() => null)) report.lessons.sitesNoted += 1;
         return "";
       }
-      let code = preJudge({ host, html: page.body, nowMs: clock() }), facts = null;
+      let code = preJudge({ host, html: page.body, nowMs: clock() }), facts = null, way = "";
+      if (code === "NO_DATE" && SECOND_LOOK_KINDS.includes(lane?.kind)) ({ code, way } = await lookTwice(page, host, () => budget.take("fetches"), () => { report.fetches += 1; tally(task, "read"); }));
       if (!code) {
         if (!budget.take("haiku")) return budget.timeUp() ? "TIME" : "CAP";
         report.haiku += 1;
-        const ask = model => judge({ model, lane: lane ? lane.lane : LINK_LANE, kind: lane ? lane.kind : "", host, city: city || where, country, text: plainText(page.body).slice(0, 12000) });
+        const ask = model => judge({ model, lane: lane ? lane.lane : LINK_LANE, kind: lane ? lane.kind : "", host, city: city || where, country, text: plainText(page.body).slice(0, 12000), ...(way ? { dateChecked: true } : {}) });
         facts = await ask("haiku").catch(() => null);
         if (facts && facts.sure === false && budget.take("sonnet")) { report.sonnet += 1; facts = await ask("sonnet").catch(() => facts); }
         code = JUDGE_CODES.includes(facts?.code) ? facts.code : "OFF_TOPIC";
         if (!lane && code === "OK") { lane = LANES.find(entry => entry.lane === facts?.kind) || null; if (!lane) code = "OFF_TOPIC"; }
         if (code === "OK" && facts?.sure === false) code = "NO_INTAKE";
         if (code === "OK" && !cleanName(facts?.name)) code = "BAD_NAME";
+        if (way && code === "OK") report.noDate[way].ok += 1;
       }
       // The same place under another website (an old domain, a social page, a second site): the directory already
       // has a place of this kind with this name in this town, or this run judged one OK. It is not added again; the
@@ -1010,18 +1059,20 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         if (outcome && !dryRun && typeof store.siteAnswered === "function") await store.siteAnswered(host, outcome).catch(() => null);
         return "";
       }
-      const early = preJudge({ host, html: page.body, nowMs: clock() });
+      let early = preJudge({ host, html: page.body, nowMs: clock() }), way = "";
+      if (early === "NO_DATE" && SECOND_LOOK_KINDS.includes(kind)) ({ code: early, way } = await lookTwice(page, host, () => budget.take("listFetches"), () => { L.fetches += 1; }));
       if (LIST_JUDGED.includes(kind) && early && early !== "PARKED" && early !== "HIJACKED") { L.skipped.unfit += 1; if (!dryRun) await store.markSeen(host, early, recheck(early), look()); return ""; }
       if (early === "PARKED" || early === "HIJACKED") { L.skipped.parked += 1; if (!dryRun) await store.markSeen(host, early, recheck(early), look()); return ""; }
       if (LIST_JUDGED.includes(kind)) {
         if (!budget.take("listJudge")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
         L.judged += 1;
         const lane = LANES.find(item => item.kind === kind);
-        const facts = await judge({ model: "haiku", lane: lane.lane, kind, host, city: "", country: cleanText(entry.country, 60), text: plainText(page.body).slice(0, 12000) }).catch(() => null);
+        const facts = await judge({ model: "haiku", lane: lane.lane, kind, host, city: "", country: cleanText(entry.country, 60), text: plainText(page.body).slice(0, 12000), ...(way ? { dateChecked: true } : {}) }).catch(() => null);
         if (!facts) { L.skipped.unjudged += 1; return ""; } // no answer: not saved, not remembered, read again next time round
         if (coldEmailBlocked(host, facts.country)) { L.skipped.dach += 1; return ""; } // the site says Germany, Austria or Switzerland
         let code = JUDGE_CODES.includes(facts.code) ? facts.code : "OFF_TOPIC";
         if (code === "OK" && facts.sure === false) code = "NO_INTAKE";
+        if (way && code === "OK") report.noDate[way].ok += 1;
         const same = code === "OK" ? samePlaceKey(kind, name, cleanText(facts.city, 80)) : "";
         if (same && (namedThisRun.has(same) || await store.knownPlace?.(same))) code = "DUPLICATE";
         if (code !== "OK") { L.skipped.unfit += 1; if (code === "PERSON") { L.flagged += 1; report.flagged += 1; } if (!dryRun) await store.markSeen(host, code, recheck(code), look()); return ""; }
