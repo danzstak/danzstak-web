@@ -35,12 +35,12 @@ The rest is Claude's proposal.
 - **What it costs DanzStak (estimate):** about 3 cents a question, from 835 answers in the 14 days to 26 Dec (about 12,200 tokens in, 450 out, at the prices in `sigmund.mjs`, plus a search). 300 is about $10; 20 a day would have been about $20. Stripe's fee and the emails are on top.
 - **Paying members get their own allowance.** Today everyone shares one $15 a day; a busy day must never stop someone who pays.
 
-## More in the plan (Claude's answer, 26 Dec 2026; the owner has not chosen yet)
+## More in the plan (Claude's answer, 26 Dec 2026; the owner chose the show pack first)
 
 | Feature | Today |
 |---|---|
-| Contracts (the owner's own ask) | Reading an uploaded one is built. Writing a simple show agreement from the agreed date, fee and terms is not |
-| Show pack: contract, flyer, show-day sheet and the posts for one gig, from one confirmed show | Flyer and posts built; contract and show-day sheet not |
+| Contracts (the owner's own ask) | Reading an uploaded one is built. Writing a simple show agreement is in the show pack |
+| Show pack: contract, flyer, show-day sheet and the posts for one gig, from one confirmed show | Built 26 Dec (spec 82; owner: "Build the show pack") |
 | Money due: fees, merch and tickets for each show, what is paid and what is still to collect, and a polite reminder to send | Not built |
 | Chaser: every Monday, follow-ups and replies ready to send with one yes | The week's plan is built (spec 80); the Monday message is not |
 | Monthly report: pitches, answers, shows, money, next steps | Not built |

@@ -305,6 +305,11 @@
     "status": "301"
   },
   {
+    "source": "/show-pack.html/",
+    "target": "/show-pack.html",
+    "status": "301"
+  },
+  {
     "source": "/flyer.html/",
     "target": "/flyer.html",
     "status": "301"
