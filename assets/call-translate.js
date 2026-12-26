@@ -19,6 +19,10 @@
   const PARTIAL_SEND_MS = 250, PARTIAL_TRANSLATE_MS = 900, MAX_LINES = 3, MAX_TEXT = 500;
 
   let languages = null, myLang = "", partnerLang = "", partnerName = "", on = false, asked = false;
+  // Owner 2026-12-26: "both users dont need translation minutes". The starter's pass, when the other person started it:
+  // this phone's stream, minutes and captions are then counted on the starter's minutes, not this account's.
+  let theirPass = "";
+  const withPass = body => (theirPass ? { ...body, pass: theirPass } : body);
   let socket = null, audio = null, minuteTimer = null, reconnects = 0, band = null, sheet = null, prompt = null;
   const lines = new Map(), sentAt = new Map(), translateTimers = new Map(), translateSeq = new Map();
 
@@ -166,7 +170,7 @@
     const seq = (translateSeq.get(line.id) || 0) + 1; translateSeq.set(line.id, seq);
     const text = line.original;
     try {
-      const data = await api("/call-translate/text", { texts: [text], from: line.lang, to: myLang });
+      const data = await api("/call-translate/text", withPass({ texts: [text], from: line.lang, to: myLang }));
       if (translateSeq.get(line.id) !== seq || !lines.has(line.id)) return;
       line.translated = String(data.texts?.[0] || "");
       paintLine(line);
@@ -223,7 +227,7 @@
     }
   }
   async function openStream() {
-    const data = await api("/call-translate/stream", { language: myLang });
+    const data = await api("/call-translate/stream", withPass({ language: myLang }));
     await connectMic();
     socket = new WebSocket(data.url);
     socket.binaryType = "arraybuffer";
@@ -268,7 +272,7 @@
     }
     clearInterval(minuteTimer);
     minuteTimer = setInterval(async () => {
-      try { await api("/call-translate/minute", {}); }
+      try { await api("/call-translate/minute", withPass({})); }
       catch (error) { if (error.code === "minutes" || error.code === "daily") stopAll(true, error.code); }
     }, 60000);
   }
@@ -330,8 +334,16 @@
       if (!liveChannel()) { status.textContent = t("Wait until the call is connected."); return; }
       myLang = box.value; rememberLanguage(myLang);
       await prepareAudio().catch(() => {}); // unlocked by this tap, used once they allow
+      // The person who starts pays: a pass for the other phone, so they need no minutes of their own.
+      let pass = "";
+      try { pass = (await api("/call-translate/pass", {})).pass || ""; }
+      catch (error) {
+        // A server from before passes answers 404: carry on the old way (each person spends their own minutes).
+        if (error.status !== 404) { status.textContent = error.code === "minutes" ? t("Your live translation minutes are used up.") : t("Live translation isn't available right now."); return; }
+      }
+      theirPass = "";
       asked = true;
-      tell({ type: "call-translate-ask", lang: myLang });
+      tell({ type: "call-translate-ask", lang: myLang, pass });
       closeSheet();
       setNotice(tf("Waiting for {name} to allow live translation…", { name: firstName() }));
       // Owner 2026-12-26: "translation takes a while to connect". While the other person reads the question, get the
@@ -384,7 +396,7 @@
     if (!message || typeof message.type !== "string" || !message.type.startsWith("call-translate")) return false;
     partnerName = senderName || partnerName;
     const lang = String(message.lang || "").toLowerCase().slice(0, 5);
-    if (message.type === "call-translate-ask") { if (!on) openPrompt(lang); return true; }
+    if (message.type === "call-translate-ask") { if (!on) { theirPass = /^[a-f0-9]{32}$/.test(String(message.pass || "")) ? String(message.pass) : ""; openPrompt(lang); } return true; }
     if (message.type === "call-translate-ok") { if (asked && !on) { partnerLang = lang; startMine(); } return true; }
     if (message.type === "call-translate-no") { asked = false; setNotice(tf("{name} said not now.", { name: firstName() })); setTimeout(() => { if (!on) hideBand(); }, 4000); return true; }
     if (message.type === "call-translate-stop") {
