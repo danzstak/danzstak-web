@@ -77,12 +77,13 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
   }
   async function look(event, userId, app, body, language) {
     const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true });
+    const goal = page.house ? "gigs" : body.goal, epk = page.house ? "" : body.epk; // DanzStak's own Page is always Sigmund's voice, never a band's
     const [now, feed] = await Promise.all([graph(`/${page.id}`, { app, token: page.token, params: { fields: "about,description,website" } }), graph(`/${page.id}/feed`, { app, token: page.token, params: { fields: "id,message,created_time,from", limit: "50" } })]);
     const posts = Array.isArray(feed.data) ? feed.data : [], own = posts.filter(post => post?.from?.id === page.id && text(post.message));
     const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 2500) || "(empty)"}`, now.website ? `Website: ${text(now.website).slice(0, 200)}` : "Website: (empty)", "Newest posts:", ...own.slice(0, 10).map(post => `${String(post.created_time).slice(0, 10)}: ${text(post.message).slice(0, 250)}`)].join("\n").slice(0, 6000);
-    const out = await write(event, userId, { page: { goal: body.goal, epk: body.epk, now: seen, want: body.want }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const out = await write(event, userId, { page: { goal, epk, now: seen, want: body.want }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     const before = { about: text(now.about), description: text(now.description) }, changes = found.pieces.map(piece => { const id = piece.id === "intro" ? "about" : piece.id === "about" ? "description" : piece.id; return { id, text: piece.text, ...(id in before ? { before: before[id] } : { on: LATER[id] ? new Date(clock() + LATER[id] * DAY).toISOString() : "" }) }; }), doubles = doublesOf(posts, page.id), plan = randomId();
-    await store.put(userId, PLAN_KEY, { plan, page: page.id, goal: body.goal === "gigs" ? "gigs" : "", before, changes: changes.map(({ id }) => id), doubles: doubles.map(({ id }) => id), until: clock() + HOUR });
+    await store.put(userId, PLAN_KEY, { plan, page: page.id, goal: goal === "gigs" ? "gigs" : "", before, changes: changes.map(({ id }) => id), doubles: doubles.map(({ id }) => id), until: clock() + HOUR });
     return reply(event, 200, { plan, page: { name: page.name }, first: found.first, works: found.works, fixes: found.fixes, changes, doubles, asksLeftToday: found.asksLeftToday });
   }
   // After the member's Yes: only what was listed, only once. Words first, then posts, then the doubles.

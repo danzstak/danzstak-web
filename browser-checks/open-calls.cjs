@@ -12,7 +12,7 @@ const TAB = { en: "Open calls", it: "Bandi aperti", fr: "Appels ouverts", es: "C
 const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const row = (id, over) => ({ id, title: `Call ${id}`, organiser: "Harbour Arts", kind: "festival", town: "Leith", country: "Scotland", genres: ["punk"], applyBy: "", when: "", fee: "", feeWords: "", pays: "", page: `https://org-${id}.example/apply`, apply: `https://org-${id}.example/form`, site: `org-${id}.example`, seenAt: new Date().toISOString(), foundAt: new Date().toISOString(), ...over });
 const CALLS = [
-  row("a", { title: "Harbour Fest band applications with a deliberately long name that has to wrap", applyBy: inDays(2), fee: "yes", feeWords: "£10 entry fee per band", pays: "£150 per act", when: "12 June 2027" }),
+  row("a", { title: "Harbour Fest band applications with a deliberately long name that has to wrap", applyBy: inDays(2), fee: "yes", feeWords: "£10 entry fee per band", pays: "£150 per act", who: ["Bands based in Scotland", "Everyone in the band is 18 or over"], when: "12 June 2027" }),
   row("b", { title: "Battle of the Bands", kind: "contest", town: "Bari", country: "Italy", applyBy: inDays(20), genres: ["metal", "rock"], fee: "no" }),
   row("c", { title: "Tuesday open mic", kind: "open_mic", town: "Wichita", country: "United States", genres: [] }),
   row("d", { title: "<img src=x onerror=alert(1)>", apply: "javascript:alert(1)", page: "https://org-d.example/", town: "Lyon", country: "France" }),
@@ -94,7 +94,7 @@ const CALLS = [
         await page.waitForFunction(text => document.querySelector(".open-call__sigmund button").textContent === text, ASKS[lang]);
         await tap(button); await page.waitForFunction(() => window.handed.length === 1); await told.locator("p").waitFor(); assert.equal(await told.locator("a").count(), 0, `${label}: no form before his yes`);
         await page.evaluate(() => { window.answer = { ok: true, reason: "" }; }); await tap(button); const link = told.locator(".open-call__apply"); await link.waitFor();
-        const lines = await told.locator("p").allTextContents(); assert.equal(lines.length, 3); assert.match(lines[0], /\d/); assert.match(lines[1], PAY[lang]); assert.match(lines[1], /£10 entry fee per band/); assert.ok(lines[2].includes("The $& Stacks"), label);
+        const lines = await told.locator("p").allTextContents(); assert.equal(lines.length, 4); assert.match(lines[0], /\d/); assert.match(lines[1], /“Bands based in Scotland” · “Everyone in the band is 18 or over”/, `${label}: who can apply, before he writes`); assert.match(lines[2], PAY[lang]); assert.match(lines[2], /£10 entry fee per band/); assert.ok(lines[3].includes("The $& Stacks"), label);
         assert.deepEqual([await link.getAttribute("href"), await link.getAttribute("target"), await link.getAttribute("rel")], ["https://org-a.example/form", "_blank", "noopener noreferrer"]);
         const handed = await page.evaluate(() => window.handed.at(-1)); assert.deepEqual([handed.kit.artistName, handed.epkUrl, "photos" in handed], ["The $& Stacks", "https://danzstak.com/epk.html?id=the-stacks", false]);
         const bad = await box.evaluate(node => [document.documentElement.scrollWidth - document.documentElement.clientWidth > 1, [...node.querySelectorAll("a,button")].filter(item => item.getBoundingClientRect().height < 44).length]); assert.deepEqual(bad, [false, 0], label);

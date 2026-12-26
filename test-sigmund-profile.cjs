@@ -125,7 +125,7 @@ const id = n => `${String(n).padStart(8, "0")}-1111-4111-8111-111111111111`;
   // New open calls and DanzStak's own update come first; a listing's words can't carry a link or a member count.
   calls = [{ title: "Riverside Fest\nopen stage", town: "Leeds, UK", applyBy: "2027-02-10", foundAt: "2026-12-27T10:00:00Z" }, { title: "Go to www.bad.test now", town: "X", foundAt: "2026-12-27T10:00:00Z" }, { title: "Join 5,000 members", town: "Y", foundAt: "2026-12-27T10:00:00Z" }];
   clock += 2 * DAY; await service.run({});
-  assert.equal(posts()[2].content.S, "Looking for a gig? I found an open call:\n• Riverside Fest open stage, Leeds, UK (apply by 10 February)\n\nApplying is up to you, and pitching from DanzStak is free. See them all: https://danzstak.com/booking.html?tab=calls".replace("10 February", "February 10"));
+  assert.equal(posts()[2].content.S, "Looking for a gig? I found an open call:\n• Riverside Fest open stage, Leeds, UK (apply by 10 February)\n\nCheck who can apply first. Applying is up to you, and pitching from DanzStak is free. See them all: https://danzstak.com/booking.html?tab=calls".replace("10 February", "February 10"));
   story = { id: "a", headline: "What's new on DanzStak", at: new Date(clock).toISOString(), url: "https://danzstak.com/signal/a", down: false };
   clock += 2 * DAY; await service.run({}); assert.equal(posts()[3].content.S, "New on The Signal: What's new on DanzStak\n\nhttps://danzstak.com/signal/a");
   assert.equal(S.storyPost({ headline: "x", url: "https://evil.test/a" }), ""); assert.equal(S.callsPost(calls, "2026-12-28"), "", "only the ones he hasn't posted");
