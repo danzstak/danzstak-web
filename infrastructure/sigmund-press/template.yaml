@@ -45,7 +45,9 @@ Resources:
               - Sid: OutletDesks
                 Effect: Allow
                 Action: ['s3:GetObject']
-                Resource: !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/outlets.json'
+                Resource:
+                  - !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/outlets.json'
+                  - !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/assets.json'
               # Each outlet's row, read only: is it still verified, not rejected or left.
               - Sid: DirectoryRead
                 Effect: Allow
@@ -119,3 +121,25 @@ Resources:
       Action: lambda:InvokeFunction
       Principal: events.amazonaws.com
       SourceArn: !GetAtt PressSchedule.Arn
+
+  # DanzStak News for clubs (club-news.mjs): once a day at 17:05 UTC (9:05 a.m. San Francisco in winter, after the
+  # morning checks; evening in Europe). Sends nothing unless settings / club-news is on; 10 clubs a day.
+  ClubNewsSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: DANZSTAK-Sigmund-ClubNews
+      Description: DanzStak News for clubs, daily. Sends nothing until settings/club-news is on.
+      ScheduleExpression: cron(5 17 ? * * *)
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt PressFunction.Arn
+          Id: DanzStakSigmundClubNews
+          Input: '{"clubNews":true}'
+
+  ClubNewsSchedulePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PressFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt ClubNewsSchedule.Arn
