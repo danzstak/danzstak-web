@@ -8,6 +8,7 @@ Fills in club, festival and press forms in the member's own browser, from their 
 - **Never:** Submit or anything like it, a terms box, a password, a code, money, a signature, ID, tax or bank details; a hidden box; over something already typed.
 - **Sites:** `sites.js` lists where he never fills, with the date the terms were read. There the member gets copy buttons.
 - **Permissions:** `storage`, `activeTab` and `scripting`: the open tab only, only when the member opens Sigmund on it. The act, the release and the ticked photos live in the browser's session memory and go when the browser closes.
+- **Facebook Page:** on facebook.com the popup holds the form of `facebook-page.html`: the aim, the wish, up to 3 pictures of what the member sees (`captureVisibleTab`, on a tap, never in Messages) and the words they marked. The page takes it once and fills itself in; only the member's tap there sends it on. Facebook's page is never read (`docs/tasks/72-facebook-page.md`).
 - **Track lists:** the popup shows the list, and a tap copies a title, artist or writer. Filling a society's form stays off (`adapters.js`, `fill.js`): BMI's terms (read 22 Dec 2026) bar "robots, scrapers, framing mechanisms or similar devices", until BMI agrees in writing; the owner is asking bmilive@bmi.com. BumaStemra's portal terms weren't read yet.
 
 Try it: Chrome or Edge on a computer, Extensions, Developer mode, Load unpacked, this folder. Chrome on Android has no extensions.
