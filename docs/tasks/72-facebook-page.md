@@ -42,7 +42,7 @@ Owner, with a picture of this page: "need sigmund to be able to fill out these i
 ### The owner's steps, once
 
 1. developers.facebook.com/apps/creation: name it, choose the use case **Manage everything on your Page**, finish.
-2. Permissions of that use case: add `pages_show_list`, `pages_read_engagement`, `pages_read_user_engagement`, `pages_manage_metadata`, `pages_manage_posts`, `pages_manage_engagement`.
+2. Permissions of that use case: add `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_metadata`, `pages_manage_posts`, `pages_manage_engagement`.
 3. Facebook Login settings → Valid OAuth redirect URIs: `https://api.danzstak.com/facebook/callback`. Basic settings: privacy policy `https://danzstak.com/privacy.html`, data deletion `https://danzstak.com/privacy.html#facebook-page`.
 4. CloudShell (us-west-1), the App ID and App Secret typed there and nowhere else:
    `read -p "App ID: " A && read -s -p "App Secret: " B && echo && aws secretsmanager create-secret --region us-west-1 --name danzstak/meta/app-key --secret-string "{\"appId\":\"$A\",\"appSecret\":\"$B\",\"tokenKey\":\"$(openssl rand -hex 32)\"}" --query Name --output text; unset A B`
