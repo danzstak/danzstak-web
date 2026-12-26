@@ -944,6 +944,7 @@ const facebook = createFacebook({
     put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),
     take: async (userId, key) => facebookData((await db.send(new DeleteItemCommand({ ...facebookRow(userId, key), ReturnValues: "ALL_OLD" }))).Attributes)
   },
+  pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
   write: (event, userId, body) => sigmundHandler()({ ...event, isBase64Encoded: false, body: JSON.stringify(body) })
 });
 

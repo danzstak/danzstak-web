@@ -31,6 +31,18 @@ Meta's own permission, its Pages API v27.0 (`facebook-connect.mjs`). Read 26 Dec
 
 **DanzStak's own Page:** the aim "Reach artists who want gigs" (owner accounts only) writes from today's real open calls: the call, the town, the last day, any fee; one lesson on getting booked; one on playlists and why never to pay for a place.
 
+## Part 3, built 26 Dec 2026: posts scheduled from the extension, and Sigmund runs DanzStak's Page
+
+**Owner:** "sigmund should be able to take over the ext and schedule posts"; "on facebook"; "and instagram too"; "sigmund should take over the danzstak facebook account and make it sigmunds".
+
+- **Where:** extension 2.1.0. On facebook.com, "Plan and schedule posts" opens Sigmund beside the Page (`posts.html`). One box says what and when; up to 3 pictures. He writes up to 10 posts with day, time and picture; all of it can be changed. **One Yes** schedules them. **Coming up** moves or deletes one at a time. "Clean up my Page" is the same list as on DanzStak.
+- **How:** Meta's Pages API through the connected Page (`facebook-posts.mjs`, `sigmund-posts.mjs`), 10 minutes to 30 days ahead. Never by pressing buttons on Facebook: Meta's terms bar that.
+- **A refused post stays on the screen** and can be tried again. When Facebook doesn't answer, he says to look at the Page first, so nothing goes up twice.
+- **DanzStak's own Page** (the name, and an owner's account): his own voice, as DanzStak's AI, never a person (`HOUSE_VOICE`); subjects with a source (`HOUSE_SUBJECTS`, from his teacher) and today's open calls. A post with a picture gets the logo drawn on; one without gets the logo card.
+- **Not tried on Facebook itself yet:** pictures in a scheduled post, moving one, and whether outsiders see the posts before Meta's review.
+- **Not decided:** the Page's name, profile picture and cover. They stay as they are until the owner says.
+- **Instagram, next:** Meta documents no "post later" there, so DanzStak's server has to hold the post and send it at its time. It needs a professional account linked to the Page and new permissions. Same box, same Coming up.
+
 ### Tell Sigmund what you want (26 Dec 2026)
 
 Owner, on this page: "sigmund should wite shomething". He had typed "write something" in the box for what the Page says now, and the button was out of sight below. Now the first box is the wish, in his own words, with the green button right under it; the EPK is already picked, so a wish is enough. Screenshots, the Page's words, EPK and language come after it as extras. The wish goes to Sigmund as `<ask>`: he follows it within the same rules, and a fact in it counts as the artist's own.

@@ -25,6 +25,7 @@ import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./s
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
+import { HOUSE_SUBJECTS, POSTS_SCHEMA, calendar, checkPosts, postsSystem, validZone } from "./sigmund-posts.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
 import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from "./sigmund-docs.mjs";
@@ -261,7 +262,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|job|act|did)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|when|job|act|did)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -564,11 +565,13 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // The words of the member's published EPK, or else of their first: for the extension, which has no list to pick from.
+  async function ownKit(userId) { const own = epks ? await epks.list(userId).catch(() => []) : [], pick = own.find(epk => epk.published) || own[0]; return pick ? String((await epks.words(userId, pick.id).catch(() => null))?.text || "").slice(0, 12000) : ""; }
   // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
   async function facebookPage(event, userId, body, language, say, ai) {
     const ask = body.page, goal = Object.hasOwn(PAGE_GOALS, ask.goal) ? ask.goal : "", now = cleanNow(ask.now), want = cleanNow(ask.want), keys = Array.isArray(body.files) ? body.files : [];
     if (now.length > NOW_MOST || want.length > WANT_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
-    const kit = ask.epk && epks ? String((await epks.words(userId, String(ask.epk)))?.text || "").slice(0, 12000) : "";
+    const kit = ask.epk === "own" ? await ownKit(userId) : ask.epk && epks ? String((await epks.words(userId, String(ask.epk)))?.text || "").slice(0, 12000) : "";
     if (!goal && want.length < 3 || !keys.length && !kit && now.length < 15 && want.length < 15) return reply(event, 400, { error: "Pick what your Page should do, and show Sigmund the Page or your EPK." });
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     let files = [];
@@ -588,6 +591,27 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       return reply(event, 200, { ...page, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
     } catch (error) {
       log("sigmund page not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
+      return reply(event, 502, { error: say.failed || say.off });
+    }
+  }
+
+  // Posts for the member's Facebook Page with their days and times (sigmund-posts.mjs). facebook-posts.mjs asks; nothing goes up from here.
+  async function pagePosts(event, userId, body, language, say, ai) {
+    const ask = body.posts, want = cleanNow(ask.want), now = cleanNow(ask.now), keys = Array.isArray(body.files) ? body.files : []; if (want.length < 3) return reply(event, 400, { error: "Tell Sigmund what to post first." });
+    if (now.length > NOW_MOST || want.length > WANT_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." }); if (!validZone(ask.zone)) return reply(event, 400, { error: "Unknown time zone." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    // DanzStak's own Page speaks for DanzStak, so no act's EPK. A member's Page: their published EPK, or else their first.
+    const kit = ask.house === true ? "" : await ownKit(userId); let files = [];
+    if (keys.length) { if (!docs) return reply(event, 403, { error: docWords(language).off }); const loaded = await docs.load(userId, keys, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; if (files.some(file => !file.type.startsWith("image/"))) return reply(event, 415, { error: "Up to 3 pictures, JPG, PNG or WebP, 4.5 MB each." }); }
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
+    try {
+      const about = ask.house === true ? `${HOUSE_SUBJECTS}\n\n${gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || [])}` : "", moment = clock();
+      const words = `<when>\n${calendar(moment, ask.zone)}\n</when>\n<page-now>\n${fence(now) || "(nothing yet)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}\n<ask>\n${fence(want)}\n</ask>`;
+      const result = await ai.complete({ purpose: "write", system: postsSystem(language, ask.house === true, files.length), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: POSTS_SCHEMA, maxTokens: 3500 });
+      await addCost(costCents(result)).catch(() => {}); const found = checkPosts(result.json, `${now}\n${kit}\n${about}\n${want}`, { now: moment, zone: ask.zone, pictures: files.length }); if (!found) throw new Error("no posts");
+      return reply(event, 200, { ...found, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    } catch (error) {
+      log("sigmund posts not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
       return reply(event, 502, { error: say.failed || say.off });
     }
   }
@@ -717,6 +741,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const ai = await resolve(llm);
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
     if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
+    if (body.posts && typeof body.posts === "object") return pagePosts(event, userId, body, language, say, ai);
     if (body.work && typeof body.work === "object") return work(event, userId, body, language, say, ai);
     if (body.book && typeof body.book === "object") return book(event, userId, body, language, say, ai);
     if (body.gig && typeof body.gig === "object") return gig(event, userId, body, language, say, ai);
