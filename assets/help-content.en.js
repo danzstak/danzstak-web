@@ -56,6 +56,12 @@
         "With Sigmund's browser extension, he puts names, titles and codes into the SoundExchange and The MLC forms with you. The other sites' rules don't allow it, or he couldn't read them, so there you copy.",
         "ID, tax, bank, signature and Submit are always yours. DanzStak never asks for a Social Security number, a bank number or a password. Royalties are never promised: a sign-up lets you collect what is due.",
         "Once a day Sigmund looks for your new records on Deezer and Apple Music, from your published EPK. When one is out, a notice opens his chat and he shows you how to fill out the forms. You can switch it off on the Royalties page." ] },
+      { id: "postGig", q: "How do I post a gig?", a: [
+        { price: "Free" },
+        "Type \"post a gig\" to Sigmund, or go to The Stage → Open calls → Post a gig. Anyone with a free account can: a bar, a festival, a promoter, a wedding.",
+        "Say what you need in your own words and Sigmund fills the form, or fill it in yourself. You say what the act gets paid and whether it has to pay anything. Sigmund checks it, then it joins the open calls, also on the public list at danzstak.com/gigs.html.",
+        "Bands pitch to you on DanzStak. Your bell tells you, and you read the pitches on Post a gig. Your own name, email and phone are never shown. Close the gig any time; it closes by itself after its last day.",
+        "A gig a member posted is marked, because DanzStak hasn't checked who is behind it. Never send money or bank details to get a gig. If something looks wrong, tap Report." ] },
       { id: "facebookPage", q: "Can Sigmund fix my Facebook Page?", a: [
         { price: "Free" },
         "Music HQ → Your Facebook Page (it's in the Menu). Pick what the Page should do for you, then show it to Sigmund: paste what it says, add screenshots when that's offered, or use your EPK. He looks at it like a publicist: what people see first, what to keep and what to change.",

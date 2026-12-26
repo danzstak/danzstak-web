@@ -50,6 +50,12 @@
         "Avec l'extension de Sigmund, il met noms, titres et codes dans les formulaires de SoundExchange et de The MLC avec toi. Les règles des autres sites ne l'autorisent pas, ou il n'a pas pu les lire : là, tu copies.",
         "Pièce d'identité, impôts, banque, signature et Envoyer restent toujours à toi. DanzStak ne demande jamais de numéro de sécurité sociale, de compte ou de mot de passe. Les royalties ne sont jamais promises : l'inscription te permet de toucher ce qui t'est dû.",
         "Une fois par jour, Sigmund cherche tes nouvelles sorties sur Deezer et Apple Music, d'après ton EPK publié. Quand il en trouve une, une notification ouvre sa conversation et il te montre comment remplir les formulaires. Tu peux la couper sur la page Royalties." ] },
+      { id: "postGig", q: "Comment publier une date ?", a: [
+        { price: "Gratuit" },
+        "Écris « publier une date » à Sigmund, ou va dans La Scène → Appels ouverts → Publier une date. Toute personne avec un compte gratuit peut le faire : un bar, un festival, un promoteur, un mariage.",
+        "Dis ce qu'il te faut avec tes mots et Sigmund remplit le formulaire, ou remplis-le toi-même. Tu dis combien l'artiste est payé et s'il doit payer quelque chose. Sigmund vérifie, puis la date rejoint les appels ouverts, aussi sur la liste publique danzstak.com/gigs.html.",
+        "Les groupes te répondent sur DanzStak. Ta cloche te prévient et tu lis les propositions dans Publier une date. Ton nom, ton e-mail et ton téléphone ne sont jamais montrés. Ferme-la quand tu veux ; elle se ferme seule après le dernier jour.",
+        "Une date publiée par un membre est indiquée, car DanzStak n'a pas vérifié qui est derrière. N'envoie jamais d'argent ni de coordonnées bancaires pour jouer. Si quelque chose cloche, touche Signaler." ] },
       { id: "facebookPage", q: "Sigmund peut-il arranger ma Page Facebook ?", a: [
         { price: "Gratuit" },
         "Music HQ → Ta Page Facebook (dans le Menu). Choisis ce que la Page doit t'apporter, puis montre-la à Sigmund : colle ce qu'elle dit, ajoute des captures d'écran quand c'est proposé, ou utilise ton EPK. Il la regarde comme un attaché de presse : ce qu'on voit en premier, quoi garder, quoi changer.",

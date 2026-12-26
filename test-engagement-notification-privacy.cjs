@@ -34,7 +34,7 @@ const context = vm.createContext({
   referralNoticeFields: () => ({}),
   bookedNoticeFields: () => ({}),
   setListNoticeFields: () => ({}),
-  releaseNoticeFields: () => ({}),
+  releaseNoticeFields: () => ({}), gigPitchFields: () => ({}),
   salesJumpFields: () => ({}),
   userPoolId: 'pool',
   console: { warn() {} },

@@ -107,6 +107,7 @@ import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTI
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
+import { createPostedGigs, gigPitchFields } from "./posted-gigs.mjs";
 import { createFacebook } from "./facebook-connect.mjs";
 import { pickClubs, planRun } from "./sigmund-booking.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
@@ -452,7 +453,22 @@ async function stageOpenCalls() {
     catch (error) { if (!["NoSuchKey", "AccessDenied"].includes(error.name)) { console.warn("Open calls unavailable", { reason: error.name || "error" }); throw error; } }
     openCallsCache = { value: text || "{}", at: Date.now() };
   }
-  return callsForMembers(openCallsCache.value);
+  const found = callsForMembers(openCallsCache.value);
+  // The gigs members posted themselves (posted-gigs.mjs) stand in the same list, by their last day.
+  const posted = await postedGigs.calls().catch(error => { console.warn("Posted gigs unavailable", { reason: error?.name || "error" }); return []; });
+  return { ...found, calls: [...posted, ...found.calls].sort((a, b) => (a.applyBy || "9").localeCompare(b.applyBy || "9")) };
+}
+const postedGigs = createPostedGigs({
+  db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, UpdateItemCommand }, tableName: toursTable, noticesTable: engagementNotificationsTable,
+  emailForUser: userId => accountForSub(userId), nameOf: userId => newsActName(userId), paused: async userId => Boolean(await accountRestriction(userId)), isOwner: userId => ops.isOwner(userId),
+  blocked: async (from, to) => { const [a, b] = (await Promise.all([accountForSub(from), accountForSub(to)])).map(email => String(email || "").trim().toLowerCase()); return !a || !b || await isBlockedPair(a, b) || await isBlockedPair(b, a); },
+  model: async request => { await aiEpkHandler(); if (!aiLlmClient) throw new Error("no model"); return aiLlmClient.complete({ purpose: "extract", ...request }); }, spend: result => sigmundHandler().spend(result), report: gig => reportGig(gig), newId: size => randomUUID().replace(/-/g, "").slice(0, size), log: (...line) => console.warn(...line)
+});
+// A reported gig joins the owner's reports queue, with its words, so it can be judged and taken down there.
+async function reportGig({ reporterId, reportedUserId, gigId, reason, text }) {
+  const reportId = randomUUID(), createdAt = new Date().toISOString();
+  await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-reports" }, tourId: { S: `${createdAt}#${reportId}` }, reportId: { S: reportId }, status: { S: "open" }, reason: { S: reason }, details: { S: "" }, createdAt: { S: createdAt }, targetType: { S: "gig" }, gigId: { S: gigId }, gigText: { S: text }, reportedUserId: { S: reportedUserId }, reporterId: { S: reporterId } } }));
+  await ops.bump({ reports: 1 });
 }
 // Sigmund part 2: what he can find on DanzStak itself. Clubs, promoters, record shops, radio and news outlets from the
 // directory (public business facts and status fields only; never the booking email or phone), Bazaar items, published
@@ -535,7 +551,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   siteNow: sigmundNow(),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   loadPrompt: sigmundPrompt,
-  openCalls: stageOpenCalls,
+  openCalls: stageOpenCalls, gigs: postedGigs,
   booking: { plan: sigmundRun },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
@@ -1383,7 +1399,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html" || path === "/post-gig.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -1714,7 +1730,7 @@ const opsReports = {
     const rows = []; let start;
     do {
       const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: "ops-reports" } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
-      for (const item of page.Items || []) rows.push({ key: item.tourId.S, reportId: item.reportId?.S, status: item.status?.S || "open", outcome: item.outcome?.S, reason: item.reason?.S, details: item.details?.S, targetType: item.targetType?.S, postId: item.postId?.S, groupId: item.groupId?.S, reportedUserId: item.reportedUserId?.S, createdAt: item.createdAt?.S, closedAt: item.closedAt?.S });
+      for (const item of page.Items || []) rows.push({ key: item.tourId.S, reportId: item.reportId?.S, status: item.status?.S || "open", outcome: item.outcome?.S, reason: item.reason?.S, details: item.details?.S, targetType: item.targetType?.S, postId: item.postId?.S, groupId: item.groupId?.S, gigId: item.gigId?.S, gigText: item.gigText?.S, reportedUserId: item.reportedUserId?.S, createdAt: item.createdAt?.S, closedAt: item.closedAt?.S });
       start = page.LastEvaluatedKey;
     } while (start && rows.length < 2000);
     return rows;
@@ -1733,7 +1749,8 @@ const opsReports = {
     for (const report of reports.slice(0, 20)) await db.send(new UpdateItemCommand({ TableName: reportsTable, Key: { reportId: { S: report.reportId } }, UpdateExpression: "SET #status = :closed, outcome = :outcome, closedAt = :at", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":closed": { S: "closed" }, ":outcome": { S: outcome }, ":at": { S: at } } })).catch(error => console.error("Report row could not be closed", { errorName: error?.name || "Error" }));
   },
   // The post goes through Delete everywhere as its author; then the author is told why, in their language.
-  async takeDown({ postId, reason }) {
+  async takeDown({ postId, gigId, reason }) {
+    if (gigId) return postedGigs.takeDown(gigId);
     const found = (await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }))).Item;
     if (!found) return { gone: true };
     const authorId = found.userId?.S || "", excerpt = found.content?.S || "", authorEmail = found.userEmail?.S || "";
@@ -2723,6 +2740,7 @@ const accountEraser = createAccountEraser({
     callSignals: "DANZSTAK-CallSignals", pushSubscriptions: "DANZSTAK-PushSubscriptions", callingDevices: "DANZSTAK-CallingDevices",
     callInvites: "DanzStak-CallInvites", plans: "DanzStak-Plans", profileNames: "DanzStak-ProfileNames"
   },
+  eraseGigs: userId => postedGigs.erase(userId),
   // The same Delete everywhere a member's own bin runs; a post still being removed is tried again next run.
   async deletePost(authorId, postId) {
     const result = await deleteSecurePost({ headers: {} }, { authorId, postId });
@@ -4422,7 +4440,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), ...releaseNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), ...releaseNoticeFields(item), ...gigPitchFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -8941,7 +8959,7 @@ const sigmundProfile = createSigmundProfile({
   },
   accountOf: async id => { const found = await referralAccount(id); return found?.active && found.email ? { id, email: found.email } : null; },
   paused: async userId => Boolean(await accountRestriction(userId)),
-  openCalls: stageOpenCalls, story: () => signalService().officialState(),
+  openCalls: async () => { const found = await stageOpenCalls(); return { ...found, calls: found.calls.filter(call => !call.posted) }; }, story: () => signalService().officialState(),
   removePost: async (authorId, postId) => { const result = await deleteSecurePost({ headers: {} }, { authorId, postId }); return result.statusCode === 404 || JSON.parse(result.body || "{}").deleted === true; },
   newId: () => randomUUID(),
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),

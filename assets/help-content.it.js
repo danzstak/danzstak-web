@@ -50,6 +50,12 @@
         "Con l'estensione di Sigmund, lui mette nomi, titoli e codici nei moduli di SoundExchange e The MLC insieme a te. Le regole degli altri siti non lo permettono, o non ha potuto leggerle, quindi lì copi tu.",
         "Documento, tasse, banca, firma e Invia sono sempre tuoi. DanzStak non chiede mai codici fiscali, numeri di conto o password. Le royalty non sono mai promesse: l'iscrizione ti permette di incassare ciò che ti spetta.",
         "Una volta al giorno Sigmund cerca le tue nuove uscite su Deezer e Apple Music, dal tuo EPK pubblicato. Quando ne trova una, un avviso apre la sua chat e lui ti mostra come compilare i moduli. Puoi spegnerlo nella pagina Royalty." ] },
+      { id: "postGig", q: "Come pubblico un concerto?", a: [
+        { price: "Gratis" },
+        "Scrivi \"pubblica un concerto\" a Sigmund, o vai su Il Palco → Bandi aperti → Pubblica un concerto. Può farlo chiunque abbia un account gratuito: un bar, un festival, un promoter, un matrimonio.",
+        "Di' cosa ti serve con parole tue e Sigmund compila il modulo, oppure compilalo tu. Indichi quanto viene pagato l'artista e se deve pagare qualcosa. Sigmund lo controlla, poi entra nei bandi aperti, anche nella lista pubblica su danzstak.com/gigs.html.",
+        "Le band si propongono su DanzStak. La campanella ti avvisa e leggi le proposte in Pubblica un concerto. Il tuo nome, la tua email e il telefono non si vedono mai. Chiudilo quando vuoi; dopo l'ultimo giorno si chiude da solo.",
+        "Un concerto pubblicato da un membro è segnato, perché DanzStak non ha verificato chi c'è dietro. Non mandare mai soldi o dati bancari per avere una data. Se qualcosa non va, tocca Segnala." ] },
       { id: "facebookPage", q: "Sigmund può sistemare la mia Pagina Facebook?", a: [
         { price: "Gratis" },
         "Music HQ → La tua Pagina Facebook (è nel Menu). Scegli cosa deve fare la Pagina per te, poi mostrala a Sigmund: incolla quello che dice, aggiungi screenshot quando è possibile, o usa il tuo EPK. La guarda come un addetto stampa: cosa si vede per primo, cosa tenere e cosa cambiare.",

@@ -310,6 +310,11 @@
     "status": "301"
   },
   {
+    "source": "/post-gig.html/",
+    "target": "/post-gig.html",
+    "status": "301"
+  },
+  {
     "source": "/social.html/",
     "target": "/social.html",
     "status": "301"

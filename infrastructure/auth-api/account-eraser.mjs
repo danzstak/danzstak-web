@@ -151,6 +151,7 @@ export function createAccountEraser(deps) {
     // 7. Everything in the member's own tours partition: EPKs, booking work, AI drafts, Sigmund's memory. Money rows move
     //    under an anonymous id and are kept.
     ["workspace", async (m, more) => {
+      if (deps.eraseGigs) { if (!more()) return false; await deps.eraseGigs(m.userId); } // gigs they posted, pitches they sent (posted-gigs.mjs)
       for (const row of await store.query(tours, { pk: ["userId", m.userId] })) {
         if (!more()) return false;
         if (MONEY_ROW.test(s(row, "tourId"))) { await store.put(tours, { ...row, userId: S(`erased#${m.erasedId}`), erasedAt: S(new Date(now()).toISOString()) }); m.count("moneyKept"); }

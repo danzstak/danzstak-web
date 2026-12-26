@@ -152,6 +152,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | Sigmund's open page | Anyone can ask him or have a press kit roasted with no account: 3 free a day a visitor, 80 a day for all visitors; members keep 30 a day each; his daily spending cap stays $15, members and visitors together, until DanzStak gets users. His line: **"He knows the biz."** | Owner 23 Dec 2026: "sooner or later they need to be fans of sigmund", "he knows the biz", "keep it $15", "until danzstak get users" |
 | Doors open | Thursday 24 December 2026 (Christmas Eve) | 2026-12-11 (owner: "launch date coming christmas eve"; was Wed 23 Dec) |
 | The logo | On every DanzStak ad, post and printed piece. Owner: "always put the logo on any printed danzstak meterial", "on any ad on any post always use the logo" | 2026-12-26 |
+| Post a gig | Free for anyone with a free account; it joins the open calls | 2026-12-26 |
 | Paid ads | DanzStak runs no paid ads on Meta, Google or any other platform. Its own ads go in The Signal. Owner: "i am not gonna run paying ads on the platforms" | 2026-12-26 |
 | Sign-up limit | None. Owner 26 Dec: "remove the 250 limit" | 2026-12-26 |
 | Grade needed | A in every category; doors never open below A | 2026-11-19 |

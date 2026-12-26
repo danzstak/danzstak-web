@@ -157,7 +157,7 @@ export function callsForMembers(file, nowMs = Date.now()) {
     .map(({ id, title, organiser, kind, town, country, genres, applyBy, when, fee, feeWords, pays, page, apply, seenAt, foundAt }) => ({ id, title, organiser, kind, town, country, genres, applyBy, when, fee, feeWords, pays, page, apply, site: hostOf(page), seenAt, foundAt })) };
 }
 // What a visitor without an account sees: everything but the way to the organiser, which is in The Stage with the pitch. The site is named.
-export const gigsForAnyone = found => ({ at: found.at, calls: found.calls.slice(0, 200).map(({ id, title, organiser, kind, town, country, genres, applyBy, when, fee, feeWords, pays, site, seenAt }) => ({ id, title, organiser, kind, town, country, genres, applyBy, when, fee, feeWords, pays, site, seenAt })) });
+export const gigsForAnyone = found => ({ at: found.at, calls: found.calls.slice(0, 200).map(({ id, title, organiser, kind, town, country, genres, applyBy, when, fee, feeWords, pays, site, seenAt, posted, about }) => ({ id, title, organiser, kind, town, country, genres, applyBy, when, fee, feeWords, pays, site, seenAt, ...(posted ? { posted, about } : {}) })) });
 const sameCall = (a, b) => baseDomain(hostOf(a.page)) === baseDomain(hostOf(b.page)) && flat(a.title).replace(/[^\p{L}\p{N}]+/gu, "") === flat(b.title).replace(/[^\p{L}\p{N}]+/gu, "");
 
 // The step. `ask` is the small model ({ system, user, schema, maxTokens } → { json }); `store` keeps the list; searches, pages and

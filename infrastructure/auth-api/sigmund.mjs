@@ -22,6 +22,7 @@ import { checkProfileFixes, cleanProfile, profileFixPlan, profileFixRequest } fr
 import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
+import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
@@ -74,6 +75,7 @@ export const RULES = [
   "Current facts (a venue, a festival, a label, a law, a deadline) come only from the <web> items; read the page text given with them, answer from it, cite them, and say they may have changed.",
   "DanzStak's own database first (owner 18 Dec: \"a lot of the answers to your questions are in the dbase\"): when the <danzstak> items answer the question, answer from them first and say they are on DanzStak; Help comes next, and the web only adds what DanzStak lacks.",
   "Clubs, promoters, record shops, radio stations, news outlets, EPKs and shop items on DanzStak come only from the <danzstak> items: name the ones that fit and cite them; never add one that isn't there. They show as cards under your answer. Say each one's status the way its item says it (checked, or found, not checked yet; checked on a date, and that it may have changed).",
+  "Post a gig (owner 26 Dec: \"anybody should be able to post a gig in sigmund that would go to open calls\"): when someone needs a band, singer or DJ, tell them to type \"post a gig\" to you, or open The Stage -> Open calls -> Post a gig (https://danzstak.com/post-gig.html). It is free with a free account; bands pitch to them there. Open calls marked as posted by a member haven't been checked by DanzStak: say so, and never tell an act to send money or bank details first.",
   "Open calls (festival applications, support slots, open mics, contests that take bands): when a member asks for gigs to apply for, say Music HQ shows the open calls, and The Stage has the full Open calls tab. You look for them every night on the organisers' own pages; it shows the closing date and says when an act has to pay; Apply opens the organiser's page and the member applies themselves. Pitching one is free and uses no booking email: Pitch for free writes a short pitch with their EPK link to copy into the organiser's form. Never name a call you don't have in front of you, and never promise one.",
   "Never give a club's or promoter's booking email or phone: say The Stage shows how to reach them, and that the venue contact unlock in Help shows one venue's booking contact.",
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
@@ -495,7 +497,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, loadPrompt = async () => "", docs = null, openCalls = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -597,7 +599,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
     if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
     try {
-      const about = goal === "move" ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls || []) : "";
+      const about = goal === "move" ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || []) : "";
       const words = `<page-now>\n${fence(now) || "(nothing typed)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}`;
       const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: PAGE_SCHEMA, maxTokens: 2500 });
       await addCost(costCents(result)).catch(() => {});
@@ -607,6 +609,18 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       log("sigmund page not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
       return reply(event, 502, { error: say.failed || say.off });
     }
+  }
+
+  // "anybody should be able to post a gig in sigmund" (owner 2026-12-26; posted-gigs.mjs): he fills the form from their words for one question,
+  // given back when he fails. Posting, pitching, closing and reporting cost none.
+  async function gig(event, userId, body, language, say, ai) {
+    if (!gigs) return reply(event, 404, { error: "Not found" });
+    if (body.gig.op !== "read") { const { status, ...out } = await gigs.act(userId, body.gig); return reply(event, status, out); }
+    const said = String(body.gig.words || "").normalize("NFC").trim(); if (said.length < 10) return reply(event, 400, { error: "Tell Sigmund a bit more about the gig." });
+    if (said.length > 2000) return reply(event, 400, { error: "That's too long. Keep it to the main point." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    try { const result = await ai.complete({ purpose: "extract", system: readSystem(day()), user: `<words>\n${fence(said)}\n</words>`, schema: READ_SCHEMA, maxTokens: 800 }); await addCost(costCents(result)).catch(() => {}); if (!result.json || typeof result.json.title !== "string") throw new Error("no gig"); return reply(event, 200, { gig: result.json, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) }); }
+    catch (error) { log("sigmund gig not read", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
   }
 
   // A private message for a social network (sigmund-message.mjs): one question, given back when it fails; not kept in the chat or a log.
@@ -706,6 +720,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
     if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
     if (body.book && typeof body.book === "object") return book(event, userId, body, language, say, ai);
+    if (body.gig && typeof body.gig === "object") return gig(event, userId, body, language, say, ai);
     if (body.message && typeof body.message === "object") return socialMessage(event, userId, body, language, say, ai);
     if (typeof body.sign === "string") return sign(event, userId, body, language, say, ai);
     if (typeof body.roast === "string") return roast(event, userId, body, language, say);
@@ -948,5 +963,6 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   handler.answer = answer;
   handler.draft = draft;
+  handler.spend = result => addCost(costCents(result)).catch(() => {});
   return handler;
 }

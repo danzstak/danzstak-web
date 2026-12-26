@@ -50,6 +50,12 @@
         "Con la extensión de Sigmund, él pone nombres, títulos y códigos en los formularios de SoundExchange y The MLC contigo. Las reglas de los otros sitios no lo permiten, o no pudo leerlas, así que ahí copias tú.",
         "Documento, impuestos, banco, firma y Enviar siempre te tocan a ti. DanzStak nunca pide un número de la Seguridad Social, de cuenta ni una contraseña. Las regalías nunca se prometen: el registro te permite cobrar lo que te corresponde.",
         "Una vez al día Sigmund busca tus lanzamientos nuevos en Deezer y Apple Music, desde tu EPK publicado. Cuando encuentra uno, un aviso abre su chat y te enseña a rellenar los formularios. Puedes apagarlo en la página Regalías." ] },
+      { id: "postGig", q: "¿Cómo publico un concierto?", a: [
+        { price: "Gratis" },
+        "Escribe \"publicar un concierto\" a Sigmund, o ve a El Escenario → Convocatorias → Publicar un concierto. Puede hacerlo cualquiera con una cuenta gratis: un bar, un festival, un promotor, una boda.",
+        "Di qué necesitas con tus palabras y Sigmund rellena el formulario, o rellénalo tú. Dices cuánto cobra el artista y si tiene que pagar algo. Sigmund lo revisa y entra en las convocatorias, también en la lista pública danzstak.com/gigs.html.",
+        "Las bandas se proponen en DanzStak. La campana te avisa y lees las propuestas en Publicar un concierto. Tu nombre, correo y teléfono nunca se muestran. Ciérralo cuando quieras; se cierra solo tras el último día.",
+        "Un concierto publicado por un miembro lleva un aviso, porque DanzStak no ha comprobado quién está detrás. Nunca envíes dinero ni datos bancarios para tocar. Si algo va mal, pulsa Denunciar." ] },
       { id: "facebookPage", q: "¿Puede Sigmund arreglar mi página de Facebook?", a: [
         { price: "Gratis" },
         "Music HQ → Tu página de Facebook (está en el Menú). Elige qué debe conseguir la página y enséñasela a Sigmund: pega lo que dice, añade capturas cuando se ofrezca, o usa tu EPK. La mira como un publicista: qué se ve primero, qué mantener y qué cambiar.",

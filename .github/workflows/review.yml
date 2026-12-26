@@ -260,6 +260,7 @@ jobs:
             '.\browser-checks\signal-advent.cjs'
             '.\browser-checks\eu-page.cjs'
             '.\browser-checks\gig-list.cjs'
+            '.\browser-checks\post-gig.cjs'
             '.\browser-checks\ad-places.cjs'
             '.\browser-checks\epk-google-switch.cjs'
             '.\browser-checks\shared-links-signed-out.cjs'

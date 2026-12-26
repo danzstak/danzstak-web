@@ -11,7 +11,7 @@
   const BADGES = {
     reaction: ["thumbs-up", "accent"], comment: ["message-circle", "go"], reply: ["message-circle", "go"], tag: ["bell", "ink"],
     friend_request: ["user-plus", "ink"], friend_accepted: ["check", "go"], message: ["send", "accent"], plan: ["calendar", "accent"],
-    booking_reply: ["ticket", "accent"], group_everyone: ["users", "ink"], device: ["phone", "accent"], gift: ["sparkles", "accent"], set_list: ["music", "accent"], sales_jump: ["store", "go"], release: ["music", "accent"], shop_sale: ["store", "go"],
+    booking_reply: ["ticket", "accent"], group_everyone: ["users", "ink"], device: ["phone", "accent"], gift: ["sparkles", "accent"], set_list: ["music", "accent"], sales_jump: ["store", "go"], release: ["music", "accent"], gig_pitch: ["ticket", "go"], shop_sale: ["store", "go"],
     shop_bought: ["store", "accent"], shop_shipped: ["store", "accent"], shop_arrived: ["store", "go"], ticket_bought: ["ticket", "accent"], ticket_sold: ["ticket", "go"], gig_message: ["ticket", "accent"], purchase: ["check", "go"]
   };
 
