@@ -72,6 +72,7 @@ const fs = require("node:fs");
   const PREFIX = { user_1: "a".repeat(24), user_2: "b".repeat(24) };
   const bucket = new Map(), deleted = [], signed = [];
   let ids = 0;
+  const paying = new Set(["user_1", "user_2"]);
   const docs = D.createSigmundDocs({
     db, commands: { GetItemCommand, UpdateItemCommand }, memoryTable: "DANZSTAK-Sigmund", tableName: "Tours",
     mediaPrefixOf: async userId => PREFIX[userId] || "",
@@ -79,6 +80,7 @@ const fs = require("node:fs");
     headObject: async key => bucket.has(key) ? { bytes: bucket.get(key).length, contentType: "" } : null,
     getObject: async key => bucket.get(key),
     deletePrefix: async prefix => { deleted.push(prefix); for (const key of [...bucket.keys()]) if (key.startsWith(prefix)) bucket.delete(key); },
+    allowed: async userId => paying.has(userId),
     randomId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, "0")}`,
     clock: () => Date.UTC(2026, 11, 21, 18)
   });
@@ -115,6 +117,13 @@ const fs = require("node:fs");
   setSwitch(true);
   state = json(await call("GET", "/sigmund"));
   assert.deepEqual({ ...state.files, types: undefined }, { perQuestion: 3, perDay: 10, maxBytes: 4718592, maxImageBytes: 4718592, maxPages: 10, leftToday: 10, types: undefined });
+
+  // Files are for the paid Sigmund (owner 26 Dec 2026: "no attachments are for the paid version"; "yes keep attachments for me to demo").
+  paying.clear(); assert.equal(json(await call("GET", "/sigmund")).files, undefined, "not paying: no paperclip");
+  for (const [route, body] of [["/sigmund/upload", { files: [{ type: "application/pdf", size: 1000 }], language: "en" }], ["/sigmund/chat", { question: "Is it fair?", files: [`users/${PREFIX.user_1}/sigmund/00000000-0000-4000-8000-000000000001.pdf`], language: "en" }]]) { const no = await call("POST", route, body); assert.equal(no.statusCode, 403); assert.match(json(no).error, /paid Sigmund, which isn't on sale yet/); }
+  paying.add("user_1").add("user_2");
+  const house = await import("./infrastructure/auth-api/house-accounts.mjs"), mine = "11111111-1111-4111-8111-111111111111"; assert.ok(house.isHouseAccount(mine, [house.housePrint(mine)])); for (const id of [mine, "", undefined, "eroticon", "danzstak", "0212278cb1380fb9793c2b7e0b8c20b9b15271750a41b7ed4b03717d420a1349"]) assert.equal(house.isHouseAccount(id), false, "nobody else, and never by a name or a print");
+  assert.match(read("infrastructure/auth-api/index.mjs"), /allowed: async userId => isHouseAccount\(userId\)/); assert.doesNotMatch(read("infrastructure/auth-api/house-accounts.mjs"), /[0-9a-f]{8}-[0-9a-f]{4}-/, "no member id in the repository");
 
   // Signed uploads go into the member's own private folder only, for 15 minutes.
   const up = await call("POST", "/sigmund/upload", { files: [{ type: "application/pdf", size: 2000 }, { type: "image/jpeg", size: 3000 }], language: "en" });
@@ -156,6 +165,11 @@ const fs = require("node:fs");
   r = await chat([`${own(1)}.pdf`, `${own(1)}.pdf`]); assert.equal(r.statusCode, 403, "the same file twice");
   assert.equal(calls.length, 0, "no refused file reached the model");
   assert.equal(json(await call("GET", "/sigmund")).asksLeftToday, 30, "a refused file costs no question");
+
+  // --- An agreement: the same five things every time, in the file's own words (owner 25 Dec 2026), and here, not on a page of
+  // its own (owner 26 Dec: "this page doesnt need to be a user can upload the agreement to sigmund and sigmund makes suggestions").
+  for (const part of [/own exact words in quotation marks/, /fees and deductions/, /paying to play/, /who keeps the rights/, /how long it lasts/, /how to leave/, /isn't stated/]) assert.match(D.DOC_RULES, part);
+  assert.equal(fs.existsSync("sign.html"), false, "no separate page for agreements"); assert.doesNotMatch(read("feed.html"), /sign\.html/);
 
   // --- A contract: read as a document, laid out, with suggestions, and always the not-legal-advice line.
   answer = { answer: "This is a performance offer: $300 guarantee versus 70% of the door after costs. Ask what the costs are and when you're paid. Warning sign: nothing says who pays for sound.", sources: [], confidence: "checked", deal: true, kind: "performance offer" };

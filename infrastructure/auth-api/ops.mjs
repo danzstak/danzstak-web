@@ -14,7 +14,7 @@ import { LIST_LIMIT, assetKind, assetsOf, assetMatches } from "./asset-totals.mj
 import { tightOf } from "./directory-health.mjs";
 export const OPS_GROUP = "danzstak-owner";
 export const OPS_DAYS = 14;
-export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports", "visitsLanding", "visitsUk", "visitsEu", "buildsStarted", "buildsFinished", "buildsStopped", "buildsUndone"]);
+export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports", "visitsLanding", "visitsUk", "visitsEu", "visitsGigs", "buildsStarted", "buildsFinished", "buildsStopped", "buildsUndone"]);
 export const OPS_DAY_PREFIX = "ops#day#";
 
 // Give credits (owner 2026-12-06: "i should be able to give accounts credits for the products", "to give minutes of
@@ -128,13 +128,13 @@ export function activeOf(days, records) {
 // as "other"; no tag at all as "direct". Tags: letters, digits and dashes, at most 24.
 // "ref": a sign-up that came with a member's invite code (REFERRAL), whatever link it came from.
 // "producthunt", "facebook", "youtube": the launch plan's links (LAUNCH-KIT, owner 17 Dec); Product Hunt goes up 24 Dec.
-export const SOURCE_TAGS = Object.freeze(["sigmund", "card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu", "prlog", "producthunt", "facebook", "youtube", "ref", "mcp-claude", "mcp-chatgpt", "mcp-other"]);
+export const SOURCE_TAGS = Object.freeze(["sigmund", "card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu", "prlog", "producthunt", "facebook", "signal", "gigs", "youtube", "ref", "mcp-claude", "mcp-chatgpt", "mcp-other"]);
 export const SOURCE_KINDS = Object.freeze(["signup", "waitlist"]);
 export const SOURCE_DAYS = 30;
 // Page visits (owner 2026-12-09: "how many landing page hits", "put that in the admin panel"): the landing, UK and EU
 // pages ask /signup/status once per browser tab with ?visit=<page>; only signed-out visitors reach that call, and a page
 // that runs no script (most bots) never sends it. Nothing about the visitor is kept, only the day's count.
-export const VISIT_FIELDS = Object.freeze({ landing: "visitsLanding", uk: "visitsUk", eu: "visitsEu" });
+export const VISIT_FIELDS = Object.freeze({ landing: "visitsLanding", uk: "visitsUk", eu: "visitsEu", gigs: "visitsGigs" });
 export const visitField = value => Object.hasOwn(VISIT_FIELDS, String(value || "")) ? VISIT_FIELDS[value] : "";
 export function sourceTag(value) {
   const tag = String(value ?? "").trim().toLowerCase();
@@ -482,7 +482,7 @@ export function createOps({
         const author = names.get(report.reportedUserId) || {}, preview = report.postId && report.status === "open" ? previews.get(report.postId) : null;
         return {
           id: report.reportId, status: report.status, outcome: String(report.outcome || ""), overdue: report.overdue === true, reason: String(report.reason || ""), details: String(report.details || "").slice(0, 500), at: report.createdAt,
-          target: report.targetType === "group" ? { type: "tribe", groupId: String(report.groupId || "") } : { type: "post", postId: String(report.postId || ""), gone: report.status === "open" && !preview, text: String(preview?.text || "").slice(0, 300), mediaType: String(preview?.mediaType || ""), mediaUrl: String(preview?.mediaUrl || ""), reports: perPost.get(report.postId) || 0 },
+          target: report.targetType === "group" ? { type: "tribe", groupId: String(report.groupId || "") } : report.targetType === "gig" ? { type: "gig", text: String(report.gigText || "").slice(0, 300) } : { type: "post", postId: String(report.postId || ""), gone: report.status === "open" && !preview, text: String(preview?.text || "").slice(0, 300), mediaType: String(preview?.mediaType || ""), mediaUrl: String(preview?.mediaUrl || ""), reports: perPost.get(report.postId) || 0 },
           author: report.reportedUserId && ACCOUNT_ID.test(report.reportedUserId) ? { id: report.reportedUserId, name: String(author.name || ""), handle: String(author.handle || "") } : null
         };
       });
@@ -632,12 +632,12 @@ export function createOps({
     if (report.status !== "open") return reply(409, { error: "Already done." });
     const at = new Date(clock()).toISOString();
     // Every open report on the same post closes together, so one take-down clears the queue for that post.
-    const together = report.postId ? reports.filter(item => item.status === "open" && item.postId === report.postId) : [report];
+    const together = report.gigId ? reports.filter(item => item.status === "open" && item.gigId === report.gigId) : report.postId ? reports.filter(item => item.status === "open" && item.postId === report.postId) : [report];
     const entry = { action: action === "takedown" ? "take_down" : "close_report", accountId: ACCOUNT_ID.test(report.reportedUserId || "") ? report.reportedUserId : "", reason: String(report.reason || "other"), note, by: session.userId, requestId, at, reportIds: together.map(item => item.reportId), postId: String(report.postId || "") };
     try {
       if (action === "takedown") {
-        if (!report.postId) return reply(400, { error: "Only a post can be taken down here." });
-        const result = await takeDown({ ...entry, reports: together });
+        if (!report.postId && !report.gigId) return reply(400, { error: "Only a post can be taken down here." });
+        const result = await takeDown({ ...entry, ...(report.gigId ? { gigId: report.gigId } : {}), reports: together });
         if (result?.gone !== true) return reply(503, { error: "The post is still being removed. Try again." });
       }
       await closeReports({ ...entry, reports: together, outcome: action === "takedown" ? "taken_down" : "closed" });

@@ -1,0 +1,44 @@
+# 72 · Your Facebook Page, by a publicist
+
+**Owner, 26 Dec 2026:** "sigmund should be trained as a publistist and i direct the ext to my facebook page and sigmund makes the changes to make it like a publistsits would do"; "i should able tp type clean up my page and sigmud does the tasks on meta".
+
+The rest is Claude's design.
+
+## Part 1, built 26 Dec 2026
+
+- **Typed:** "clean up my page" (en/it/fr/es) in Ask Sigmund opens `facebook-page.html`; no question used. "DanzStak page" and "my profile" stay the DanzStak profile. The extension on facebook.com has a button to the same page.
+- **Looks:** the artist pastes the Page's words, adds up to 3 screenshots (only while the `docs` connector is on) and picks an EPK. `sigmund-page.mjs`, with four lessons of the publicist course: what people see first, what to keep, what to change. One question, given back on failure.
+- **Writes:** the line under the name (100 characters at most: Meta's Page reference, read 26 Dec 2026), About, a post to pin, three posts. A sentence with a number or link the artist didn't give, or with a gap, is dropped.
+- **Puts in (extension 1.8.0):** one part at a time, only in the box the artist tapped, with Take it back. Never a message, comment, search or sign-in box. Never Save or Post. The extension doesn't read the Page: Facebook's terms (1 Jan 2025) bar collecting data "using automated means (without our prior permission)".
+- **Bring my fans to DanzStak** (owner, 26 Dec: "sigmund should be a poacher on fb and other meta"): one of the aims. He writes the words that invite the act's own followers, with the join link. Claude's limits: an invitation on the act's own Page only. Not built: collecting names from Pages, groups or followers, or messaging and commenting to strangers. Meta's terms bar collecting data by automated means and spam, and it would get the artist's account blocked.
+- **Not tried:** real Facebook boxes.
+
+## Part 2, built 26 Dec 2026, off until the Meta key is saved: Connect Facebook
+
+**Owner:** "Facebook first"; "sigmund needs to target those users on meta"; "meta users that want a gig"; "every band or dj that is looking to get on playlists ans looking for gigs".
+
+Meta's own permission, its Pages API v27.0 (`facebook-connect.mjs`). Read 26 Dec 2026, in Meta's words:
+
+- "you can use a Page access token to send a `POST` request to the `/page_id` endpoint with the parameters that you want to update" (manage-pages).
+- "An app can only update a Page post if the post was made using that app" (posts). Deleting: no such limit stated. Scheduling: "between 10 minutes and 30 days".
+- "Long-lived Page access token do not have an expiration date" (get-long-lived).
+- App Review "is required if your app will be used by people without a role on your app" (create-an-app). Nothing found on that page about who sees posts made before review: the first real test must check that a post is public.
+- Pinning a post and changing the profile picture: nothing found. The cover needs a picture upload: not built.
+
+**How it goes:** Connect Facebook → Allow on Facebook → the Page. "Look at my Page" reads its words and newest 50 posts. Every change is listed, before and after, with a tick; doubles of the same post are listed unticked. **One Yes** makes them: the words, one post at once, three on days 2, 4 and 6. "Take back the last changes" puts the words back and removes those posts, for 30 days. A deleted post can't come back.
+
+**Safety:** only what was on the list, once, within an hour. The Page key is encrypted and stays on the server; the person's own key is dropped. State is tied to the member and used once. No personal profile, Messenger, followers or other people's posts. Logs hold Meta's error number only. Before review only DanzStak's owner accounts see it; `"open": true` in the secret opens it to everyone, after review.
+
+**DanzStak's own Page:** the aim "Reach artists who want gigs" (owner accounts only) writes from today's real open calls: the call, the town, the last day, any fee; one lesson on getting booked; one on playlists and why never to pay for a place.
+
+### The owner's steps, once
+
+1. developers.facebook.com/apps/creation: name it, choose the use case **Manage everything on your Page**, finish.
+2. Permissions of that use case: add `pages_show_list`, `pages_read_engagement`, `pages_read_user_engagement`, `pages_manage_metadata`, `pages_manage_posts`, `pages_manage_engagement`.
+3. Facebook Login settings → Valid OAuth redirect URIs: `https://api.danzstak.com/facebook/callback`. Basic settings: privacy policy `https://danzstak.com/privacy.html`, data deletion `https://danzstak.com/privacy.html#facebook-page`.
+4. CloudShell (us-west-1), the App ID and App Secret typed there and nowhere else:
+   `read -p "App ID: " A && read -s -p "App Secret: " B && echo && aws secretsmanager create-secret --region us-west-1 --name danzstak/meta/app-key --secret-string "{\"appId\":\"$A\",\"appSecret\":\"$B\",\"tokenKey\":\"$(openssl rand -hex 32)\"}" --query Name --output text; unset A B`
+
+### No paid ads
+
+Owner, 26 Dec 2026: "i am not running meta ads", "or google ads", "but i am not gonna run paying ads on the platforms". Artists are reached with free posts on DanzStak's own Page and the public gig list (spec 74).

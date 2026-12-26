@@ -50,12 +50,30 @@
         "Con la extensión de Sigmund, él pone nombres, títulos y códigos en los formularios de SoundExchange y The MLC contigo. Las reglas de los otros sitios no lo permiten, o no pudo leerlas, así que ahí copias tú.",
         "Documento, impuestos, banco, firma y Enviar siempre te tocan a ti. DanzStak nunca pide un número de la Seguridad Social, de cuenta ni una contraseña. Las regalías nunca se prometen: el registro te permite cobrar lo que te corresponde.",
         "Una vez al día Sigmund busca tus lanzamientos nuevos en Deezer y Apple Music, desde tu EPK publicado. Cuando encuentra uno, un aviso abre su chat y te enseña a rellenar los formularios. Puedes apagarlo en la página Regalías." ] },
-      { id: "beforeSign", q: "¿Cómo reviso unas condiciones antes de firmar?", a: [
+      { id: "postGig", q: "¿Cómo publico un concierto?", a: [
         { price: "Gratis" },
-        "Music HQ → Lee antes de firmar (está en el Menú). Pega las condiciones de un festival, una distribuidora o un sello.",
-        "Sigmund te señala cinco cosas, con sus palabras: costes, pagar por tocar, quién se queda con los derechos, cuánto dura y cómo salir. Si el texto no dice algo, te lo indica, y te sugiere preguntas para hacerles.",
-        "Esto no es asesoramiento legal, y Sigmund nunca te dice que firmes ni que no firmes. Se le puede escapar algo. Antes de firmar, que lo lea todo un abogado musical.",
-        "El texto va al servicio de IA que escribe su respuesta. DanzStak no lo guarda. Cada lectura usa una de tus preguntas del día. Un PDF o una foto se adjunta a una pregunta en Pregunta a Sigmund." ] },
+        "Escribe \"publicar un concierto\" a Sigmund, o ve a El Escenario → Convocatorias → Publicar un concierto. Puede hacerlo cualquiera con una cuenta gratis: un bar, un festival, un promotor, una boda.",
+        "Di qué necesitas con tus palabras y Sigmund rellena el formulario, o rellénalo tú. Dices cuánto cobra el artista y si tiene que pagar algo. Sigmund lo revisa y entra en las convocatorias, también en la lista pública danzstak.com/gigs.html.",
+        "Las bandas se proponen en DanzStak. La campana te avisa y lees las propuestas en Publicar un concierto. Tu nombre, correo y teléfono nunca se muestran. Ciérralo cuando quieras; se cierra solo tras el último día.",
+        "Un concierto publicado por un miembro lleva un aviso, porque DanzStak no ha comprobado quién está detrás. Nunca envíes dinero ni datos bancarios para tocar. Si algo va mal, pulsa Denunciar." ] },
+      { id: "facebookPage", q: "¿Puede Sigmund arreglar mi página de Facebook?", a: [
+        { price: "Gratis" },
+        "Music HQ → Tu página de Facebook (está en el Menú). Elige qué debe conseguir la página y enséñasela a Sigmund: pega lo que dice, añade capturas cuando se ofrezca, o usa tu EPK. La mira como un publicista: qué se ve primero, qué mantener y qué cambiar.",
+        "Escribe la línea bajo tu nombre, tu Información, una publicación para fijar y tres más. Léelas y cambia lo que quieras.",
+        "Con su extensión, abre tu página en Chrome en un ordenador, toca el cuadro que quieres cambiar y luego Sigmund. Él pone las palabras y puede deshacerlo. Guardar o Publicar lo tocas tú. Sin la extensión, copia cada parte.",
+        "Si ves Conectar Facebook, puedes pulsar Permitir una vez en Facebook. Sigmund mira tu página, te enseña cada cambio y los hace cuando digas que sí. Sin eso, no lee tu página ni publica por ti. Cada vez usa una de tus preguntas del día." ] },
+      { id: "social", q: "¿Puede Sigmund escribir a gente en redes sociales?", a: [
+        { price: "Gratis" },
+        "Music HQ → Mensajes en redes (está en el Menú). Di para quién es y de qué trata. Sigmund escribe un mensaje corto con tus palabras y tu EPK, y puedes cambiarlo todo.",
+        "Lo envías tú, a una persona cada vez. Con la extensión de Sigmund, abre el chat de alguien en Facebook, TikTok o Bluesky, escribe su nombre y él pone el mensaje en el cuadro. En otras redes lo copia. Para Telegram, un enlace abre el chat con las palabras listas.",
+        "Sigmund nunca toca Enviar, no lee tus chats y no escribe a todos los de una página. Para en 20 al día, porque las redes bloquean cuentas que parecen spam. Para llegar a todos tus fans a la vez, envía una newsletter.",
+        "Cada mensaje que escribe usa una de tus preguntas del día. DanzStak no guarda el mensaje ni los nombres." ] },
+      { id: "beforeSign", q: "¿Cómo reviso un contrato antes de firmar?", a: [
+        { price: "Gratis" },
+        "Pregunta a Sigmund por cada parte que no tengas clara: pega el texto, hasta 1.000 caracteres cada vez. Te lo explica con palabras sencillas y sugiere qué pedir. Cada vez usa una de tus preguntas del día.",
+        "Mira cinco cosas: costes, pagar por tocar, quién se queda con los derechos, cuánto dura y cómo salir.",
+        "Son sugerencias, no asesoramiento legal, y nunca te dice que firmes ni que no firmes. Se le puede escapar algo. Antes de firmar, que lo lea todo un abogado musical.",
+        "Darle el contrato entero como archivo es parte del Sigmund de pago. Aún no está a la venta." ] },
       { id: "numbers", q: "¿Cómo funciona Mis números?", a: [
         { price: "Gratis" },
         "Music HQ → Mis números muestra los discos que vendiste en 7, 30 o 90 días, por lanzamiento, por formato y por día.",
@@ -108,10 +126,10 @@
         "Tus publicaciones se muestran por orden de tiempo. No se clasifica nada, no hay anuncios en Mix y puedes descargar tus datos cuando quieras." ] },
       { id: "join", q: "¿Cómo me uno?", a: [
         { steps: ["Abre danzstak.com y marca la casilla para aceptar las Condiciones del servicio y la Política de privacidad.", "Toca Registrarse y crea tu cuenta con un correo y una contraseña.", "Elige tu nombre y tu @usuario. Todo el mundo los elige antes de usar DanzStak; los dos deben ser únicos.", "Después DanzStak te ofrece configurar SYNC en este dispositivo. Puedes hacerlo ahora o tocar \"Más tarde — solo mensajes\"."] },
-        "DanzStak está en pruebas con un número limitado de cuentas. Cuando todas las plazas están ocupadas, la página dice \"Las plazas de prueba están completas\": deja tu correo en la lista de espera y te escribiremos una vez cuando se abran plazas." ] },
+        "Cualquiera puede unirse. DanzStak sigue en pruebas, así que algunas cosas pueden cambiar." ] },
       { id: "founding", q: "¿Qué es el regalo para miembros fundadores?", a: [
         "Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA. Regístrate gratis.",
-        "Llega solo cuando te unes mientras quedan plazas, y también lo reciben los miembros que ya estaban dentro. La campana te avisa, y Mix muestra una tarjeta hasta que crees tu EPK con IA o cierres la tarjeta.",
+        "Llega solo cuando te unes, y también lo reciben los miembros que ya estaban dentro. La campana te avisa, y Mix muestra una tarjeta hasta que crees tu EPK con IA o cierres la tarjeta.",
         "El EPK con IA incluye lo mismo que uno comprado: sus rediseños con IA y un email de contratación." ] },
       { id: "install", q: "¿Cómo pongo DanzStak en mi teléfono?", a: [
         { list: ["Android: abre danzstak.com en Chrome y toca Instalar para Android (o el menú ⋮ de Chrome y luego Instalar aplicación).", "iPhone y iPad: abre danzstak.com en Safari, toca Compartir y luego Añadir a pantalla de inicio."] },

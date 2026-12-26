@@ -72,10 +72,11 @@ import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
-import { CALLS_KEY, callsForMembers } from "./sigmund-gigs.mjs";
+import { CALLS_KEY, callsForMembers, gigsForAnyone } from "./sigmund-gigs.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
+import { isHouseAccount } from "./house-accounts.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { pushEveryNotice } from "./notice-push.mjs";
@@ -107,6 +108,9 @@ import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTI
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
+import { createPostedGigs, gigPitchFields } from "./posted-gigs.mjs";
+import { createFacebook } from "./facebook-connect.mjs";
+import { pickClubs, planRun } from "./sigmund-booking.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
 import { VENUE_REPORT_OWNER, cleanReport, freshness, signalFromItem, signalUpdate, sortByFreshness, validSignalVenueKey, venueSignalKey } from "./booking-venue-signals.mjs";
@@ -450,7 +454,22 @@ async function stageOpenCalls() {
     catch (error) { if (!["NoSuchKey", "AccessDenied"].includes(error.name)) { console.warn("Open calls unavailable", { reason: error.name || "error" }); throw error; } }
     openCallsCache = { value: text || "{}", at: Date.now() };
   }
-  return callsForMembers(openCallsCache.value);
+  const found = callsForMembers(openCallsCache.value);
+  // The gigs members posted themselves (posted-gigs.mjs) stand in the same list, by their last day.
+  const posted = await postedGigs.calls().catch(error => { console.warn("Posted gigs unavailable", { reason: error?.name || "error" }); return []; });
+  return { ...found, calls: [...posted, ...found.calls].sort((a, b) => (a.applyBy || "9").localeCompare(b.applyBy || "9")) };
+}
+const postedGigs = createPostedGigs({
+  db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, UpdateItemCommand }, tableName: toursTable, noticesTable: engagementNotificationsTable,
+  emailForUser: userId => accountForSub(userId), nameOf: userId => newsActName(userId), paused: async userId => Boolean(await accountRestriction(userId)), isOwner: userId => ops.isOwner(userId),
+  blocked: async (from, to) => { const [a, b] = (await Promise.all([accountForSub(from), accountForSub(to)])).map(email => String(email || "").trim().toLowerCase()); return !a || !b || await isBlockedPair(a, b) || await isBlockedPair(b, a); },
+  model: async request => { await aiEpkHandler(); if (!aiLlmClient) throw new Error("no model"); return aiLlmClient.complete({ purpose: "extract", ...request }); }, spend: result => sigmundHandler().spend(result), report: gig => reportGig(gig), newId: size => randomUUID().replace(/-/g, "").slice(0, size), log: (...line) => console.warn(...line)
+});
+// A reported gig joins the owner's reports queue, with its words, so it can be judged and taken down there.
+async function reportGig({ reporterId, reportedUserId, gigId, reason, text }) {
+  const reportId = randomUUID(), createdAt = new Date().toISOString();
+  await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-reports" }, tourId: { S: `${createdAt}#${reportId}` }, reportId: { S: reportId }, status: { S: "open" }, reason: { S: reason }, details: { S: "" }, createdAt: { S: createdAt }, targetType: { S: "gig" }, gigId: { S: gigId }, gigText: { S: text }, reportedUserId: { S: reportedUserId }, reporterId: { S: reporterId } } }));
+  await ops.bump({ reports: 1 });
 }
 // Sigmund part 2: what he can find on DanzStak itself. Clubs, promoters, record shops, radio and news outlets from the
 // directory (public business facts and status fields only; never the booking email or phone), Bazaar items, published
@@ -475,7 +494,7 @@ const sigmundData = () => sigmundDataInstance ||= createSigmundData({
 let sigmundDocsInstance = null;
 const sigmundDocs = () => sigmundDocsInstance ||= createSigmundDocs({
   db, commands: { GetItemCommand, UpdateItemCommand }, memoryTable: "DANZSTAK-Sigmund", tableName: toursTable,
-  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId), allowed: async userId => isHouseAccount(userId),
   signPut: (key, contentType, seconds) => signedMediaPut(key, seconds),
   async headObject(key) {
     try { const head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key })); return { bytes: Number(head.ContentLength || 0), contentType: head.ContentType || "" }; }
@@ -533,7 +552,8 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   siteNow: sigmundNow(),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   loadPrompt: sigmundPrompt,
-  openCalls: stageOpenCalls,
+  openCalls: stageOpenCalls, gigs: postedGigs,
+  booking: { plan: sigmundRun },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
   epks: {
@@ -907,6 +927,26 @@ const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemC
 const releaseWatch = createReleaseWatch({ db, commands: { GetItemCommand, PutItemCommand, QueryCommand }, toursTable, noticesTable: engagementNotificationsTable, publicPartition: "epk-public", emailForUser: userId => accountForSub(userId), fetchJson: safeFetchJson({ hosts: ["api.deezer.com", "itunes.apple.com"], timeoutMs: 4000 }), paused: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending) });
 // Track lists for royalties (set-lists.mjs): the member's own lists and the reminder the day after a gig.
 const setLists = createSetLists({ releases: releaseWatch, db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+// Connect Facebook (facebook-connect.mjs): Meta's own permission for a Page. Off until the secret danzstak/meta/app-key is there (JSON {"appId",
+// "appSecret","tokenKey"}); read once per 10 minutes. The rows sit with the member's own records, so Delete my account takes them too.
+let metaKeyCache = { value: null, at: 0 };
+async function metaKey() {
+  if (Date.now() - metaKeyCache.at < 10 * 60 * 1000) return metaKeyCache.value;
+  let value = null; try { value = JSON.parse((await secretsManager.send(new GetSecretValueCommand({ SecretId: "danzstak/meta/app-key" }))).SecretString || "null"); }
+  catch (error) { if (!["ResourceNotFoundException", "AccessDeniedException"].includes(error.name)) console.warn("Meta key unavailable", { reason: error.name || "error" }); }
+  metaKeyCache = { value, at: Date.now() }; return value;
+}
+const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
+const facebook = createFacebook({
+  secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
+  store: {
+    get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
+    put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),
+    take: async (userId, key) => facebookData((await db.send(new DeleteItemCommand({ ...facebookRow(userId, key), ReturnValues: "ALL_OLD" }))).Attributes)
+  },
+  write: (event, userId, body) => sigmundHandler()({ ...event, isBase64Encoded: false, body: JSON.stringify(body) })
+});
+
 // My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.
 // YouTube's official API, for the counts of a member's own videos (my-watch.mjs): the key is in Secrets Manager danzstak/youtube/data-key
 // (JSON {"apiKey": ...}). Read once per 10 minutes; without it the YouTube part of My Numbers stays hidden.
@@ -1360,7 +1400,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html" || path === "/royalties.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html" || path === "/post-gig.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -1506,9 +1546,9 @@ async function signupStatus(event) {
   const headers = corsHeaders(event.headers?.origin);
   const visit = visitField(event.queryStringParameters?.visit);
   if (visit) await ops.bump({ [visit]: 1 });
-  const { open, left } = await signupCap.status();
+  const { open, left, gift } = await signupCap.status();
   // How many places are left, so the landing page can say so (owner 2026-12-03: "do what it takes to get users").
-  return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify(Number.isFinite(left) ? { open, left } : { open }) };
+  return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify({ open, ...(Number.isFinite(left) ? { left } : {}), ...(open && gift ? { gift: true } : {}) }) };
 }
 
 // Owner dashboard (ops.mjs). Daily counts live in the sessions table, one record a day, removed after 120 days.
@@ -1691,7 +1731,7 @@ const opsReports = {
     const rows = []; let start;
     do {
       const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: "ops-reports" } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
-      for (const item of page.Items || []) rows.push({ key: item.tourId.S, reportId: item.reportId?.S, status: item.status?.S || "open", outcome: item.outcome?.S, reason: item.reason?.S, details: item.details?.S, targetType: item.targetType?.S, postId: item.postId?.S, groupId: item.groupId?.S, reportedUserId: item.reportedUserId?.S, createdAt: item.createdAt?.S, closedAt: item.closedAt?.S });
+      for (const item of page.Items || []) rows.push({ key: item.tourId.S, reportId: item.reportId?.S, status: item.status?.S || "open", outcome: item.outcome?.S, reason: item.reason?.S, details: item.details?.S, targetType: item.targetType?.S, postId: item.postId?.S, groupId: item.groupId?.S, gigId: item.gigId?.S, gigText: item.gigText?.S, reportedUserId: item.reportedUserId?.S, createdAt: item.createdAt?.S, closedAt: item.closedAt?.S });
       start = page.LastEvaluatedKey;
     } while (start && rows.length < 2000);
     return rows;
@@ -1710,7 +1750,8 @@ const opsReports = {
     for (const report of reports.slice(0, 20)) await db.send(new UpdateItemCommand({ TableName: reportsTable, Key: { reportId: { S: report.reportId } }, UpdateExpression: "SET #status = :closed, outcome = :outcome, closedAt = :at", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":closed": { S: "closed" }, ":outcome": { S: outcome }, ":at": { S: at } } })).catch(error => console.error("Report row could not be closed", { errorName: error?.name || "Error" }));
   },
   // The post goes through Delete everywhere as its author; then the author is told why, in their language.
-  async takeDown({ postId, reason }) {
+  async takeDown({ postId, gigId, reason }) {
+    if (gigId) return postedGigs.takeDown(gigId);
     const found = (await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }))).Item;
     if (!found) return { gone: true };
     const authorId = found.userId?.S || "", excerpt = found.content?.S || "", authorEmail = found.userEmail?.S || "";
@@ -2487,7 +2528,7 @@ const ops = createOps({
       ExpressionAttributeValues: { ":type": { S: "ops_day" }, ":expires": { N: String(expiresAt) }, ":hash": { SS: [hash] } }
     }));
   },
-  async places() { const status = await signupCap.status({ fresh: true }); return Number.isFinite(status.left) ? { taken: status.cap - status.left, cap: status.cap } : null; },
+  async places() { const status = await signupCap.status({ fresh: true }); return Number.isFinite(status.taken) ? { taken: status.taken, cap: status.cap } : null; },
   async waitlist() { const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: `${SEAT_COUNTER_ID}-waitlist` } } })); return opsNumber(found.Item?.count) ?? 0; },
   async epksPublished() {
     let total = 0, start;
@@ -2700,6 +2741,7 @@ const accountEraser = createAccountEraser({
     callSignals: "DANZSTAK-CallSignals", pushSubscriptions: "DANZSTAK-PushSubscriptions", callingDevices: "DANZSTAK-CallingDevices",
     callInvites: "DanzStak-CallInvites", plans: "DanzStak-Plans", profileNames: "DanzStak-ProfileNames"
   },
+  eraseGigs: userId => postedGigs.erase(userId),
   // The same Delete everywhere a member's own bin runs; a post still being removed is tried again next run.
   async deletePost(authorId, postId) {
     const result = await deleteSecurePost({ headers: {} }, { authorId, postId });
@@ -4399,7 +4441,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), ...releaseNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), ...releaseNoticeFields(item), ...gigPitchFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -8244,6 +8286,24 @@ async function bookingOwnShow(userId, data, reply) {
   return reply(200, { ownShows: result.shows, ...(result.show ? { show: result.show } : {}), revision });
 }
 
+// Sigmund lines up the clubs the member ticked (sigmund-booking.mjs): their own saved clubs, their own published EPK, their own dates taken.
+async function sigmundRun(userId, ask) {
+  const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }));
+  let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
+  const venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(await bookingSendItems(userId))), picked = pickClubs(venues, ask, new Date().toISOString().slice(0, 10));
+  if (picked.error) return picked;
+  const link = String(saved.artist?.epk || ""), epkId = epkIdOf(ask.epk || "main"), { Item } = epkId ? await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } }, ConsistentRead: true })) : {}, kit = epkKitOf(Item);
+  if (!kit || !/^https:\/\//.test(link) || !epkGate(Item).ready) return { status: 409, error: "Finish and publish your EPK first. Sigmund writes from it." };
+  const homeText = String(ask.home || saved.artist?.hometown || "").trim().slice(0, 160); let home;
+  if (!homeText) return { status: 400, error: "Add your home town so the route can start there." };
+  try { const place = await geocodeTourPlace(homeText); home = { name: place.label, position: place.position }; } catch { return { status: 422, error: "Sigmund couldn't find your home town on the map. Try \"City, Country\"." }; }
+  // A club saved without its place on the map is looked up by its address, a few at a time.
+  const lost = picked.clubs.filter(venue => !Array.isArray(venue.position) && venue.address);
+  await Promise.all(lost.map(async venue => { try { venue.position = (await geocodeTourPlace(venue.address)).position; } catch { /* listed as not placed */ } }));
+  const run = planRun({ home, from: ask.from, to: ask.to, clubs: picked.clubs, venues, ownShows: storedOwnShows(saved.ownShows) });
+  return run.error ? { status: 400, ...run } : { ...run, act: String(kit.artistName || saved.artist?.name || "").trim(), link, words: epkWords(epkForViewer(kit, true)).slice(0, 12000) };
+}
+
 async function bookingRouteDates(userId, data, reply) {
   const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }));
   let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
@@ -8900,7 +8960,7 @@ const sigmundProfile = createSigmundProfile({
   },
   accountOf: async id => { const found = await referralAccount(id); return found?.active && found.email ? { id, email: found.email } : null; },
   paused: async userId => Boolean(await accountRestriction(userId)),
-  openCalls: stageOpenCalls, story: () => signalService().officialState(),
+  openCalls: async () => { const found = await stageOpenCalls(); return { ...found, calls: found.calls.filter(call => !call.posted) }; }, story: () => signalService().officialState(),
   removePost: async (authorId, postId) => { const result = await deleteSecurePost({ headers: {} }, { authorId, postId }); return result.statusCode === 404 || JSON.parse(result.body || "{}").deleted === true; },
   newId: () => randomUUID(),
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
@@ -9016,6 +9076,7 @@ async function routeRequest(event) {
     // Saved media and Pictures (SIGMUND-ART) before Ask Sigmund's /sigmund/*, which answers 405 to any other path
     // (owner 18 Dec: Saved media "Couldn't load": a signed-in GET /sigmund/art never reached its handler).
     if (path === EVENT_ART_PATH) { const eventArtResponse = await eventArt.handle(event, method, path); if (eventArtResponse) return eventArtResponse; }
+    if (path === "/sigmund/chat" || path?.startsWith("/facebook/")) { const facebookResponse = await facebook.handle(event, method, path); if (facebookResponse) return facebookResponse; }
     if (path === "/sigmund/chat") { const guestResponse = await sigmundGuest().handle(event, method, path); if (guestResponse) return guestResponse; }
     if (path === "/sigmund/chat") { const buildsResponse = await sigmundBuilds.handle(event, method, path); if (buildsResponse) return buildsResponse; }
     if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
@@ -9255,6 +9316,11 @@ async function routeRequest(event) {
     if (path.startsWith("/epk/verify")) { const verification = await artistVerificationService().handle(event, method, path); if (verification) return verification; }
     const epkOutreachMatch = path.match(/^\/epk\/outreach\/([a-f0-9]{32})$/i);
     if (method === "POST" && epkOutreachMatch) return await outreachEpkShare(event, method, epkOutreachMatch[1].toLowerCase());
+    // The public gig list, gigs.html (owner 2026-12-26: "Build gig list & ads"): the same open calls, for anyone. No links out and no member data.
+    if (method === "GET" && path === "/gigs/open") {
+      const found = await stageOpenCalls().catch(() => null), headers = corsHeaders(event.headers?.origin);
+      return found ? { statusCode: 200, headers: { ...headers, "cache-control": "public, max-age=300" }, body: JSON.stringify(gigsForAnyone(found)) } : { statusCode: 503, headers, body: JSON.stringify({ error: "Open calls can't be read right now. Try again in a minute." }) };
+    }
     if (method === "GET" && path === "/epk/search") return await searchEpks(event);
     if (method === "GET" && path === "/mix/slots") return await mixSlots(event);
     if (path === "/epk/mixes") { const mixes = await epkMixesService()(event); if (mixes) return mixes; }

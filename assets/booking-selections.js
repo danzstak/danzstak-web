@@ -651,6 +651,12 @@
   function openUnlockSheet(opener, first = "") {
     return window.danzstakUnlockContacts?.open({ venues: lockedVenues(), first, opener, beforePay: async () => { if (dirty && !(await saveWorkspaceSnapshot())) throw new Error("DanzStak could not save this venue. Check the account status and try again before checkout."); } }) || null;
   }
+  // Sigmund lines up a run (stage-sigmund.js) with this page's own saved list, private EPK links, contact checks and approved sends.
+  window.danzstakStageRun = {
+    clubs: () => venues.filter(venue => pipeline.stageOf(bookingStatus(venue)) === "found" && identity(venue).length <= 240 && venue.name), ready: () => accountLoaded, identity, artist, tour, epkFor: sendWithEpk, blocked: sendWithBlocked,
+    unlocked: venue => window.danzstakBookingContactUnlocked?.(identity(venue)) === true, emailOf: venue => (venue.emails || []).find(value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) || "",
+    unlock: (opener, keys) => openUnlockSheet(opener, keys), save: async () => { persist(); const saved = await saveWorkspaceSnapshot(); render(); return saved; }, share: createVenueEpkShare, revoke: revokeVenueEpkShare, preflight: createOutreachPreflight, problem: () => accountStatus.textContent
+  };
   const unlockSeveral = document.getElementById("unlockVenueContacts");
   unlockSeveral?.addEventListener("click", () => openUnlockSheet(unlockSeveral));
   function render() {

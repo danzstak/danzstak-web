@@ -56,12 +56,30 @@
         "With Sigmund's browser extension, he puts names, titles and codes into the SoundExchange and The MLC forms with you. The other sites' rules don't allow it, or he couldn't read them, so there you copy.",
         "ID, tax, bank, signature and Submit are always yours. DanzStak never asks for a Social Security number, a bank number or a password. Royalties are never promised: a sign-up lets you collect what is due.",
         "Once a day Sigmund looks for your new records on Deezer and Apple Music, from your published EPK. When one is out, a notice opens his chat and he shows you how to fill out the forms. You can switch it off on the Royalties page." ] },
-      { id: "beforeSign", q: "How do I check terms before I sign?", a: [
+      { id: "postGig", q: "How do I post a gig?", a: [
         { price: "Free" },
-        "Music HQ → Read before you sign (it's in the Menu). Paste the terms of a festival, a distributor or a label.",
-        "Sigmund points out five things, in their own words: fees, paying to play, who keeps the rights, how long it lasts and how to leave. What isn't in the text says so, and he suggests questions to ask.",
-        "This isn't legal advice, and Sigmund never tells you to sign or not to sign. He can miss things. Have a music lawyer read it all before you sign.",
-        "The text goes to the AI service that writes his answer. DanzStak doesn't keep it. Each reading uses one of your questions for the day. For a PDF or a photo, attach it to a question in Ask Sigmund." ] },
+        "Type \"post a gig\" to Sigmund, or go to The Stage → Open calls → Post a gig. Anyone with a free account can: a bar, a festival, a promoter, a wedding.",
+        "Say what you need in your own words and Sigmund fills the form, or fill it in yourself. You say what the act gets paid and whether it has to pay anything. Sigmund checks it, then it joins the open calls, also on the public list at danzstak.com/gigs.html.",
+        "Bands pitch to you on DanzStak. Your bell tells you, and you read the pitches on Post a gig. Your own name, email and phone are never shown. Close the gig any time; it closes by itself after its last day.",
+        "A gig a member posted is marked, because DanzStak hasn't checked who is behind it. Never send money or bank details to get a gig. If something looks wrong, tap Report." ] },
+      { id: "facebookPage", q: "Can Sigmund fix my Facebook Page?", a: [
+        { price: "Free" },
+        "Music HQ → Your Facebook Page (it's in the Menu). Pick what the Page should do for you, then show it to Sigmund: paste what it says, add screenshots when that's offered, or use your EPK. He looks at it like a publicist: what people see first, what to keep and what to change.",
+        "He writes the line under your name, your About, a post to pin and three more posts. Read them and change anything.",
+        "With his browser extension, open your Page in Chrome on a computer, tap in the box you want to change, then tap Sigmund. He puts the words in and can take them back. You tap Save or Post. Without it, copy each part.",
+        "When you see Connect Facebook, you can press Allow once on Facebook. Then Sigmund looks at your Page, shows every change, and makes them after your yes. Without that he never reads your Page or posts for you. Each look uses one of your questions for the day." ] },
+      { id: "social", q: "Can Sigmund write to people on social networks?", a: [
+        { price: "Free" },
+        "Music HQ → Social messages (it's in the Menu). Say who it's for and what it's about. Sigmund writes a short message from your words and your EPK, and you can change any of it.",
+        "You send it yourself, one person at a time. With Sigmund's browser extension, open someone's chat on Facebook, TikTok or Bluesky, type their name and he puts the message in the box. On other networks he copies it. For Telegram, a link opens the chat with the words ready.",
+        "Sigmund never taps Send, never reads your chats and never messages everyone on a page. He stops at 20 a day, because networks block accounts that look like spam. To reach all your fans at once, send a newsletter.",
+        "Each message he writes uses one of your questions for the day. DanzStak doesn't keep the message or anyone's name." ] },
+      { id: "beforeSign", q: "How do I check an agreement before I sign?", a: [
+        { price: "Free" },
+        "Ask Sigmund about any part you're unsure of: paste the words, up to 1,000 characters at a time. He explains them simply and suggests what to ask for. Each time uses one of your questions for the day.",
+        "Look for five things: fees, paying to play, who keeps the rights, how long it lasts and how to leave.",
+        "These are suggestions, not legal advice, and he never tells you to sign or not to sign. He can miss things. Have a music lawyer read it all before you sign.",
+        "Giving him the whole agreement as a file is part of the paid Sigmund. It isn't on sale yet." ] },
       { id: "numbers", q: "How does My Numbers work?", a: [
         { price: "Free" },
         "Music HQ → My Numbers shows the records you sold over 7, 30 or 90 days, by release, by format and by day.",
@@ -114,10 +132,10 @@
         "Your posts are shown in time order. Nothing is ranked, there are no ads in Mix, and you can download your data whenever you want." ] },
       { id: "join", q: "How do I join?", a: [
         { steps: ["Open danzstak.com and tick the box to accept the Terms of Service and the Privacy Policy.", "Tap Sign Up and create your account with an email and a password.", "Choose your name and your @username. Everyone picks these before using DanzStak; both must be unique.", "DanzStak then offers to set up SYNC on this device. You can do it now or tap \"Later — text only\"."] },
-        "DanzStak is in testing with a limited number of accounts. When every place is taken, the page says \"Testing is full\": leave your email on the waitlist and we write once when places open." ] },
+        "Anyone can join. DanzStak is still in testing, so some things may change." ] },
       { id: "founding", q: "What is the founding member gift?", a: [
         "Founding members get a free AI EPK and AI profile. Sign up free.",
-        "It comes by itself when you join while places are open, and members who were already in get it too. The bell tells you, and Mix shows a card until you build your AI EPK or close the card.",
+        "It comes by itself when you join, and members who were already in get it too. The bell tells you, and Mix shows a card until you build your AI EPK or close the card.",
         "The AI EPK comes with what a bought one comes with: its AI redesigns and one booking email." ] },
       { id: "install", q: "How do I put DanzStak on my phone?", a: [
         { list: ["Android: open danzstak.com in Chrome and tap Install for Android (or Chrome's ⋮ menu, then Install app).", "iPhone and iPad: open danzstak.com in Safari, tap Share, then Add to Home Screen."] },

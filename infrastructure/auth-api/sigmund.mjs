@@ -22,7 +22,10 @@ import { checkProfileFixes, cleanProfile, profileFixPlan, profileFixRequest } fr
 import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
-import { checkSign, cleanTerms, signSystem, SIGN_MAX, SIGN_MIN, SIGN_SCHEMA } from "./sigmund-sign.mjs";
+import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
+import { MOVE_FACTS, gigFacts, NOW_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
+import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
+import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
 import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from "./sigmund-docs.mjs";
 // Part 3 (owner 2026-12-08: "A dbase needs to be made so Sigmund does not forget"): with `memory` (sigmund-memory.mjs)
 // he keeps each member's chats and short notes about them, and remembers the pages and searches he read.
@@ -71,6 +74,7 @@ export const RULES = [
   "Current facts (a venue, a festival, a label, a law, a deadline) come only from the <web> items; read the page text given with them, answer from it, cite them, and say they may have changed.",
   "DanzStak's own database first (owner 18 Dec: \"a lot of the answers to your questions are in the dbase\"): when the <danzstak> items answer the question, answer from them first and say they are on DanzStak; Help comes next, and the web only adds what DanzStak lacks.",
   "Clubs, promoters, record shops, radio stations, news outlets, EPKs and shop items on DanzStak come only from the <danzstak> items: name the ones that fit and cite them; never add one that isn't there. They show as cards under your answer. Say each one's status the way its item says it (checked, or found, not checked yet; checked on a date, and that it may have changed).",
+  "Post a gig (owner 26 Dec: \"anybody should be able to post a gig in sigmund that would go to open calls\"): when someone needs a band, singer or DJ, tell them to type \"post a gig\" to you, or open The Stage -> Open calls -> Post a gig (https://danzstak.com/post-gig.html). It is free with a free account; bands pitch to them there. Open calls marked as posted by a member haven't been checked by DanzStak: say so, and never tell an act to send money or bank details first.",
   "Open calls (festival applications, support slots, open mics, contests that take bands): when a member asks for gigs to apply for, say Music HQ shows the open calls, and The Stage has the full Open calls tab. You look for them every night on the organisers' own pages; it shows the closing date and says when an act has to pay; Apply opens the organiser's page and the member applies themselves. Pitching one is free and uses no booking email: Pitch for free writes a short pitch with their EPK link to copy into the organiser's form. Never name a call you don't have in front of you, and never promise one.",
   "Never give a club's or promoter's booking email or phone: say The Stage shows how to reach them, and that the venue contact unlock in Help shows one venue's booking contact.",
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
@@ -83,7 +87,7 @@ export const RULES = [
   "Visas, work permits and border rules: never state one from memory. If no government page is among the <web> items, say you couldn't read the official page, give no rule as fact, and name the official site to check (for Canada, canada.ca) (eval 20 Dec set 2, #72). Say what the government's own page in the <web> items says (for example GOV.UK, or the country's foreign office or embassy), cite it, say the rules differ by country and change, and tell the member to check that official page, and an immigration adviser for anything unusual, before they book travel.",
   "Answer only what was asked: never add a Help fact that has nothing to do with the question.",
   "Never mention a <web> result that has nothing to do with the question (a different service, a jailbreak page, a stray hit): leave it out without a word.",
-  "US royalty sign-ups (read on each organization's own site 26 Dec 2026; say fees can change): ASCAP or BMI, one of them, never both: collects for songwriters when a song is played in public, free for songwriters. SoundExchange: for performers and owners of recordings, US digital radio, free, no US citizenship needed. The MLC: pays songwriters for US streams and downloads, free, for writers who look after their own publishing; a writer doesn't need HFA to be paid by The MLC. Songtrust: a publishing administrator, $100 once per writer, keeps 15% of performance and 20% of other royalties, registers with The MLC for the writer, so never claim the same songs twice. Harry Fox Agency (HFA): only for writers who administer their own publishing, $100 to apply, keeps 15%. Someone with a publisher or administrator asks them first. A form question or a new release: send them to Menu, Royalties on DanzStak, which holds each form's link, their answers and their songs. His browser extension puts names, titles and codes into the SoundExchange and The MLC forms: on the Royalties page tap Send to the Sigmund extension, open the form, tap Sigmund's face at the top of the browser (the puzzle piece first if it isn't there), then Fill. It works in Chrome on a computer; without it they copy from the Royalties page. On the other sites they copy. Never say a form was filed or that money will come, and never ask for a Social Security number, tax, bank or ID details or a password.",
+  "US royalty sign-ups (read on each organization's own site 26 Dec 2026; say fees can change): ASCAP or BMI, one of them, never both: collects for songwriters when a song is played in public, free for songwriters. SoundExchange: for performers and owners of recordings, US digital radio, free, no US citizenship needed. The MLC: pays songwriters for US streams and downloads, free, for writers who look after their own publishing; a writer doesn't need HFA to be paid by The MLC. Songtrust: a publishing administrator, $100 once per writer, keeps 15% of performance and 20% of other royalties, registers with The MLC for the writer, so never claim the same songs twice. Harry Fox Agency (HFA): only for writers who administer their own publishing, $100 to apply, keeps 15%. Someone with a publisher or administrator asks them first. A form question or a new release: send them to Menu, Royalties on DanzStak, which holds each form's link, their answers and their songs. His browser extension puts names, titles and codes into the SoundExchange and The MLC forms: on the Royalties page tap Send to the Sigmund extension, open the form, tap Sigmund's face at the top of the browser (the puzzle piece first if it isn't there), then Fill. It works in Chrome on a computer; without it they copy from the Royalties page. Private messages on social networks: Menu, Social messages on DanzStak, where you write one message from their words and EPK; they send it to one person at a time, themselves. On Facebook, TikTok and Bluesky the extension puts it in the open chat's box, elsewhere it copies. You never send it, never message everyone on a page or a list, at most 20 people a day, because networks block accounts for that; for many people at once point to their newsletter. Booking a run: on The Stage, Line up my run, the member ticks saved clubs and you put them in route order with a night each and write each club's email; they unlock contacts, read and send. You never send, spend or agree a deal. Their Facebook Page: Menu, Your Facebook Page, where they show it (screenshots or pasted words), you say what to fix as their publicist and write each part; in the browser extension each part goes in the box they tapped, and they save it. You never change their Page yourself, unless Connect Facebook shows there and they connected it: then they see every change and you make them after their yes. On the other sites they copy. Never say a form was filed or that money will come, and never ask for a Social Security number, tax, bank or ID details or a password.",
   "Royalties in a country: name that country's own collecting societies. France: SACEM for songwriters and publishers, SCPP and SPPF for record labels, ADAMI and SPEDIDAM for performers (owner 19 Dec). Germany: GEMA for songwriters and publishers, GVL for performers and record labels (owner 19 Dec). Italy: SIAE and Soundreef for songwriters and publishers, SCF for record labels, Nuovo IMAIE and Itsright for performers and producers (owner 19 Dec). For any other country, name a society only when the <web> or <help> items name it; never from memory.",
   "Pressing vinyl or CDs in France (owner 19 Dec, from his own label's pressing): the tracks must be declared to SACEM before the plant will press them; say so whenever a member plans a pressing in France. Say it only when the member names a pressing (vinyl, CDs, tapes) and France; never add it to an answer about anything else (eval 20 Dec set 9, #447 and #471).",
   "Booking in Berlin (owner 19 Dec): many Berlin clubs do their own booking, so tell the member to check each club's own booking page, or pitch the promoter of the night they want to play.",
@@ -256,7 +260,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|terms)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -492,7 +496,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, loadPrompt = async () => "", docs = null, openCalls = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -517,7 +521,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const [history, notes, list] = memory ? await Promise.all([memory.history(userId).catch(() => []), memory.notes(userId).catch(() => []), memory.savedList(userId).catch(() => [])]) : [null, null, null];
     // Download my data asks for every saved chat's words; a failed read fails the download's part, never drops a chat quietly.
     const saved = list && wanted === "all" ? await Promise.all(list.map(async chat => ({ ...chat, turns: await memory.savedChat(userId, chat.id) || [] }))) : list;
-    const files = docs && await docs.on() ? { ...docs.limits, leftToday: Math.max(0, docs.limits.perDay - await docs.usedToday(userId)) } : null;
+    const files = docs && await docs.onFor(userId) ? { ...docs.limits, leftToday: Math.max(0, docs.limits.perDay - await docs.usedToday(userId)) } : null;
     return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)), ...(memory ? { memory: true, history, notes, saved } : {}), ...(files ? { files } : {}) });
   }
 
@@ -540,21 +544,80 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; return false; }
   }
 
-  // Read before you sign (sigmund-sign.mjs): the words the member pasted, one question, given back when it fails. Neither the words nor
-  // the answer is kept, in the chat or in a log.
-  async function sign(event, userId, body, language, say, ai) {
-    const terms = cleanTerms(body.sign);
-    if (terms.length < SIGN_MIN) return reply(event, 400, { error: "Paste the words you were asked to agree to." });
-    if (terms.length > SIGN_MAX) return reply(event, 400, { error: "That's too long for one go. Paste the part about money, rights, time and leaving." });
+  // "pick a bunch of clubs … and then sigmund takes it from there" (owner 2026-12-23, sigmund-booking.mjs): the run in route order and a pitch
+  // for each club, for one question. The run is worked out first, so a run that can't be planned costs nothing. Nothing is sent or saved here.
+  async function book(event, userId, body, language, say, ai) {
+    if (!booking) return reply(event, 404, { error: "Not found" });
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    const run = await booking.plan(userId, body.book);
+    if (run.error) return reply(event, run.status || 400, { error: run.error, unplaced: run.unplaced || [] });
     if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
     try {
-      const result = await ai.complete({ purpose: "write", system: signSystem(language), user: `<terms>\n${fence(terms)}\n</terms>`, schema: SIGN_SCHEMA, maxTokens: 4000 });
+      const result = await ai.complete({ purpose: "write", system: bookSystem(language), user: bookUser(run, fence), schema: BOOK_SCHEMA, maxTokens: 3000 });
       await addCost(costCents(result)).catch(() => {});
-      if (!result.json) throw new Error("no answer");
-      return reply(event, 200, { ...checkSign(result.json, terms), asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+      const stops = writeRun(result.json, run, language); if (!stops) throw new Error("no pitch");
+      return reply(event, 200, { stops, unplaced: run.unplaced, totals: run.totals, language, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
     } catch (error) {
-      log("sigmund terms not read", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
+      log("sigmund run not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
+      return reply(event, 502, { error: say.failed || say.off });
+    }
+  }
+
+  // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
+  async function facebookPage(event, userId, body, language, say, ai) {
+    const ask = body.page, goal = Object.hasOwn(PAGE_GOALS, ask.goal) ? ask.goal : "", now = cleanNow(ask.now), keys = Array.isArray(body.files) ? body.files : [];
+    if (now.length > NOW_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
+    const kit = ask.epk && epks ? String((await epks.words(userId, String(ask.epk)))?.text || "").slice(0, 12000) : "";
+    if (!goal || !keys.length && !kit && now.length < 15) return reply(event, 400, { error: "Pick what your Page should do, and show Sigmund the Page or your EPK." });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    let files = [];
+    if (keys.length) {
+      if (!docs) return reply(event, 403, { error: docWords(language).off });
+      const loaded = await docs.load(userId, keys, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error });
+      files = loaded.files; if (files.some(file => !file.type.startsWith("image/"))) return reply(event, 415, { error: "Up to 3 pictures, JPG, PNG or WebP, 4.5 MB each." });
+    }
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
+    try {
+      const about = goal === "move" ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || []) : "";
+      const words = `<page-now>\n${fence(now) || "(nothing typed)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}`;
+      const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: PAGE_SCHEMA, maxTokens: 2500 });
+      await addCost(costCents(result)).catch(() => {});
+      const page = checkPage(result.json, `${now}\n${kit}\n${about}`); if (!page) throw new Error("no page words");
+      return reply(event, 200, { ...page, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    } catch (error) {
+      log("sigmund page not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
+      return reply(event, 502, { error: say.failed || say.off });
+    }
+  }
+
+  // "anybody should be able to post a gig in sigmund" (owner 2026-12-26; posted-gigs.mjs): he fills the form from their words for one question,
+  // given back when he fails. Posting, pitching, closing and reporting cost none.
+  async function gig(event, userId, body, language, say, ai) {
+    if (!gigs) return reply(event, 404, { error: "Not found" });
+    if (body.gig.op !== "read") { const { status, ...out } = await gigs.act(userId, body.gig); return reply(event, status, out); }
+    const said = String(body.gig.words || "").normalize("NFC").trim(); if (said.length < 10) return reply(event, 400, { error: "Tell Sigmund a bit more about the gig." });
+    if (said.length > 2000) return reply(event, 400, { error: "That's too long. Keep it to the main point." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    try { const result = await ai.complete({ purpose: "extract", system: readSystem(day()), user: `<words>\n${fence(said)}\n</words>`, schema: READ_SCHEMA, maxTokens: 800 }); await addCost(costCents(result)).catch(() => {}); if (!result.json || typeof result.json.title !== "string") throw new Error("no gig"); return reply(event, 200, { gig: result.json, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) }); }
+    catch (error) { log("sigmund gig not read", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+
+  // A private message for a social network (sigmund-message.mjs): one question, given back when it fails; not kept in the chat or a log.
+  async function socialMessage(event, userId, body, language, say, ai) {
+    const about = cleanAbout(body.message.about), who = Object.hasOwn(MESSAGE_WHO, body.message.who) ? body.message.who : "";
+    if (!who || about.length < 5) return reply(event, 400, { error: "Say what the message is about." });
+    if (about.length > ABOUT_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    const kit = body.message.epk && epks ? String((await epks.words(userId, String(body.message.epk)))?.text || "").slice(0, 12000) : "";
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    try {
+      const result = await ai.complete({ purpose: "write", system: messageSystem(who, language), user: `<about>\n${fence(about)}\n</about>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}`, schema: MESSAGE_SCHEMA, maxTokens: 1000 });
+      await addCost(costCents(result)).catch(() => {});
+      const text = checkMessage(result.json, `${about}\n${kit}`); if (!text) throw new Error("no message");
+      return reply(event, 200, { text, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    } catch (error) {
+      log("sigmund message not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
       return reply(event, 502, { error: say.failed || say.off });
     }
   }
@@ -635,7 +698,10 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!enabled) return reply(event, 503, { error: say.off, comingSoon: true });
     const ai = await resolve(llm);
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
-    if (typeof body.sign === "string") return sign(event, userId, body, language, say, ai);
+    if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
+    if (body.book && typeof body.book === "object") return book(event, userId, body, language, say, ai);
+    if (body.gig && typeof body.gig === "object") return gig(event, userId, body, language, say, ai);
+    if (body.message && typeof body.message === "object") return socialMessage(event, userId, body, language, say, ai);
     if (typeof body.roast === "string") return roast(event, userId, body, language, say);
     if (typeof body.fix === "string") return fix(event, userId, body, language, say, ai);
     const question = cleanQuestion(body.question);
@@ -876,5 +942,6 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   handler.answer = answer;
   handler.draft = draft;
+  handler.spend = result => addCost(costCents(result)).catch(() => {});
   return handler;
 }

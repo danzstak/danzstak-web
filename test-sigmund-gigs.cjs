@@ -91,6 +91,6 @@ const NOW = Date.parse("2026-12-24T10:00:00Z"), DAY = 86400000;
   const read = file => fs.readFileSync(file, "utf8"), finder = read("infrastructure/auth-api/sigmund-finder.mjs"), lambda = read("infrastructure/auth-api/sigmund-finder-lambda.mjs"), index = read("infrastructure/auth-api/index.mjs");
   assert.match(finder, /RUN_CAPS\.brave \+ gigSearches - budget\.used\.brave/, "the hunt keeps its own searches"); assert.match(lambda, /createGigStep\(\{ fetchPage: built\.fetchPage/); assert.match(index, /openCalls: stageOpenCalls/); assert.equal(G.CALLS_KEY, "sigmund/open-calls.json");
   assert.ok(read("infrastructure/sigmund-finder/template.yaml").includes("${CodeBucket}/" + G.CALLS_KEY)); assert.match(read("booking.html"), /open-calls\.js\?v=/);
-  const words = read("assets/open-calls.js"); for (const lang of ["it", "fr", "es"]) assert.match(words, new RegExp(`\\n    ${lang}: \\{ label:`));
+  const words = read("assets/open-calls.js"); for (const lang of ["it", "fr", "es"]) assert.match(words, new RegExp(`\\n    ${lang}: \\{ (?:gig: \\{[^\\n]*?\\}, )?label:`));
   console.log("test-sigmund-gigs: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });
