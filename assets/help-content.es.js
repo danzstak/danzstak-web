@@ -42,6 +42,12 @@
         "Guarda una vez tus canciones en Mis temas. Los autores de BMI pueden usar el archivo del catálogo de su cuenta de BMI (Works Catalog, Reports, Export All to CSV). Después de una fecha, toca los temas que tocaste y DanzStak los pone en el orden que pide BMI Live. DanzStak nunca necesita tu acceso a BMI.",
         "El día después de una fecha de tu calendario, DanzStak te lo recuerda una vez, y otra el tercer día si no hay lista. Puedes desactivarlo al final de Listas de temas."
       ] },
+      { id: "beforeSign", q: "¿Cómo reviso unas condiciones antes de firmar?", a: [
+        { price: "Gratis" },
+        "Music HQ → Lee antes de firmar (está en el Menú). Pega las condiciones de un festival, una distribuidora o un sello.",
+        "Sigmund te señala cinco cosas, con sus palabras: costes, pagar por tocar, quién se queda con los derechos, cuánto dura y cómo salir. Si el texto no dice algo, te lo indica, y te sugiere preguntas para hacerles.",
+        "Esto no es asesoramiento legal, y Sigmund nunca te dice que firmes ni que no firmes. Se le puede escapar algo. Antes de firmar, que lo lea todo un abogado musical.",
+        "El texto va al servicio de IA que escribe su respuesta. DanzStak no lo guarda. Cada lectura usa una de tus preguntas del día. Un PDF o una foto se adjunta a una pregunta en Pregunta a Sigmund." ] },
       { id: "numbers", q: "¿Cómo funciona Mis números?", a: [
         { price: "Gratis" },
         "Music HQ → Mis números muestra los discos que vendiste en 7, 30 o 90 días, por lanzamiento, por formato y por día.",

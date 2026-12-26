@@ -1185,6 +1185,32 @@ Resources:
               return json(404,{error:'Not found'});
             }catch(error){console.error(error);return json(500,{error:'Service unavailable'});}
           };
+          // A member's email leaves this service only for the member and their accepted friends. Anyone else (Tribe members,
+          // friend requests, old chats) is addressed by a stand-in made from the public member id, swapped here on the way
+          // out and swapped back on the way in, so every route follows the same rule. ".invalid" can never receive mail.
+          const standInPattern=/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}|x[a-f0-9]{40})@member\.invalid$/;
+          const addressPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          const addressKey=key=>/email$/i.test(key)||/^(?:recipient|sender|contact|actor|participant|member)s?$/i.test(key);
+          const cleanAddress=value=>String(value||'').trim().toLowerCase();
+          const goneStandIn=(user,email)=>'x'+createHash('sha256').update('gone:'+user.userId+':'+email).digest('hex').slice(0,40)+'@member.invalid';
+          // Changes only values that are an address by key and by shape; a message that is itself an email stays as written.
+          function swapAddresses(value,swap,key=''){if(Array.isArray(value))return value.map(item=>swapAddresses(item,swap,key));if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([name,item])=>[name,name==='payload'?item:swapAddresses(item,swap,name)]));return typeof value==='string'&&addressKey(key)&&addressPattern.test(value.trim())?swap(cleanAddress(value)):value;}
+          async function standInFor(user,email){let sub=cachedMember('email:'+email);if(!sub){sub=attr(await accountByEmail(email),'sub');if(sub)rememberMember(sub,email);}return sub?sub+'@member.invalid':goneStandIn(user,email);}
+          async function addressBehind(user,standIn){const id=standIn.split('@')[0];if(!id.startsWith('x')){const known=cachedMember('sub:'+id);if(known)return known;const email=cleanAddress(attr(await accountByMemberId(id),'email'));if(email)rememberMember(id,email);return email;}const chats=await queryAll({TableName:process.env.CONVERSATIONS_TABLE,KeyConditionExpression:'userEmail = :u',ExpressionAttributeValues:{':u':{S:user.email}},ConsistentRead:true});return chats.map(item=>item.contactEmail?.S||'').find(email=>goneStandIn(user,email)===standIn)||'';}
+          async function addressesIn(event,user){const wanted=new Set(),note=value=>{if(standInPattern.test(value))wanted.add(value);return value;},query=event.queryStringParameters||null;let body=null;if(event.body&&event.body.includes('@member.invalid')){try{body=JSON.parse(event.body);}catch{body=null;}}if(body)swapAddresses(body,note);if(query)swapAddresses(query,note);if(!wanted.size)return event;const real=new Map(await Promise.all([...wanted].slice(0,20).map(async value=>[value,await addressBehind(user,value)]))),back=value=>standInPattern.test(value)?real.get(value)||'':value;return {...event,...(body?{body:JSON.stringify(swapAddresses(body,back))}:{}),...(query?{queryStringParameters:swapAddresses(query,back)}:{})};}
+          async function addressesOut(response,user){if(!response?.body||!String(response.headers?.['content-type']||'').includes('json')||!response.body.includes('@'))return response;const body=JSON.parse(response.body),seen=new Set();swapAddresses(body,value=>{if(value!==user?.email&&!standInPattern.test(value))seen.add(value);return value;});if(!seen.size)return response;const states=user?await linkStates(user.email):{},hidden=[...seen].filter(email=>states[email]!=='friends'),names=new Map(await mapLimit(hidden,10,async email=>[email,await standInFor(user||{userId:''},email)]));return names.size?{...response,body:JSON.stringify(swapAddresses(body,value=>names.get(value)||value))}:response;}
+          const openHandler=exports.handler;
+          exports.handler=async event=>{
+            const path=String(event.rawPath||''),method=event.requestContext?.http?.method;
+            if(!method||path.startsWith('/auth/'))return openHandler(event);
+            try{
+              let user=null;
+              if(String(event.body||'').includes('@member.invalid')||Object.values(event.queryStringParameters||{}).some(value=>String(value).toLowerCase().includes('@member.invalid'))){user=await identity(event);if(!user)return json(401,{error:'Authentication required'});event=await addressesIn(event,user);}
+              const response=await openHandler(event);
+              if(!response?.body||!String(response.body).includes('@'))return response;
+              return await addressesOut(response,user||await identity(event));
+            }catch(error){console.error(error);return json(500,{error:'Service unavailable'});}
+          };
   ActivityPushStreamMapping:
     Type: AWS::Lambda::EventSourceMapping
     Properties:

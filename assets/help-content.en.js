@@ -48,6 +48,12 @@
         "Save your own songs once under My songs. BMI songwriters can use the catalog file from their BMI account (Works Catalog, Reports, Export All to CSV). After a gig, tap the songs you played, and DanzStak puts them in the order BMI Live asks for. DanzStak never needs your BMI login.",
         "The day after a gig on your calendar, DanzStak reminds you once, and once more on day 3 if there is no list. You can turn this off at the bottom of Track lists."
       ] },
+      { id: "beforeSign", q: "How do I check terms before I sign?", a: [
+        { price: "Free" },
+        "Music HQ → Read before you sign (it's in the Menu). Paste the terms of a festival, a distributor or a label.",
+        "Sigmund points out five things, in their own words: fees, paying to play, who keeps the rights, how long it lasts and how to leave. What isn't in the text says so, and he suggests questions to ask.",
+        "This isn't legal advice, and Sigmund never tells you to sign or not to sign. He can miss things. Have a music lawyer read it all before you sign.",
+        "The text goes to the AI service that writes his answer. DanzStak doesn't keep it. Each reading uses one of your questions for the day. For a PDF or a photo, attach it to a question in Ask Sigmund." ] },
       { id: "numbers", q: "How does My Numbers work?", a: [
         { price: "Free" },
         "Music HQ → My Numbers shows the records you sold over 7, 30 or 90 days, by release, by format and by day.",

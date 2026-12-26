@@ -22,6 +22,7 @@ import { checkProfileFixes, cleanProfile, profileFixPlan, profileFixRequest } fr
 import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
+import { checkSign, cleanTerms, signSystem, SIGN_MAX, SIGN_MIN, SIGN_SCHEMA } from "./sigmund-sign.mjs";
 import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from "./sigmund-docs.mjs";
 // Part 3 (owner 2026-12-08: "A dbase needs to be made so Sigmund does not forget"): with `memory` (sigmund-memory.mjs)
 // he keeps each member's chats and short notes about them, and remembers the pages and searches he read.
@@ -254,7 +255,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|terms)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -538,6 +539,25 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; return false; }
   }
 
+  // Read before you sign (sigmund-sign.mjs): the words the member pasted, one question, given back when it fails. Neither the words nor
+  // the answer is kept, in the chat or in a log.
+  async function sign(event, userId, body, language, say, ai) {
+    const terms = cleanTerms(body.sign);
+    if (terms.length < SIGN_MIN) return reply(event, 400, { error: "Paste the words you were asked to agree to." });
+    if (terms.length > SIGN_MAX) return reply(event, 400, { error: "That's too long for one go. Paste the part about money, rights, time and leaving." });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    try {
+      const result = await ai.complete({ purpose: "write", system: signSystem(language), user: `<terms>\n${fence(terms)}\n</terms>`, schema: SIGN_SCHEMA, maxTokens: 4000 });
+      await addCost(costCents(result)).catch(() => {});
+      if (!result.json) throw new Error("no answer");
+      return reply(event, 200, { ...checkSign(result.json, terms), asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    } catch (error) {
+      log("sigmund terms not read", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
+      return reply(event, 502, { error: say.failed || say.off });
+    }
+  }
+
   // "Roast this EPK" (owner 2026-12-23: "sigmund should open the saved epk so user can choose what epk to roast"): the
   // member's own EPK by its id, published or not, in the words a visitor would see. One question, like any answer.
   async function roast(event, userId, body, language, say) {
@@ -614,6 +634,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!enabled) return reply(event, 503, { error: say.off, comingSoon: true });
     const ai = await resolve(llm);
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
+    if (typeof body.sign === "string") return sign(event, userId, body, language, say, ai);
     if (typeof body.roast === "string") return roast(event, userId, body, language, say);
     if (typeof body.fix === "string") return fix(event, userId, body, language, say, ai);
     const question = cleanQuestion(body.question);
