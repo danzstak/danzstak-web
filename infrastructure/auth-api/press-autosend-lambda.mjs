@@ -125,7 +125,7 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
     async sentOk(host) {
       const { lane, day } = toByHost.get(host) || {};
       await db.send(new D.UpdateItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: host } }, UpdateExpression: "SET #st = :sent, sentAt = :at", ExpressionAttributeNames: { "#st": "state" }, ExpressionAttributeValues: { ":sent": { S: "sent" }, ":at": { S: new Date().toISOString() } } }));
-      await db.send(new D.UpdateItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: `#day#${day}` } }, UpdateExpression: "ADD #lane :one, total :one", ExpressionAttributeNames: { "#lane": lane === "fresh" ? "fresh" : "backlog" }, ExpressionAttributeValues: { ":one": { N: "1" } } }));
+      await db.send(new D.UpdateItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: `#day#${day}` } }, UpdateExpression: "ADD #lane :one, #total :one", ExpressionAttributeNames: { "#lane": lane === "fresh" ? "fresh" : "backlog", "#total": "total" }, ExpressionAttributeValues: { ":one": { N: "1" } } }));
     },
     async release(host) {
       await db.send(new D.DeleteItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: host } }, ConditionExpression: "#st = :claimed", ExpressionAttributeNames: { "#st": "state" }, ExpressionAttributeValues: { ":claimed": { S: "claimed" } } })).catch(() => {});
@@ -177,7 +177,7 @@ export function createClubStore({ db, s3, D, S3, env, press }) {
     },
     async sentOk(id, day) {
       await db.send(new D.UpdateItemCommand({ TableName: memory, Key: { pk: { S: LEDGER_CLUBS }, sk: { S: id } }, UpdateExpression: "SET #st = :sent, sentAt = :at", ExpressionAttributeNames: { "#st": "state" }, ExpressionAttributeValues: { ":sent": { S: "sent" }, ":at": { S: new Date().toISOString() } } }));
-      await db.send(new D.UpdateItemCommand({ TableName: memory, Key: { pk: { S: LEDGER_CLUBS }, sk: { S: `#day#${day}` } }, UpdateExpression: "ADD total :one", ExpressionAttributeValues: { ":one": { N: "1" } } }));
+      await db.send(new D.UpdateItemCommand({ TableName: memory, Key: { pk: { S: LEDGER_CLUBS }, sk: { S: `#day#${day}` } }, UpdateExpression: "ADD #total :one", ExpressionAttributeNames: { "#total": "total" }, ExpressionAttributeValues: { ":one": { N: "1" } } }));
     },
     async release(id) { await db.send(new D.DeleteItemCommand({ TableName: memory, Key: { pk: { S: LEDGER_CLUBS }, sk: { S: id } }, ConditionExpression: "#st = :claimed", ExpressionAttributeNames: { "#st": "state" }, ExpressionAttributeValues: { ":claimed": { S: "claimed" } } })).catch(() => {}); }
   };
