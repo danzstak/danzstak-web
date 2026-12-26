@@ -107,6 +107,7 @@ import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTI
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
+import { pickClubs, planRun } from "./sigmund-booking.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
 import { VENUE_REPORT_OWNER, cleanReport, freshness, signalFromItem, signalUpdate, sortByFreshness, validSignalVenueKey, venueSignalKey } from "./booking-venue-signals.mjs";
@@ -534,6 +535,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   ownNumbers: userId => myNumbers.forSigmund(userId),
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls,
+  booking: { plan: sigmundRun },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
   epks: {
@@ -8242,6 +8244,24 @@ async function bookingOwnShow(userId, data, reply) {
     throw error;
   }
   return reply(200, { ownShows: result.shows, ...(result.show ? { show: result.show } : {}), revision });
+}
+
+// Sigmund lines up the clubs the member ticked (sigmund-booking.mjs): their own saved clubs, their own published EPK, their own dates taken.
+async function sigmundRun(userId, ask) {
+  const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }));
+  let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
+  const venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(await bookingSendItems(userId))), picked = pickClubs(venues, ask, new Date().toISOString().slice(0, 10));
+  if (picked.error) return picked;
+  const link = String(saved.artist?.epk || ""), epkId = epkIdOf(ask.epk || "main"), { Item } = epkId ? await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } }, ConsistentRead: true })) : {}, kit = epkKitOf(Item);
+  if (!kit || !/^https:\/\//.test(link) || !epkGate(Item).ready) return { status: 409, error: "Finish and publish your EPK first. Sigmund writes from it." };
+  const homeText = String(ask.home || saved.artist?.hometown || "").trim().slice(0, 160); let home;
+  if (!homeText) return { status: 400, error: "Add your home town so the route can start there." };
+  try { const place = await geocodeTourPlace(homeText); home = { name: place.label, position: place.position }; } catch { return { status: 422, error: "Sigmund couldn't find your home town on the map. Try \"City, Country\"." }; }
+  // A club saved without its place on the map is looked up by its address, a few at a time.
+  const lost = picked.clubs.filter(venue => !Array.isArray(venue.position) && venue.address);
+  await Promise.all(lost.map(async venue => { try { venue.position = (await geocodeTourPlace(venue.address)).position; } catch { /* listed as not placed */ } }));
+  const run = planRun({ home, from: ask.from, to: ask.to, clubs: picked.clubs, venues, ownShows: storedOwnShows(saved.ownShows) });
+  return run.error ? { status: 400, ...run } : { ...run, act: String(kit.artistName || saved.artist?.name || "").trim(), link, words: epkWords(epkForViewer(kit, true)).slice(0, 12000) };
 }
 
 async function bookingRouteDates(userId, data, reply) {

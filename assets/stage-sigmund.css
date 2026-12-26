@@ -1,0 +1,28 @@
+/* Sigmund lines up the run on The Stage (docs/tasks/71-sigmund-books-it.md). */
+.stage-sigmund{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0;padding:14px 0;border-block:1px solid var(--ds-hairline);background:none}
+.stage-sigmund[hidden]{display:none}
+.stage-sigmund img{flex:none;width:48px;height:48px;border-radius:50%;object-fit:cover}
+.stage-sigmund p{flex:1 1 180px;margin:0}
+.stage-sigmund strong{display:block}
+.run{display:grid;gap:14px}
+.run p{margin:0}
+.run .run-soft{color:var(--ds-ink-soft,#3a3b3f);font-size:14px}
+.run ul,.run ol{display:grid;margin:0;padding:0;list-style:none;border-block:1px solid var(--ds-hairline)}
+.run li+li{border-top:1px solid var(--ds-hairline)}
+.run-pick{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 2px;cursor:pointer}
+.run input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ds-btn-go,#15803d)}
+.run-words{display:grid;min-width:0;overflow-wrap:anywhere}
+.run-words small{color:var(--ds-ink-soft,#3a3b3f);font-size:13px}
+.run-field{display:grid;gap:4px;font-weight:700;min-width:0}
+.run-field input,.run-field select,.run-field textarea{box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:10px 12px;border:1px solid #667085;border-radius:10px;background:#fff;color:#0b0b0c;font:inherit;font-weight:400;font-size:16px}
+.run-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.run-stop{display:grid;gap:8px;padding:12px 2px}
+.run-stop summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700}
+.run-stop summary{justify-content:space-between;gap:12px}.run-stop summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.run-stop details[open] summary::after{transform:rotate(-135deg)}
+.run-stop details[open]{display:grid;gap:10px}
+.run-stop pre{margin:0;padding:12px;border-radius:10px;background:var(--ds-canvas,#f4f4f2);color:inherit;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.run-state{font-size:14px;font-weight:700}.run-state.is-ok{color:#15803d}.run-state.is-no{color:#b42318}
+.run-warn{color:#b42318;font-weight:700}.run-warn:empty,.run-say:empty{display:none}
+.run-ok{display:flex;align-items:flex-start;gap:12px;min-height:44px;cursor:pointer}
+/* A long title wraps on a small phone instead of pushing the page sideways (French, 320px). */
+@media (max-width:480px){html body .tour-manager-dashboard .dashboard-heading #tourManagerTitle{white-space:normal}}

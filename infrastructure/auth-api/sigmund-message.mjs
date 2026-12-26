@@ -15,9 +15,14 @@ export const messageSystem = (who, language) => [
   "One clear ask. Never pushy, never a false rush, never ask for money, a password or personal details, and make a no easy."
 ].join(" ");
 const numbers = text => new Set((String(text).match(/\d+/g) || []).map(Number)), links = text => (String(text).match(/\b(?:https?:\/\/|www\.)[^\s<>"]+/gi) || []).map(link => link.replace(/[.,;:!?)]+$/, "").toLowerCase());
+// Only sentences whose numbers and links the artist gave.
+export function onlyKnown(text, facts) {
+  const known = numbers(facts), allowed = new Set(links(facts));
+  return String(text).split(/(?<=[.!?])\s+/).filter(line => [...numbers(line.replace(/\b(?:https?:\/\/|www\.)\S+/gi, ""))].every(number => known.has(number)) && links(line).every(link => allowed.has(link))).join(" ").trim();
+}
 export function checkMessage(raw, facts) {
-  const text = String(raw?.message ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim(), known = numbers(facts), allowed = new Set(links(facts));
-  const kept = text.split(/(?<=[.!?])\s+/).filter(line => [...numbers(line.replace(/\b(?:https?:\/\/|www\.)\S+/gi, ""))].every(number => known.has(number)) && links(line).every(link => allowed.has(link))).join(" ").trim();
+  const text = String(raw?.message ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim();
+  const kept = onlyKnown(text, facts);
   let named = false; const once = kept.replace(/,?\s*\{name\}/g, hit => named ? "" : (named = true, hit)).trim(); // the name stands once
   return once.length >= 20 && once.length <= MESSAGE_MOST ? once : "";
 }
