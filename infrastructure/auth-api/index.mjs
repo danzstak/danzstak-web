@@ -155,6 +155,7 @@ import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
 import { createMyNumbers } from "./my-numbers.mjs";
 import { createSavedGigs } from "./saved-gigs.mjs";
+import { createMyWatch, salesJumpFields } from "./my-watch.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -528,6 +529,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
+  ownNumbers: userId => myNumbers.forSigmund(userId),
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls,
   docs: sigmundDocs(),
@@ -902,7 +904,19 @@ const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemC
 // Track lists for royalties (set-lists.mjs): the member's own lists and the reminder the day after a gig.
 const setLists = createSetLists({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 // My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.
-const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+// YouTube's official API, for the counts of a member's own videos (my-watch.mjs): the key is in Secrets Manager danzstak/youtube/data-key
+// (JSON {"apiKey": ...}). Read once per 10 minutes; without it the YouTube part of My Numbers stays hidden.
+let youtubeKeyCache = { value: "", at: 0 };
+async function youtubeKey() {
+  if (Date.now() - youtubeKeyCache.at < 10 * 60 * 1000) return youtubeKeyCache.value;
+  let value = ""; try { value = secretText(await secretsManager.send(new GetSecretValueCommand({ SecretId: "danzstak/youtube/data-key" })), ["apiKey", "key", "value"]); }
+  catch (error) { if (error.name !== "ResourceNotFoundException") console.warn("YouTube key unavailable", { reason: error.name || "error" }); }
+  youtubeKeyCache = { value: String(value || "").trim(), at: Date.now() }; return youtubeKeyCache.value;
+}
+const myWatch = createMyWatch({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, noticesTable: engagementNotificationsTable, newId: length => randomUUID().replace(/-/g, "").slice(0, length), youtubeKey, soldBy: (...args) => myNumbers.soldBy(...args), emailForUser: userId => accountForSub(userId),
+  // The videos on the member's own EPKs: offered, and theirs only when they say so.
+  epkVideos: async userId => (await Promise.all((await epkSummaries(userId)).slice(0, 5).map(async ({ tourId }) => epkKitOf((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } }, ConsistentRead: true }))).Item)?.videoLinks || []))).flat() });
+const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, watch: myWatch, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 const savedGigs = createSavedGigs({ db, commands: { GetItemCommand, PutItemCommand }, tableName: toursTable, newId: length => randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length) });
 const ticketOrders = createTicketOrders({
   db,
@@ -941,7 +955,7 @@ const shopOrders = createShopOrders({
   emailForUser: userId => accountForSub(userId),
   signMedia: key => signedMediaUrl(key, 3600),
   paused: async userId => Boolean(await accountRestriction(userId)),
-  notifySeller: ({ sellerId, orderId, title, quantity, at, test }) => tellMember({ type: "shop_sale", userId: sellerId, id: orderId, title, quantity, at, test }),
+  notifySeller: async ({ sellerId, orderId, title, quantity, at, test }) => { if (!test) await myWatch.saw(sellerId).catch(error => console.error("Sales watch not noted", { errorName: error?.name || "Error" })); return await tellMember({ type: "shop_sale", userId: sellerId, id: orderId, title, quantity, at, test }); },
   notifyMember: tellMember
 });
 const payouts = createPayouts({
@@ -4379,7 +4393,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -8917,10 +8931,16 @@ async function hourly() {
     try { trackLists = await setLists.remind({ deadline: start + 26000 }); }
     catch (error) { console.error("Track list reminders failed", { errorName: error?.name || "Error" }); }
   }
+  // One bell notice when a release clearly sells more than usual (my-watch.mjs), once a day from 17:00 UTC.
+  let salesWatch = null;
+  if (Date.now() < start + 25500) {
+    try { salesWatch = await myWatch.daily({ deadline: start + 26500 }); }
+    catch (error) { console.error("Sales watch failed", { errorName: error?.name || "Error" }); }
+  }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, pickup };
+  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
