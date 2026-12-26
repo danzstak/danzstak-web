@@ -17,6 +17,9 @@ export const HOUSE_SUBJECTS = ["Subjects with a source, for posts that aren't ab
   "- Press: keep a pitch under 200 words and send it to one writer. In Muck Rack's 2026 survey, 69% of journalists want it that short and 62% want it to them alone. Name the survey.",
   "- Press: follow up once, three to seven days later, with something new to add.", "- Press: a new record isn't news by itself. Find what is unusual, local or human in it.", "- Touring: write to local press, radio and listings four to six weeks before an out-of-town show.", "- Radio: start with college and community stations at home before the big ones.",
   "- Before you pay to play: read who pays whom and what you get, and check the closing date and the fee first. The open calls page shows both."].join("\n");
+// People who write the word under a post that offers it get the open calls by private message (comment-messages.mjs). Facebook shows a post less when it
+// begs for comments, so one in a set, and only where it is a real offer.
+export const wordOffer = word => `Anyone who comments ${word} under a post of this Page that offers it gets the open calls from you in one private message, automatically. Offer it in exactly one post of the set, one about open calls, in one plain sentence with ${word} in capitals, such as: "Want the open calls in your messages? Comment ${word}." Never in the other posts, and never ask for a comment for any other reason.`;
 const text = { type: "string" };
 export const POSTS_SCHEMA = { type: "object", additionalProperties: false, required: ["say", "voice", "posts"], properties: { say: text, voice: text, posts: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "date", "time", "picture"], properties: { text, date: text, time: text, picture: { type: "integer" } } } } } };
 const LANGUAGES = { en: "English", it: "Italian", fr: "French", es: "Spanish" };

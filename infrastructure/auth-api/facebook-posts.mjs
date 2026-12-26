@@ -15,7 +15,7 @@ export const houseName = name => /\bdanzstak\b/i.test(String(name || ""));
 const HOUR = 3600000, text = value => String(value ?? "").trim(), OLD = "This list is old. Ask Sigmund again.", NO_PICTURE = "Instagram needs a picture on every post.", TIME = "Facebook takes a post 10 minutes to 30 days ahead. Pick another time.";
 
 // graph and photo are Meta's calls (facebook-connect.mjs); pictures(userId, keys, language) → the member's own checked uploads.
-export function createPosts({ instagram, store, graph, photo, pictures, write, reply, randomId, clock, log }) {
+export function createPosts({ instagram, offered = async () => "", store, graph, photo, pictures, write, reply, randomId, clock, log }) {
   const moment = value => { const at = typeof value === "number" || /^\d+$/.test(value || "") ? Number(value) * 1000 : Date.parse(value || ""); return Number.isFinite(at) ? at : 0; };
   const inTime = at => at >= clock() + SOONEST && at <= clock() + LATEST;
   async function all(userId, page, call) { const [there, here] = await Promise.all([coming(page, call), instagram.coming(userId, page)]); return [...there, ...here].sort((a, b) => a.at.localeCompare(b.at)); }
@@ -33,7 +33,7 @@ export function createPosts({ instagram, store, graph, photo, pictures, write, r
     const [now, feed, later] = await Promise.all([call(`/${page.id}`, { params: { fields: "about,description" } }), call(`/${page.id}/feed`, { params: { fields: "message,created_time,from", limit: "15" } }), all(userId, page, call)]);
     const voice = house ? "" : await voiceOf(userId), own = (Array.isArray(feed.data) ? feed.data : []).filter(post => post?.from?.id === page.id && text(post.message)).slice(0, 8);
     const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 1500) || "(empty)"}`, "Newest posts:", ...own.map(post => text(post.message).slice(0, 400)), "Already scheduled:", ...later.slice(0, 20).map(post => `${post.at}: ${post.text.slice(0, 120)}`)].join("\n").slice(0, 6000);
-    const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house, instagram: Boolean(page.instagram), voice }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house, instagram: Boolean(page.instagram), voice, word: await offered(userId, page) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     const learned = !house && !voice && cleanVoice(found.voice); if (learned) await store.put(userId, VOICE_KEY, { text: learned }); // kept once, then only the member changes it
     const id = randomId(); if (found.posts.length) await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: found.posts.length, files: keys, until: clock() + HOUR });
     return reply(event, 200, { plan: id, say: found.say, posts: found.posts, ...(house ? {} : { voice: voice || learned || "", learned: Boolean(learned) }), asksLeftToday: found.asksLeftToday });

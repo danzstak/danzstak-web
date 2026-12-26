@@ -9,6 +9,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes }
 import { VOICE_KEY, cleanVoice } from "./sigmund-voice.mjs";
 import { INTRO_MOST } from "./sigmund-page.mjs";
 import { createInstagram } from "./instagram-posts.mjs";
+import { MESSAGE_SCOPE, createCommentMessages } from "./comment-messages.mjs";
 import { GIG_CARD, POSTS_KEY, POST_ACTIONS, createPosts, houseName } from "./facebook-posts.mjs";
 
 export const GRAPH = "https://graph.facebook.com/v27.0", DIALOG = "https://www.facebook.com/v27.0/dialog/oauth", CALLBACK = "https://api.danzstak.com/facebook/callback", HOME = "https://danzstak.com/facebook-page.html";
@@ -47,13 +48,14 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
     const response = await fetchImpl(`${GRAPH}${path}`, { method: "POST", redirect: "error", signal: AbortSignal.timeout(12000), body: form }), data = await response.json().catch(() => ({})); if (!response.ok || data.error || !data.id) { const error = new Error("facebook refused"); error.code = Number(data.error?.code || response.status); throw error; } return data;
   }
   const instagram = createInstagram({ store, queue, graph, pictures, randomId, clock, log, wait, pageOf: async userId => { const app = await keys(userId), page = app && await pageOf(userId, app); return page ? { ...page, app } : null; } });
-  const posts = createPosts({ instagram, store, graph, photo, pictures, write, reply, randomId, clock, log });
-  const pageOf = async (userId, app) => { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return null; try { return { id: kept.id, name: kept.name, house: houseName(kept.name) && await isOwner(userId), token: unseal(kept.token, app.tokenKey, userId), ...(kept.instagram ? { instagram: kept.instagram } : {}) }; } catch { return null; } };
+  const comments = createCommentMessages({ store, graph, clock, log, pageOf: async userId => { const app = await keys(userId), page = app && await pageOf(userId, app); return page ? { ...page, app } : null; } });
+  const posts = createPosts({ instagram, offered: async (userId, page) => { const now = page.house && await comments.show(userId, page); return now && now.on && now.ready ? now.word : ""; }, store, graph, photo, pictures, write, reply, randomId, clock, log });
+  const pageOf = async (userId, app) => { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return null; try { return { id: kept.id, name: kept.name, house: houseName(kept.name) && await isOwner(userId), token: unseal(kept.token, app.tokenKey, userId), ...(kept.instagram ? { instagram: kept.instagram } : {}), ...(kept.messages ? { messages: true } : {}) }; } catch { return null; } };
 
   async function connect(event) {
     const userId = await authenticate(event); if (!userId) return go("https://api.danzstak.com/auth/login?next=%2Ffacebook-page.html"); const app = await keys(userId); if (!app) return go(HOME);
     const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES, ...(event.queryStringParameters?.instagram === "1" ? { instagram: true } : {}) });
-    return go(`${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: [...SCOPES, ...(event.queryStringParameters?.instagram === "1" ? IG_SCOPES : [])].join(","), auth_type: "rerequest" })}`);
+    return go(`${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: [...SCOPES, ...(event.queryStringParameters?.instagram === "1" ? IG_SCOPES : []), ...(event.queryStringParameters?.messages === "1" ? [MESSAGE_SCOPE] : [])].join(","), auth_type: "rerequest" })}`);
   }
   async function callback(event) {
     const said = event.queryStringParameters || {}, userId = await authenticate(event), back = how => go(`${HOME}?facebook=${how}`); if (!userId) return back("signin");
@@ -62,7 +64,9 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
       const first = await graph("/oauth/access_token", { params: { client_id: app.appId, redirect_uri: CALLBACK, client_secret: app.appSecret, code: said.code } });
       const long = await graph("/oauth/access_token", { params: { grant_type: "fb_exchange_token", client_id: app.appId, client_secret: app.appSecret, fb_exchange_token: first.access_token } });
       const { data = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } });
-      const old = await store.get(userId, PAGE_KEY), pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}) }));
+      // Private messages only when Facebook itself says they were allowed.
+      const allowed = (await graph("/me/permissions", { app, token: long.access_token }).catch(() => ({}))).data, talks = Array.isArray(allowed) && allowed.some(item => item?.permission === MESSAGE_SCOPE && item.status === "granted");
+      const old = await store.get(userId, PAGE_KEY), pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}), ...(talks && (!Array.isArray(page.tasks) || page.tasks.includes("MESSAGING")) ? { messages: true } : {}) }));
       if (!pages.length) return back("nopage"); await store.take(userId, PLAN_KEY); await store.take(userId, UNDO_KEY); await store.take(userId, POSTS_KEY);
       // The person's own key is dropped here: only the chosen Page's is kept.
       if (pages.length === 1) { await store.put(userId, PAGE_KEY, pages[0]); return back("connected"); }
@@ -115,17 +119,21 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
     if (method !== "POST" || path !== "/sigmund/chat") return null;
     let body; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } const ask = body?.facebook; if (!ask || typeof ask !== "object") return null;
     if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
-    if (ask.action === "disconnect") { await instagram.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
+    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
     const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
     try {
       if (ask.action === "status") return reply(event, 200, await status(userId, app));
       if (ask.action === "pick") { const kept = await store.get(userId, PAGE_KEY), page = kept?.until > clock() && kept.choices?.find(item => item.id === ask.id); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, page); return reply(event, 200, await status(userId, app)); }
+      if (ask.action === "commenters") {
+        const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); if (!page.house) return reply(event, 403, { error: "This is for DanzStak's own Page." });
+        const wrong = "on" in ask ? await comments.set(userId, page, ask) : ""; return wrong ? reply(event, 400, { error: wrong }) : reply(event, 200, { commenters: await comments.show(userId, page) });
+      }
       // One person's post answered (sigmund-answer.mjs): DanzStak's owners only, so nobody else's account pitches it.
       if (ask.action === "answer") { if (!await isOwner(userId)) return reply(event, 403, { error: "This is for DanzStak's own Page." }); const out = await write(event, userId, { answer: { post: String(ask.post ?? "").slice(0, 4000) }, language: body.language }); return reply(event, out.statusCode, JSON.parse(out.body)); }
       if (ask.action === "look") return await look(event, userId, app, ask, body.language); if (ask.action === "apply") return await apply(event, userId, app, ask); if (ask.action === "undo") return await undo(event, userId, app);
       if (POST_ACTIONS.includes(ask.action)) { const page = await pageOf(userId, app); return page ? await posts(event, userId, app, page, ask, body.language) : reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); }
       return reply(event, 400, { error: "Unknown action." });
-    } catch (error) { log("facebook failed", { action: ["answer", "look", "apply", "undo", "pick", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
+    } catch (error) { log("facebook failed", { action: ["answer", "commenters", "look", "apply", "undo", "pick", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
   }
-  return { handle, instagram: instagram.run };
+  return { handle, instagram: instagram.run, comments: comments.run };
 }
