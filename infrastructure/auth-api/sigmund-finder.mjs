@@ -756,7 +756,7 @@ export function mergeTaskUpdates(tasks, updates, at) {
 
 // One run of the finder. Everything it touches is passed in:
 //   search.search(query, count) → [{ url, title, snippet }]     fetchPage(url) → { ok, url, body } (robots.txt and SSRF guard inside)
-//   judge({ model, lane, kind, host, city, country, text }) → { code, sure, kind, name, city, country, genres, contactUrl }
+//   judge({ model, lane, kind, host, city, country, text, dateChecked }) → { code, sure, kind, name, city, country, genres, contactUrl }
 //   (addresses are read by the core itself: readAddresses, contactPages, deskContactReader)
 //   mx(domain) → "ok" | "none" | "err"                            suppressed() → Set of suppressed addresses
 //   stations (optional): search({ tag, countrycode, limit }) → [{ url }], station homepages from a public station directory
@@ -957,7 +957,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       if (!code) {
         if (!budget.take("haiku")) return budget.timeUp() ? "TIME" : "CAP";
         report.haiku += 1;
-        const ask = model => judge({ model, lane: lane ? lane.lane : LINK_LANE, kind: lane ? lane.kind : "", host, city: city || where, country, text: plainText(page.body).slice(0, 12000) });
+        const ask = model => judge({ model, lane: lane ? lane.lane : LINK_LANE, kind: lane ? lane.kind : "", host, city: city || where, country, text: plainText(page.body).slice(0, 12000), ...(way ? { dateChecked: true } : {}) });
         facts = await ask("haiku").catch(() => null);
         if (facts && facts.sure === false && budget.take("sonnet")) { report.sonnet += 1; facts = await ask("sonnet").catch(() => facts); }
         code = JUDGE_CODES.includes(facts?.code) ? facts.code : "OFF_TOPIC";
@@ -1067,7 +1067,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         if (!budget.take("listJudge")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
         L.judged += 1;
         const lane = LANES.find(item => item.kind === kind);
-        const facts = await judge({ model: "haiku", lane: lane.lane, kind, host, city: "", country: cleanText(entry.country, 60), text: plainText(page.body).slice(0, 12000) }).catch(() => null);
+        const facts = await judge({ model: "haiku", lane: lane.lane, kind, host, city: "", country: cleanText(entry.country, 60), text: plainText(page.body).slice(0, 12000), ...(way ? { dateChecked: true } : {}) }).catch(() => null);
         if (!facts) { L.skipped.unjudged += 1; return ""; } // no answer: not saved, not remembered, read again next time round
         if (coldEmailBlocked(host, facts.country)) { L.skipped.dach += 1; return ""; } // the site says Germany, Austria or Switzerland
         let code = JUDGE_CODES.includes(facts.code) ? facts.code : "OFF_TOPIC";

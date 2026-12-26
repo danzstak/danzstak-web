@@ -53,6 +53,8 @@ const fs = require("node:fs");
   await judge({ model: "haiku", lane: "link", host: "crew.example", city: "Paris", country: "France", text: "Hi" });
   assert.match(calls[2].user, /Linked from a place's site in: Paris, France/, "a link says where it was linked from, not what was searched");
   assert.match(calls[2].system, /which one it is/);
+  { const said = [], plain = L.createJudge({ haiku: { complete: async ask => { said.push(ask.user); return { json: {} }; } } }), ask = { model: "haiku", lane: "club", host: "x.example", text: "Hi" };
+    await plain(ask); await plain({ ...ask, dateChecked: true }); assert.ok(!said[0].includes("NO_DATE")); assert.ok(said[1].indexOf(L.DATE_CHECKED) > 0 && said[1].indexOf(L.DATE_CHECKED) < said[1].indexOf("<page>"), "said outside the page's own text"); }
   await assert.rejects(L.createJudge({ haiku: null, sonnet: null })({ model: "haiku", lane: "club", host: "x.example", text: "" }));
   assert.match(calls[0].user, /Searched for: Berlin, Germany\n/);
   await judge({ model: "haiku", lane: "radio", host: "radio.example", city: "", country: "France", text: "Hi" });

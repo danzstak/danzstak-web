@@ -196,12 +196,14 @@ export function judgePrompt(lane, extra = "") {
     String(extra || "").slice(0, 4000)
   ].filter(Boolean).join("\n");
 }
+// Sent only when the second look let the page through: its activity is settled, so the judge decides the rest.
+export const DATE_CHECKED = "This site's activity has already been checked. Don't answer NO_DATE or STALE; judge everything else as usual.";
 export function createJudge({ haiku, sonnet, brain }) {
-  return async ({ model, lane, host, city, country, text }) => {
+  return async ({ model, lane, host, city, country, text, dateChecked = false }) => {
     const llm = model === "sonnet" ? sonnet : haiku;
     if (!llm) throw new Error("No judge model");
     const where = [city, country].filter(Boolean).join(", ");
-    const user = `Lane: ${lane}\n${lane === "link" ? `Linked from a place's site in: ${where || "somewhere"}` : `Searched for: ${where || "anywhere"}`}\nSite: ${host}\n<page>\n${String(text || "").replace(/<\/?page>/gi, " ").slice(0, 12000)}\n</page>`;
+    const user = `Lane: ${lane}\n${lane === "link" ? `Linked from a place's site in: ${where || "somewhere"}` : `Searched for: ${where || "anywhere"}`}\nSite: ${host}${dateChecked ? `\n${DATE_CHECKED}` : ""}\n<page>\n${String(text || "").replace(/<\/?page>/gi, " ").slice(0, 12000)}\n</page>`;
     const { json } = await llm.complete({ purpose: model === "sonnet" ? "write" : "extract", system: judgePrompt(lane, brain?.judgeNotes?.[lane]), user, schema: JUDGE_SCHEMA, maxTokens: 600 });
     return json;
   };
