@@ -31,6 +31,12 @@ const english = /Get booked|What it is|Forgot password|Read our|I have read|Requ
         assert.equal((await button.innerText()).trim(), signUp, at);
         if (locale !== "en-US") assert.doesNotMatch(await page.evaluate(() => document.body.innerText), english, `${at}: English left on the page`);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${at}: no sideways scroll`);
+        // Sign Up is on the first phone screen, above the install buttons and the longer text (25 Dec 2026: it sat 1,100 px down).
+        const place = await button.evaluate(node => { const top = q => document.querySelector(q).getBoundingClientRect().top, box = node.getBoundingClientRect(); return { bottom: box.bottom + scrollY, colour: getComputedStyle(node).backgroundColor, tick: top("#legalAgreement") + scrollY, apps: top(".app-downloads") + scrollY, trust: top(".trust-promise") + scrollY }; });
+        assert.ok(place.bottom <= 560, `${at}: Sign Up is on the first screen (${Math.round(place.bottom)}px)`);
+        assert.ok(place.tick <= 640, `${at}: so is the box to tick (${Math.round(place.tick)}px)`);
+        assert.ok(place.apps > place.tick && place.trust > place.tick, `${at}: install buttons and the longer text come after`);
+        assert.equal(place.colour, "rgb(21, 128, 61)", `${at}: Sign Up is the green button`);
         const tap = async () => { await button.scrollIntoViewIfNeeded(); const box = await button.boundingBox(); assert.ok(box.height >= 38); await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); };
         await tap();
         assert.equal(await page.locator("#legalHint").innerText(), hint, at);
