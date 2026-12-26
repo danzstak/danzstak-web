@@ -146,6 +146,17 @@ const assert = require("node:assert/strict");
   // The key is made once and used again; an outlet that pressed Unsubscribe gets nothing more.
   const one = await st.unsubscribeLink("news@a.com"); assert.match(keyRow.key.S, /^[a-f0-9]{64}$/); const made = keyRow.key.S, again = L.createPressStore({ db, s3, ses: { send: async () => ({}) }, D, S3, SES, env, fetcher }); await again.unsubscribeLink("b@b.com"); assert.equal(keyRow.key.S, made); assert.equal(U.readPressToken(one.split("/").at(-1), made), "news@a.com");
   assert.equal((await again.suppressed()).size, 0); offRows = [{ sk: { S: `${U.OFF_PREFIX}${U.addressHash("news@a.com")}` } }]; assert.deepEqual([...await again.suppressed()], ["news@a.com"]); offRows = [];
+  // The test email: only DanzStak's own press mailbox, a real unsubscribe link, no ledger; refused after its Unsubscribe is pressed.
+  const TO = "press+unsub-test1@danzstak.com", mails = [], ran = writes.length, quiet = { send: async () => ({}) };
+  const tester = L.createPressStore({ db, s3, ses: quiet, D, S3, SES, env, fetcher }), sendTest = async raw => { mails.push(raw); };
+  for (const to of ["news@a.com", "press@danzstak.com", "press+unsub-test@danzstak.com.evil.com", "x@y.com,press+unsub-test@danzstak.com", "press+unsub-test@danzstak.com\r\nBcc: x@y.com", "", undefined]) assert.equal((await P.runPressTest({ store: tester, send: sendTest, to })).stopped, "NOT_OUR_ADDRESS");
+  assert.equal(mails.length, 0);
+  assert.deepEqual(await P.runPressTest({ store: tester, send: sendTest, to: TO }), { test: true, sent: 1, stopped: "DONE" });
+  assert.match(mails[0], /^To: press\+unsub-test1@danzstak\.com\r$/m); assert.match(mails[0], /^Subject: TEST:/m);
+  assert.equal(U.readPressToken(/unsubscribe\/(p\.[A-Za-z0-9_-]+)>/.exec(mails[0])[1], keyRow.key.S), TO, "the link opens to that address");
+  offRows = [{ sk: { S: `${U.OFF_PREFIX}${U.addressHash(TO)}` } }];
+  assert.equal((await P.runPressTest({ store: tester, send: sendTest, to: TO })).stopped, "UNSUBSCRIBED"); offRows = [];
+  assert.equal(mails.length, 1); assert.equal(writes.length, ran, "a test writes no ledger row");
   settings = { enabled: { BOOL: false }, storyId: { S: "0mxgs0szb-31f097f6" } };
   st = L.createPressStore({ db, s3, ses, D, S3, SES, env, fetcher });
   assert.equal(await st.story(), null, "switch off: no story, nothing sends");
