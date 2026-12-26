@@ -5,12 +5,12 @@
 // the published Signal story. The story is read from The Signal's public page (api.danzstak.com/signal/story/<id>), so
 // a story that isn't public yet sends nothing. Addresses come only from the private contact store
 // (contacts/outlets.json); the ledger keeps a hash of each address, never the address.
-import { createHash } from "node:crypto";
+import { addressHash, newUnsubKey, OFF_PREFIX, PRESS_UNSUBSCRIBE, pressToken, UNSUB_KEY } from "./press-unsub.mjs";
 import { RELEASE, runPress } from "./press-autosend.mjs";
 
 const SIGNAL_API = "https://api.danzstak.com";
 const LEDGER = `press#${RELEASE.id}`;
-export const addressHash = email => createHash("sha256").update(`press:${String(email).trim().toLowerCase()}`).digest("hex").slice(0, 32);
+export { addressHash };
 
 export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch }) {
   const memory = env.MEMORY_TABLE, directory = env.DIRECTORY_TABLE, contacts = env.CONTACTS_BUCKET;
@@ -41,6 +41,15 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
     if (outletsCache) return outletsCache;
     const object = await s3.send(new S3.GetObjectCommand({ Bucket: contacts, Key: "contacts/outlets.json" }));
     return outletsCache = JSON.parse(await object.Body.transformToString());
+  };
+  // One key for every link, made once: an old email's link keeps working after later runs.
+  let unsubKey = "";
+  const getUnsubKey = async () => {
+    if (unsubKey) return unsubKey;
+    const Key = { pk: { S: "settings" }, sk: { S: UNSUB_KEY } }, read = async () => (await db.send(new D.GetItemCommand({ TableName: memory, Key, ConsistentRead: true }))).Item?.key?.S || "";
+    let key = await read();
+    if (!key) { try { await db.send(new D.PutItemCommand({ TableName: memory, Item: { ...Key, key: { S: newUnsubKey() } }, ConditionExpression: "attribute_not_exists(pk)" })); } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } key = await read(); }
+    return unsubKey = key;
   };
   const toByHost = new Map();
   return {
@@ -79,7 +88,18 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
       return rows;
     },
     async sent() { return new Set((await getLedger()).map(item => item.sk.S).filter(sk => !sk.startsWith("#"))); },
-    async suppressed() { return new Set((await getSuppression()).keys()); },
+    // SES's list, and every outlet that pressed Unsubscribe (kept as a hash, matched to the addresses in the contact store).
+    async suppressed() {
+      const off = new Set(); let start;
+      do {
+        const page = await db.send(new D.QueryCommand({ TableName: memory, KeyConditionExpression: "pk = :pk AND begins_with(sk, :off)", ExpressionAttributeValues: { ":pk": { S: "settings" }, ":off": { S: OFF_PREFIX } }, ExclusiveStartKey: start, ConsistentRead: true }));
+        for (const item of page.Items || []) off.add(item.sk.S.slice(OFF_PREFIX.length)); start = page.LastEvaluatedKey;
+      } while (start);
+      const all = new Set((await getSuppression()).keys());
+      for (const outlet of Object.values(await outletsJson())) { const to = String(outlet?.to || "").trim().toLowerCase(); if (to && off.has(addressHash(to))) all.add(to); }
+      return all;
+    },
+    async unsubscribeLink(to) { return `${PRESS_UNSUBSCRIBE}${pressToken(to, await getUnsubKey())}`; },
     async sentToday(day) {
       const item = (await db.send(new D.GetItemCommand({ TableName: memory, Key: { pk: { S: LEDGER }, sk: { S: `#day#${day}` } }, ConsistentRead: true }))).Item;
       return Number(item?.backlog?.N || 0);

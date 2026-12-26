@@ -12,8 +12,8 @@
 // - Newly verified outlets go first, within the hour. Outlets verified before go BACKLOG_PER_DAY a San Francisco day.
 // - Brakes: no send after any complaint on this release; no send once bounces pass BOUNCE_BRAKE of a batch of at least
 //   BRAKE_MIN. A braked day waits for the next one; the owner hears about it in the report.
-// - Every email: From press@danzstak.com, DanzStak's postal address, a one-click unsubscribe (List-Unsubscribe with
-//   mailto and List-Unsubscribe-Post), "Precedence: bulk". No tracking pixels.
+// - Every email: From press@danzstak.com, DanzStak's postal address, a one-click unsubscribe (press-unsub.mjs: an https link
+//   first, as one-click asks for, and mailto second), "Precedence: bulk". No tracking pixels.
 
 export const RELEASE = Object.freeze({
   id: "signal-2026-12-30",
@@ -90,10 +90,10 @@ const word = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer
 const b64 = text => Buffer.from(text, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n").trimEnd();
 
 // The email: the story as written, its link, contact lines and the unsubscribe. Raw MIME for SES.
-export function releaseMail({ story, link, to, outletName = "", boundary = "danzstak-press" }) {
+export function releaseMail({ story, link, to, outletName = "", unsubscribeLink = "", boundary = "danzstak-press" }) {
   const subject = headerText(story.headline).slice(0, 180);
   const paras = String(story.body).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-  const unsubscribe = `mailto:${REPLY_TO}?subject=unsubscribe`;
+  const unsubscribe = String(unsubscribeLink); if (!/^https:\/\/api\.danzstak\.com\/outreach\/unsubscribe\/p\.[A-Za-z0-9_-]+$/.test(unsubscribe)) throw new Error("no unsubscribe link"); // no email goes without a working one
   const why = `You are getting this because ${outletName ? headerText(outletName) + " lists" : "your outlet lists"} this address for news on its own website. Reply "unsubscribe" or use the link below and we will not write again.`;
   const text = ["FOR IMMEDIATE RELEASE", "", subject, "", ...paras.flatMap(p => [p, ""]), `Read it on The Signal: ${link}`, "", "Media contact:", "DanzStak", REPLY_TO, "https://danzstak.com", "", "###", "", why, `Unsubscribe: ${unsubscribe}`, POSTAL_ADDRESS].join("\n");
   const html = `<!doctype html><html><body style="margin:0;padding:24px;font:15px/1.55 Georgia,'Times New Roman',serif;color:#111">`
@@ -102,7 +102,7 @@ export function releaseMail({ story, link, to, outletName = "", boundary = "danz
     + `<p><a href="${esc(link)}">Read it on The Signal</a></p><p style="font:13px Arial,sans-serif">Media contact:<br>DanzStak<br>${esc(REPLY_TO)}<br><a href="https://danzstak.com">danzstak.com</a></p><p>###</p>`
     + `<p style="font:12px Arial,sans-serif;color:#555">${esc(why)}<br><a href="${esc(unsubscribe)}">Unsubscribe</a><br>${esc(POSTAL_ADDRESS)}</p></body></html>`;
   const lines = [`From: ${FROM}`, `To: ${to}`, `Reply-To: ${REPLY_TO}`, `Subject: ${word(subject)}`, "MIME-Version: 1.0", "Precedence: bulk",
-    `List-Unsubscribe: <${unsubscribe}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
+    `List-Unsubscribe: <${unsubscribe}>, <mailto:${REPLY_TO}?subject=unsubscribe>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
     `Content-Type: multipart/alternative; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64(text),
     `--${boundary}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64(html), `--${boundary}--`, ""];
   return { subject, text, html, raw: lines.join("\r\n") };
@@ -128,7 +128,7 @@ export async function runPress({ store, send, now = () => Date.now(), log = () =
   for (const outlet of queue) {
     if (!(await store.claim(outlet.host, outlet.lane, sfDay(now())))) continue;
     try {
-      const mail = releaseMail({ story, link: story.link, to: outlet.to, outletName: outlet.name });
+      const mail = releaseMail({ story, link: story.link, to: outlet.to, outletName: outlet.name, unsubscribeLink: await store.unsubscribeLink(outlet.to) });
       await send(mail.raw, { host: outlet.host, release: RELEASE.id });
       await store.sentOk(outlet.host);
       report.sent++; report[outlet.lane]++;
