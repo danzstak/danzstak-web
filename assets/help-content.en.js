@@ -76,10 +76,10 @@
         "Each message he writes uses one of your questions for the day. DanzStak doesn't keep the message or anyone's name." ] },
       { id: "beforeSign", q: "How do I check an agreement before I sign?", a: [
         { price: "Free" },
-        "Tap Sigmund, then the paperclip beside the box, and attach the agreement: a PDF, a text file or photos of the pages. Up to 3 files, 10 pages each. Then ask him what to look at.",
-        "Sigmund lays it out in plain words, points to fees, paying to play, who keeps the rights, how long it lasts and how to leave, says what is missing, and suggests what to ask for.",
+        "Ask Sigmund about any part you're unsure of: paste the words, up to 1,000 characters at a time. He explains them simply and suggests what to ask for. Each time uses one of your questions for the day.",
+        "Look for five things: fees, paying to play, who keeps the rights, how long it lasts and how to leave.",
         "These are suggestions, not legal advice, and he never tells you to sign or not to sign. He can miss things. Have a music lawyer read it all before you sign.",
-        "The file goes to the AI service that writes his answer and stays in your own private folder. Forget my chats and notes deletes it. It uses one of your questions for the day." ] },
+        "Giving him the whole agreement as a file is part of the paid Sigmund. It isn't on sale yet." ] },
       { id: "numbers", q: "How does My Numbers work?", a: [
         { price: "Free" },
         "Music HQ → My Numbers shows the records you sold over 7, 30 or 90 days, by release, by format and by day.",

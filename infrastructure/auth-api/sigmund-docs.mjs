@@ -11,7 +11,8 @@
 // server, when a file is read). Files sit in the member's own private folder, users/<their media prefix>/sigmund/: never
 // public (the media bucket only serves signed URLs), erased with the rest of users/ when the member deletes the account
 // (account-eraser.mjs MEDIA_FOLDERS), and deleted with "Forget my chats and notes". Logs carry counts only: never a file
-// name, never what a file says. Nothing in a file is used to teach Sigmund or shown to anyone else.
+// name, never what a file says. Files belong to the paid Sigmund (owner 26 Dec 2026: "no attachments are for the paid
+// version"); until it is sold only his own two accounts have them ("yes keep attachments for me to demo", house-accounts.mjs). Nothing in a file is used to teach Sigmund or shown to anyone else.
 import { connectorKey } from "./sigmund-connectors.mjs";
 
 export const DOCS_CONNECTOR = "docs";
@@ -32,10 +33,10 @@ export const docKeyPattern = prefix => new RegExp(`^users/${prefix}/sigmund/[a-f
 
 // What the member sees when a file can't be read, in the four Help languages.
 export const DOC_WORDS = Object.freeze({
-  en: { off: "Reading files isn't on yet.", type: "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).", audio: "Sigmund doesn't take music or video files.", big: "That file is too big. Up to 4.5 MB and 10 pages each.", many: "Up to 3 files a question.", day: "That's 10 files for today. Try again tomorrow.", gone: "That file isn't there anymore. Attach it again.", notLegal: "These are suggestions, not legal advice. Have a music lawyer check it before you sign." },
-  it: { off: "La lettura dei file non è ancora attiva.", type: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", audio: "Sigmund non accetta file musicali o video.", big: "Il file è troppo grande. Fino a 4,5 MB e 10 pagine ciascuno.", many: "Fino a 3 file per domanda.", day: "Hai già usato 10 file oggi. Riprova domani.", gone: "Quel file non c'è più. Allegalo di nuovo.", notLegal: "Sono suggerimenti, non consulenza legale. Fallo controllare a un avvocato musicale prima di firmare." },
-  fr: { off: "La lecture des fichiers n'est pas encore active.", type: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", audio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", big: "Ce fichier est trop lourd. Jusqu'à 4,5 Mo et 10 pages chacun.", many: "Jusqu'à 3 fichiers par question.", day: "Tu as utilisé 10 fichiers aujourd'hui. Réessaie demain.", gone: "Ce fichier n'est plus là. Joins-le à nouveau.", notLegal: "Ce sont des suggestions, pas un conseil juridique. Fais-le relire par un avocat spécialisé en musique avant de signer." },
-  es: { off: "La lectura de archivos aún no está activa.", type: "Sigmund lee PDF, texto, CSV y fotos (JPEG, PNG, WebP).", audio: "Sigmund no acepta archivos de música ni de vídeo.", big: "Ese archivo es demasiado grande. Hasta 4,5 MB y 10 páginas cada uno.", many: "Hasta 3 archivos por pregunta.", day: "Ya usaste 10 archivos hoy. Inténtalo mañana.", gone: "Ese archivo ya no está. Adjúntalo de nuevo.", notLegal: "Son sugerencias, no asesoramiento legal. Haz que un abogado de música lo revise antes de firmar." }
+  en: { off: "Reading files isn't on yet.", paid: "Files in Ask Sigmund are part of the paid Sigmund, which isn't on sale yet. You can paste the words instead.", type: "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).", audio: "Sigmund doesn't take music or video files.", big: "That file is too big. Up to 4.5 MB and 10 pages each.", many: "Up to 3 files a question.", day: "That's 10 files for today. Try again tomorrow.", gone: "That file isn't there anymore. Attach it again.", notLegal: "These are suggestions, not legal advice. Have a music lawyer check it before you sign." },
+  it: { off: "La lettura dei file non è ancora attiva.", paid: "I file in Chiedi a Sigmund fanno parte del Sigmund a pagamento, che non è ancora in vendita. Puoi incollare il testo.", type: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", audio: "Sigmund non accetta file musicali o video.", big: "Il file è troppo grande. Fino a 4,5 MB e 10 pagine ciascuno.", many: "Fino a 3 file per domanda.", day: "Hai già usato 10 file oggi. Riprova domani.", gone: "Quel file non c'è più. Allegalo di nuovo.", notLegal: "Sono suggerimenti, non consulenza legale. Fallo controllare a un avvocato musicale prima di firmare." },
+  fr: { off: "La lecture des fichiers n'est pas encore active.", paid: "Les fichiers dans Demande à Sigmund font partie du Sigmund payant, pas encore en vente. Tu peux coller le texte.", type: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", audio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", big: "Ce fichier est trop lourd. Jusqu'à 4,5 Mo et 10 pages chacun.", many: "Jusqu'à 3 fichiers par question.", day: "Tu as utilisé 10 fichiers aujourd'hui. Réessaie demain.", gone: "Ce fichier n'est plus là. Joins-le à nouveau.", notLegal: "Ce sont des suggestions, pas un conseil juridique. Fais-le relire par un avocat spécialisé en musique avant de signer." },
+  es: { off: "La lectura de archivos aún no está activa.", paid: "Los archivos en Pregunta a Sigmund son parte del Sigmund de pago, que aún no está a la venta. Puedes pegar el texto.", type: "Sigmund lee PDF, texto, CSV y fotos (JPEG, PNG, WebP).", audio: "Sigmund no acepta archivos de música ni de vídeo.", big: "Ese archivo es demasiado grande. Hasta 4,5 MB y 10 páginas cada uno.", many: "Hasta 3 archivos por pregunta.", day: "Ya usaste 10 archivos hoy. Inténtalo mañana.", gone: "Ese archivo ya no está. Adjúntalo de nuevo.", notLegal: "Son sugerencias, no asesoramiento legal. Haz que un abogado de música lo revise antes de firmar." }
 });
 export const docWords = language => DOC_WORDS[language] || DOC_WORDS.en;
 
@@ -109,7 +110,7 @@ export function withNotLegal(answer, deal, language) {
 // deps: memoryTable (the connector switch, sigmund-connectors.mjs); tableName (the day count, the Tours table, like his
 // asks); mediaPrefixOf(userId) → the member's 24-hex media prefix; signPut(key, contentType, seconds) → URL;
 // headObject(key) → { bytes, contentType } | null; getObject(key) → Uint8Array; deletePrefix(prefix); randomId() → UUID.
-export function createSigmundDocs({ db, commands, memoryTable, tableName, mediaPrefixOf, signPut, headObject, getObject, deletePrefix, randomId, clock = Date.now, log = () => {} }) {
+export function createSigmundDocs({ db, commands, memoryTable, tableName, mediaPrefixOf, signPut, headObject, getObject, deletePrefix, randomId, allowed = async () => false, clock = Date.now, log = () => {} }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const S = value => ({ S: String(value) });
   const day = () => new Date(clock()).toISOString().slice(0, 10);
@@ -123,6 +124,8 @@ export function createSigmundDocs({ db, commands, memoryTable, tableName, mediaP
       return item?.on?.BOOL === true;
     } catch { return false; } // a switch that can't be read is off
   }
+  const mayUse = async userId => { try { return await allowed(userId) === true; } catch { return false; } }; // the paid plan; unread is no
+  const onFor = async userId => await on() && await mayUse(userId);
   async function usedToday(userId) {
     return Number((await db.send(new GetItemCommand({ TableName: tableName, Key: dayKey(userId), ConsistentRead: true }))).Item?.docs?.N || 0);
   }
@@ -135,6 +138,7 @@ export function createSigmundDocs({ db, commands, memoryTable, tableName, mediaP
   async function sign(userId, files, language) {
     const say = docWords(language);
     if (!await on()) return { status: 403, data: { error: say.off } };
+    if (!await mayUse(userId)) return { status: 403, data: { error: say.paid } };
     if (!Array.isArray(files) || !files.length) return { status: 400, data: { error: say.type } };
     if (files.length > DOCS_PER_QUESTION) return { status: 400, data: { error: say.many } };
     for (const file of files) { const problem = fileProblem(file); if (problem) return { status: problem === "big" ? 413 : 415, data: { error: say[problem] } }; }
@@ -154,6 +158,7 @@ export function createSigmundDocs({ db, commands, memoryTable, tableName, mediaP
   async function load(userId, keys, language) {
     const say = docWords(language);
     if (!await on()) return { status: 403, error: say.off };
+    if (!await mayUse(userId)) return { status: 403, error: say.paid };
     if (!Array.isArray(keys) || !keys.length) return { files: [] };
     if (keys.length > DOCS_PER_QUESTION) return { status: 400, error: say.many };
     const prefix = await prefixOf(userId);
@@ -198,5 +203,5 @@ export function createSigmundDocs({ db, commands, memoryTable, tableName, mediaP
   }
 
   const limits = { perQuestion: DOCS_PER_QUESTION, perDay: DOCS_PER_DAY, maxBytes: DOC_MAX_BYTES, maxImageBytes: DOC_IMAGE_MAX_BYTES, maxPages: DOC_MAX_PAGES, types: Object.keys(DOC_TYPES) };
-  return { on, sign, load, take, giveBack, forgetAll, usedToday, limits };
+  return { on, onFor, sign, load, take, giveBack, forgetAll, usedToday, limits };
 }

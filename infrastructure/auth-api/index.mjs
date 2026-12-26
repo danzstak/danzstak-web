@@ -76,6 +76,7 @@ import { CALLS_KEY, callsForMembers, gigsForAnyone } from "./sigmund-gigs.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
+import { isHouseAccount } from "./house-accounts.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { pushEveryNotice } from "./notice-push.mjs";
@@ -493,7 +494,7 @@ const sigmundData = () => sigmundDataInstance ||= createSigmundData({
 let sigmundDocsInstance = null;
 const sigmundDocs = () => sigmundDocsInstance ||= createSigmundDocs({
   db, commands: { GetItemCommand, UpdateItemCommand }, memoryTable: "DANZSTAK-Sigmund", tableName: toursTable,
-  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId), allowed: async userId => isHouseAccount(userId),
   signPut: (key, contentType, seconds) => signedMediaPut(key, seconds),
   async headObject(key) {
     try { const head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key })); return { bytes: Number(head.ContentLength || 0), contentType: head.ContentType || "" }; }

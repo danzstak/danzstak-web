@@ -8,6 +8,7 @@
 - Asked "Should I write up the $30 plan with 300 questions a month and credits for extra?": "yes make the plan for that"
 - "in the pay for sigmund add 1 press release as well"
 - On reading an agreement before signing: "i think this should be for the paid version of sigmund"
+- Asked if members keep attaching files free until then: "no attachments are for the paid version"; for the Eroticon and DanzStak accounts: "yes keep attachments for me to demo"
 - Asked "does Sigmund only write the press release, or also send it to outlets?": "Write and send"
 - "but not chrges ever on the eroticon and danzstak account for any product"
 
@@ -19,7 +20,7 @@ The rest is Claude's proposal.
 |---|---|---|
 | Questions | 10 a day (members have 30 today) | 300 a month |
 | Club pitches | Pay as today | 10 a month: the contact, the booking email and its one follow-up |
-| Agreements | Free until the plan is on sale. To ask the owner: does it close for free members that day? | Sigmund reads a festival, label or distributor agreement and makes suggestions |
+| Files in Ask Sigmund | No. Pasting words still works | Yes: agreements, riders, statements, screenshots. Sigmund reads them and makes suggestions |
 | Press release | Pay as today | 1 a month: Sigmund writes it, and after the artist's yes it goes to The Signal's outlets (sold alone at $29, $31.74 with the fee) |
 | More | Wait for tomorrow | Credits (approved 18 Dec): 50 for $6.30, 150 for $13.72, 500 for $37.10. More pitches at today's prices |
 

@@ -70,10 +70,10 @@
         "Ogni messaggio che scrive usa una delle tue domande del giorno. DanzStak non conserva il messaggio né i nomi." ] },
       { id: "beforeSign", q: "Come controllo un accordo prima di firmare?", a: [
         { price: "Gratis" },
-        "Tocca Sigmund, poi la graffetta accanto al campo, e allega l'accordo: un PDF, un file di testo o le foto delle pagine. Fino a 3 file, 10 pagine ciascuno. Poi chiedigli cosa guardare.",
-        "Sigmund te lo spiega con parole semplici, ti indica costi, pagare per suonare, a chi restano i diritti, quanto dura e come uscirne, ti dice cosa manca e suggerisce cosa chiedere.",
+        "Chiedi a Sigmund di ogni parte che non ti convince: incolla il testo, fino a 1.000 caratteri alla volta. Te lo spiega con parole semplici e suggerisce cosa chiedere. Ogni volta usa una delle tue domande del giorno.",
+        "Guarda cinque cose: costi, pagare per suonare, a chi restano i diritti, quanto dura e come uscirne.",
         "Sono suggerimenti, non un parere legale, e non ti dice mai di firmare o di non firmare. Può sfuggirgli qualcosa. Prima di firmare, fai leggere tutto a un avvocato musicale.",
-        "Il file va al servizio di IA che scrive la risposta e resta nella tua cartella privata. Dimentica chat e note lo cancella. Usa una delle tue domande del giorno." ] },
+        "Dargli l'intero accordo come file fa parte del Sigmund a pagamento. Non è ancora in vendita." ] },
       { id: "numbers", q: "Come funziona I miei numeri?", a: [
         { price: "Gratis" },
         "Music HQ → I miei numeri mostra i dischi venduti in 7, 30 o 90 giorni, per uscita, per formato e per giorno.",

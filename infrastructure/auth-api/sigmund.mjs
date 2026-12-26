@@ -521,7 +521,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const [history, notes, list] = memory ? await Promise.all([memory.history(userId).catch(() => []), memory.notes(userId).catch(() => []), memory.savedList(userId).catch(() => [])]) : [null, null, null];
     // Download my data asks for every saved chat's words; a failed read fails the download's part, never drops a chat quietly.
     const saved = list && wanted === "all" ? await Promise.all(list.map(async chat => ({ ...chat, turns: await memory.savedChat(userId, chat.id) || [] }))) : list;
-    const files = docs && await docs.on() ? { ...docs.limits, leftToday: Math.max(0, docs.limits.perDay - await docs.usedToday(userId)) } : null;
+    const files = docs && await docs.onFor(userId) ? { ...docs.limits, leftToday: Math.max(0, docs.limits.perDay - await docs.usedToday(userId)) } : null;
     return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)), ...(memory ? { memory: true, history, notes, saved } : {}), ...(files ? { files } : {}) });
   }
 

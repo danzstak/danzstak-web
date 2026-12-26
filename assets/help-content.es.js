@@ -70,10 +70,10 @@
         "Cada mensaje que escribe usa una de tus preguntas del día. DanzStak no guarda el mensaje ni los nombres." ] },
       { id: "beforeSign", q: "¿Cómo reviso un contrato antes de firmar?", a: [
         { price: "Gratis" },
-        "Toca Sigmund, luego el clip junto al cuadro, y adjunta el contrato: un PDF, un archivo de texto o fotos de las páginas. Hasta 3 archivos, 10 páginas cada uno. Después pregúntale en qué fijarte.",
-        "Sigmund te lo explica con palabras sencillas, te señala costes, pagar por tocar, quién se queda con los derechos, cuánto dura y cómo salir, dice lo que falta y sugiere qué pedir.",
+        "Pregunta a Sigmund por cada parte que no tengas clara: pega el texto, hasta 1.000 caracteres cada vez. Te lo explica con palabras sencillas y sugiere qué pedir. Cada vez usa una de tus preguntas del día.",
+        "Mira cinco cosas: costes, pagar por tocar, quién se queda con los derechos, cuánto dura y cómo salir.",
         "Son sugerencias, no asesoramiento legal, y nunca te dice que firmes ni que no firmes. Se le puede escapar algo. Antes de firmar, que lo lea todo un abogado musical.",
-        "El archivo va al servicio de IA que escribe su respuesta y se queda en tu carpeta privada. Olvidar mis chats y notas lo borra. Usa una de tus preguntas del día." ] },
+        "Darle el contrato entero como archivo es parte del Sigmund de pago. Aún no está a la venta." ] },
       { id: "numbers", q: "¿Cómo funciona Mis números?", a: [
         { price: "Gratis" },
         "Music HQ → Mis números muestra los discos que vendiste en 7, 30 o 90 días, por lanzamiento, por formato y por día.",
