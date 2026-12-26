@@ -8,7 +8,8 @@
 //   the directory is still verified and not rejected or left (owner 25 Dec: "Deliver to all addresses"; the DACH
 //   addresses go too). Only an address on the shared suppression list (unsubscribed, bounced, complained) never goes.
 // - Each outlet gets each release once, ever: the send ledger is written (with a condition) before the email goes; a
-//   send that fails on our side gives the slot back.
+//   send that SES refuses gives the slot back. Once SES has taken the email, the slot is never given back, even if
+//   recording it fails (the claimed row keeps it out of every later run). An address listed under two sites gets it once.
 // - Newly verified outlets go first, within the hour. Outlets verified before go BACKLOG_PER_DAY a San Francisco day.
 // - Brakes: no send after any complaint on this release; no send once bounces pass BOUNCE_BRAKE of a batch of at least
 //   BRAKE_MIN. A braked day waits for the next one; the owner hears about it in the report.
@@ -43,8 +44,9 @@ export function deskAddress(raw) {
 }
 
 // Who gets the release now. outlets: contacts/outlets.json (host -> {to, verdict}); rows: host -> {verdict, status,
-// outletStatus, verifiedAt}; sent: hosts already sent this release.
-export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(), suppressed = new Set(), sentToday = 0, now = Date.now() }) {
+// outletStatus, verifiedAt}; sent: hosts already sent this release; sentTo: addresses already sent this release (an
+// address listed under two sites gets it once, even when the two come up on different runs).
+export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(), sentTo = new Set(), suppressed = new Set(), sentToday = 0, now = Date.now() }) {
   const fresh = [], backlog = [], skipped = {};
   const skip = why => { skipped[why] = (skipped[why] || 0) + 1; };
   const seenTo = new Set();
@@ -57,7 +59,7 @@ export function pickRecipients({ outlets = {}, rows = new Map(), sent = new Set(
     const to = deskAddress(entry.to);
     if (!to) { skip("notDesk"); continue; }
     if (suppressed.has(to)) { skip("suppressed"); continue; }
-    if (seenTo.has(to)) { skip("sameAddress"); continue; }
+    if (seenTo.has(to) || sentTo.has(to)) { skip("sameAddress"); continue; }
     seenTo.add(to);
     const since = Date.parse(row.verifiedAt || entry.checkedAt || "");
     const item = { host, to, name: row.name || host, verifiedAt: row.verifiedAt || entry.checkedAt || "" };
@@ -111,14 +113,14 @@ export function releaseMail({ story, link, to, outletName = "", unsubscribeLink 
 // One pass: pick, brake-check, claim each slot, send, record. store and send are injected (tests use fakes).
 // countOnly (the dry run): picks and counts who would get it, even before the story is out, and sends nothing.
 export async function runPress({ store, send, now = () => Date.now(), log = () => {}, countOnly = false }) {
-  const report = { release: RELEASE.id, at: new Date(now()).toISOString(), stopped: "", sent: 0, fresh: 0, backlog: 0, failed: 0, waiting: 0, skipped: {} };
+  const report = { release: RELEASE.id, at: new Date(now()).toISOString(), stopped: "", sent: 0, fresh: 0, backlog: 0, failed: 0, unrecorded: 0, waiting: 0, skipped: {} };
   const story = await store.story();
   const open = releaseOpen(story, now());
   if (!open && !countOnly) { report.stopped = "NOT_PUBLISHED"; return report; }
   const counts = await store.counts();
   const brake = brakeReason(counts);
   if (brake && !countOnly) { report.stopped = brake; return report; }
-  const picked = pickRecipients({ outlets: await store.outlets(), rows: await store.rows(), sent: await store.sent(), suppressed: await store.suppressed(), sentToday: await store.sentToday(sfDay(now())), now: now() });
+  const picked = pickRecipients({ outlets: await store.outlets(), rows: await store.rows(), sent: await store.sent(), sentTo: store.sentTo ? await store.sentTo() : new Set(), suppressed: await store.suppressed(), sentToday: await store.sentToday(sfDay(now())), now: now() });
   Object.assign(report, { waiting: picked.waiting, skipped: picked.skipped });
   if (countOnly) {
     Object.assign(report, { stopped: open ? (brake || "COUNT_ONLY") : "NOT_PUBLISHED", wouldSendNow: Math.min(BATCH, picked.fresh.length + picked.backlog.length), freshReady: picked.fresh.length, backlogToday: picked.backlog.length, eligible: picked.fresh.length + picked.backlog.length + picked.waiting });
@@ -130,12 +132,14 @@ export async function runPress({ store, send, now = () => Date.now(), log = () =
     try {
       const mail = releaseMail({ story, link: story.link, to: outlet.to, outletName: outlet.name, unsubscribeLink: await store.unsubscribeLink(outlet.to) });
       await send(mail.raw, { host: outlet.host, release: RELEASE.id });
-      await store.sentOk(outlet.host);
-      report.sent++; report[outlet.lane]++;
     } catch (error) {
       await store.release(outlet.host);
       report.failed++; log("press send failed", outlet.host, error?.name || "error");
+      continue;
     }
+    // SES has the email now: whatever happens next, the slot stays taken so the outlet never gets it twice.
+    report.sent++; report[outlet.lane]++;
+    try { await store.sentOk(outlet.host); } catch (error) { report.unrecorded++; log("press sent, not recorded", outlet.host, error?.name || "error"); }
   }
   report.stopped = queue.length ? "DONE" : "NOTHING_TO_SEND";
   return report;
