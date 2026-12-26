@@ -3,8 +3,8 @@
 // every morning", "4 things every morning. night stalk, verify, insert, system check", "all before 9am so between
 // 2am-9am sigmud is busy"). Pure functions, no service calls.
 //
-// The finder runs four times a night (rule DANZSTAK-Sigmund-Finder, cron(0 10-13 ? * * *); owner 18 Dec: "5,20 should be the
-// last run 4 runs a night"): 10:00 to 13:00 UTC, which is 2 to 5 a.m. in San Francisco in winter and 3 to 6 a.m. from March
+// The finder runs six times a night (rule DANZSTAK-Sigmund-Finder, cron(0 8-13 ? * * *); owner 26 Dec 2026: yes to two more runs, at
+// midnight and 1 a.m.): 8:00 to 13:00 UTC, which is midnight to 5 a.m. in San Francisco in winter and 1 to 6 a.m. from March
 // to November. Those hours fall on the same calendar
 // day in UTC and in San Francisco, so a night is named by its UTC date and a run by its UTC hour; Admin shows each time
 // in San Francisco time. Each run verifies what it finds on the place's own site and puts only verified finds into the
@@ -14,9 +14,9 @@
 //
 // Nothing here holds an address, a name or a page: counts, times and the run's stop word only.
 
-export const NIGHT_HOURS_UTC = Object.freeze([10, 11, 12, 13]);
+export const NIGHT_HOURS_UTC = Object.freeze([8, 9, 10, 11, 12, 13]);
 export const GRACE_MS = 20 * 60 * 1000;       // a run lasts 15 minutes at most; 20 minutes after its start it is late
-export const RUNS_KEPT = 10;                  // a night's runs kept on ops#sigmund (four scheduled, Run now as well)
+export const RUNS_KEPT = 12;                  // a night's runs kept on ops#sigmund (six scheduled, Run now as well)
 // A run that stopped on one of these did no night stalk: the finder was off, or it couldn't read what it needs to start.
 export const DID_NOT_RUN = Object.freeze(["OFF", "CONNECTORS_UNREAD", "CONNECTOR_OFF:web", "NO_BRAIN", "NO_LEDGER", "NO_SUPPRESSION_LIST"]);
 export const STEPS = Object.freeze(["stalk", "verify", "insert"]);

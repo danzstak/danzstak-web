@@ -101,8 +101,8 @@ const fs = require("node:fs");
   // --- The watch step: the flag goes on his site note with the day first seen, the summary gets the flagged and the
   // cleared sites, and the run counts them. A practice run counts and keeps nothing.
   const pages = site({ "https://zine.example/contact/": { ok: false, reason: "unreachable", status: 404 } });
-  // 54 other sites read yesterday, so a run's share (a week's reads over 28 runs) is three: the three below.
-  const others = Array.from({ length: 54 }, (_, n) => `f${n}.example`);
+  // 82 other sites read yesterday, so a run's share (a week's reads over 42 runs) is three: the three below.
+  const others = Array.from({ length: 82 }, (_, n) => `f${n}.example`);
   const makeStore = before => {
     const saved = [], summaries = [];
     return {

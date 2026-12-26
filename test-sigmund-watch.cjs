@@ -49,9 +49,9 @@ const fs = require("node:fs");
   assert.deepEqual([...held.sites.keys()], ["ok.example"]);
   assert.deepEqual(held.skipped, { dach: 6, platform: 4, own: 2 });
 
-  // --- Every site is read within 7 days: four runs a night, never-read first, then the longest unread.
+  // --- Every site is read within 7 days: six runs a night, never-read first, then the longest unread.
   const hosts = Array.from({ length: 1000 }, (_, i) => `site${String(i).padStart(4, "0")}.example`);
-  assert.equal(W.perRunShare(hosts.length), Math.ceil(1000 / 28));
+  assert.equal(W.perRunShare(hosts.length), Math.ceil(1000 / 42));
   assert.equal(W.perRunShare(0), 0);
   const reads = new Map();
   const times = new Map(hosts.map(host => [host, []]));
@@ -204,7 +204,7 @@ const fs = require("node:fs");
 
   // ----- The step, with a fake store -----
   const recent = new Date(NOW - DAY).toISOString();
-  const others = Array.from({ length: 81 }, (_, n) => `seen${String(n).padStart(2, "0")}.example`);
+  const others = Array.from({ length: 123 }, (_, n) => `seen${String(n).padStart(2, "0")}.example`);
   const snapshot = { sent: ["a-read.example", "b-shut.example", "c-gone.example", ...others], directory: [{ host: "club.de", country: "DE" }, "facebook.com"] };
   pages.set(at("a-read.example"), { ok: true, url: at("a-read.example"), body: homeHtml("a-read.example") });
   pages.set("https://a-read.example/news/feed/", { ok: true, url: "f", body: rss(["DanzStak at the fair", "https://a-read.example/fair/"], ["Pivot your sound", "https://a-read.example/pivot/"], ["DanzStak Tribes", "https://a-read.example/tribes/"]) });
@@ -228,13 +228,13 @@ const fs = require("node:fs");
   let store = makeStore();
   let report = await W.createWatchStep({ fetchPage, store, clock: () => NOW })({ dryRun: true });
   assert.equal(report.stopped, "DONE");
-  assert.equal(report.listed, 84, "DACH sites and platforms stay off the list");
+  assert.equal(report.listed, 126, "DACH sites and platforms stay off the list");
   assert.deepEqual(report.skipped, { dach: 1, platform: 1 });
   assert.equal(report.names, 1, "only owner names of 3 characters or more count");
   assert.deepEqual([report.picked, report.read, report.blocked, report.down, report.moved], [3, 1, 1, 1, 0], "the never-read sites first");
   assert.equal(report.mentions, 2, "a common word alone is no mention");
   assert.equal(report.newMentions, 0, "a dry run keeps nothing");
-  assert.equal(report.readThisWeek, 81);
+  assert.equal(report.readThisWeek, 123);
   assert.equal(report.requests, 5, "home, feed and search on the site that answered; one each on the others");
   assert.deepEqual(writes(store.calls), [], "a dry run writes nothing");
 
@@ -242,7 +242,7 @@ const fs = require("node:fs");
   store = makeStore({ kept: { "https://a-read.example/tribes/": "known" } });
   report = await W.createWatchStep({ fetchPage, store, clock: () => NOW })({ dryRun: false });
   assert.equal(report.newMentions, 1, "a mention already kept isn't new again");
-  assert.equal(report.readThisWeek, 84);
+  assert.equal(report.readThisWeek, 126);
   const saved = writes(store.calls);
   assert.deepEqual(saved.filter(([name]) => name === "keepMention").map(([, page]) => page).sort(), ["https://a-read.example/fair/", "https://a-read.example/tribes/"]);
   assert.deepEqual(saved.filter(([name]) => name === "saveWatchedSite").map(call => call.slice(1)).sort(), [["a-read.example", "read", 1], ["b-shut.example", "blocked", 0], ["c-gone.example", "down", 0]]);

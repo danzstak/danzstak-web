@@ -10,7 +10,7 @@ This file is the finder's spec. It continues spec 53 Part 1b ("Sigmund finds the
 
 ## What the finder does
 
-Five runs a night, at 2, 3, 4, 5 and 6 am Pacific (owner, 14 Dec: "turn him on for 2-6am", "to gather assets"; 17 Dec: "between 2am-9am sigmud is busy", then "Keep 6am run"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
+Six runs a night, at midnight, 1, 2, 3, 4 and 5 am Pacific (owner, 26 Dec: yes to adding midnight and 1 a.m.; before that, 14 Dec: "turn him on for 2-6am", "to gather assets"; 17 Dec: "between 2am-9am sigmud is busy", then "Keep 6am run"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
 1. It reads the kill switch, the brain, the day's spend and the suppression list. If any one is missing, it stops before any search and writes why in the run log.
 2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list. The radio lane also makes up to 6 station-directory lookups (see Sources).
 3. For each result, it opens the place's **own** site, never a listing, a social profile or a paid list.
@@ -30,7 +30,7 @@ Nothing the finder does sends anything to anyone.
 | Lambda and adapters | `infrastructure/auth-api/sigmund-finder-lambda.mjs`, tested by `test-sigmund-finder-lambda.cjs` | part 2 |
 | Template | `infrastructure/sigmund-finder/template.yaml`, tested by `test-sigmund-finder-template.cjs` | part 2 |
 | Lambda | `DANZSTAK-Sigmund-Finder`: Node 22, 900 s, reserved concurrency 1 | part 2 |
-| Schedule | EventBridge rule, `cron(0 10-14 ? * * *)`: 10:00-14:00 UTC, 2-6 am Pacific in winter and 3-7 am from March to November (a rule's cron is UTC). Five runs a night, 300 searches at most, inside the day's 400 (owner 17 Dec: "between 2am-9am sigmud is busy"; verify, insert and the morning check follow by 9). Was `cron(0 10-13 ? * * *)` until 17 Dec, `rate(3 hours)` until 14 Dec. **Created DISABLED** | part 2 |
+| Schedule | EventBridge rule, `cron(0 8-13 ? * * *)`: 8:00-13:00 UTC, midnight-5 am Pacific in winter and 1-6 am from March to November (a rule's cron is UTC). Six runs a night share the day's 400 searches and $3 (owner 26 Dec: yes to two more runs; owner 17 Dec: "between 2am-9am sigmud is busy"; verify, insert and the morning check follow by 9). Was `cron(0 10-13 ? * * *)` from 18 to 26 Dec and until 17 Dec, `cron(0 10-14 ? * * *)` for a day between, `rate(3 hours)` until 14 Dec. **Created DISABLED** | part 2 |
 | Kill switch | `finderEnabled` on `settings` / `switch` in his own table DANZSTAK-Sigmund (missing = off). Until part 3b it was on the `ops#sigmund` record in DANZSTAK-Sessions, which turns nothing on any more. | parts 2, 3b |
 | Brain | private bucket `danzstak-sigmund-private`, prefix `finder/` (cities, lanes, search templates, each lane's cursor). Never in this repo. Without it, the run stops with `NO_BRAIN`. | part 3 |
 | Ledger | one item per host, `place#<host>` / `now` in DANZSTAK-Sigmund, with the judge's code, `recheckAfter`, the lane's kind and how he found it, and a `log#<time>` line for each look (kept 2 years). Until part 3b it was `sigmund#seen:<host>` in DANZSTAK-Sessions. Kept apart from the directory table, so directory scans and totals never see it. | parts 2, 3b |
@@ -970,7 +970,7 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
 
    **Built so far (SIGMUND-WATCH part 2, 16 Dec):**
    - **The step.** The watch runs in each finder run after the inbox, before the brain and the hunt, while the `watch` and `web` switches are on.
-   - **Its limits are Claude's choice, not the owner's:** 4 minutes, 75 sites, 300 requests and 6 sites at once a run. At 4 runs a night that is about 2,100 sites a week. A list longer than that can't all be read in a week, and Admin says how many sites are over a week unread.
+   - **Its limits are Claude's choice, not the owner's:** 4 minutes, 75 sites, 300 requests and 6 sites at once a run. At 6 runs a night that is about 3,150 sites a week. A list longer than that can't all be read in a week, and Admin says how many sites are over a week unread.
    - **The first list (owner 16 Dec: "The list of sites would be the emails that was sent out for the outleta press release"):** the 2,087 outlets the launch release went to, 11–15 Dec, written by the managing session on 16 Dec as `contacts/touched-hosts.json` (hosts and send dates only, kind `sent`; San Francisco time). None is in DE, AT, CH or LI. The watch reads it once this PR is merged and the finder update is on.
    - **What Admin shows:** the last run's counts (read, turned him away, didn't answer, moved, over a week unread) and the newest mentions (up to 20), each linking to its own page.
    - **A practice run** reads and counts, and keeps nothing.
