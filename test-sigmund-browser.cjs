@@ -63,7 +63,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
   const EPK = "https://danzstak.com/epk.html", sent = { type: "act", kit, epkUrl: "" };
   hear.installed({ reason: "update" }); assert.equal(opened.length, 0); hear.installed({ reason: "install" }); assert.deepEqual(opened, ["chrome-extension://x/welcome.html"]);
   assert.deepEqual(await say(sent, EPK), { ok: false, reason: "consent" }); assert.deepEqual(session, {}, "nothing kept before the yes"); assert.equal(opened.length, 2, "the question is shown instead");
-  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 9 }, "only the yes itself outlives the browser");
+  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 10 }, "only the yes itself outlives the browser");
   assert.deepEqual(await say(sent, EPK), { ok: true, reason: "" }); assert.equal(session.act.artistName, "Night Shift");
   const photo = { name: "Live", type: "image/jpeg", data: "/9j/AAAA" }; await say({ ...sent, photos: [photo, { ...photo, type: "text/html" }] }, EPK); assert.deepEqual(session.photos.map(item => item.name), ["Live.jpg"]); await say(sent, EPK); assert.equal(session.photos.length, 1, "the same act keeps its photos"); await say({ ...sent, kit: { ...kit, artistName: "Other" } }, EPK); assert.equal(session.photos.length, 0, "another act's photos never stay behind"); assert.deepEqual(await say(sent, "https://danzstak.com/booking.html?tab=calls"), { ok: true, reason: "" });
   for (const [message, url] of [[sent, "https://danzstak.com/shows.html"], [sent, "https://danzstak.com/setlists.html"], [sent, "https://evil.example/epk.html"], [{ type: "act", kit: {} }, EPK], [{ type: "constructor" }, EPK], [null, EPK]]) assert.deepEqual(await say(message, url), { ok: false, reason: "nothing" });
@@ -72,7 +72,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
   local.agreed = 4; assert.equal(await box.sigmundAgreed.has(), false, "a changed text is asked again");
 
   // The page's side: before the yes, not even the details leave the page.
-  const passed = [], answers = [], page = vm.createContext({ location: { origin: "https://danzstak.com" }, CustomEvent: class {}, document: { documentElement: { dataset: {} }, dispatchEvent() {} }, sigmundAgreed: { has: async () => page.yes }, chrome: { runtime: { sendMessage: async message => { passed.push(message); if (page.gone) throw new Error("Extension context invalidated."); return { ok: page.yes, reason: page.yes ? "" : "consent" }; } } } });
+  const passed = [], answers = [], page = vm.createContext({ location: { origin: "https://danzstak.com" }, CustomEvent: class {}, document: { documentElement: { dataset: {} }, dispatchEvent() {} }, sigmundAgreed: { has: async () => page.yes }, chrome: { runtime: { onMessage: { addListener() {} }, sendMessage: async message => { passed.push(message); if (page.gone) throw new Error("Extension context invalidated."); return { ok: page.yes, reason: page.yes ? "" : "consent" }; } } } });
   page.window = page; page.addEventListener = (_, run) => { page.hear = run; }; page.postMessage = message => answers.push({ ...message }); page.yes = false; vm.runInContext(code("handoff"), page);
   const tap = data => page.hear({ source: vm.runInContext("window", page), origin: "https://danzstak.com", data });
   await tap({ type: "danzstak:act", kit, epkUrl: "" }); assert.equal(JSON.stringify(passed), '[{"type":"ask"}]'); assert.deepEqual(answers.pop(), { type: "danzstak:sigmund-answer", ok: false, reason: "consent" });

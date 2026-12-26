@@ -72,6 +72,12 @@
     const seen = new Set(), pieces = (Array.isArray(found) ? found : []).filter(piece => ["intro", "about", "pinned", "post1", "post2", "post3"].includes(piece?.id) && typeof piece.text === "string" && !seen.has(piece.id) && seen.add(piece.id)).map(({ id, text }) => ({ id, text: text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim().slice(0, 2000) })).filter(piece => piece.text);
     return pieces.length ? pieces : null;
   }
-  const api = { makeover, message, personal, act, release, photos, gig, page, press, royalty };
+  // What the member filled in here for facebook-page.html: their aim, their wish, the words they marked and the pictures they took. Known parts only.
+  function pageask(found) {
+    const text = (value, most) => typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim().slice(0, most) : "", pick = (value, list) => list.includes(value) ? value : "";
+    const ask = { goal: pick(found?.goal, ["book", "listen", "tickets", "merch", "press", "move"]), want: text(found?.want, 1000), now: text(found?.now, 6000), language: pick(found?.language, ["en", "it", "fr", "es"]), pictures: (Array.isArray(found?.pictures) ? found.pictures : []).filter(shot => typeof shot === "string" && shot.length <= 2500000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(shot)).slice(0, 3) };
+    return ask.goal || ask.want || ask.now || ask.pictures.length ? ask : null;
+  }
+  const api = { pageask, makeover, message, personal, act, release, photos, gig, page, press, royalty };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);
