@@ -1,7 +1,7 @@
 "use strict";
 // Post a gig (docs/tasks/75-post-a-gig.md): anyone with an account, a gig that says what it pays, checked before it goes up; bands' pitches reach
 // the poster and nobody's address is shown; scams are refused, reported and hidden; closing or leaving DanzStak takes everything along.
-const assert = require("node:assert/strict"), fs = require("node:fs"), read = file => fs.readFileSync(`${__dirname}/${file}`, "utf8");
+const assert = require("node:assert/strict"), fs = require("node:fs"), read = file => fs.readFileSync(`${__dirname}/${file}`, "utf8").replace(/\r\n/g, "\n");
 (async () => {
   const P = await import("./infrastructure/auth-api/posted-gigs.mjs"), G = await import("./infrastructure/auth-api/sigmund-gigs.mjs"), table = new Map(), notices = [], reports = [], id = n => `${n}`.repeat(8) + "-1111-4111-8111-111111111111", [bar, band, other, third, fourth] = [1, 2, 3, 4, 5].map(id), k = item => `${item.userId.S}|${item.tourId.S}`;
   const command = kind => class { constructor(input) { this.kind = kind; this.input = input; } }, commands = Object.fromEntries(["GetItem", "PutItem", "DeleteItem", "Query", "UpdateItem"].map(name => [`${name}Command`, command(name)])), no = () => Object.assign(new Error("no"), { name: "ConditionalCheckFailedException" });
