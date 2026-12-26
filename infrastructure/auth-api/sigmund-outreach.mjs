@@ -16,6 +16,7 @@
 // - Caps: SEND_CAPS a San Francisco day for each way. One follow-up for a roundup, only 14 days after its pitch, and
 //   only when no answer came. Brakes (BRAKES): no send after any complaint, or once bounces pass 4% of 50 or more sent.
 // - The connector starts off (sigmund-connectors.mjs); off, nothing sends.
+import { addressHash, OFF_PREFIX, PRESS_TOKEN, readPressToken, UNSUB_KEY } from "./press-unsub.mjs";
 import { DACH_HOLD } from "./dach-hold.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { connectorKey } from "./sigmund-connectors.mjs";
@@ -247,6 +248,15 @@ export function createSigmundOutreach({ db, commands, memoryTable = MEMORY_TABLE
     const token = path.slice(UNSUBSCRIBE_PREFIX.length);
     const html = (statusCode, body) => ({ statusCode, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" }, body });
     if (!["GET", "POST"].includes(method)) return { statusCode: 405, headers: { "content-type": "text/plain" }, body: "Method not allowed." };
+    // A press release Sigmund sent by himself (press-unsub.mjs): the address is sealed in the link.
+    if (PRESS_TOKEN.test(token)) {
+      const kept = (await db.send(new GetItemCommand({ TableName: memoryTable, Key: { pk: S("settings"), sk: S(UNSUB_KEY) }, ConsistentRead: true }))).Item, to = readPressToken(token, kept?.key?.S);
+      if (!to) return html(404, unsubscribePage("en", "gone"));
+      if (method === "GET") return html(200, unsubscribePage("en", "ask", `${OUTREACH_SITE}${path}`));
+      await db.send(new PutItemCommand({ TableName: memoryTable, Item: { pk: S("settings"), sk: S(`${OFF_PREFIX}${addressHash(to)}`), at: S(iso()) } }));
+      await suppress(to, "recipient_opt_out", "press_release");
+      return html(200, unsubscribePage("en", "done"));
+    }
     if (!/^[a-f0-9]{96}$/.test(token)) return html(404, unsubscribePage("en", "gone"));
     const item = await getItem(`unsub#${createHash("sha256").update(`outreach-unsubscribe:${token}`).digest("hex")}`);
     if (!item?.to?.S) return html(404, unsubscribePage("en", "gone"));
