@@ -24,6 +24,6 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   const ask = async question => (await handle({ rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ question, language: "en" }) })).statusCode;
   for (const q of ["whats the difference between a goal and an aim", "is this libel", "how do i press vinyl"]) assert.equal(await ask(q), 200, q);
   assert.deepEqual(systems.map(text => text.includes("your public relations course")), [true, true, false]);
-  assert.ok(sorted[0].schema.required.includes("courses")); assert.deepEqual(sorted[0].schema.properties.courses.items.enum, ["press", "pr", "events"]); assert.match(sorted[0].system, /An act looking for gigs isn't events/);
+  assert.ok(sorted[0].schema.required.includes("courses")); assert.deepEqual(sorted[0].schema.properties.courses.items.enum, ["press", "pr", "events", "platforms"]); assert.match(sorted[0].system, /An act looking for gigs isn't events/);
   console.log("Sigmund's public relations course: the six APR objectives, picked by meaning, no letters claimed.");
 })().catch(error => { console.error(error); process.exit(1); });
