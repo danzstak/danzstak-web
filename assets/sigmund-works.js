@@ -9,7 +9,7 @@
   const call = (path, options = {}) => fetch(`${API}${path}`, { credentials: "include", cache: "no-store", ...options }).then(async response => ({ status: response.status, data: await response.json().catch(() => ({})) }), () => ({ status: 0, data: {} }));
   const post = (path, body) => call(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   // Posts for the member's Facebook Page (facebook-posts.mjs): the pictures go to the member's private folder first, then the question with their names.
-  const FACEBOOK = ["status", "plan", "schedule", "coming", "move", "cancel", "look", "apply", "undo"];
+  const FACEBOOK = ["status", "plan", "schedule", "coming", "move", "cancel", "voice", "look", "apply", "undo"];
   async function forPage(facebook, pictures, language) {
     const shots = (Array.isArray(pictures) ? pictures : []).slice(0, 3).map(shot => new Blob([Uint8Array.from(atob(String(shot).split(",")[1] || ""), letter => letter.charCodeAt(0))], { type: "image/jpeg" })); if (!shots.length) return post("/sigmund/chat", { facebook, language });
     const signed = await post("/sigmund/upload", { language, files: shots.map(shot => ({ type: shot.type, size: shot.size })) }); if (signed.status !== 200 || signed.data.uploads?.length !== shots.length) return signed.status === 200 ? { status: 0, data: {} } : signed;

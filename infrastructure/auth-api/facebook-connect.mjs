@@ -6,6 +6,7 @@
 // Off without the secret danzstak/meta/app-key {"appId","appSecret","tokenKey"}. Until Meta's review only DanzStak's owners see it ("open": true
 // opens it to everyone). The Page key is kept encrypted, on the server only; never in an answer, an address or a log.
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
+import { VOICE_KEY, cleanVoice } from "./sigmund-voice.mjs";
 import { INTRO_MOST } from "./sigmund-page.mjs";
 import { createInstagram } from "./instagram-posts.mjs";
 import { GIG_CARD, POSTS_KEY, POST_ACTIONS, createPosts, houseName } from "./facebook-posts.mjs";
@@ -70,10 +71,10 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
   }
 
   async function status(userId, app) {
-    const kept = await store.get(userId, PAGE_KEY), undo = await store.get(userId, UNDO_KEY), owner = await isOwner(userId); if (kept?.choices) return kept.until > clock() ? { available: true, choices: kept.choices.map(({ id, name }) => ({ id, name })), owner } : { available: true, owner };
+    const kept = await store.get(userId, PAGE_KEY), undo = await store.get(userId, UNDO_KEY), voice = cleanVoice((await store.get(userId, VOICE_KEY))?.text), owner = await isOwner(userId); if (kept?.choices) return kept.until > clock() ? { available: true, choices: kept.choices.map(({ id, name }) => ({ id, name })), owner } : { available: true, owner };
     // The Instagram account linked to that Page, looked up until there is one.
     if (kept?.token && app && kept.wanted && !kept.instagram) { const page = await pageOf(userId, app), found = page && (await graph(`/${page.id}`, { app, token: page.token, params: { fields: "instagram_business_account{id,username}" } }).catch(error => { log("instagram not found", { code: Number(error?.code) || 0 }); return {}; })).instagram_business_account; if (/^\d{1,30}$/.test(found?.id || "")) { kept.instagram = { id: found.id, name: text(found.username).slice(0, 60) }; await store.put(userId, PAGE_KEY, kept); } }
-    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name, ...(houseName(kept.name) && owner ? { house: true } : {}), ...(kept.instagram ? { instagram: { name: kept.instagram.name } } : owner ? { addInstagram: kept.wanted ? "unlinked" : "ask" } : {}) } } : {}), ...(undo ? { undo: true } : {}) };
+    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name, ...(houseName(kept.name) && owner ? { house: true } : voice ? { voice } : {}), ...(kept.instagram ? { instagram: { name: kept.instagram.name } } : owner ? { addInstagram: kept.wanted ? "unlinked" : "ask" } : {}) } } : {}), ...(undo ? { undo: true } : {}) };
   }
   async function look(event, userId, app, body, language) {
     const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true });
@@ -81,7 +82,7 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
     const [now, feed] = await Promise.all([graph(`/${page.id}`, { app, token: page.token, params: { fields: "about,description,website" } }), graph(`/${page.id}/feed`, { app, token: page.token, params: { fields: "id,message,created_time,from", limit: "50" } })]);
     const posts = Array.isArray(feed.data) ? feed.data : [], own = posts.filter(post => post?.from?.id === page.id && text(post.message));
     const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 2500) || "(empty)"}`, now.website ? `Website: ${text(now.website).slice(0, 200)}` : "Website: (empty)", "Newest posts:", ...own.slice(0, 10).map(post => `${String(post.created_time).slice(0, 10)}: ${text(post.message).slice(0, 250)}`)].join("\n").slice(0, 6000);
-    const out = await write(event, userId, { page: { goal, epk, now: seen, want: body.want }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const out = await write(event, userId, { page: { goal, epk, voice: page.house ? "" : cleanVoice((await store.get(userId, VOICE_KEY))?.text), now: seen, want: body.want }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     const before = { about: text(now.about), description: text(now.description) }, changes = found.pieces.map(piece => { const id = piece.id === "intro" ? "about" : piece.id === "about" ? "description" : piece.id; return { id, text: piece.text, ...(id in before ? { before: before[id] } : { on: LATER[id] ? new Date(clock() + LATER[id] * DAY).toISOString() : "" }) }; }), doubles = doublesOf(posts, page.id), plan = randomId();
     await store.put(userId, PLAN_KEY, { plan, page: page.id, goal: goal === "gigs" ? "gigs" : "", before, changes: changes.map(({ id }) => id), doubles: doubles.map(({ id }) => id), until: clock() + HOUR });
     return reply(event, 200, { plan, page: { name: page.name }, first: found.first, works: found.works, fixes: found.fixes, changes, doubles, asksLeftToday: found.asksLeftToday });
@@ -114,7 +115,7 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
     if (method !== "POST" || path !== "/sigmund/chat") return null;
     let body; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } const ask = body?.facebook; if (!ask || typeof ask !== "object") return null;
     if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
-    if (ask.action === "disconnect") { await instagram.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
+    if (ask.action === "disconnect") { await instagram.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
     const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
     try {
       if (ask.action === "status") return reply(event, 200, await status(userId, app));

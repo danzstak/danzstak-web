@@ -3,12 +3,13 @@
 // and puts it up itself; "between 10 minutes and 30 days"; a scheduled post's photo goes up first with published=false and temporary=true; "An app can
 // only update a Page post if the post was made using that app".
 // A post can go to the linked Instagram account too, or only there (where: facebook, instagram, both): instagram-posts.mjs keeps and sends that one.
-//   { facebook: { action } }: plan (writes, changes nothing), schedule (after the Yes, once), coming, move, cancel
+//   { facebook: { action } }: plan (writes, changes nothing), schedule (after the Yes, once), coming, move, cancel, voice (how the member sounds: theirs to change or empty)
 import { fitsInstagram } from "./instagram-posts.mjs";
+import { VOICE_KEY, VOICE_MOST, cleanVoice } from "./sigmund-voice.mjs";
 import { LATEST, POSTS_MOST, POST_WORDS, SOONEST, validZone } from "./sigmund-posts.mjs";
 
 export const POSTS_KEY = "FACEBOOK#POSTS", GIG_CARD = "https://danzstak.com/gigs.html?src=facebook";
-export const POST_ACTIONS = Object.freeze(["plan", "schedule", "coming", "move", "cancel"]);
+export const POST_ACTIONS = Object.freeze(["plan", "schedule", "coming", "move", "cancel", "voice"]);
 // DanzStak's own Page: its name says so and one of DanzStak's owners connected it. A Page of that name on another account is nobody special.
 export const houseName = name => /\bdanzstak\b/i.test(String(name || ""));
 const HOUR = 3600000, text = value => String(value ?? "").trim(), OLD = "This list is old. Ask Sigmund again.", NO_PICTURE = "Instagram needs a picture on every post.", TIME = "Facebook takes a post 10 minutes to 30 days ahead. Pick another time.";
@@ -22,14 +23,20 @@ export function createPosts({ instagram, store, graph, photo, pictures, write, r
     const { data } = await call(`/${page.id}/scheduled_posts`, { params: { fields: "id,message,scheduled_publish_time", limit: "100" } });
     return (Array.isArray(data) ? data : []).filter(post => /^[\d_]{3,80}$/.test(post?.id || "")).map(post => ({ id: post.id, text: text(post.message).slice(0, POST_WORDS), at: moment(post.scheduled_publish_time) })).filter(post => post.at).sort((a, b) => a.at - b.at).map(post => ({ ...post, at: new Date(post.at).toISOString() }));
   }
+  const voiceOf = async userId => cleanVoice((await store.get(userId, VOICE_KEY))?.text);
+  async function voice(event, userId, page, body) {
+    if (page.house) return reply(event, 400, { error: "This Page has Sigmund's own voice." }); if (typeof body.text !== "string" || body.text.length > VOICE_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
+    const said = cleanVoice(body.text); if (said) await store.put(userId, VOICE_KEY, { text: said }); else await store.take(userId, VOICE_KEY); return reply(event, 200, { voice: said });
+  }
   async function plan(event, userId, page, call, body, language) {
     if (!validZone(body.zone)) return reply(event, 400, { error: "Unknown time zone." }); const keys = Array.isArray(body.files) ? body.files.slice(0, 3).map(String) : [], house = page.house === true;
     const [now, feed, later] = await Promise.all([call(`/${page.id}`, { params: { fields: "about,description" } }), call(`/${page.id}/feed`, { params: { fields: "message,created_time,from", limit: "15" } }), all(userId, page, call)]);
-    const own = (Array.isArray(feed.data) ? feed.data : []).filter(post => post?.from?.id === page.id && text(post.message)).slice(0, 8);
-    const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 1500) || "(empty)"}`, "Newest posts:", ...own.map(post => text(post.message).slice(0, 250)), "Already scheduled:", ...later.slice(0, 20).map(post => `${post.at}: ${post.text.slice(0, 120)}`)].join("\n").slice(0, 6000);
-    const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house, instagram: Boolean(page.instagram) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const voice = house ? "" : await voiceOf(userId), own = (Array.isArray(feed.data) ? feed.data : []).filter(post => post?.from?.id === page.id && text(post.message)).slice(0, 8);
+    const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 1500) || "(empty)"}`, "Newest posts:", ...own.map(post => text(post.message).slice(0, 400)), "Already scheduled:", ...later.slice(0, 20).map(post => `${post.at}: ${post.text.slice(0, 120)}`)].join("\n").slice(0, 6000);
+    const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house, instagram: Boolean(page.instagram), voice }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const learned = !house && !voice && cleanVoice(found.voice); if (learned) await store.put(userId, VOICE_KEY, { text: learned }); // kept once, then only the member changes it
     const id = randomId(); if (found.posts.length) await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: found.posts.length, files: keys, until: clock() + HOUR });
-    return reply(event, 200, { plan: id, say: found.say, posts: found.posts, asksLeftToday: found.asksLeftToday });
+    return reply(event, 200, { plan: id, say: found.say, posts: found.posts, ...(house ? {} : { voice: voice || learned || "", learned: Boolean(learned) }), asksLeftToday: found.asksLeftToday });
   }
   // After the member's Yes: no more posts than he showed, once. A post Facebook didn't answer about is looked for before it is called not done, so
   // trying again can't put it up twice.
@@ -82,6 +89,7 @@ export function createPosts({ instagram, store, graph, photo, pictures, write, r
   return async (event, userId, app, page, body, language) => {
     const call = (path, options = {}) => graph(path, { app, token: page.token, ...options });
     if (body.action === "plan") return plan(event, userId, page, call, body, language); if (body.action === "schedule") return schedule(event, userId, page, call, body, language, app);
+    if (body.action === "voice") return voice(event, userId, page, body);
     if (body.action === "coming") return reply(event, 200, { coming: await all(userId, page, call) }); return change(event, userId, page, call, body);
   };
 }

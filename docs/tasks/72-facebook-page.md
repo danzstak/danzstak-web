@@ -74,3 +74,14 @@ Owner, with a picture of this page: "need sigmund to be able to fill out these i
 ### No paid ads
 
 Owner, 26 Dec 2026: "i am not running meta ads", "or google ads", "but i am not gonna run paying ads on the platforms". Artists are reached with free posts on DanzStak's own Page and the public gig list (spec 74).
+
+## Part 5: in the member's own voice (26 Dec 2026)
+
+Owner: "when other users use sigmund for their socials sigmund needs to find out aboiut the user and make post for that users personality".
+
+- While he writes a member's first posts, Sigmund works out how they sound from their own posts and EPK: one short note about style (`sigmund-voice.mjs`, row `SIGMUND#VOICE`). No extra question is used.
+- Style only: never a guess about health, beliefs, politics, sexuality, origins, age, money or private life. Too little to go by: no note, and he writes plainly.
+- The member sees it beside their Page ("How Sigmund thinks you sound"), and can change it or empty it. He never changes it himself after that.
+- Posts and the clean-up are written in it. The facts-only rules stay. DanzStak's own Page keeps Sigmund's voice.
+- Disconnect, Forget everything and Delete my account take it.
+- Needs the Auth API deploy and extension 2.2.0.

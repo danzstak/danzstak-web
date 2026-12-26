@@ -2,8 +2,9 @@
 // posts", "on facebook"; docs/tasks/72-facebook-page.md part 3). Only the words and times are made here; nothing goes up before the member's Yes
 // (facebook-posts.mjs). DanzStak's own Page is Sigmund's (owner 2026-12-26: "sigmund should take over the danzstak facebook account and make it
 // sigmunds"): there he writes as himself.
-//   POST /sigmund/chat { posts: { want, now, zone, house, epk }, files, language } -> { say, posts: [{ text, at, picture }], asksLeftToday }
+//   POST /sigmund/chat { posts: { want, now, zone, house, voice }, files, language } -> { say, voice, posts: [{ text, at, picture }], asksLeftToday }
 import { lessons } from "./sigmund-publicist.mjs";
+import { cleanVoice, learnRule, voiceRule } from "./sigmund-voice.mjs";
 import { HOUSE_VOICE, cleanNow, known } from "./sigmund-page.mjs";
 
 export const POSTS_MOST = 10, POST_WORDS = 2000, SOONEST = 10 * 60000, LATEST = 30 * 86400000;
@@ -17,7 +18,7 @@ export const HOUSE_SUBJECTS = ["Subjects with a source, for posts that aren't ab
   "- Press: follow up once, three to seven days later, with something new to add.", "- Press: a new record isn't news by itself. Find what is unusual, local or human in it.", "- Touring: write to local press, radio and listings four to six weeks before an out-of-town show.", "- Radio: start with college and community stations at home before the big ones.",
   "- Before you pay to play: read who pays whom and what you get, and check the closing date and the fee first. The open calls page shows both."].join("\n");
 const text = { type: "string" };
-export const POSTS_SCHEMA = { type: "object", additionalProperties: false, required: ["say", "posts"], properties: { say: text, posts: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "date", "time", "picture"], properties: { text, date: text, time: text, picture: { type: "integer" } } } } } };
+export const POSTS_SCHEMA = { type: "object", additionalProperties: false, required: ["say", "voice", "posts"], properties: { say: text, voice: text, posts: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "date", "time", "picture"], properties: { text, date: text, time: text, picture: { type: "integer" } } } } } };
 const LANGUAGES = { en: "English", it: "Italian", fr: "French", es: "Spanish" };
 
 export const validZone = zone => { try { new Intl.DateTimeFormat("en", { timeZone: String(zone || "-") }); return true; } catch { return false; } };
@@ -38,6 +39,7 @@ export const postsSystem = (language, house, pictures, instagram = false) => [
   "Each post: 20 to 90 words, about one true thing, with one clear next step where it helps. Use only facts from <ask>, <page-now>, <epk>, <danzstak> and the pictures. Never invent a date, show, number, quote, link or name. No [brackets], at most one hashtag, none asking for likes, shares or tags, no words like electrifying or unique. Write as the act, plainly, the way they would talk. Write a date the way people say it in that language (31 December, December 31), never 2026-12-31. A post is read on its own day, <when> it goes up, and after: give the date itself, not \"in five days\" or \"tomorrow\".",
   ...(instagram ? ["These posts can go on the act's Instagram too, where a link can't be tapped: a post must still make sense without one."] : []),
   ...(house ? [`This is DanzStak's own Page, and you, Sigmund, run it (owner: "make it sigmunds"): write as yourself, "I", DanzStak's music business genius, talking straight to bands and DJs. Say who you are in at most one post of the set, and never pretend to be a person: you are DanzStak's AI. ${HOUSE_VOICE} Every post gives a working artist something to use today: a real open call, how to pitch a club, writer, station or playlist, or a trap to avoid. <danzstak> has what may be said and today's open calls. A post about an open call gives its town, the last day to apply and any fee plainly. Take each other subject from its list there, a different one each time.`] : []),
+  ...(house ? ["voice is always empty."] : [voiceRule, learnRule(LANGUAGES[language] || "English")]),
   "say: one short sentence to the artist: anything in <ask> you couldn't do or had to guess. Empty when there is nothing. When <ask> isn't about posts for this Page, give no posts and say so.",
   `From your publicist course: ${lessons("angle", "honest")}`
 ].join("\n");
@@ -49,5 +51,5 @@ export function checkPosts(raw, facts, { now, zone, pictures = 0 }) {
   if (!raw || !Array.isArray(raw.posts)) return null;
   const posts = raw.posts.slice(0, POSTS_MOST).map(post => { const at = momentOf(post?.date, post?.time, zone), picture = Number.isInteger(post?.picture) && post.picture > 0 && post.picture <= pictures ? post.picture : 0; return { text: bareLinks(known(post?.text, facts)).slice(0, POST_WORDS), at: at > now + SOONEST && at < now + LATEST ? new Date(at).toISOString() : "", picture }; }).filter(post => post.text.length >= 15);
   const say = cleanNow(raw.say).replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 300);
-  return posts.length || say ? { say, posts: posts.sort((a, b) => (a.at || "9").localeCompare(b.at || "9")) } : null;
+  return posts.length || say ? { say, voice: cleanVoice(raw.voice), posts: posts.sort((a, b) => (a.at || "9").localeCompare(b.at || "9")) } : null;
 }
