@@ -67,6 +67,11 @@
     const at = words.search(/[.!?](\s|$)/), cut = at < 0 ? words.length : at + 1;
     return `${words.slice(0, cut).trim()} ${extra} ${words.slice(cut).trim()}`.trim();
   }
-  const api = { message, personal, act, release, photos, gig, page, press, royalty };
+  // The words for the member's Facebook Page from facebook-page.html: known parts only, each once.
+  function makeover(found) {
+    const seen = new Set(), pieces = (Array.isArray(found) ? found : []).filter(piece => ["intro", "about", "pinned", "post1", "post2", "post3"].includes(piece?.id) && typeof piece.text === "string" && !seen.has(piece.id) && seen.add(piece.id)).map(({ id, text }) => ({ id, text: text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim().slice(0, 2000) })).filter(piece => piece.text);
+    return pieces.length ? pieces : null;
+  }
+  const api = { makeover, message, personal, act, release, photos, gig, page, press, royalty };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);

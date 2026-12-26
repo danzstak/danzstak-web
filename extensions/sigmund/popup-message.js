@@ -8,7 +8,7 @@
   const el = (tag, className = "", text = "") => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
   const button = (className, text, run) => { const node = el("button", className, text); node.type = "button"; node.addEventListener("click", run); return node; };
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }), way = sigmundSites.chat(tab?.url || ""), main = document.getElementById("message"), say = document.getElementById("say"), message = sigmundFacts.message((await chrome.storage.session.get("message")).message);
-  if (!way && !message) return;
+  if (!way && !message || !message && sigmundSites.pageBox(tab?.url || "") && (await chrome.storage.session.get("makeover")).makeover) return; // on Facebook with Page words waiting, those are what he is here for
   const link = (text, href) => { const node = el("a", "go", text); node.href = href; node.target = "_blank"; node.rel = "noopener noreferrer"; return node; };
   main.append(el("h1", "", t("Message one person")));
   if (!message) { main.append(el("p", "", t("Write your message with Sigmund on DanzStak, then send it to the extension.")), link(t("Write a message"), "https://danzstak.com/social.html")); return; }

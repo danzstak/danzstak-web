@@ -2,7 +2,7 @@
 // The member's yes to what Sigmund handles (consent.js shows it). Until then nothing is taken from DanzStak or any page.
 // Only the number of the text they agreed to is kept: a changed text gets a new number, and is asked again.
 (root => {
-  const VERSION = 8, MOST = 20;
+  const VERSION = 9, MOST = 20;
   // Social messages today, a number only: at most 20, so nobody's account looks like a spammer's.
   const today = () => { const now = new Date(); return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`; };
   async function messages(one = false) {

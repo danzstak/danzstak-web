@@ -52,6 +52,8 @@
     const host = url.hostname.toLowerCase().replace(/\.$/, ""), at = name => host === name || host.endsWith(`.${name}`);
     return url.protocol !== "https:" ? "" : chats.fill.some(([name]) => at(name)) ? "fill" : chats.copy.some(at) ? "copy" : "";
   }
-  const api = { chats, chat, off, read, reason };
+  // The member's own Facebook Page: only words they send over, into the box they tapped (docs/tasks/72-facebook-page.md; terms as for chats above).
+  const pageBox = address => { try { const url = new URL(address), host = url.hostname.toLowerCase(); return url.protocol === "https:" && (host === "facebook.com" || host.endsWith(".facebook.com")); } catch { return false; } };
+  const api = { pageBox, chats, chat, off, read, reason };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundSites = api;
 })(typeof self === "undefined" ? this : self);

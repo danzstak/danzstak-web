@@ -50,6 +50,12 @@
         "Con l'estensione di Sigmund, lui mette nomi, titoli e codici nei moduli di SoundExchange e The MLC insieme a te. Le regole degli altri siti non lo permettono, o non ha potuto leggerle, quindi lì copi tu.",
         "Documento, tasse, banca, firma e Invia sono sempre tuoi. DanzStak non chiede mai codici fiscali, numeri di conto o password. Le royalty non sono mai promesse: l'iscrizione ti permette di incassare ciò che ti spetta.",
         "Una volta al giorno Sigmund cerca le tue nuove uscite su Deezer e Apple Music, dal tuo EPK pubblicato. Quando ne trova una, un avviso apre la sua chat e lui ti mostra come compilare i moduli. Puoi spegnerlo nella pagina Royalty." ] },
+      { id: "facebookPage", q: "Sigmund può sistemare la mia Pagina Facebook?", a: [
+        { price: "Gratis" },
+        "Music HQ → La tua Pagina Facebook (è nel Menu). Scegli cosa deve fare la Pagina per te, poi mostrala a Sigmund: incolla quello che dice, aggiungi screenshot quando è possibile, o usa il tuo EPK. La guarda come un addetto stampa: cosa si vede per primo, cosa tenere e cosa cambiare.",
+        "Scrive la riga sotto il nome, le Informazioni, un post da fissare e altri tre post. Leggili e cambia ciò che vuoi.",
+        "Con la sua estensione, apri la Pagina in Chrome su un computer, tocca la casella da cambiare, poi tocca Sigmund. Lui mette le parole e può annullare. Salva o Pubblica lo tocchi tu. Senza estensione, copia ogni parte.",
+        "Sigmund non accede mai a Facebook, non legge la Pagina da solo e non pubblica per te. Ogni volta usa una delle tue domande del giorno." ] },
       { id: "social", q: "Sigmund può scrivere alle persone sui social?", a: [
         { price: "Gratis" },
         "Music HQ → Messaggi social (è nel Menu). Di' per chi è e di cosa parla. Sigmund scrive un messaggio breve con le tue parole e il tuo EPK, e puoi cambiare tutto.",

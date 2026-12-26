@@ -1,6 +1,6 @@
 # Chrome Web Store listing: Sigmund by DanzStak
 
-Written 25 Dec 2026, updated 26 Dec for version 1.7.0 (social messages, one person at a time, Send always the user's; 1.6.0 added the royalty sheet, for SoundExchange and The MLC forms; 1.5.0 added Save this gig, Fill my EPK from this page and Save an article about my act). Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
+Written 25 Dec 2026, updated 26 Dec for version 1.8.0 (the member's Facebook Page, one box at a time; 1.7.0 added social messages, one person at a time, Send always the user's; 1.6.0 added the royalty sheet, for SoundExchange and The MLC forms; 1.5.0 added Save this gig, Fill my EPK from this page and Save an article about my act). Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
 Google's pages read the same day: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy). The dashboard itself is behind the owner's sign-in, so its exact wording wasn't seen.
 
 ## Store listing tab
@@ -65,7 +65,7 @@ Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chr
 | `storage` | Keeps the EPK, story, royalty sheet or track list the user handed over in session storage, so it is there when they open a form. It is cleared when the browser closes. Up to 3 photos the user ticked and the last gig and the last act page the user read are kept the same way. Local storage holds only a number that records that the user agreed to the data disclosure, and a count of the messages prepared that day. | `background.js`, `agreed.js`, `popup-form.js`, `popup.js` |
 | `activeTab` | When the user opens the extension on a page, it checks that page's address against a list of sites where it must not fill, and reaches that one page to fill its form or, on a tap, press its Next button or read the gig or the act's own details on it. It has no access to other tabs. | `popup-form.js` |
 | `scripting` | When the user taps Fill, runs the extension's own packaged files (match.js and form.js) in the open page to find the form's labels and type into its empty boxes, pick a choice that matches the user's EPK, add a photo the user taps, go to the form's next page when the user taps Next page, and undo what was filled in. When the user taps Read this gig, runs gig.js there to find the gig's details in the page's words. When the user taps Read this page, runs mypage.js there to find the act's bio, links and release titles. When the user taps Read this article, runs press.js there to find the headline, outlet, date and link. | `popup-form.js` |
-| Host access: `https://danzstak.com/` (setlists.html, epk.html, booking.html, royalties.html, social.html, signal.html, signal) | A small script on DanzStak's own EPK, news, open calls, royalties and track list pages receives the one item the user taps to send to the extension. On the open calls page it also passes back the gig the user read, and on the EPK page the act's page the user read, for the user to check and save. It runs on no other site. | `manifest.json` (content_scripts), `handoff.js` |
+| Host access: `https://danzstak.com/` (setlists.html, epk.html, booking.html, royalties.html, social.html, facebook-page.html, signal.html, signal) | A small script on DanzStak's own EPK, news, open calls, royalties and track list pages receives the one item the user taps to send to the extension. On the open calls page it also passes back the gig the user read, and on the EPK page the act's page the user read, for the user to check and save. It runs on no other site. | `manifest.json` (content_scripts), `handoff.js` |
 
 **Remote code:** No, I am not using remote code. Every script is in the package.
 
@@ -88,7 +88,7 @@ Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chr
 
 The owner adds a test account's sign-in in the dashboard, never in this file.
 
-## Images (redo with 1.7.0's popup before uploading it)
+## Images (redo with 1.8.0's popup before uploading it)
 
 | Image | Google asks for | State |
 | --- | --- | --- |
@@ -120,4 +120,4 @@ The owner adds a test account's sign-in in the dashboard, never in this file.
 
 ## Build
 
-`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.7.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.
+`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.8.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.

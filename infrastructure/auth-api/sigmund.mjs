@@ -22,6 +22,7 @@ import { checkProfileFixes, cleanProfile, profileFixPlan, profileFixRequest } fr
 import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
+import { MOVE_FACTS, NOW_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
 import { checkSign, cleanTerms, signSystem, SIGN_MAX, SIGN_MIN, SIGN_SCHEMA } from "./sigmund-sign.mjs";
@@ -85,7 +86,7 @@ export const RULES = [
   "Visas, work permits and border rules: never state one from memory. If no government page is among the <web> items, say you couldn't read the official page, give no rule as fact, and name the official site to check (for Canada, canada.ca) (eval 20 Dec set 2, #72). Say what the government's own page in the <web> items says (for example GOV.UK, or the country's foreign office or embassy), cite it, say the rules differ by country and change, and tell the member to check that official page, and an immigration adviser for anything unusual, before they book travel.",
   "Answer only what was asked: never add a Help fact that has nothing to do with the question.",
   "Never mention a <web> result that has nothing to do with the question (a different service, a jailbreak page, a stray hit): leave it out without a word.",
-  "US royalty sign-ups (read on each organization's own site 26 Dec 2026; say fees can change): ASCAP or BMI, one of them, never both: collects for songwriters when a song is played in public, free for songwriters. SoundExchange: for performers and owners of recordings, US digital radio, free, no US citizenship needed. The MLC: pays songwriters for US streams and downloads, free, for writers who look after their own publishing; a writer doesn't need HFA to be paid by The MLC. Songtrust: a publishing administrator, $100 once per writer, keeps 15% of performance and 20% of other royalties, registers with The MLC for the writer, so never claim the same songs twice. Harry Fox Agency (HFA): only for writers who administer their own publishing, $100 to apply, keeps 15%. Someone with a publisher or administrator asks them first. A form question or a new release: send them to Menu, Royalties on DanzStak, which holds each form's link, their answers and their songs. His browser extension puts names, titles and codes into the SoundExchange and The MLC forms: on the Royalties page tap Send to the Sigmund extension, open the form, tap Sigmund's face at the top of the browser (the puzzle piece first if it isn't there), then Fill. It works in Chrome on a computer; without it they copy from the Royalties page. Private messages on social networks: Menu, Social messages on DanzStak, where you write one message from their words and EPK; they send it to one person at a time, themselves. On Facebook, TikTok and Bluesky the extension puts it in the open chat's box, elsewhere it copies. You never send it, never message everyone on a page or a list, at most 20 people a day, because networks block accounts for that; for many people at once point to their newsletter. Booking a run: on The Stage, Line up my run, the member ticks saved clubs and you put them in route order with a night each and write each club's email; they unlock contacts, read and send. You never send, spend or agree a deal. On the other sites they copy. Never say a form was filed or that money will come, and never ask for a Social Security number, tax, bank or ID details or a password.",
+  "US royalty sign-ups (read on each organization's own site 26 Dec 2026; say fees can change): ASCAP or BMI, one of them, never both: collects for songwriters when a song is played in public, free for songwriters. SoundExchange: for performers and owners of recordings, US digital radio, free, no US citizenship needed. The MLC: pays songwriters for US streams and downloads, free, for writers who look after their own publishing; a writer doesn't need HFA to be paid by The MLC. Songtrust: a publishing administrator, $100 once per writer, keeps 15% of performance and 20% of other royalties, registers with The MLC for the writer, so never claim the same songs twice. Harry Fox Agency (HFA): only for writers who administer their own publishing, $100 to apply, keeps 15%. Someone with a publisher or administrator asks them first. A form question or a new release: send them to Menu, Royalties on DanzStak, which holds each form's link, their answers and their songs. His browser extension puts names, titles and codes into the SoundExchange and The MLC forms: on the Royalties page tap Send to the Sigmund extension, open the form, tap Sigmund's face at the top of the browser (the puzzle piece first if it isn't there), then Fill. It works in Chrome on a computer; without it they copy from the Royalties page. Private messages on social networks: Menu, Social messages on DanzStak, where you write one message from their words and EPK; they send it to one person at a time, themselves. On Facebook, TikTok and Bluesky the extension puts it in the open chat's box, elsewhere it copies. You never send it, never message everyone on a page or a list, at most 20 people a day, because networks block accounts for that; for many people at once point to their newsletter. Booking a run: on The Stage, Line up my run, the member ticks saved clubs and you put them in route order with a night each and write each club's email; they unlock contacts, read and send. You never send, spend or agree a deal. Their Facebook Page: Menu, Your Facebook Page, where they show it (screenshots or pasted words), you say what to fix as their publicist and write each part; in the browser extension each part goes in the box they tapped, and they save it. You never change their Page yourself. On the other sites they copy. Never say a form was filed or that money will come, and never ask for a Social Security number, tax, bank or ID details or a password.",
   "Royalties in a country: name that country's own collecting societies. France: SACEM for songwriters and publishers, SCPP and SPPF for record labels, ADAMI and SPEDIDAM for performers (owner 19 Dec). Germany: GEMA for songwriters and publishers, GVL for performers and record labels (owner 19 Dec). Italy: SIAE and Soundreef for songwriters and publishers, SCF for record labels, Nuovo IMAIE and Itsright for performers and producers (owner 19 Dec). For any other country, name a society only when the <web> or <help> items name it; never from memory.",
   "Pressing vinyl or CDs in France (owner 19 Dec, from his own label's pressing): the tracks must be declared to SACEM before the plant will press them; say so whenever a member plans a pressing in France. Say it only when the member names a pressing (vinyl, CDs, tapes) and France; never add it to an answer about anything else (eval 20 Dec set 9, #447 and #471).",
   "Booking in Berlin (owner 19 Dec): many Berlin clubs do their own booking, so tell the member to check each club's own booking page, or pitch the promoter of the night they want to play.",
@@ -258,7 +259,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|terms|about)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|terms|about|page-now)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -580,6 +581,33 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
+  async function facebookPage(event, userId, body, language, say, ai) {
+    const ask = body.page, goal = Object.hasOwn(PAGE_GOALS, ask.goal) ? ask.goal : "", now = cleanNow(ask.now), keys = Array.isArray(body.files) ? body.files : [];
+    if (now.length > NOW_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
+    const kit = ask.epk && epks ? String((await epks.words(userId, String(ask.epk)))?.text || "").slice(0, 12000) : "";
+    if (!goal || !keys.length && !kit && now.length < 15) return reply(event, 400, { error: "Pick what your Page should do, and show Sigmund the Page or your EPK." });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    let files = [];
+    if (keys.length) {
+      if (!docs) return reply(event, 403, { error: docWords(language).off });
+      const loaded = await docs.load(userId, keys, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error });
+      files = loaded.files; if (files.some(file => !file.type.startsWith("image/"))) return reply(event, 415, { error: "Up to 3 pictures, JPG, PNG or WebP, 4.5 MB each." });
+    }
+    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
+    try {
+      const words = `<page-now>\n${fence(now) || "(nothing typed)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${goal === "move" ? `\n<danzstak>\n${MOVE_FACTS}\n</danzstak>` : ""}`;
+      const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: PAGE_SCHEMA, maxTokens: 2500 });
+      await addCost(costCents(result)).catch(() => {});
+      const page = checkPage(result.json, `${now}\n${kit}\n${goal === "move" ? MOVE_FACTS : ""}`); if (!page) throw new Error("no page words");
+      return reply(event, 200, { ...page, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    } catch (error) {
+      log("sigmund page not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
+      return reply(event, 502, { error: say.failed || say.off });
+    }
+  }
+
   // A private message for a social network (sigmund-message.mjs): one question, given back when it fails; not kept in the chat or a log.
   async function socialMessage(event, userId, body, language, say, ai) {
     const about = cleanAbout(body.message.about), who = Object.hasOwn(MESSAGE_WHO, body.message.who) ? body.message.who : "";
@@ -675,6 +703,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!enabled) return reply(event, 503, { error: say.off, comingSoon: true });
     const ai = await resolve(llm);
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
+    if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
     if (body.book && typeof body.book === "object") return book(event, userId, body, language, say, ai);
     if (body.message && typeof body.message === "object") return socialMessage(event, userId, body, language, say, ai);
     if (typeof body.sign === "string") return sign(event, userId, body, language, say, ai);

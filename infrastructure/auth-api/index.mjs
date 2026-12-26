@@ -1362,7 +1362,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html" || path === "/royalties.html" || path === "/social.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.

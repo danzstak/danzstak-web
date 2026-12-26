@@ -356,6 +356,7 @@ jobs:
             '.\browser-checks\royalties.cjs'
             '.\browser-checks\social-messages.cjs'
             '.\browser-checks\stage-sigmund.cjs'
+            '.\browser-checks\facebook-page.cjs'
             '.\browser-checks\epk-press-saved.cjs'
             '.\browser-checks\royalty-check.cjs'
             '.\browser-checks\signal-chart.cjs'
