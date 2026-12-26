@@ -60,7 +60,7 @@ for (const [file, expected] of [
   ["epk.html", "assets/mobile-design-system.css?v=25"],
   ["profile.html", "assets/mobile-design-system.css?v=25"],
   ["record-stores.html", "assets/mobile-design-system.css?v=25"],
-  ["feed.html", "assets/feed-enhancements.css?v=538"],
+  ["feed.html", "assets/feed-enhancements.css?v=542"],
   ["feed.html", "assets/pwa.js?v=437"],
   ["messages.html", "assets/pwa.js?v=437"],
   ["profile.html", "assets/pwa.js?v=437"],

@@ -5,6 +5,8 @@
 // page loads, and keeps a post-sized column. Six photo posts whose pictures arrive late, the fifth one linked:
 // - 3 seconds after opening, the linked post is the first post, starts just under the bar and is on screen;
 // - on a computer its column is no wider than 700px; on a phone it is the screen's width, no sideways scroll;
+// - the browser makes its own jump to #post-… while a slow page is still loading: with the page's own correction off,
+//   that jump alone must also leave the post under the bar, not behind it;
 // - the member can still scroll away at once (nothing drags them back).
 // Run: node scripts/static-server.cjs 8132, then DANZSTAK_BASE_URL=http://127.0.0.1:8132 node browser-checks/post-link-landing.cjs
 const assert = require("node:assert/strict");
@@ -18,10 +20,11 @@ const photo = '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200
   const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
   const failures = [];
   try {
-    for (const [width, height, phone] of [[320, 700, true], [390, 844, true], [430, 932, true], [1280, 900, false], [1920, 950, false]]) {
-      const label = `${width}px`;
+    for (const [width, height, phone, jumpOnly] of [[320, 700, true], [320, 700, true, true], [1280, 900, false, true], [390, 844, true], [430, 932, true], [1280, 900, false], [1920, 950, false]]) {
+      const label = `${width}px${jumpOnly ? " (the browser's own jump)" : ""}`;
       const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, serviceWorkers: "block" });
       const page = await context.newPage(), errors = [];
+      if (jumpOnly) await page.addInitScript(() => { window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }; });
       page.on("pageerror", error => errors.push(error.message));
       await page.route("https://api.danzstak.com/**", route => {
         const path = new URL(route.request().url()).pathname;
