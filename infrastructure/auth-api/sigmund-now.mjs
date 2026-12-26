@@ -21,6 +21,28 @@ export const WHATS_NEW = Object.freeze([
   { on: "2026-12-23", title: "Roast my EPK", facts: "Ask Sigmund to roast an EPK. With the paid AI EPK he can fix it too.", url: "https://danzstak.com/epk.html" }
 ]);
 
+// "Which open calls are open now?" (26 Dec 2026: he was shown two of 22 and said there are two). The calls that fit the words of the question come
+// first (its town, its country in any of the four languages, its genre), then the ones that close soonest; always with how many there are in all.
+const CALLS_MOST = 10, CALLS_ASK = [
+  /\b(?:open|artist|band|festival)\s+calls?\b(?!\s+(?:me|us|the|a)\b)|\bcalls? for (?:artists?|bands?|acts?|djs?|musicians?|performers?)\b/i,
+  /\b(?:gigs?|festivals?|shows?|slots?|open mics?|contests?|residenc(?:y|ies)|stages?)\b[^?.!]{0,40}\b(?:(?:to|can i|can we|i can|we can) (?:apply|submit)|apply (?:for|to)|taking (?:applications|submissions)|looking for (?:bands?|acts?|artists?|djs?|musicians?|singers?|performers?))\b/i,
+  /\b(?:apply|submit|applications?|submissions?)\b[^?.!]{0,30}\b(?:gigs?|festivals?|slots?|open mics?|residenc(?:y|ies))\b[^?.!]{0,40}\b(?:now|open|this|soon|near|in|are)\b/i,
+  /\b(?:bandi?|selezioni|candidature|call)\s+apert[aei]\b|\bfestival\b[^?.!]{0,30}\b(?:cercano|a cui candidar\w*|candidar\w*)\b/i,
+  /\bappels?\s+(?:à|a)\s+(?:candidatures?|artistes?|projets?)\b|\bcandidatures?\s+ouvertes?\b|\b(?:festivals?|tremplins?)\b[^?.!]{0,30}\bcherchent\b/i,
+  /\bconvocatorias?\b|\bfestivales?\b[^?.!]{0,30}\b(?:buscan|inscribir\w*|postular\w*)\b/i
+], POSTING = /\b(?:post|list|publish|make|create|add|run)\s+(?:an?|my|our|the)\s+(?:open call|call|gig|show)\b/i;
+export const asksForCalls = question => CALLS_ASK.some(pattern => pattern.test(String(question || ""))) && !POSTING.test(String(question || ""));
+const plain = value => ` ${String(value || "").normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+const ALSO = { US: ["usa", "united states of america", "america"], GB: ["uk", "great britain", "britain", "england", "scotland", "wales"], CZ: ["czech republic"], NL: ["holland", "the netherlands"], IE: ["republic of ireland"], TR: ["turkey"] };
+let lands = null;
+// Every country's names in the four languages, from the code Node itself carries.
+function countries() {
+  if (lands) return lands; const say = Object.fromEntries(["en", "it", "fr", "es"].map(language => [language, new Intl.DisplayNames([language], { type: "region", fallback: "none" })])); lands = [];
+  for (let one = 65; one <= 90; one += 1) for (let two = 65; two <= 90; two += 1) { const code = String.fromCharCode(one, two), en = say.en.of(code); if (!en || ["EU", "UN", "EZ", "QO", "ZZ", "XA", "XB", "UK"].includes(code)) continue; const local = Object.fromEntries(Object.entries(say).map(([language, names]) => [language, names.of(code) || en])); lands.push({ code, local, names: new Set([...Object.values(local), ...(ALSO[code] || [])].map(plain)) }); }
+  return lands;
+}
+const landOf = value => { const name = plain(value), code = String(value || "").trim().toUpperCase(); return countries().find(land => land.names.has(name) || land.code === (code === "UK" ? "GB" : code)); };
+
 const DAY = 86400000, KEEP_MS = 5 * 60000;
 const text = (value, max) => String(value || "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u2069]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max).trim();
 const day = (iso, timeZone = "America/Los_Angeles") => { try { return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone }).format(new Date(iso)); } catch { return ""; } };
@@ -43,7 +65,7 @@ export function createSigmundNow({ shows, stories, epks, calls, posts, hidden = 
     for (const show of (showRows || []).slice(0, 4)) out.push({ kind: "show", title: text(show.title, 120), subtitle: [day(show.startsAt, show.timezone), text(show.venueName, 80)].filter(Boolean).join(" · "), facts: `A show on DanzStak: ${day(show.startsAt, show.timezone)}${show.venueName ? ` at ${text(show.venueName, 80)}` : ""}${show.venueAddress ? `, ${text(show.venueAddress, 120)}` : ""}.`, url: `https://danzstak.com/event.html?id=${encodeURIComponent(show.eventId)}` });
     for (const story of (storyRows || []).filter(row => row.createdAt >= since(14)).slice(0, 3)) out.push({ kind: "story", title: text(story.headline, 160), subtitle: text(story.act, 80), facts: `A story on The Signal, ${day(story.createdAt)}. ${text(story.deck, 220)}`, url: story.url });
     for (const epk of (epkRows || []).filter(row => row.updatedAt >= since(14)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3)) out.push({ kind: "epk", title: text(epk.name, 80), subtitle: "", facts: `An EPK published or updated ${day(epk.updatedAt)}.`, url: `https://danzstak.com/e/${encodeURIComponent(epk.id)}` });
-    for (const call of (callRows?.calls || []).filter(row => String(row.foundAt || "") >= since(7)).slice(0, 2)) out.push({ kind: "call", title: text(call.title, 120), subtitle: text([call.town, call.country].filter(Boolean).join(", "), 80), facts: `An open call Sigmund found ${day(call.foundAt)}.${call.applyBy ? ` Apply by ${text(call.applyBy, 40)}.` : ""} It's in Music HQ.`, url: "https://danzstak.com/feed.html?view=hq" });
+    for (const call of (callRows?.calls || []).filter(row => String(row.foundAt || "") >= since(7)).slice(0, 2)) out.push({ kind: "call", title: text(call.title, 120), subtitle: text([call.town, call.country].filter(Boolean).join(", "), 80), facts: `An open call you found ${day(call.foundAt)}, one of ${callRows.calls.length} open now.${call.applyBy ? ` Apply by ${text(call.applyBy, 40)}.` : ""} It's in Music HQ.`, url: "https://danzstak.com/feed.html?view=hq" });
     let shown = 0;
     for (const post of (postRows || []).filter(row => row.at >= since(7) && row.text).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12)) {
       if (shown >= 4) break;
@@ -53,6 +75,16 @@ export function createSigmundNow({ shows, stories, epks, calls, posts, hidden = 
     }
     for (const item of WHATS_NEW.filter(row => Date.parse(row.on) > now - 21 * DAY).slice(0, 3)) out.push({ kind: "new", title: item.title, subtitle: "", facts: `New on DanzStak. ${item.facts}`, url: item.url });
     return out;
+  }
+
+  // One item for the whole answer: how many are open, how many are where they asked, and up to ten to name.
+  async function openCallsFor(question, language = "en") {
+    const found = await read("calls", calls), all = found?.calls; if (!all?.length) return null;
+    const asked = plain(question), says = value => plain(value).trim().length > 2 && asked.includes(plain(value)), named = countries().filter(land => [...land.names].some(name => asked.includes(name)) || land.code === "US" && /\b(?:US|U\.S\.)/.test(String(question || "")));
+    const rows = all.map((call, at) => { const land = landOf(call.country), town = says(call.town), country = Boolean(land && named.includes(land)), genre = (call.genres || []).some(says); return { call, at, land, fits: town ? 3 : country ? 2 : 0, genre }; }).sort((a, b) => b.fits - a.fits || b.genre - a.genre || a.at - b.at), near = rows.filter(row => row.fits).length, shown = rows.slice(0, CALLS_MOST);
+    const line = ({ call, land }) => `- ${[text(call.title, 120), text(call.organiser, 80), [text(call.town, 60), land?.local[language] || text(call.country, 60)].filter(Boolean).join(", "), (call.genres || []).slice(0, 4).map(genre => text(genre, 30)).join(", "), `closes: ${text(call.applyBy, 40) || "not stated"}`, call.fee === "yes" ? `the act pays a fee${call.feeWords ? ` (${text(call.feeWords, 80)})` : ""}` : call.fee === "no" ? "free to apply" : "fee not stated"].filter(Boolean).join(" | ")}`;
+    const facts = [`${all.length} open ${all.length === 1 ? "call is" : "calls are"} open on DanzStak right now.${named.length || near ? near ? ` ${near} of them ${near === 1 ? "fits" : "fit"} the place they asked about, listed first.` : ` None of them is in ${named.map(land => land.local[language] || land.local.en).join(" or ")}.` : ""} ${shown.length < all.length ? `Below are ${shown.length} of the ${all.length}, never all of them` : "Below are all of them"}. The full list, free to see: danzstak.com/gigs.html`, ...shown.map(line)].join("\n");
+    return { kind: "call", title: "Open calls", subtitle: "", facts, url: "https://danzstak.com/gigs.html" };
   }
 
   // The owner's day as one item. Counts, never a name, an address or anyone's words. A part that couldn't be read says so.
@@ -86,5 +118,5 @@ export function createSigmundNow({ shows, stories, epks, calls, posts, hidden = 
     if (unread.length) lines.push(`Couldn't be read just now: ${unread.join(", ")}. Say so; never guess them.`);
     return { kind: "office", title: "Admin", subtitle: "", facts: lines.join("\n"), url: "https://danzstak.com/ops.html" };
   }
-  return { news, office };
+  return { news, office, openCallsFor };
 }
