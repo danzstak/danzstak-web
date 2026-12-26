@@ -4,7 +4,7 @@
 //   node scripts/build-sigmund-extension.cjs            -> dist/sigmund-extension-<version>.zip
 // The same files always give the same zip. Nothing is uploaded: the owner does that in the store's dashboard.
 const crypto = require("node:crypto"), fs = require("node:fs"), path = require("node:path");
-const FILES = ["manifest.json", "agreed.js", "background.js", "list.js", "facts.js", "handoff.js", "consent.js", "welcome.html", "popup.html", "popup.css", "popup.js", "popup-form.js", "popup-gig.js", "gig.js", "adapters.js", "sites.js", "match.js", "form.js", "icons/16.png", "icons/32.png", "icons/48.png", "icons/128.png"];
+const FILES = ["manifest.json", "agreed.js", "background.js", "list.js", "facts.js", "handoff.js", "consent.js", "welcome.html", "popup.html", "popup.css", "popup.js", "popup-form.js", "popup-gig.js", "popup-page.js", "gig.js", "mypage.js", "adapters.js", "sites.js", "match.js", "form.js", "icons/16.png", "icons/32.png", "icons/48.png", "icons/128.png"];
 function build() {
   const { zipSync } = require("../assets/vendor/fflate-0.8.3.js"), folder = path.join(__dirname, "..", "extensions", "sigmund"), { version } = JSON.parse(fs.readFileSync(path.join(folder, "manifest.json"), "utf8"));
   const zip = Buffer.from(zipSync(Object.fromEntries(FILES.map(file => [file, new Uint8Array(fs.readFileSync(path.join(folder, file)))])), { level: 9, mtime: new Date(2026, 0, 1) }));
