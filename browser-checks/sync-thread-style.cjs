@@ -98,10 +98,10 @@ const json = (route, body) => route.fulfill({ status: 200, contentType: "applica
     assert.ok(listGeometry.button.height >= 72, `${width}px conversation action is shorter than the row`);
     assert.ok(Math.abs(listGeometry.avatar.width - 48) <= 1 && Math.abs(listGeometry.avatar.height - 48) <= 1, `${width}px avatar is not 48px`);
     assert.ok(Math.abs(listGeometry.avatar.left - (listGeometry.sidebar.left + 16)) <= 1, `${width}px avatar does not use the 16px screen inset`);
-    assert.equal(listGeometry.titleSize, "16px");
+    assert.equal(listGeometry.titleSize, "17px"); // owner 2026-12-26: bigger, cleaner SYNC text
     assert.equal(listGeometry.titleWeight, "700", "unread chat title should use the bounded bold weight");
-    assert.equal(listGeometry.snippetSize, "14px");
-    assert.equal(listGeometry.timeSize, "12px");
+    assert.equal(listGeometry.snippetSize, "15px");
+    assert.equal(listGeometry.timeSize, "12.5px");
     assert.equal(listGeometry.badgeSize, "12px");
     assert.equal(listGeometry.overflow, false, `${width}px conversation list overflows horizontally`);
     const listSurface = await page.locator(".chat-list-panel").evaluate(element => {
@@ -185,8 +185,8 @@ const json = (route, body) => route.fulfill({ status: 200, contentType: "applica
     // SYNC "Make it yours" (16-H, owner 2026-11-17): your own bubbles wear the accent tint, DanzStak orange by default.
     assert.equal(firstOutgoing.background, "rgb(255, 232, 220)", `${width}px own bubbles must use the default DanzStak orange tint`);
     assert.equal(firstOutgoing.topRight, "0px");
-    assert.equal(firstIncoming.fontSize, "15px");
-    assert.equal(firstIncoming.lineHeight, "20px");
+    assert.equal(firstIncoming.fontSize, "16.5px"); // owner 2026-12-26: messenger-size messages
+    assert.equal(firstIncoming.lineHeight, "22px");
     assert.equal(firstIncoming.paddingTop, "8px");
     assert.equal(firstIncoming.paddingLeft, "12px");
     assert.equal(firstIncoming.maxWidth, "min(80%, 540px)", "bubbles are at most ~80% wide (task 16-A, owner 2026-11-17)");

@@ -67,6 +67,7 @@
       else if (!dragging || !moved) { if (event.type === "pointerup" && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 10) swap(); }
       for (const p of ["left", "top", "right", "bottom"]) small.style.removeProperty(p);
       small.classList.remove("is-dragging"); dragging = false; start = null;
+      document.dispatchEvent(new CustomEvent("danzstak:pip-done"));
     };
     small.addEventListener("pointerup", finish);
     small.addEventListener("pointercancel", finish);
@@ -101,5 +102,5 @@
     .observe(document.body, { attributes: true, attributeFilter: ["data-call-mode"] });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install); else install();
-  window.danzstakCallScreen = { setCorner, corner: () => corner, swap, toggleFit, setSubtitles, showSubtitle };
+  window.danzstakCallScreen = Object.assign(window.danzstakCallScreen || {}, { setCorner, corner: () => corner, swap, toggleFit, setSubtitles, showSubtitle });
 })();

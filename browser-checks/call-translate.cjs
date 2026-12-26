@@ -42,6 +42,7 @@ async function open(browser, width, { locale = "en-US", available = true, minute
     if (p === "/auth/session") return reply({ authenticated: true, user: { sub: "me", email: "me@danzstak.invalid" } });
     if (!available && p.startsWith("/call-translate")) return reply({ error: "Live translation isn't available right now.", code: "unavailable" }, 503);
     if (p === "/call-translate") return reply({ available: true, languages: LANGS, minutesLeft: minutesLeftNow });
+    if (p === "/call-translate/pass") return minutesOut ? reply({ error: "Your free translation minutes are used up.", code: "minutes" }, 429) : reply({ pass: "ab".repeat(16), minutesLeft: 10 });
     if (p === "/call-translate/stream") return minutesOut ? reply({ error: "Your free translation minutes are used up.", code: "minutes" }, 429) : reply({ url: "wss://transcribestreaming.us-west-2.amazonaws.com:8443/stream-transcription-websocket?language-code=en-US&X-Amz-Signature=x", language: body.language });
     if (p === "/call-translate/text") return reply({ texts: body.texts.map(text => text === "On se voit vendredi au club" ? "See you Friday at the club" : `[${body.to}] ${text}`) });
     if (p === "/call-translate/minute") return reply({ minutesLeft: 9 });
@@ -97,7 +98,7 @@ async function openFromMore(page, tag, label = "Live translation") {
       { const note = await page.textContent(".call-translate-sheet p:not(.call-translate-left)"); assert.ok(!/The other person/.test(note) && /'s words/.test(note), `${tag}: the sheet names the person on the call ("${note}")`); }
       await centreTap(page, ".call-translate-go", tag);
       await page.waitForFunction(() => (window.__sent || []).some(m => m.type === "call-translate-ask"));
-      assert.deepEqual((await sent(page)).find(m => m.type === "call-translate-ask"), { type: "call-translate-ask", lang: "en" });
+      assert.deepEqual((await sent(page)).find(m => m.type === "call-translate-ask"), { type: "call-translate-ask", lang: "en", pass: "ab".repeat(16) }); // owner 2026-12-26: the starter pays
       assert.equal(await page.evaluate(() => window.__ws.length), 0, `${tag}: nothing is streamed before the other person allows`);
       assert.ok(!calls.some(c => c.p === "/call-translate/stream"), `${tag}: no stream address before they allow`);
       assert.match(await page.textContent(".call-captions-label"), /Waiting for .* to allow live translation/);

@@ -80,7 +80,7 @@
       method: "POST",
       body: JSON.stringify({ endpoint: serialized.endpoint, keys: serialized.keys, language: pushLanguage() })
     });
-    try { sessionStorage.setItem(SYNC_KEY, linked.callingDeviceLinked ? "linked" : "1"); sessionStorage.setItem("danzstak_push_language", pushLanguage()); } catch (_) {}
+    try { sessionStorage.setItem(SYNC_KEY, linked.callingDeviceLinked ? "linked" : "1"); sessionStorage.setItem("danzstak_push_language", pushLanguage()); localStorage.setItem("danzstak_push_endpoint", serialized.endpoint); } catch (_) {}
     dispatchEvent(new CustomEvent("danzstak:push-enabled"));
     return subscription;
   }
@@ -101,22 +101,32 @@
   const LANGUAGE_KEY = "danzstak_push_language";
   const syncedLanguage = () => { try { return sessionStorage.getItem(LANGUAGE_KEY) || ""; } catch (_) { return ""; } };
   const markLanguage = () => { try { sessionStorage.setItem(LANGUAGE_KEY, pushLanguage()); } catch (_) {} };
+  const ENDPOINT_KEY = "danzstak_push_endpoint";
+  const sentEndpoint = () => { try { return localStorage.getItem(ENDPOINT_KEY) || ""; } catch (_) { return ""; } };
   let syncing = null;
   async function renewExistingSubscription({ force = false } = {}) {
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) || Notification.permission !== "granted") return;
-    if (syncedLanguage() === pushLanguage() && (syncedState() === "linked" || (!force && syncedState() === "1"))) return;
     if (syncing) return syncing;
     syncing = (async () => {
       try {
         const registration = await withDeadline(navigator.serviceWorker.ready, 10000, "Notification service is not ready.");
-        const subscription = await withDeadline(registration.pushManager.getSubscription(), 10000, "Notification status took too long.");
-        if (!subscription) return;
+        // Owner 2026-12-26 (missed calls, then it rang): the phone's ring link had gone dead (the push service answered
+        // 410 and the server dropped it), and nothing made a new one until alerts were switched on again by hand. With
+        // alerts allowed, a phone that has no link now gets a fresh one, and a link that changed is sent again.
+        let subscription = await withDeadline(registration.pushManager.getSubscription(), 10000, "Notification status took too long.");
+        if (!subscription) {
+          const key = await api("/push/key");
+          subscription = await withDeadline(registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationServerKey(key.publicKey) }), 15000, "Notification permission setup took too long.");
+          force = true;
+        }
         const serialized = subscription.toJSON();
+        if (sentEndpoint() !== serialized.endpoint) force = true;
+        if (syncedLanguage() === pushLanguage() && (syncedState() === "linked" || (!force && syncedState() === "1"))) return;
         const result = await api("/push/subscribe", {
           method: "POST",
           body: JSON.stringify({ endpoint: serialized.endpoint, keys: serialized.keys, language: pushLanguage() })
         });
-        try { sessionStorage.setItem(SYNC_KEY, result.callingDeviceLinked ? "linked" : "1"); } catch (_) {}
+        try { sessionStorage.setItem(SYNC_KEY, result.callingDeviceLinked ? "linked" : "1"); localStorage.setItem(ENDPOINT_KEY, serialized.endpoint); } catch (_) {}
         markLanguage();
         dispatchEvent(new CustomEvent("danzstak:push-enabled"));
       } catch (_) { /* Retry on the next page load without disturbing the signed-in experience. */ }

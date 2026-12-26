@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "danzstak-shell-v1483";
+const CACHE = "danzstak-shell-v1484";
 const SHELL = [
   "/assets/offline.js", "/assets/identity-media.js", "/assets/time-label.js", "/assets/page-missing.js", "/assets/scramble-by-seller.js", "/assets/user-content-links.js", "/assets/user-content-links.css", "/assets/invite-sharing.js", "/assets/invite-sharing.css", "/assets/pivot-card.js", "/assets/referral.js", "/assets/referral.css",
   "/assets/fonts/archivo.woff2", "/assets/fonts/jetbrains-mono.woff2", "/assets/fonts/anton.woff2", "/assets/fonts/special-elite.woff2", "/assets/fonts/work-sans.woff2", "/assets/fonts/pirata-one.woff2", "/assets/fonts/oswald.woff2", "/assets/fonts/source-serif-4.woff2", "/assets/fonts/syne.woff2", "/assets/fonts/dm-sans.woff2",
@@ -187,6 +187,15 @@ function missedCallNotice(payload, callId) {
     data: { url, type: "notification", callId: "", memberId: "" }
   });
 }
+// Owner 2026-12-26 (missed calls): when the browser replaces this phone's ring link, make the new one straight away. The
+// next DanzStak page sees a link it hasn't sent and saves it with the phone's SYNC device (push-notifications.js).
+self.addEventListener("pushsubscriptionchange", event => {
+  const key = event.oldSubscription?.options?.applicationServerKey;
+  if (!key) return;
+  event.waitUntil(self.registration.pushManager.getSubscription()
+    .then(current => current || self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }))
+    .catch(() => null));
+});
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data?.json() || {}; }
