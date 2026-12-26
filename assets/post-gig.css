@@ -1,0 +1,7 @@
+/* Post a gig (owner 26 Dec 2026: "this page can be better"): cards like the rest of DanzStak, a Free line, and the Open calls card as the preview. */
+.post-gig-page .numbers>.num-section{padding:16px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:16px}
+.post-gig-page .pg-hero{gap:8px}
+.post-gig-page .pg-free{justify-self:start;margin:0;padding:4px 12px;border:1px solid currentColor;border-radius:999px;font-size:14px;font-weight:700;line-height:1.4}
+.post-gig-page .pg-another{margin:8px 0 0;font-size:20px}
+.post-gig-page .pg-self{justify-self:start}
+.post-gig-page .pg-preview{padding:12px}
