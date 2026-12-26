@@ -22,7 +22,14 @@ export const CLUB_FROM = "DanzStak <press@danzstak.com>";
 export const SUBJECT = "Are you booking bands or DJs?";
 // Open calls DanzStak lists (owner-approved draft, 26 Dec). Named only as calls on the list, never as partners.
 // Check each is still open before it goes out; take one off here when it closes.
-export const ON_THE_LIST = Object.freeze(["Bandsupport Mannheim · support slot, no fee", "NBG SOUNDS 2027, Nürnberg · showcase, no fee", "Oslo Impro Festival 2027 · no fee"]);
+// Calls named in the email, each with the day it closes (San Francisco day). A call past its day drops out by itself;
+// the box shows only when at least one is still open. Checked open on the gig list on 26 Dec 2026.
+export const ON_THE_LIST = Object.freeze([
+  { line: "Bandsupport Mannheim · support slot, no fee", until: "2026-12-31" },
+  { line: "NBG SOUNDS 2027, Nürnberg · showcase, no fee", until: "2027-01-24" },
+  { line: "Oslo Impro Festival 2027 · no fee", until: "2027-01-24" },
+]);
+export const openCalls = (day = "") => ON_THE_LIST.filter(c => !day || c.until >= day).map(c => c.line);
 
 // assets: contacts/assets.json (id -> {kind, verdict, to, host, checkedAt, toRemoved, heldWhy}).
 export function pickClubs({ assets = {}, sent = new Set(), sentTo = new Set(), suppressed = new Set(), sentToday = 0 }) {
@@ -58,7 +65,8 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 const b64 = text => Buffer.from(text, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n").trimEnd();
 
 // The approved draft. No logo picture (no remote image in a first email), so nothing is fetched when it opens.
-export function clubMail({ to, unsubscribeLink = "", boundary = "danzstak-club-news" }) {
+export function clubMail({ to, unsubscribeLink = "", boundary = "danzstak-club-news", day = "" }) {
+  const calls = openCalls(day);
   const unsubscribe = String(unsubscribeLink);
   if (!/^https:\/\/api\.danzstak\.com\/outreach\/unsubscribe\/p\.[A-Za-z0-9_-]+$/.test(unsubscribe)) throw new Error("no unsubscribe link");
   const why = "You're getting this one email because your club's booking address is on its own website. We won't write again unless you reply.";
@@ -66,7 +74,7 @@ export function clubMail({ to, unsubscribeLink = "", boundary = "danzstak-club-n
   const post = "If you're looking for acts, post your call and bands pitch you directly. It's free.";
   const reply = "Rather just tell us? Reply with the link or the dates and the closing day, and we'll add it for you.";
   const text = ["DANZSTAK NEWS · FOR CLUBS", "", "Got an open call? We'll post it free.", "", "Hi,", "", intro, "", post, "",
-    "Post your open call, free: https://danzstak.com/post-gig.html", "", "On the list now:", ...ON_THE_LIST, "See every open call: https://danzstak.com/gigs.html", "",
+    "Post your open call, free: https://danzstak.com/post-gig.html", "", ...(calls.length ? ["On the list now:", ...calls] : []), "See every open call: https://danzstak.com/gigs.html", "",
     reply, "", "Shawn Finkelstein", "DanzStak", "", why, `Unsubscribe: ${unsubscribe}`, POSTAL_ADDRESS].join("\n");
   const p = s => `<p style="font:16px/1.5 Arial,sans-serif;margin:0 0 14px">${s}</p>`;
   const html = `<!doctype html><html><body style="margin:0;background:#f4f4f2;font-family:Arial,Helvetica,sans-serif;color:#0b0b0c"><div style="max-width:600px;margin:0 auto;background:#fff">`
@@ -74,8 +82,8 @@ export function clubMail({ to, unsubscribeLink = "", boundary = "danzstak-club-n
     + `<div style="padding:28px"><h1 style="font:900 30px/1.05 Arial,sans-serif;text-transform:uppercase;margin:0 0 14px">Got an open call?<br>We'll post it free.</h1>`
     + p("Hi,") + p(esc(intro)) + `<p style="font:16px/1.5 Arial,sans-serif;margin:0 0 22px">${esc(post)}</p>`
     + `<p style="text-align:center;margin:0 0 26px"><a href="https://danzstak.com/post-gig.html" style="display:inline-block;background:#15803d;color:#fff;font:700 17px Arial,sans-serif;text-decoration:none;padding:15px 30px;border-radius:999px">Post your open call, free</a></p>`
-    + `<div style="border:2px dashed #c9ccd1;border-radius:14px;padding:16px 18px;margin:0 0 22px"><p style="font:700 12px 'Courier New',monospace;letter-spacing:2px;color:#ff5a1f;margin:0 0 8px">ON THE LIST NOW</p>`
-    + `<p style="font:15px/1.6 Arial,sans-serif;margin:0">${ON_THE_LIST.map(esc).join("<br>")}</p><p style="font:14px Arial,sans-serif;margin:10px 0 0"><a href="https://danzstak.com/gigs.html" style="color:#0b0b0c">See every open call &rarr;</a></p></div>`
+    + `<div style="border:2px dashed #c9ccd1;border-radius:14px;padding:16px 18px;margin:0 0 22px"><p style="font:700 12px 'Courier New',monospace;letter-spacing:2px;color:#ff5a1f;margin:0 0 8px">${calls.length ? "ON THE LIST NOW" : "OPEN CALLS"}</p>`
+    + (calls.length ? `<p style="font:15px/1.6 Arial,sans-serif;margin:0">${calls.map(esc).join("<br>")}</p>` : "") + `<p style="font:14px Arial,sans-serif;margin:10px 0 0"><a href="https://danzstak.com/gigs.html" style="color:#0b0b0c">See every open call &rarr;</a></p></div>`
     + p(esc(reply)) + `<p style="font:16px/1.5 Arial,sans-serif;margin:0 0 22px">Shawn Finkelstein<br>DanzStak</p></div>`
     + `<div style="border-top:1px solid #e4e4e0;padding:18px 28px;font:12px/1.5 Arial,sans-serif;color:#666">${esc(why)}<br><a href="${esc(unsubscribe)}" style="color:#666">Unsubscribe</a> · ${esc(POSTAL_ADDRESS)}</div></div></body></html>`;
   const lines = [`From: ${CLUB_FROM}`, `To: ${to}`, `Reply-To: ${REPLY_TO}`, `Subject: ${SUBJECT}`, "MIME-Version: 1.0", "Precedence: bulk",
@@ -100,7 +108,7 @@ export async function runClubNews({ store, send, now = () => Date.now(), log = (
   for (const club of picked.today) {
     if (!(await store.claim(club.id, club.to, day))) continue;
     try {
-      const mail = clubMail({ to: club.to, unsubscribeLink: await store.unsubscribeLink(club.to) });
+      const mail = clubMail({ to: club.to, unsubscribeLink: await store.unsubscribeLink(club.to), day });
       await send(mail.raw, { release: CLUB_NEWS.id });
     } catch (error) { await store.release(club.id); report.failed++; log("club news send failed", club.host, error?.name || "error"); continue; }
     report.sent++;

@@ -24,6 +24,15 @@ const assert = require("node:assert/strict");
   assert.throws(() => m.clubMail({ to: "a@b.com", unsubscribeLink: "" }), /unsubscribe/);
   const link = "https://api.danzstak.com/outreach/unsubscribe/p." + "A".repeat(60);
   const mail = m.clubMail({ to: "booking@a.com", unsubscribeLink: link });
+
+  // Calls past their closing day drop out of the email (San Francisco day).
+  { const dec = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2026-12-26" }).text;
+    assert.match(dec, /Bandsupport Mannheim/);
+    const jan = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-01-01" }).text;
+    assert.doesNotMatch(jan, /Bandsupport Mannheim/); assert.match(jan, /NBG SOUNDS/);
+    const feb = m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-02-01" }).text;
+    assert.doesNotMatch(feb, /On the list now/); assert.doesNotMatch(m.clubMail({ to: "booking@a.com", unsubscribeLink: link, day: "2027-02-01" }).html, /ON THE LIST NOW/); assert.match(feb, /See every open call/);
+    assert.deepEqual(m.openCalls("2027-02-01"), []); }
   assert.match(mail.raw, /^From: DanzStak <press@danzstak\.com>/m);
   assert.match(mail.raw, /^Subject: Are you booking bands or DJs\?/m);
   assert.match(mail.raw, /^List-Unsubscribe-Post: List-Unsubscribe=One-Click/m);
