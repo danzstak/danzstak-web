@@ -111,7 +111,14 @@ How the rules read a date (Claude's choices, 18 Dec, after checking live home pa
 - month names count in English, French, Spanish, Portuguese, Italian, German and Dutch, in full or short ("Dic", "déc.", "Dez"); not words that are everyday English on a music page ("set", "ago", "out", "may" in small letters);
 - a day with no year ("Fri 18 Dec", "Dec. 25", "18.12.") is read as the nearest such day to now, the way a calendar is read, so it never makes a page `STALE`; the model still judges the page.
 
-A page with no date anywhere, often a site that fills in its calendar after loading, is still `NO_DATE`.
+A page with no date anywhere, often a site that fills in its calendar after loading, is still `NO_DATE`, with one exception:
+
+**The second look (owner 26 Dec 2026: "yes", after 54 dropped places were read again: 3 had a fresh date on a linked page and about 6 more looked live).** For clubs, promoters and record shops only, in the hunt, the list check and tasks alike, a home page with no date goes on to the judge when either is true:
+
+1. **One linked page has a fresh date.** One extra page on the same site is read, from the run's own fetch cap: its programme, events, calendar or concerts page first, then its news page (words in English, German, French, Italian, Spanish, Dutch and Portuguese). Never a cart, newsletter, privacy or sign-in page, a single story, or a file. A stale linked page means `STALE`.
+2. **The home page names this year** (in January and February, last year's too) and shows an address at the site's own domain.
+
+Neither: `NO_DATE`, as before. A page with under 150 characters of text stays `NO_DATE`. The judge and the desk test are unchanged, so a trade fair or a T-shirt shop is still turned away there. Radio stations and outlets keep the old rule, and so does a site found through another place's link, because its kind isn't known until it is judged. Places of these kinds dropped as `NO_DATE` before 27 December, midnight San Francisco time, count as not seen yet, once. The run log counts both ways (`noDate`: looked, and for byLink and byYear how many passed to the judge and how many the judge said `OK` to).
 
 Then Haiku answers with one code and the facts it read (name, city, country, genres, contact page). Sonnet is asked only when Haiku says it isn't sure; if Sonnet isn't sure either, the site is `NO_INTAKE`, not `OK`.
 
@@ -401,7 +408,7 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
      3. **Links tasks.** The home pages of up to 15 of the task's places. The places they link to are read first among the run's link pointers.
      4. **The regular lanes** take the searches that are left, and the regular verify pass takes what is left of its cap. A row a task already checked is passed over.
    - **What a task finds goes through the same steps as the lanes:**
-     - judged on its own site (own site, a dated post within 183 days, the right kind of place in the scene, a way in, a reason code on a miss);
+     - judged on its own site (own site, a dated post within 183 days or, for a club, promoter or record shop, the second look, the right kind of place in the scene, a way in, a reason code on a miss);
      - the desk checked with the four-part test;
      - saved only when new (dedupe by host);
      - counted in Our assets.

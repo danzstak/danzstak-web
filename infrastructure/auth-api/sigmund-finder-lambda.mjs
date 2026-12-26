@@ -7,7 +7,7 @@
 // finderEnabled, in his own table DANZSTAK-Sigmund since Part 3b) is off until he turns it on, and the schedule is
 // created DISABLED.
 import { lookup, resolveMx } from "node:dns/promises";
-import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, notOwnSite, plainText } from "./sigmund-finder.mjs";
+import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SECOND_LOOK_KINDS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, notOwnSite, plainText } from "./sigmund-finder.mjs";
 import { TASKS_ID } from "./sigmund-tasks.mjs";
 import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
 import { GOOGLE_HOLD, GOOGLE_PLACES_ON } from "./google-keep.mjs";
@@ -168,6 +168,8 @@ export const JUDGE_SCHEMA = Object.freeze({
     country: { type: "string" }, genres: { type: "array", items: { type: "string" } }, contactUrl: { type: "string" }
   }
 });
+// Looks from before this count as not seen yet, once (owner 26 Dec 2026). After the night of 26 Dec, before the next.
+export const SECOND_LOOK_FROM = Date.parse("2026-12-27T08:00:00Z");
 const LANE_WORDS = {
   club: "a club or music venue that books live music or DJs",
   // Every outlet counts, music or not (owner 18 Dec: "keep all outlets the signal is not just a music news outlet but a
@@ -325,7 +327,9 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       const known = await memory.place(host);
       if (!known.place && !known.owner && !known.site) return null;
       const may = mayRead(clock(), known);
-      return { code: known.place?.code || "", recheckAfter: known.place?.recheckAfter || "", read: may.read || may.why === "recheck", why: may.why === "recheck" ? "" : may.why };
+      // One re-read for the clubs, promoters and record shops dropped as NO_DATE before the second look began.
+      const again = known.place?.code === "NO_DATE" && SECOND_LOOK_KINDS.includes(known.place.kind) && Date.parse(known.place.at || "") < SECOND_LOOK_FROM;
+      return { code: known.place?.code || "", recheckAfter: again ? "" : known.place?.recheckAfter || "", read: may.read || may.why === "recheck", why: may.why === "recheck" ? "" : may.why };
     },
     // Part 3c: his lessons, read once a run (a few thousand small items at most: lanes x cities x templates).
     async lessons() {
