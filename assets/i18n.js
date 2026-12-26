@@ -133,6 +133,9 @@
  // Bazaar checkout: the Menu row to what you bought (orders.html words itself in shop-orders.js).
  const ordersWords={"it": {"Your orders": "I tuoi ordini"}, "fr": {"Your orders": "Vos commandes"}, "es": {"Your orders": "Tus pedidos"}};
  for(const [language,translations] of Object.entries(ordersWords))Object.assign(dictionaries[language]||(dictionaries[language]={}),translations);
+ // Menu groups and the Social section (owner 26 Dec 2026: "bundle", "there should be a social section").
+ const menuGroupWords={"it": {"Gigs": "Concerti", "Money": "Soldi", "Orders & codes": "Ordini e codici", "Help & legal": "Aiuto e note legali", "Social · for everybody": "Social · per tutti"}, "fr": {"Gigs": "Concerts", "Money": "Argent", "Orders & codes": "Commandes et codes", "Help & legal": "Aide et mentions légales", "Social · for everybody": "Social · pour tous"}, "es": {"Gigs": "Conciertos", "Money": "Dinero", "Orders & codes": "Pedidos y códigos", "Help & legal": "Ayuda y legal", "Social · for everybody": "Social · para todos"}};
+ for(const [language,translations] of Object.entries(menuGroupWords))Object.assign(dictionaries[language]||(dictionaries[language]={}),translations);
  const deletionFeedbackKeys=["Post media could not be removed yet. Try again.","The post could not be deleted from the server."];
  const deletionFeedback={
   es:["El contenido multimedia de la publicación aún no se pudo eliminar. Inténtalo de nuevo.","La publicación no se pudo eliminar del servidor."],
