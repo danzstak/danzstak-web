@@ -68,12 +68,12 @@
         "C'est toi qui l'envoies, une personne à la fois. Avec l'extension de Sigmund, ouvre la conversation d'une personne sur Facebook, TikTok ou Bluesky, écris son nom et il met le message dans la zone de texte. Sur les autres réseaux, il le copie. Pour Telegram, un lien ouvre la conversation avec les mots prêts.",
         "Sigmund ne touche jamais Envoyer, ne lit pas tes conversations et n'écrit pas à toute une page. Il s'arrête à 20 par jour, car les réseaux bloquent les comptes qui ressemblent à du spam. Pour tous tes fans d'un coup, envoie une newsletter.",
         "Chaque message qu'il écrit utilise une de tes questions du jour. DanzStak ne garde ni le message ni les noms." ] },
-      { id: "beforeSign", q: "Comment vérifier des conditions avant de signer ?", a: [
+      { id: "beforeSign", q: "Comment vérifier un contrat avant de signer ?", a: [
         { price: "Gratuit" },
-        "Music HQ → Lis avant de signer (dans le Menu). Colle les conditions d'un festival, d'un distributeur ou d'un label.",
-        "Sigmund te montre cinq choses, avec leurs mots : les frais, payer pour jouer, qui garde les droits, combien de temps ça dure et comment en sortir. Si le texte n'en parle pas, il le dit, et il propose des questions à poser.",
-        "Ce n'est pas un avis juridique, et Sigmund ne te dit jamais de signer ou de ne pas signer. Il peut rater des choses. Avant de signer, fais tout lire par un avocat spécialisé en musique.",
-        "Le texte est envoyé au service d'IA qui écrit sa réponse. DanzStak ne le garde pas. Chaque lecture utilise une de tes questions du jour. Un PDF ou une photo se joint à une question dans Demande à Sigmund." ] },
+        "Touche Sigmund, puis le trombone à côté du champ, et joins le contrat : un PDF, un fichier texte ou des photos des pages. Jusqu'à 3 fichiers, 10 pages chacun. Puis demande-lui quoi regarder.",
+        "Sigmund te l'explique simplement, te montre les frais, payer pour jouer, qui garde les droits, combien de temps ça dure et comment en sortir, dit ce qui manque et propose quoi demander.",
+        "Ce sont des suggestions, pas un avis juridique, et il ne te dit jamais de signer ou de ne pas signer. Il peut rater des choses. Avant de signer, fais tout lire par un avocat spécialisé en musique.",
+        "Le fichier est envoyé au service d'IA qui écrit sa réponse et reste dans ton dossier privé. Oublier mes conversations et notes le supprime. Cela utilise une de tes questions du jour." ] },
       { id: "numbers", q: "Comment fonctionne Mes chiffres ?", a: [
         { price: "Gratuit" },
         "Music HQ → Mes chiffres montre les disques vendus sur 7, 30 ou 90 jours, par sortie, par format et par jour.",

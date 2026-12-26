@@ -68,12 +68,12 @@
         "Lo envías tú, a una persona cada vez. Con la extensión de Sigmund, abre el chat de alguien en Facebook, TikTok o Bluesky, escribe su nombre y él pone el mensaje en el cuadro. En otras redes lo copia. Para Telegram, un enlace abre el chat con las palabras listas.",
         "Sigmund nunca toca Enviar, no lee tus chats y no escribe a todos los de una página. Para en 20 al día, porque las redes bloquean cuentas que parecen spam. Para llegar a todos tus fans a la vez, envía una newsletter.",
         "Cada mensaje que escribe usa una de tus preguntas del día. DanzStak no guarda el mensaje ni los nombres." ] },
-      { id: "beforeSign", q: "¿Cómo reviso unas condiciones antes de firmar?", a: [
+      { id: "beforeSign", q: "¿Cómo reviso un contrato antes de firmar?", a: [
         { price: "Gratis" },
-        "Music HQ → Lee antes de firmar (está en el Menú). Pega las condiciones de un festival, una distribuidora o un sello.",
-        "Sigmund te señala cinco cosas, con sus palabras: costes, pagar por tocar, quién se queda con los derechos, cuánto dura y cómo salir. Si el texto no dice algo, te lo indica, y te sugiere preguntas para hacerles.",
-        "Esto no es asesoramiento legal, y Sigmund nunca te dice que firmes ni que no firmes. Se le puede escapar algo. Antes de firmar, que lo lea todo un abogado musical.",
-        "El texto va al servicio de IA que escribe su respuesta. DanzStak no lo guarda. Cada lectura usa una de tus preguntas del día. Un PDF o una foto se adjunta a una pregunta en Pregunta a Sigmund." ] },
+        "Toca Sigmund, luego el clip junto al cuadro, y adjunta el contrato: un PDF, un archivo de texto o fotos de las páginas. Hasta 3 archivos, 10 páginas cada uno. Después pregúntale en qué fijarte.",
+        "Sigmund te lo explica con palabras sencillas, te señala costes, pagar por tocar, quién se queda con los derechos, cuánto dura y cómo salir, dice lo que falta y sugiere qué pedir.",
+        "Son sugerencias, no asesoramiento legal, y nunca te dice que firmes ni que no firmes. Se le puede escapar algo. Antes de firmar, que lo lea todo un abogado musical.",
+        "El archivo va al servicio de IA que escribe su respuesta y se queda en tu carpeta privada. Olvidar mis chats y notas lo borra. Usa una de tus preguntas del día." ] },
       { id: "numbers", q: "¿Cómo funciona Mis números?", a: [
         { price: "Gratis" },
         "Music HQ → Mis números muestra los discos que vendiste en 7, 30 o 90 días, por lanzamiento, por formato y por día.",

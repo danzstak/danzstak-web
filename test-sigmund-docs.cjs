@@ -157,6 +157,11 @@ const fs = require("node:fs");
   assert.equal(calls.length, 0, "no refused file reached the model");
   assert.equal(json(await call("GET", "/sigmund")).asksLeftToday, 30, "a refused file costs no question");
 
+  // --- An agreement: the same five things every time, in the file's own words (owner 25 Dec 2026), and here, not on a page of
+  // its own (owner 26 Dec: "this page doesnt need to be a user can upload the agreement to sigmund and sigmund makes suggestions").
+  for (const part of [/own exact words in quotation marks/, /fees and deductions/, /paying to play/, /who keeps the rights/, /how long it lasts/, /how to leave/, /isn't stated/]) assert.match(D.DOC_RULES, part);
+  assert.equal(fs.existsSync("sign.html"), false, "no separate page for agreements"); assert.doesNotMatch(read("feed.html"), /sign\.html/);
+
   // --- A contract: read as a document, laid out, with suggestions, and always the not-legal-advice line.
   answer = { answer: "This is a performance offer: $300 guarantee versus 70% of the door after costs. Ask what the costs are and when you're paid. Warning sign: nothing says who pays for sound.", sources: [], confidence: "checked", deal: true, kind: "performance offer" };
   r = await chat([`${own(1)}.pdf`, `${own(3)}.txt`]);
