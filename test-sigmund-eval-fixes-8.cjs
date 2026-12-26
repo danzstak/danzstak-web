@@ -28,7 +28,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.equal(S.musicQuery("who collects book royalties in australia", "copyright collecting societies australia"), "copyright collecting societies australia");
   assert.equal(S.musicQuery("how do i book a tour", "booking a tour"), "booking a tour");
   assert.equal(S.musicQuery("who collects royalties in australia", ""), "");
-  assert.match(source, /const query = happening \|\| office \|\| mine \? "" : musicQuery\(question, /);
+  assert.match(source, /const query = happening \|\| office \|\| mine \|\| callList \? "" : musicQuery\(question, /);
 
   // #320: talking to a real person brings Help's Support answer first.
   for (const q of ["how do i talk to a real person at danzstak", "can i speak to a human", "how do i contact danzstak support"]) assert.equal(help(q)[0], "data-support", q);

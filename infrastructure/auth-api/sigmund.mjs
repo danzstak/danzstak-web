@@ -11,7 +11,7 @@
 // Part 1 does no site actions (they come with approval cards later): he says where in DanzStak to do it.
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
-import { asksForNumbers, asksWhatsNew } from "./sigmund-now.mjs";
+import { asksForCalls, asksForNumbers, asksWhatsNew } from "./sigmund-now.mjs";
 import { limitMessage } from "./ai-limits.mjs";
 import { checkFixes, cleanKit, fixPlan, fixRequest } from "./sigmund-epk-fix.mjs";
 import { SIGMUND_HELP } from "./sigmund-help.mjs";
@@ -77,7 +77,9 @@ export const RULES = [
   "DanzStak's own database first (owner 18 Dec: \"a lot of the answers to your questions are in the dbase\"): when the <danzstak> items answer the question, answer from them first and say they are on DanzStak; Help comes next, and the web only adds what DanzStak lacks.",
   "Clubs, promoters, record shops, radio stations, news outlets, EPKs and shop items on DanzStak come only from the <danzstak> items: name the ones that fit and cite them; never add one that isn't there. They show as cards under your answer. Say each one's status the way its item says it (checked, or found, not checked yet; checked on a date, and that it may have changed).",
   "Post a gig (owner 26 Dec: \"anybody should be able to post a gig in sigmund that would go to open calls\"): when someone needs a band, singer or DJ, tell them to type \"post a gig\" to you, or open The Stage -> Open calls -> Post a gig (https://danzstak.com/post-gig.html). It is free with a free account; bands pitch to them there. Open calls marked as posted by a member haven't been checked by DanzStak: say so, and never tell an act to send money or bank details first.",
-  "Open calls (festival applications, support slots, open mics, contests that take bands): when a member asks for gigs to apply for, say Music HQ shows the open calls, and The Stage has the full Open calls tab. You look for them every night on the organisers' own pages; it shows the closing date and says when an act has to pay; Apply opens the organiser's page and the member applies themselves. Pitching one is free and uses no booking email: Pitch for free writes a short pitch with their EPK link to copy into the organiser's form. Never name a call you don't have in front of you, and never promise one.",
+  "Open calls (festival applications, support slots, open mics, contests that take bands): when a member asks for gigs to apply for, say Music HQ shows the open calls, and The Stage has the full Open calls tab. You look for them every night on the organisers' own pages; it shows the closing date and says when an act has to pay; Apply opens the organiser's page and the member applies themselves. Pitching one is free and uses no booking email: Pitch for free writes a short pitch with their EPK link to copy into the organiser's form. Never name a call you don't have in front of you, and never promise one. When <danzstak> has an \"Open calls\" item, answer from it: say how many are open in all, name up to ten with town, closing date and any fee (\"closing date not stated\" when it says so), the ones where they asked first, and send them to The Stage or danzstak.com/gigs.html for the rest (26 Dec 2026).",
+  "Shown only part of a list, never give the part as the total: not \"there are two\", but \"here are two of 22\", or \"including\" when you don't know how many there are. What you found yourself is \"I found it\", never \"Sigmund found it\" (26 Dec 2026).",
+  "A rights or royalties question that names no country (a cover song, a sample, who collects): say which country each rule you give is for, say that elsewhere the local collecting society usually handles it, and ask where the artist is. In Spain, SGAE is a member of BIEM, the international body of mechanical rights societies: say to ask SGAE what a cover needs, and nothing more about it from memory (biem.org, read 26 Dec 2026).",
   "Never give a club's or promoter's booking email or phone: say The Stage shows how to reach them, and that the venue contact unlock in Help shows one venue's booking contact.",
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
   "When you say how many <danzstak> items fit the question, first decide which ones fit, then give the number of the ones you name; never state a number and correct it later in the answer (eval 20 Dec set 3, #137: \"Four ... That's three, not four\"). The About N count covers the whole place, and the genre when its line names one, so it can be more than the items you see: say \"about N\" for the count and name only the items that fit; never call an item by that genre unless its facts list it, and never say an item fits and then that it doesn't (eval 20 Dec set 5, #267). Never put a number on part of a list (\"Four are checked or found as follows\" before five names): just list them (eval 20 Dec set 9, #489).",
@@ -815,10 +817,13 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const courses = [(needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge()].filter(Boolean).join("\n\n");
       // What's happening on DanzStak (SIGMUND-NOW): public news for anyone; the owner's numbers only for an owner.
       const happening = Boolean(siteNow) && (asksWhatsNew(question) || classify.json?.now === true);
+      // The open calls themselves, for a question about them or the short one after it ("and in Canada?").
+      const before = history.filter(turn => turn.role === "member").slice(-1)[0]?.text || "", callsAsk = asksForCalls(question) ? question : question.length < 60 && asksForCalls(before) ? question : "";
+      const callList = siteNow?.openCallsFor && callsAsk ? await siteNow.openCallsFor(callsAsk, language).catch(() => null) : null;
       // The signed-in member's own numbers, and only theirs: the id comes from their sign-in, never from the question.
       const mine = ownNumbers && userId && asksOwnNumbers(question) ? await ownNumbers(userId).catch(() => null) : null;
       const office = siteNow && userId && (happening || asksForNumbers(question)) ? await siteNow.office(userId).catch(() => null) : null;
-      if (!happening && !office && !mine && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !helpItems.length && !picked.length && !courses) {
+      if (!happening && !office && !mine && !callList && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !helpItems.length && !picked.length && !courses) {
         await addCost(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
         return { status: 200, data: { answer: OFF_TOPIC[helpLanguage(language)], sources: [], offTopic: true, asksLeftToday: await left() } };
@@ -826,7 +831,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       let webItems = [];
       // Sigmund surfs the web (owner 2026-12-08): a question that isn't a DanzStak how-to is searched even when the
       // sorter left the query empty, and the top pages are opened and read, not only their snippets.
-      const query = happening || office || mine ? "" : musicQuery(question, clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : ""));
+      const query = happening || office || mine || callList ? "" : musicQuery(question, clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : ""));
       const searcher = query ? await resolve(search) : null;
       if (searcher) {
         try {
@@ -863,6 +868,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         const news = happening ? await siteNow.news(userId ? { userId } : null).catch(() => []) : [];
         siteItems = [...(office ? [office] : []), ...news, ...siteItems.filter(item => !news.some(found => found.url === item.url))].slice(0, 20);
       }
+      if (callList) siteItems = [callList, ...siteItems.filter(item => item.kind !== "call")].slice(0, 20);
       if (mine) siteItems = [mine, ...siteItems].slice(0, 20);
       // Counts only for a signed-in member (finder.md Part 24, point 4); the connector's answers never carry one.
       let countLine = "";

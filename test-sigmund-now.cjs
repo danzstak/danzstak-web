@@ -71,6 +71,18 @@ const fs = require("node:fs");
   assert.match(out.prompt, /show: Basement Night/, "the sorter catches other wordings");
   sorted = {};
 
+  // Open calls (26 Dec 2026: "there are two", of 22): ten of them, the true number, the place they asked about first.
+  for (const question of ["which open calls for bands are open now and when do they close", "any festivals looking for bands?", "gigs I can apply for", "quali bandi aperti ci sono per band?", "quali call aperte ci sono adesso?", "quels appels à candidatures sont ouverts ?", "¿Qué convocatorias hay abiertas?"]) assert.equal(N.asksForCalls(question), true, question);
+  for (const question of ["how do I post an open call", "post a gig", "how long should my set be at a festival", "how do i get more gigs", "should I call the club"]) assert.equal(N.asksForCalls(question), false, question);
+  const many = Array.from({ length: 22 }, (_, n) => ({ title: `Call ${n + 1}`, organiser: `Host ${n + 1}`, town: n === 21 ? "Lyon" : `Town${n + 1}`, country: n > 17 && n < 21 ? "Canada" : n === 21 ? "France" : "Germany", genres: n === 9 ? ["techno"] : ["rock"], applyBy: n < 20 ? `2027-01-${String(n + 1).padStart(2, "0")}` : "", fee: n === 0 ? "yes" : "no", feeWords: n === 0 ? "15 euro" : "", foundAt: ago(9) }));
+  const lists = N.createSigmundNow({ shows: async () => [], stories: async () => [], epks: async () => [], calls: async () => ({ calls: many }), posts: async () => [], clock: () => clock }), rows = item => item.facts.split("\n").slice(1).map(line => line.split(" | ")[0].slice(2));
+  let item = await lists.openCallsFor("which open calls are open now?"); assert.equal(rows(item).length, 10); assert.match(item.facts, /^22 open calls[^\n]*10 of the 22/); assert.equal(rows(item)[0], "Call 1"); assert.match(item.facts, /Call 1 \|.*closes: 2027-01-01 \| the act pays a fee \(15 euro\)/);
+  for (const [question, language] of [["any open calls in Canada?", "en"], ["bandi aperti in Canada?", "it"], ["appels à candidatures au Canada", "fr"]]) { item = await lists.openCallsFor(question, language); assert.deepEqual(rows(item).slice(0, 4), ["Call 19", "Call 20", "Call 21", "Call 1"], question); assert.match(item.facts, /3 of them fit the place/); } assert.match(item.facts, /Call 21 \|.*closes: not stated/);
+  item = await lists.openCallsFor("call aperte in Francia", "it"); assert.equal(rows(item)[0], "Call 22"); assert.match(item.facts, /Lyon, Francia/); assert.match((await lists.openCallsFor("open calls in Japan")).facts, /None of them is in Japan\./); assert.equal(rows(await lists.openCallsFor("techno open calls"))[0], "Call 10"); assert.ok(rows(await lists.openCallsFor("tell us which open calls are open")).every((name, n) => name === `Call ${n + 1}`), "\"us\" isn't the US");
+  assert.equal(await N.createSigmundNow({ calls: async () => ({ calls: [] }), clock: () => clock }).openCallsFor("open calls"), null);
+  assert.match(news.find(found => found.kind === "call").facts, /An open call you found .* one of 1 open now/);
+  searched.length = 0; out = await ask(member, "which open calls are open now?"); assert.match(out.prompt, /call: Open calls\n1 open call is open/); assert.equal(searched.length, 0); assert.match(String(S.RULES), /never give the part as the total/); assert.match(String(S.RULES), /names no country/);
+
   // Every new kind has its word on the card, in all four languages.
   const page = fs.readFileSync("assets/sigmund.js", "utf8");
   for (const kind of ["show", "story", "call", "post", "new", "office"]) assert.equal((page.match(new RegExp(`kinds: \\{[^}]*\\b${kind}: "`, "g")) || []).length, 4, kind);
