@@ -2,7 +2,7 @@
 // royalties feature"; "Not upload the audio but a track list"; "Free"). Plan: docs/tasks/65-setlist-royalties.md.
 //
 //   GET  /set-lists   the member's own lists, and the gigs of the last 90 days that still need one
-//   POST /set-lists   { op: "save" | "status" | "delete" | "skip" | "reminders" | "songs" }  (a copied list is saved as a new one)
+//   POST /set-lists   { op: "save" | "status" | "delete" | "skip" | "reminders" | "songs" | "royalties" }  (a copied list is saved as a new one)
 //
 // One row per list in the member's own tours partition (SETLIST#<id>), so Delete my account erases it with the rest.
 // DanzStak files nothing: "submitted" is only ever the member's own word. No audio, no society login, no fee.
@@ -11,6 +11,7 @@
 // before; at noon at the venue the member gets one bell notice, and one more on day 3. Never twice (the notice's own
 // key refuses a second), never for a hold or an offer, never once a list exists.
 import { createHash } from "node:crypto";
+import { ROYALTY_KEY, SHEET_LIMITS, cleanSheet } from "./royalty-sheet.mjs";
 
 const S = value => ({ S: String(value) }), N = value => ({ N: String(value) });
 const MEMBER = /^[A-Za-z0-9-]{8,128}$/, LIST_ID = /^sl_[a-f0-9]{16}$/, DAY = /^\d{4}-\d{2}-\d{2}$/, HOUR = 3600000;
@@ -169,7 +170,7 @@ export function setListNoticeFields(item) {
   return { title: item.title?.S || "", gig: gigKeyOf(item.gigKey?.S || ""), name: "DanzStak", memberId: "", picture: "" };
 }
 
-export function createSetLists({ db, commands, authenticate, corsHeaders, toursTable, noticesTable, emailForUser, newId, clock = Date.now }) {
+export function createSetLists({ db, commands, authenticate, corsHeaders, toursTable, noticesTable, emailForUser, newId, clock = Date.now, releases = null }) {
   const { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand } = commands;
   const iso = () => new Date(clock()).toISOString(), today = () => iso().slice(0, 10);
   const key = (userId, sk) => ({ userId: S(userId), tourId: S(sk) });
@@ -207,6 +208,23 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
     }
     return { songs, added };
   }
+  // The royalty sheet (royalty-sheet.mjs): one row, saved whole. An old copy on another device never writes over a newer one.
+  const royaltiesIn = item => { try { return { ...JSON.parse(item.plan.S), revision: item.revision?.S || "" }; } catch { return null; } };
+  async function changeRoyalties(userId, data) {
+    if (data.clear === true) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: key(userId, ROYALTY_KEY) })); return { royalties: null }; }
+    const { sheet, error } = cleanSheet(data.sheet);
+    if (error) return { status: 400, error };
+    const plan = JSON.stringify(sheet), before = String(data.revision || "");
+    if (Buffer.byteLength(plan, "utf8") > SHEET_LIMITS.bytes) return { status: 400, error: "Your royalty sheet is too long." };
+    const Item = { ...key(userId, ROYALTY_KEY), name: S("Royalty sheet"), plan: S(plan), revision: S(newId(16)), updatedAt: S(iso()) };
+    try {
+      await db.send(new PutItemCommand({ TableName: toursTable, Item, ...(before ? { ConditionExpression: "revision = :r", ExpressionAttributeValues: { ":r": S(before) } } : { ConditionExpression: "attribute_not_exists(tourId)" }) }));
+    } catch (failure) {
+      if (failure?.name === "ConditionalCheckFailedException") return { status: 409, error: "Your royalty sheet changed on another device. Reload, then try again." };
+      throw failure;
+    }
+    return { royalties: royaltiesIn(Item) };
+  }
   async function overview(userId) {
     const [lists, skips, workspace, reminders] = await Promise.all([listsOf(userId), skipped(userId), workspaceOf(userId), remindersOn(userId)]);
     const have = new Set(lists.map(list => list.gig).filter(Boolean)), now = today(), from = new Date(clock() - LIMITS.gigDays * 24 * HOUR).toISOString().slice(0, 10);
@@ -236,6 +254,9 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
       return { reminders: data.on };
     }
     if (op === "songs") return await changeSongs(userId, data);
+    // The bell notice for a new release (release-watch.mjs): on unless the member switches it off.
+    if (op === "release-alerts" && releases) { if (typeof data.on !== "boolean") return { status: 400, error: "Choose on or off." }; await releases.setAlerts(userId, data.on); return { releaseAlerts: data.on }; }
+    if (op === "royalties") return await changeRoyalties(userId, data);
     if (op === "skip") {
       const gig = gigKeyOf(data.gig);
       if (!gig) return { status: 400, error: "That gig wasn't found." };
@@ -280,7 +301,7 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
     const userId = await authenticate(event);
     if (!userId || !MEMBER.test(userId)) return reply(401, { error: "Authentication required." });
-    if (method === "GET") return reply(200, { ...await overview(userId), songs: songsIn(await get(userId, SONGS_KEY)) });
+    if (method === "GET") return reply(200, { ...await overview(userId), songs: songsIn(await get(userId, SONGS_KEY)), royalties: royaltiesIn(await get(userId, ROYALTY_KEY)), ...(releases ? { releaseAlerts: await releases.alertsOn(userId) } : {}) });
     if (method !== "POST") return reply(405, { error: "Method not allowed" });
     let data; try { data = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || ""); } catch { return reply(400, { error: "That track list couldn't be read." }); }
     const { status, error, ...result } = await change(userId, data);

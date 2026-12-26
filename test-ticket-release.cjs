@@ -278,7 +278,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   const hourly = index.slice(index.indexOf("async function hourly()"), index.indexOf("export const handler"));
   assert.match(hourly, /ticketPayouts = await ticketRelease\.releaseDue\(\{ deadline: start \+ 19000 \}\)/);
   assert.ok(hourly.indexOf("shopRelease.releaseDue") < hourly.indexOf("ticketRelease.releaseDue") && hourly.indexOf("ticketRelease.releaseDue") < hourly.indexOf("tightStore().daily"));
-  assert.match(hourly, /return \{ erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, pickup \}/);
+  assert.match(hourly, /return \{ erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup \}/);
   assert.match(index, /ticketRefund: payload => ticketRelease\.refund\(payload\)/);
   assert.match(index, /ticketDispute: payload => ticketRelease\.dispute\(payload\)/);
   assert.match(index, /createTicketRelease\(\{[^\n]*paused: async userId => Boolean\(await accountRestriction\(userId\)\)/, "the live job reads the promoter's pause");

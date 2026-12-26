@@ -13,6 +13,7 @@ const squash = value => String(value || "").toLowerCase().normalize("NFKD").repl
 // Names arrive HTML-coded from some sites ("She&#39;s A Goddess"); they are shown and matched as plain words.
 const clip = (value, max) => decodeHtml(String(value ?? "")).replace(/\s+/g, " ").trim().slice(0, max);
 const httpsOnly = value => { try { const url = new URL(String(value || "")); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } };
+const dateOf = value => (String(value || "").match(/^(19|20)\d{2}-\d{2}-\d{2}/) || [""])[0]; // the day it came out, when the catalogue gives one
 const yearOf = value => (String(value || "").match(/\b(19|20)\d{2}\b/) || [""])[0];
 
 // Artist pages the act already lists: their ids.
@@ -43,7 +44,7 @@ export function deezerArtistsFrom(data, name) {
   return (Array.isArray(data?.data) ? data.data : []).filter(item => squash(item?.name) === want && /^\d+$/.test(String(item?.id))).map(item => String(item.id)).slice(0, 2);
 }
 export function deezerReleasesFrom(data) {
-  return (Array.isArray(data?.data) ? data.data : []).map(item => ({ site: "Deezer", kind: "release", title: clip(item?.title, 140), url: httpsOnly(item?.link), picture: httpsOnly(item?.cover_xl || item?.cover_big), year: yearOf(item?.release_date), format: clip(item?.record_type, 20) }))
+  return (Array.isArray(data?.data) ? data.data : []).map(item => ({ site: "Deezer", kind: "release", title: clip(item?.title, 140), url: httpsOnly(item?.link), picture: httpsOnly(item?.cover_xl || item?.cover_big), year: yearOf(item?.release_date), date: dateOf(item?.release_date), format: clip(item?.record_type, 20) }))
     .filter(item => item.title && /^https:\/\/(www\.)?deezer\.com\//.test(item.url));
 }
 // Apple Music: the iTunes catalogue, the artist by id or exact name, then its albums.
@@ -53,7 +54,7 @@ export function appleArtistsFrom(data, name) {
 }
 export function appleReleasesFrom(data) {
   return (Array.isArray(data?.results) ? data.results : []).filter(item => item?.wrapperType === "collection")
-    .map(item => { const url = httpsOnly(item?.collectionViewUrl); return { site: "Apple Music", kind: "release", title: clip(String(item?.collectionName || "").replace(/\s+-\s+(Single|EP)$/i, ""), 140), url: url ? url.replace(/\?.*$/, "") : "", picture: httpsOnly(String(item?.artworkUrl100 || "").replace(/\/\d+x\d+bb\./, "/600x600bb.")), year: yearOf(item?.releaseDate), format: /- Single$/i.test(item?.collectionName || "") ? "single" : /- EP$/i.test(item?.collectionName || "") ? "ep" : "album" }; })
+    .map(item => { const url = httpsOnly(item?.collectionViewUrl); return { site: "Apple Music", kind: "release", title: clip(String(item?.collectionName || "").replace(/\s+-\s+(Single|EP)$/i, ""), 140), url: url ? url.replace(/\?.*$/, "") : "", picture: httpsOnly(String(item?.artworkUrl100 || "").replace(/\/\d+x\d+bb\./, "/600x600bb.")), year: yearOf(item?.releaseDate), date: dateOf(item?.releaseDate), format: /- Single$/i.test(item?.collectionName || "") ? "single" : /- EP$/i.test(item?.collectionName || "") ? "ep" : "album" }; })
     .filter(item => item.title && /^https:\/\/music\.apple\.com\//.test(item.url));
 }
 // Spotify: an album link's oEmbed card gives its title and cover.

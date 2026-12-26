@@ -43,6 +43,13 @@
         "Il giorno dopo una serata nel tuo calendario, DanzStak te lo ricorda una volta, e un'altra il terzo giorno se la lista manca. Puoi disattivarlo in fondo a Liste brani.",
         "Liste brani → Le mie canzoni → Controllo royalty confronta la lista delle tue opere presso la tua società con Le mie canzoni. La lista la scarichi o la copi tu, si legge sul tuo dispositivo e non si conserva. Vedi cosa manca, i titoli quasi uguali e i brani che puoi aggiungere. Confronta solo i titoli e non cambia niente presso la tua società."
       ] },
+      { id: "royalties", q: "Come mi iscrivo per le royalty?", a: [
+        { price: "Gratis" },
+        "Music HQ → Royalty (è nel Menu). Qualche domanda ti mostra quali iscrizioni ti servono: ASCAP o BMI, SoundExchange, The MLC, Songtrust o la Harry Fox Agency, oppure la società del tuo Paese.",
+        "Scrivi una volta i tuoi dati e le tue canzoni, con ogni autore e la sua quota. La pagina di ogni organizzazione ti dà il link al modulo, le risposte da copiare e ciò che puoi fare solo tu.",
+        "Con l'estensione di Sigmund, lui mette nomi, titoli e codici nei moduli di SoundExchange e The MLC insieme a te. Le regole degli altri siti non lo permettono, o non ha potuto leggerle, quindi lì copi tu.",
+        "Documento, tasse, banca, firma e Invia sono sempre tuoi. DanzStak non chiede mai codici fiscali, numeri di conto o password. Le royalty non sono mai promesse: l'iscrizione ti permette di incassare ciò che ti spetta.",
+        "Una volta al giorno Sigmund cerca le tue nuove uscite su Deezer e Apple Music, dal tuo EPK pubblicato. Quando ne trova una, un avviso apre la sua chat e lui ti mostra come compilare i moduli. Puoi spegnerlo nella pagina Royalty." ] },
       { id: "beforeSign", q: "Come controllo le condizioni prima di firmare?", a: [
         { price: "Gratis" },
         "Music HQ → Leggi prima di firmare (è nel Menu). Incolla le condizioni di un festival, un distributore o un'etichetta.",

@@ -75,6 +75,9 @@
       bookingWorkspace: sources.bookingWorkspace || { venues: [], artist: {} },
       // Your track lists for royalties, as you saved them.
       trackLists: Array.isArray(sources.trackLists?.lists) ? sources.trackLists.lists : [],
+      // The songs you saved with them, and your royalty sheet (your details, songs, writers and shares).
+      mySongs: Array.isArray(sources.trackLists?.songs) ? sources.trackLists.songs : [],
+      royaltySheet: sources.trackLists?.royalties || null,
       // My Numbers: your releases and what you reported from shows (all of it), and the last 90 days of Bazaar units.
       numbers: { releases: Array.isArray(sources.numbers?.releases) ? sources.numbers.releases : [], listings: Array.isArray(sources.numbers?.listings) ? sources.numbers.listings : [], showSales: Array.isArray(sources.numbers?.reports) ? sources.numbers.reports : [], days: Array.isArray(sources.numbers?.series) ? sources.numbers.series : [], streams: Array.isArray(sources.streams) ? sources.streams : [] },
       // Queue 5a2: your albums, with which of your uploads are in each (the files themselves are listed, not included).

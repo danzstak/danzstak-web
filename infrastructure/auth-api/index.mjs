@@ -157,6 +157,7 @@ import { createMyNumbers } from "./my-numbers.mjs";
 import { createSavedGigs } from "./saved-gigs.mjs";
 import { createSignalChart } from "./signal-chart.mjs";
 import { createMyWatch, salesJumpFields } from "./my-watch.mjs";
+import { createReleaseWatch, releaseNoticeFields } from "./release-watch.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -902,8 +903,10 @@ async function memberProfileName(userId) {
 // The people who bought tickets for a gig, and the promoter's message to them (gig-messages.mjs).
 const gigBuyers = createGigBuyers({ db, commands: { GetItemCommand, QueryCommand }, tableName: marketplaceTable, memberName: memberProfileName });
 const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: marketplaceTable, noticesTable: engagementNotificationsTable, gigBuyers, emailForUser: userId => accountForSub(userId), isBlocked: (viewer, member) => isBlockedPair(viewer, member), newsletter: (artistId, memberId, options) => fanList.forMember(artistId, memberId, options) });
+// A new release of a member's own act: one bell notice that opens Sigmund's chat over their royalty sheet (release-watch.mjs).
+const releaseWatch = createReleaseWatch({ db, commands: { GetItemCommand, PutItemCommand, QueryCommand }, toursTable, noticesTable: engagementNotificationsTable, publicPartition: "epk-public", emailForUser: userId => accountForSub(userId), fetchJson: safeFetchJson({ hosts: ["api.deezer.com", "itunes.apple.com"], timeoutMs: 4000 }), paused: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending) });
 // Track lists for royalties (set-lists.mjs): the member's own lists and the reminder the day after a gig.
-const setLists = createSetLists({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
+const setLists = createSetLists({ releases: releaseWatch, db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 // My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.
 // YouTube's official API, for the counts of a member's own videos (my-watch.mjs): the key is in Secrets Manager danzstak/youtube/data-key
 // (JSON {"apiKey": ...}). Read once per 10 minutes; without it the YouTube part of My Numbers stays hidden.
@@ -1357,7 +1360,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/sign.html" || path === "/royalties.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -4396,7 +4399,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), ...releaseNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -8952,10 +8955,16 @@ async function hourly() {
     try { chart = await signalChart.publish({ deadline: start + 26500 }); }
     catch (error) { console.error("Weekly chart failed", { errorName: error?.name || "Error" }); }
   }
+  // A member's new release (release-watch.mjs): a few members each hour, everyone once a day.
+  let releases = null;
+  if (Date.now() < start + 24000) {
+    try { releases = await releaseWatch.run({ deadline: Math.min(start + 25000, Date.now() + 3000) }); }
+    catch (error) { console.error("Release watch failed", { errorName: error?.name || "Error" }); }
+  }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, pickup };
+  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).

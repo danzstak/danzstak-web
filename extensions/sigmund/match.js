@@ -12,6 +12,21 @@
   const SITES = { instagram: ["instagram.com"], facebook: ["facebook.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"], spotify: ["open.spotify.com"], soundcloud: ["soundcloud.com"], bandcamp: ["bandcamp.com"], "apple music": ["music.apple.com"], mixcloud: ["mixcloud.com"], twitter: ["x.com", "twitter.com"], beatport: ["beatport.com"], bandsintown: ["bandsintown.com"], songkick: ["songkick.com"] };
   const asksGenre = label => !has(label, "other|which|excluded") && has(label, "genre|genres|style of music|music style|musical style|genere|estilo|genero");
   const list = (items, by = "\n") => items.length ? [items.join(by)] : [];
+  // A royalty form, from the royalty sheet: about: { me } for a sign-up, or { me, song } for one song. A share, a role, a
+  // publisher's or a co-writer's part is never answered: those are the member's to agree and to read.
+  const ROYALTY = {
+    me: [["first", "(legal )?(first|given) name( and middle name)?|(legal )?first and middle names?"], ["last", "(legal )?(last|family) name|(legal )?surname"], ["name", "(full )?legal name|full name|(legal )?first and last name"],
+      ["stage", "(solo |featured )?(artist|performer|stage|band|group)( or (band|group|artist|stage))? names?|stage name|band names?|artist names?"], ["label", "(record )?label names?|record label|name of (the |your )?label"], ["publisher", "(music )?publish(er|ing)( company)? name|music publisher"], ["ipi", "(your |writer )ipi( name)?( number)?"], ["publisherIpi", "publisher ipi( name)?( number)?"]],
+    song: [["title", "(song|work|track|recording|primary|original)( work)? title|title( of (the |your )?(song|work|recording|track))?"], ["artist", "(recording|featured|main|performing) artists?( name)?|artist( name)?|performer( name)?|recorded by"], ["isrc", "isrc( code| number)?"], ["iswc", "iswc( code| number)?"], ["release", "(release|album)( title| name)?"], ["year", "(release |recording )?year( of release| released)?"],
+      ["writerFirst", "writer first( and middle)? names?"], ["writerLast", "writer (last|sur) ?name"], ["writerIpi", "writer ipi( name)?( number)?"]]
+  };
+  function royal(rawLabel, { me, song }) {
+    const label = plain(rawLabel), none = { fact: "", values: [] }; if (!label || YOURS.test(label) || has(label, "co writer|manager|agent|heir|beneficiary|emergency|former|previous|parent|guardian|payee|company contact|authorized")) return none;
+    const one = song?.writers.length === 1 ? song.writers[0] : {}; // more writers: which box is whose is the member's to say
+    const value = song ? { ...song, writerFirst: one.first, writerLast: one.last, writerIpi: one.ipi } : { ...me, name: me.first && me.last ? `${me.first} ${me.last}` : "", stage: me.stage.includes(",") && !/names$/.test(label) ? "" : me.stage };
+    const fact = ROYALTY[song ? "song" : "me"].find(([, words]) => only(label, words))?.[0] || "";
+    return value[fact] ? { fact, values: [value[fact]] } : none;
+  }
   // { fact, values }: the values from longest to shortest; the first that fits the box is used whole.
   function answer(rawLabel, type, act, release, mode) {
     // "Group Name* as it should appear on the schedule": the question ends at its star, the rest is help.
@@ -85,6 +100,6 @@
     return { words: read("words?|parole|mots|palabras"), characters: Math.min(read("characters?|chars?|caratteri|caracteres|signs"), maxLength > 0 ? maxLength : Infinity) };
   }
   const fits = (value, most) => value.length <= most.characters && value.split(/\s+/).filter(Boolean).length <= most.words;
-  const api = { answer, choose, photo, stops, limit, fits, yours: label => YOURS.test(plain(label)), plain };
+  const api = { answer, royal, choose, photo, stops, limit, fits, yours: label => YOURS.test(plain(label)), plain };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundMatch = api;
 })(typeof self === "undefined" ? this : self);

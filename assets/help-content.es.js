@@ -43,6 +43,13 @@
         "El día después de una fecha de tu calendario, DanzStak te lo recuerda una vez, y otra el tercer día si no hay lista. Puedes desactivarlo al final de Listas de temas.",
         "Listas de temas → Mis temas → Revisar mis derechos compara la lista de tus obras en tu sociedad con Mis temas. Esa lista la descargas o la copias tú, se lee en tu dispositivo y no se guarda. Ves qué falta, los títulos casi iguales y las canciones que puedes añadir. Solo compara títulos y no cambia nada en tu sociedad."
       ] },
+      { id: "royalties", q: "¿Cómo me registro para cobrar regalías?", a: [
+        { price: "Gratis" },
+        "Music HQ → Regalías (está en el Menú). Unas preguntas te muestran qué registros necesitas: ASCAP o BMI, SoundExchange, The MLC, Songtrust o la Harry Fox Agency, o la sociedad de tu país.",
+        "Escribe una vez tus datos y tus canciones, con cada autor y su parte. La página de cada organización te da el enlace al formulario, tus respuestas para copiar y lo que solo puedes hacer tú.",
+        "Con la extensión de Sigmund, él pone nombres, títulos y códigos en los formularios de SoundExchange y The MLC contigo. Las reglas de los otros sitios no lo permiten, o no pudo leerlas, así que ahí copias tú.",
+        "Documento, impuestos, banco, firma y Enviar siempre te tocan a ti. DanzStak nunca pide un número de la Seguridad Social, de cuenta ni una contraseña. Las regalías nunca se prometen: el registro te permite cobrar lo que te corresponde.",
+        "Una vez al día Sigmund busca tus lanzamientos nuevos en Deezer y Apple Music, desde tu EPK publicado. Cuando encuentra uno, un aviso abre su chat y te enseña a rellenar los formularios. Puedes apagarlo en la página Regalías." ] },
       { id: "beforeSign", q: "¿Cómo reviso unas condiciones antes de firmar?", a: [
         { price: "Gratis" },
         "Music HQ → Lee antes de firmar (está en el Menú). Pega las condiciones de un festival, una distribuidora o un sello.",

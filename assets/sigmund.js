@@ -212,11 +212,22 @@
     }
     if (window.danzstakSigmundDrive && !history.length && state?.enabled) list.append(el("li", "sigmund-drive-hint", words.driveHint || EN.driveHint));
     for (const turn of history) fixButton(bubble(turn.role, turn.text, turn.sources, turn.cards, turn.confidence), turn.role === "sigmund" && turn.epk);
+    if (guided) drawGuide();
     const off = state && (!state.enabled || !state.available);
     input.disabled = Boolean(off); sendButton.disabled = Boolean(off);
     if (attachBox) { attachBox.hidden = Boolean(off || !state?.files); fileInput.disabled = attachBox.hidden; if (attachBox.hidden) { picked = []; renderChips(); } }
     setStatus(off ? (state.enabled ? words.down : words.soon) : state?.asksLeftToday != null ? words.left(state.asksLeftToday) : "");
   }
+
+  // Words a page gives him to say (Royalties: how his extension works), with its own buttons. Nothing is asked or counted.
+  let guided = null;
+  function drawGuide() {
+    guided.lines.forEach(line => bubble("sigmund", line));
+    const row = el("li", "sigmund-join-row");
+    for (const [text, run] of guided.actions) { const node = el("button", "sigmund-join", text); node.type = "button"; node.addEventListener("click", run); row.append(node); }
+    list.append(row); list.querySelector(".sigmund-msg:nth-last-child(" + (guided.lines.length + 1) + ")")?.scrollIntoView({ block: "start" });
+  }
+  function guide(lines, actions = []) { guided = { lines, actions }; if (dialog?.open) renderStart(); else open(); }
 
   // Part 3: what Sigmund remembers about the member. Each note can be forgotten; a second tap forgets every chat and note.
   function renderMemory() {
@@ -608,6 +619,6 @@
     observer.observe(document.body, { childList: true, subtree: true });
     setTimeout(() => observer.disconnect(), 15000);
   };
-  window.danzstakSigmund = { open: () => open(), close: () => shut(false) };
+  window.danzstakSigmund = { guide, open: () => { guided = null; open(); }, close: () => shut(false) };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true }); else start();
 })();

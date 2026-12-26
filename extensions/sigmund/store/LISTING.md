@@ -1,6 +1,6 @@
 # Chrome Web Store listing: Sigmund by DanzStak
 
-Written 25 Dec 2026 for version 1.5.0 (1.2.0 plus Save this gig, Fill my EPK from this page and Save an article about my act). Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
+Written 25 Dec 2026, updated 26 Dec for version 1.6.0 (the royalty sheet, for SoundExchange and The MLC forms; 1.5.0 added Save this gig, Fill my EPK from this page and Save an article about my act). Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
 Google's pages read the same day: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy). The dashboard itself is behind the owner's sign-in, so its exact wording wasn't seen.
 
 ## Store listing tab
@@ -46,7 +46,7 @@ Google's pages read the same day: [program policies](https://developer.chrome.co
 > Your details
 > Sigmund asks for your agreement before he handles anything. Your details stay in your browser until you close it or tap Forget. A gig or a page he read goes to your own DanzStak page when you open it, and is saved only after you check it. The extension sends nothing else, and nothing to AI. What he fills in goes only into the page you chose, and that site can read it as soon as it is typed.
 >
-> You need a DanzStak account with a saved EPK, a story in The Signal or a track list. Works in Chrome on a computer.
+> You need a DanzStak account with a saved EPK, a story in The Signal, a royalty sheet or a track list. Works in Chrome on a computer.
 
 ## Privacy practices tab
 
@@ -62,10 +62,10 @@ Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chr
 
 | Permission | Paste this | Used at |
 | --- | --- | --- |
-| `storage` | Keeps the EPK, story or track list the user handed over in session storage, so it is there when they open a form. It is cleared when the browser closes. Up to 3 photos the user ticked and the last gig and the last act page the user read are kept the same way. The only thing in local storage is a number that records that the user agreed to the data disclosure. | `background.js`, `agreed.js`, `popup-form.js`, `popup.js` |
+| `storage` | Keeps the EPK, story, royalty sheet or track list the user handed over in session storage, so it is there when they open a form. It is cleared when the browser closes. Up to 3 photos the user ticked and the last gig and the last act page the user read are kept the same way. The only thing in local storage is a number that records that the user agreed to the data disclosure. | `background.js`, `agreed.js`, `popup-form.js`, `popup.js` |
 | `activeTab` | When the user opens the extension on a page, it checks that page's address against a list of sites where it must not fill, and reaches that one page to fill its form or, on a tap, press its Next button or read the gig or the act's own details on it. It has no access to other tabs. | `popup-form.js` |
 | `scripting` | When the user taps Fill, runs the extension's own packaged files (match.js and form.js) in the open page to find the form's labels and type into its empty boxes, pick a choice that matches the user's EPK, add a photo the user taps, go to the form's next page when the user taps Next page, and undo what was filled in. When the user taps Read this gig, runs gig.js there to find the gig's details in the page's words. When the user taps Read this page, runs mypage.js there to find the act's bio, links and release titles. When the user taps Read this article, runs press.js there to find the headline, outlet, date and link. | `popup-form.js` |
-| Host access: `https://danzstak.com/` (setlists.html, epk.html, booking.html, signal.html, signal) | A small script on DanzStak's own EPK, news, open calls and track list pages receives the one item the user taps to send to the extension. On the open calls page it also passes back the gig the user read, and on the EPK page the act's page the user read, for the user to check and save. It runs on no other site. | `manifest.json` (content_scripts), `handoff.js` |
+| Host access: `https://danzstak.com/` (setlists.html, epk.html, booking.html, royalties.html, signal.html, signal) | A small script on DanzStak's own EPK, news, open calls, royalties and track list pages receives the one item the user taps to send to the extension. On the open calls page it also passes back the gig the user read, and on the EPK page the act's page the user read, for the user to check and save. It runs on no other site. | `manifest.json` (content_scripts), `handoff.js` |
 
 **Remote code:** No, I am not using remote code. Every script is in the package.
 
@@ -73,7 +73,7 @@ Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chr
 
 | Type | Answer | Why |
 | --- | --- | --- |
-| Personally identifiable information | **Yes** | Act name, line-up names, booking name, email and phone, and photos the user ticks |
+| Personally identifiable information | **Yes** | Act name, line-up names, booking name, email and phone, photos the user ticks, and from the royalty sheet the legal name, society (IPI) numbers and co-writers' names |
 | Website content | **Yes** | The form's labels, hints, choices and button words, whether its boxes are filled in, the page's text when the user taps Read this gig or Read this page, an article's headline, outlet, date and link when the user taps Read this article, and the text the user hands over from DanzStak |
 | Health, financial and payment, authentication, personal communications | No | Never read. Boxes that ask for them are left to the user |
 | Location | No | A hometown the user wrote in their EPK, never where the device is |
@@ -88,7 +88,7 @@ Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chr
 
 The owner adds a test account's sign-in in the dashboard, never in this file.
 
-## Images (redo with 1.5.0's popup before uploading it)
+## Images (redo with 1.6.0's popup before uploading it)
 
 | Image | Google asks for | State |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ The owner adds a test account's sign-in in the dashboard, never in this file.
 
 | What | Where from | Where to | Kept | Code |
 | --- | --- | --- | --- | --- |
-| EPK with up to 3 ticked photos, story or track list | DanzStak's own page, on a tap, only after the user agreed | The extension's session storage | Until the browser closes, Forget, or the agreement is taken back | `handoff.js`, `background.js`, trimmed to known fields in `facts.js` and `list.js` |
+| EPK with up to 3 ticked photos, story, royalty sheet or track list | DanzStak's own page, on a tap, only after the user agreed | The extension's session storage | Until the browser closes, Forget, or the agreement is taken back | `handoff.js`, `background.js`, trimmed to known fields in `facts.js` and `list.js` |
 | Address of the open page | Chrome, when the user opens the popup | Compared with the list in `sites.js` | Not kept | `popup-form.js`, `sites.js` |
 | Form labels, names, hints, choices and button words; whether boxes are filled in | The open page, on Fill or Next page | Matched in that page; labels are shown in the popup | In that page until it is left or reloaded | `form.js` |
 | The answers | Session storage | The boxes of the form the user chose. That site can read them at once | By that site, under its own policy | `form.js` |
@@ -120,4 +120,4 @@ The owner adds a test account's sign-in in the dashboard, never in this file.
 
 ## Build
 
-`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.5.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.
+`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.6.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.

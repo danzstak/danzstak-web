@@ -12,6 +12,7 @@
 // Nothing here logs an email, a name or a member id: the logs carry a short hash and counts.
 import { blank, CHART, CHART_IN } from "./signal-chart.mjs";
 import { WATCH_PARTITION } from "./my-watch.mjs";
+import { RELEASE_PARTITION } from "./release-watch.mjs";
 import { createHash, randomUUID } from "node:crypto";
 
 export const DELETION_PARTITION = "ACCOUNT_DELETION";
@@ -194,7 +195,7 @@ export function createAccountEraser(deps) {
       for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`, `medash#${m.userId}`, `streams#${m.userId}`, `sigmund-art#${m.userId}`, `event-art#${m.userId}`]) if (!(await wipe(partition))) return false;
       if (!(await wipe(`mcp-grants#${m.userId}`))) return false; // AI apps connected with Sigmund sign-in
       // The weekly chart: no longer on it, and blanked on the weeks already published (signal-chart.mjs).
-      for (const partition of [CHART_IN, WATCH_PARTITION]) await store.del(tours, { userId: S(partition), tourId: S(m.userId) });
+      for (const partition of [CHART_IN, WATCH_PARTITION, RELEASE_PARTITION]) await store.del(tours, { userId: S(partition), tourId: S(m.userId) });
       for (const row of await store.query(tours, { pk: ["userId", CHART] })) { let plan = null; try { plan = JSON.parse(s(row, "plan")); } catch { /* nothing to blank */ } const entries = plan && blank(plan.entries || [], m.userId); if (!entries) continue; if (!more()) return false; await store.update(tours, { userId: row.userId, tourId: row.tourId }, { set: { plan: S(JSON.stringify({ ...plan, entries })) } }); m.count("chartWeeks"); }
       for (const partition of ["news-gate", "news-waiting"]) for (const row of await store.query(tours, { pk: ["userId", partition], sk: ["tourId", m.userId] })) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }
       // Public copies of the member's EPKs and share cards.

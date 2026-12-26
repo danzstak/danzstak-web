@@ -12,6 +12,9 @@
     ...terms("2026-12-25", "tunecore.com"), // "any robot, spider, scraper, or other automated means"
     ...terms("2026-12-25", "cdbaby.com"), // "a robot, spider or other device or process to monitor the activity on or copy pages"
     ...terms("2026-12-25", "spotify.com"), // "any automated means (including bots, scrapers, and spiders), to view, access or collect information"
+    // Royalty sign-ups (docs/tasks/69-royalties-page.md). ASCAP refused the reader. Songtrust: "any robot, spider, or other automatic device".
+    ...terms("2026-12-26", "harryfox.com", "songtrust.com"), // HFA: "any data mining, robots or intelligent agents"
+    ...unread("ascap.com"),
     // Places an act's page or a gig lives, read for Save this gig (B3) and the act's own page (B4).
     ...terms("2026-12-25", "bandcamp.com"), // "scripts, robots, bots, spiders, scrapers, crawlers, or other automated means"
     ...terms("2026-12-25", "linktr.ee"), // "as a user, a Profile Visitor or in any other capacity, use scripts, bots, scraping tools"
@@ -32,7 +35,7 @@
     { host: "danzstak.com", why: "home", readOn: "" } // Sigmund already works there
   ];
   // Read, and nothing found against a member's own browser filling a form they check and send themselves.
-  const read = [{ host: "docs.google.com", readOn: "2026-12-25" }, { host: "prlog.org", readOn: "2026-12-24" }, { host: "openpr.com", readOn: "2026-12-24" }];
+  const read = [{ host: "soundexchange.com", readOn: "2026-12-26" }, { host: "themlc.com", readOn: "2026-12-26" }, { host: "docs.google.com", readOn: "2026-12-25" }, { host: "prlog.org", readOn: "2026-12-24" }, { host: "openpr.com", readOn: "2026-12-24" }];
   // "" = he may fill; otherwise why not. Only https pages: a form on an open page sends what is typed in the clear.
   function reason(address) {
     let url; try { url = new URL(address); } catch { return "page"; }
