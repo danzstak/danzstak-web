@@ -120,10 +120,12 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
     try {
       if (ask.action === "status") return reply(event, 200, await status(userId, app));
       if (ask.action === "pick") { const kept = await store.get(userId, PAGE_KEY), page = kept?.until > clock() && kept.choices?.find(item => item.id === ask.id); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, page); return reply(event, 200, await status(userId, app)); }
+      // One person's post answered (sigmund-answer.mjs): DanzStak's owners only, so nobody else's account pitches it.
+      if (ask.action === "answer") { if (!await isOwner(userId)) return reply(event, 403, { error: "This is for DanzStak's own Page." }); const out = await write(event, userId, { answer: { post: String(ask.post ?? "").slice(0, 4000) }, language: body.language }); return reply(event, out.statusCode, JSON.parse(out.body)); }
       if (ask.action === "look") return await look(event, userId, app, ask, body.language); if (ask.action === "apply") return await apply(event, userId, app, ask); if (ask.action === "undo") return await undo(event, userId, app);
       if (POST_ACTIONS.includes(ask.action)) { const page = await pageOf(userId, app); return page ? await posts(event, userId, app, page, ask, body.language) : reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); }
       return reply(event, 400, { error: "Unknown action." });
-    } catch (error) { log("facebook failed", { action: ["look", "apply", "undo", "pick", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
+    } catch (error) { log("facebook failed", { action: ["answer", "look", "apply", "undo", "pick", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
   }
   return { handle, instagram: instagram.run };
 }

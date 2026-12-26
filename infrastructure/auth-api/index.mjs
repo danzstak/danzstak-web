@@ -953,7 +953,7 @@ const facebook = createFacebook({
     due: async until => ((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :due AND tourId <= :until", ExpressionAttributeValues: { ":due": { S: "INSTAGRAM#DUE" }, ":until": { S: `${until}~` } }, ConsistentRead: true, Limit: 25 }))).Items || []).map(item => { const [, userId, id] = item.tourId.S.split("#"); return { key: item.tourId.S, userId, id }; })
   },
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
-  write: (event, userId, body) => sigmundHandler()({ ...event, isBase64Encoded: false, body: JSON.stringify(body) })
+  write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) })
 });
 
 // My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.

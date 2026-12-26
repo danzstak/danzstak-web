@@ -25,6 +25,7 @@ import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./s
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
+import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
 import { HOUSE_SUBJECTS, POSTS_SCHEMA, calendar, checkPosts, postsSystem, validZone } from "./sigmund-posts.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
@@ -265,7 +266,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|voice|when|job|act|did)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|post|voice|when|job|act|did)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -619,6 +620,18 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // A reply and a message for one person's post (sigmund-answer.mjs). Only facebook-connect.mjs sends it here, for DanzStak's owners; nothing of it is kept.
+  async function answerPost(event, userId, body, language, say, ai) {
+    const post = cleanNow(body.answer.post); if (post.length < 5) return reply(event, 400, { error: "Mark their words or type them first." }); if (post.length > POST_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true }); if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    try {
+      const calls = (await siteNow?.openCallsFor?.(post, language).catch(() => null))?.facts || "", about = answerFacts(calls);
+      const result = await ai.complete({ purpose: "write", system: answerSystem(language), user: `<danzstak>\n${fence(about)}\n</danzstak>\n<post>\n${fence(post)}\n</post>`, schema: PERSON_SCHEMA, maxTokens: 1200 });
+      await addCost(costCents(result)).catch(() => {}); const found = checkAnswer(result.json, `${about}\n${post}`); if (!found) throw new Error("no answer");
+      return reply(event, 200, { ...found, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    } catch (error) { log("sigmund answer not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+
   // One step of a job in the member's own browser (sigmund-works.mjs). Part of the paid version, like files: the same accounts have it.
   async function work(event, userId, body, language, say, ai) {
     if (!docs || !await docs.onFor(userId)) return reply(event, 403, { error: docWords(language).off, paid: true });
@@ -745,6 +758,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
     if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
     if (body.posts && typeof body.posts === "object") return pagePosts(event, userId, body, language, say, ai);
+    if (event.fromFacebook === true && body.answer && typeof body.answer === "object") return answerPost(event, userId, body, language, say, ai);
     if (body.work && typeof body.work === "object") return work(event, userId, body, language, say, ai);
     if (body.book && typeof body.book === "object") return book(event, userId, body, language, say, ai);
     if (body.gig && typeof body.gig === "object") return gig(event, userId, body, language, say, ai);
