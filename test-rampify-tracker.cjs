@@ -7,9 +7,11 @@ const TAG = '<script defer src="https://www.rampify.dev/tracker.js" data-site-id
 const HOST = "https://www.rampify.dev";
 // connect.html, Sigmund sign-in's connect screen (21 Dec), runs no third-party script: a script there could press Allow
 // for the member. It is noindex, so Rampify has nothing to find on it.
-const NO_TRACKER = new Set(["connect.html"]);
+// sigmund-posts.html, the page behind the Sigmund Posts extension: its privacy text says who gets what it handles, and a tracker isn't on that list.
+const NO_TRACKER = new Set(["connect.html", "sigmund-posts.html"]);
 const pages = fs.readdirSync(".").filter(f => f.endsWith(".html") && !NO_TRACKER.has(f)).concat(["sync/index.html"]);
 assert.ok(!fs.readFileSync("connect.html", "utf8").includes("rampify"), "connect.html: no tracker");
+assert.ok(!fs.readFileSync("sigmund-posts.html", "utf8").includes("rampify"), "sigmund-posts.html: no tracker");
 assert.ok(pages.length >= 40, "found the site pages");
 for (const f of pages) {
   const s = read(f);
