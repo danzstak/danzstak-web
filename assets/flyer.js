@@ -207,7 +207,10 @@
     const heroes = [https(press.heroImage), of(images.find(item => item.featured)), of(images.find(item => item.role === "press-photo"))], logos = [https(press.logoImage), of(images.find(item => item.role === "logo"))];
     const first = async list => { for (const url of list) { const image = url && await tools.picture(url); if (image) return image; } return null; }; [art.photo, art.logo] = await Promise.all([first(heroes), first(logos)]);
     const today = iso(new Date()), asked = readAsk(words); shows = window.danzstakGigCalendar.entries(book.data).filter(show => show.date >= today && show.state !== "Played").slice(0, 60); facts.act = String(press.artistName || book.data.artist?.name || "").trim();
-    useShow(pickShow(shows, asked, today)); for (const [key, value] of Object.entries(asked)) if (value) facts[key] = value; render();
+    useShow(pickShow(shows, asked, today)); for (const [key, value] of Object.entries(asked)) if (value) facts[key] = value;
+    // From the show pack: its show, with the words typed there.
+    try { const pack = JSON.parse(sessionStorage.getItem("danzstak_flyer_show") || "null"); sessionStorage.removeItem("danzstak_flyer_show"); if (pack) { useShow(shows.find(show => show.key === pack.key)); for (const key of ["act", "date", "venue", "address", "price", "link"]) if (typeof pack[key] === "string") facts[key] = pack[key]; facts.doors = clock(String(pack.doors || "")); } } catch { /* they pick it here */ }
+    render();
   }
   start().catch(() => { tell(t("The flyer couldn't be made. Try again.")); });
 })();

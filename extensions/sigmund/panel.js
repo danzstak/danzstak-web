@@ -86,10 +86,11 @@
     } catch { if (on()) rest(t("That didn't work. What he filled in is still there. Tap Go on to try again.")); }
   }
   what.id = "job"; what.rows = 3; what.maxLength = 300; what.value = t("Find this festival's or club's application and fill it in for my act."); const asked = el("label", "ask", t("What should he do here?")); asked.append(what);
-  const tab = await chrome.tabs.get(tabId).catch(() => null), why = tab?.url ? sigmundSites.reason(tab.url) : "lost";
-  main.append(title, el("p", "", t("He goes from page to page on this site, fills in the form and stops. Submit, Send, paying, passwords and agreeing to terms stay with you.")));
+  // Opened from Ask Sigmund with a form's link: that page, in this same tab, once the member taps Start and allows the site.
+  const to = new URLSearchParams(location.search).get("to") || "", tab = await chrome.tabs.get(tabId).catch(() => null), start = to || tab?.url || "", why = start ? sigmundSites.reason(start) : "lost";
+  main.append(title, ...(to ? [el("p", "small", hostOf(to))] : []), el("p", "", t("He goes from page to page on this site, fills in the form and stops. Submit, Send, paying, passwords and agreeing to terms stay with you.")));
   if (why) { main.append(el("p", "", t(why === "lost" ? "Sigmund can't see this page. Tap Sigmund's button in the toolbar on it, then start again." : "Sigmund doesn't work on this site. Open the festival's or club's own page, then tap Sigmund there."))); return; }
-  buttons(button("go", t("Start"), async () => { job = what.value.trim(); if (job.length < 3) { what.focus(); return; } if (!await chrome.permissions.request({ origins: origins(tab.url) })) { say.textContent = t("You didn't allow this site, so he did nothing."); return; } asked.after(el("h2", "", t("What he did"))); void work(); }));
+  buttons(button("go", t("Start"), async () => { job = what.value.trim(); if (job.length < 3) { what.focus(); return; } if (!await chrome.permissions.request({ origins: origins(start) })) { say.textContent = t("You didn't allow this site, so he did nothing."); return; } asked.after(el("h2", "", t("What he did"))); if (to) { await chrome.tabs.update(tabId, { url: to }); await wait(400); } void work(); }));
   main.append(el("p", "small", t("The pages' words and your EPK, without your booking name, email and phone, go to DanzStak's AI. Each time he thinks uses one of today's questions, 8 at most a job.")), asked, log, now, acts);
   addEventListener("pagehide", closeDesk);
 })();

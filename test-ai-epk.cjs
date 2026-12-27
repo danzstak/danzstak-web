@@ -390,6 +390,10 @@ function fakeDb() {
   assert.equal(calls.length, 2);
   const throttledTwice = ai.bedrockLlm({ client: fakeClient([named("ThrottlingException"), named("ThrottlingException")]), Command: Converse, sleep: noWait });
   await assert.rejects(throttledTwice.complete({ purpose: "extract", system: "", user: "u", schema: {}, maxTokens: 1 }), error => error.retryable === false && !error.denied, "throttled twice: the build stops and gives the credit back");
+  // Bedrock full (10 requests a minute): an extraction goes straight to the spare, once and without waiting; writing and other faults don't.
+  { const went = [], waits = [], spare = { complete: async request => { went.push(request.purpose); return { json: { spare: true }, model: "claude-haiku-4-5", usage: { input: 1, output: 1 } }; } }, full = () => ai.bedrockLlm({ client: fakeClient([named("ThrottlingException"), named("ThrottlingException")]), Command: Converse, spare, sleep: async ms => { waits.push(ms); } }), ask = purpose => ({ purpose, system: "s", user: "u", schema: { type: "object" }, maxTokens: 10 });
+    assert.equal((await full().complete(ask("extract"))).json.spare, true); assert.deepEqual([went, waits], [["extract"], []]); await assert.rejects(full().complete(ask("write")), /ThrottlingException/); assert.equal(went.length, 1);
+    await assert.rejects(ai.bedrockLlm({ client: fakeClient([named("AccessDeniedException")]), Command: Converse, spare, sleep: noWait }).complete(ask("extract")), /AccessDenied/); assert.equal(went.length, 1, "a closed model still fails closed"); }
   const denied = ai.bedrockLlm({ client: fakeClient([named("AccessDeniedException")]), Command: Converse, sleep: noWait });
   await assert.rejects(denied.complete({ purpose: "write", system: "", user: "u", schema: {}, maxTokens: 1 }), error => error.retryable === false && error.denied === true && !/arn:|account/i.test(error.message), "denied model fails closed, no AWS details");
   const noTool = ai.bedrockLlm({ client: fakeClient([() => ({ stopReason: "end_turn", output: { message: { content: [{ text: "hi" }] } } })]), Command: Converse, sleep: noWait });

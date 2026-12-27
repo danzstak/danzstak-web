@@ -88,6 +88,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
 import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
@@ -158,6 +159,7 @@ import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
+import { deskFacts, deskItem } from "./sigmund-manager.mjs";
 import { createMyNumbers } from "./my-numbers.mjs";
 import { createSavedGigs } from "./saved-gigs.mjs";
 import { createSignalChart } from "./signal-chart.mjs";
@@ -552,6 +554,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
   ownNumbers: userId => myNumbers.forSigmund(userId),
+  ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
   booking: { plan: sigmundRun },
@@ -593,6 +596,14 @@ let sigmundEvalInstance = null;
 const sigmundEval = () => sigmundEvalInstance ||= createSigmundEval({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigins,
   answer: request => sigmundHandler().answer(request),
+  putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
+  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
+  log: (message, details) => console.log(message, details)
+});
+// His nightly self-test: one question per event from its own timer (rule DANZSTAK-Sigmund-SelfTest, made only on the owner's yes).
+let selfTestInstance = null;
+const selfTest = () => selfTestInstance ||= createSelfTest({
+  answer: request => sigmundHandler().answer(request), complete: request => sigmundHandler().complete(request), costCents: result => sigmundHandler().costOf(result),
   putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
   getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
   log: (message, details) => console.log(message, details)
@@ -684,7 +695,7 @@ async function optionalAiSecret(name, fields) {
 // = bedrock | anthropic switch either one with no code change. The Bedrock client comes from the AWS SDK that ships in
 // the Lambda runtime (createRequire, no new package). If it can't load, extraction falls back to the Anthropic API.
 let bedrockRuntime;
-function bedrockAdapter() {
+function bedrockAdapter(spare = null) {
   if (bedrockRuntime === undefined) {
     try {
       const { BedrockRuntimeClient, ConverseCommand } = createRequire(import.meta.url)("@aws-sdk/client-bedrock-runtime");
@@ -692,7 +703,7 @@ function bedrockAdapter() {
     } catch (error) { console.warn("Bedrock runtime unavailable", { reason: error.code || error.name || "error" }); bedrockRuntime = null; }
   }
   if (!bedrockRuntime) return null;
-  return bedrockLlm({ ...bedrockRuntime, extractModel: process.env.AI_BEDROCK_EXTRACT_MODEL || BEDROCK_MODELS.haiku, writeModel: process.env.AI_BEDROCK_WRITE_MODEL || BEDROCK_MODELS.sonnet });
+  return bedrockLlm({ ...bedrockRuntime, spare, extractModel: process.env.AI_BEDROCK_EXTRACT_MODEL || BEDROCK_MODELS.haiku, writeModel: process.env.AI_BEDROCK_WRITE_MODEL || BEDROCK_MODELS.sonnet });
 }
 // Task 21: live translated captions in SYNC calls (call-translate.mjs). Amazon Translate comes from the AWS SDK that
 // ships in the Lambda runtime (createRequire, no new package); without it every /call-translate route says unavailable.
@@ -713,7 +724,7 @@ const callTranslateService = () => callTranslateInstance ||= createCallTranslate
 });
 function aiProviders(anthropicKey) {
   const anthropic = anthropicLlm({ apiKey: anthropicKey, extractModel: process.env.AI_EPK_EXTRACT_MODEL || "claude-haiku-4-5", writeModel: process.env.AI_EPK_WRITE_MODEL || "claude-sonnet-5-5" });
-  const pick = (setting, fallback) => (String(process.env[setting] || fallback).trim().toLowerCase() === "bedrock" ? bedrockAdapter() : anthropic);
+  const pick = (setting, fallback) => (String(process.env[setting] || fallback).trim().toLowerCase() === "bedrock" ? bedrockAdapter(anthropic) : anthropic);
   const extract = pick("AI_EXTRACT_PROVIDER", "bedrock") || anthropic, write = pick("AI_WRITE_PROVIDER", "anthropic");
   return routedLlm({ extract, write });
 }
@@ -1409,7 +1420,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html" || path === "/sigmund-works.html" || path === "/post-gig.html" || path === "/flyer.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html" || path === "/sigmund-works.html" || path === "/post-gig.html" || path === "/flyer.html" || path === "/show-pack.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -8295,6 +8306,14 @@ async function bookingOwnShow(userId, data, reply) {
   return reply(200, { ownShows: result.shows, ...(result.show ? { show: result.show } : {}), revision });
 }
 
+// The member's own shows, pitches and follow-ups, for "what should I do this week" (sigmund-manager.mjs). Read only.
+async function sigmundDesk(userId, today) {
+  const [workspace, sends] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true })), bookingSendItems(userId)]);
+  let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
+  const venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends));
+  return deskItem(deskFacts({ venues, ownShows: storedOwnShows(saved.ownShows), followedUp: new Set(sends.filter(item => item.followUpTo?.S).map(item => item.venueKey?.S)), today }));
+}
+
 // Sigmund lines up the clubs the member ticked (sigmund-booking.mjs): their own saved clubs, their own published EPK, their own dates taken.
 async function sigmundRun(userId, ask) {
   const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }));
@@ -9046,7 +9065,7 @@ const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type":
 
 // The five-minute timer: Instagram posts that are due, then messages to people who asked under a post. One failing never stops the other.
 const fiveMinutes = async () => { const deadline = Date.now() + 24000, instagram = await facebook.instagram({ deadline }).catch(error => { console.error("instagram run failed", { reason: error?.name || "Error" }); return null; }); return { instagram, comments: await facebook.comments({ deadline }) }; };
-export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isSelfTestInvoke(event) ? await selfTest()() : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
