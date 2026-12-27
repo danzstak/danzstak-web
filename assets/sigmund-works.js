@@ -15,13 +15,15 @@
     const signed = await post("/sigmund/upload", { language, files: shots.map(shot => ({ type: shot.type, size: shot.size })) }); if (signed.status !== 200 || signed.data.uploads?.length !== shots.length) return signed.status === 200 ? { status: 0, data: {} } : signed;
     const sent = await Promise.all(signed.data.uploads.map((target, at) => fetch(target.url, { method: "PUT", body: shots[at], headers: { "content-type": shots[at].type } }).then(answer => answer.ok, () => false))); return sent.every(Boolean) ? post("/sigmund/chat", { facebook: { ...facebook, files: signed.data.uploads.map(target => target.key) }, language }) : { status: 0, data: {} };
   }
+  // The member's own saved EPK, for a job they started: they needn't send it over first.
+  async function myEpk() { const { status, data } = await call("/epk"), id = String(data?.publicId || ""); return { status, data: status === 200 ? { kit: data.kit || null, epkUrl: data.published !== true ? "" : /^https:\/\//.test(data.shareUrl || "") ? data.shareUrl : /^[a-z0-9-]{3,64}$/.test(id) ? `https://danzstak.com/epk.html?id=${id}` : "" } : {} }; }
   let working = false;
   const how = () => { const list = el("ol"); for (const line of ["Open your EPK in Chrome on a computer and tap Send to the Sigmund extension.", "Go to a festival's or club's site, tap Sigmund, then tap Do the whole job for me.", "He finds the form and fills it in while you watch. You check it and press Submit."]) list.append(el("li", "", t(line))); const node = el("section", "num-section"); node.append(el("h2", "", t("How it works")), list, el("p", "num-small", t("This comes with the paid version of Sigmund, which isn't on sale yet."))); return node; };
   const logIn = () => { const link = el("a", "ds-btn ds-btn--go", t("Log In")); link.href = `${API}/auth/login?next=${encodeURIComponent("/sigmund-works.html")}`; main.replaceChildren(el("p", "num-note", t("Log in to use this.")), link, how()); };
   window.addEventListener("message", async event => {
-    const { type, id, ask, facebook, pictures, language } = event.data || {}; if (event.source !== window || event.origin !== location.origin || type !== "danzstak:works-ask" || !ask && !FACEBOOK.includes(facebook?.action)) return;
+    const { type, id, ask, kit, facebook, pictures, language } = event.data || {}; if (event.source !== window || event.origin !== location.origin || type !== "danzstak:works-ask" || !ask && !kit && !FACEBOOK.includes(facebook?.action)) return;
     if (!working) { working = true; main.replaceChildren(el("p", "num-note", t("Sigmund's extension opened this tab for a job in your browser. Leave it open. It closes when he's done."))); }
-    const { status, data } = ask ? await post("/sigmund/chat", { work: ask, language }) : await forPage(facebook, pictures, language); if (status === 401) { working = false; logIn(); }
+    const { status, data } = kit ? await myEpk() : ask ? await post("/sigmund/chat", { work: ask, language }) : await forPage(facebook, pictures, language); if (status === 401) { working = false; logIn(); }
     window.postMessage({ type: "danzstak:works-answer", id, status, data }, location.origin);
   });
   document.getElementById("workTitle").textContent = t("Sigmund at work"); document.title = `${t("Sigmund at work")} | DanzStak`; document.getElementById("workBack").setAttribute("aria-label", t("Back")); main.replaceChildren(how());
