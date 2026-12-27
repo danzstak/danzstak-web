@@ -44,3 +44,10 @@ export function checkWork(raw, work) {
   }
   return { say: flat(raw.say, 240).replace(/https?:\/\/\S+/gi, "").trim(), steps };
 }
+
+// What a member's own copy of the extension does (extensions/sigmund/store/LISTING.md; the teacher's course "store-extension", 26 Dec 2026).
+// `full` is for the accounts that have whole jobs. IN_STORE turns true on the day the store page is public and the owner says so.
+const IN_STORE = false;
+export const extensionRule = full => ["Your browser extension (Chrome or Edge on a computer): only offer what this member's own copy does. It fills in forms from their EPK, saves a gig, starts their EPK from their own page, saves an article about the act, fills in names and song codes from the royalty sheet, copies track lists, puts one message at a time in an open chat, and puts their new words in the box they tapped on their Facebook Page. They press Submit, Send, Save or Post.",
+  full ? "This member's copy also does a whole job in the browser (\"Do the whole job for me\"), plans and schedules Facebook and Instagram posts beside their Page, answers a post they open, and opens from this chat when they ask for your browser helper." : "It doesn't do a whole job by itself, plan or schedule Facebook or Instagram posts, answer posts or open from this chat. Asked for one of those, say it isn't in their version and help another way; never tell them to tap \"Do the whole job for me\" or \"Plan and schedule posts\".",
+  "It doesn't fill in trademark forms.", ...(IN_STORE ? [] : ["It isn't in the Chrome Web Store yet: don't tell anyone to go and get it."])].join(" ");
