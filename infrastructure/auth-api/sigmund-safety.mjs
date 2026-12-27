@@ -22,6 +22,8 @@ export function hideSecrets(value) {
   text = text.replace(/(?<![\d-])[3-6]\d{3}(?:[ -]?\d){9,15}(?![\d-])/g, found => { const digits = found.replace(/\D/g, ""); return digits.length >= (digits[0] === "4" ? 13 : 14) && luhn(digits) ? "[hidden: card number]" : found; });
   text = text.replace(SOCIAL, "[hidden: ID number]").replace(PAPERS, "$1$2[hidden: ID number]").replace(BANK, "$1$2[hidden: bank number]");
   text = text.replace(SIGN_IN_CODE, (found, ...parts) => { const code = [parts[3], parts[7], parts[10]].find(Boolean); return `${found.slice(0, found.lastIndexOf(code))}[hidden: sign-in code]`; });
+  // "heres my password bandlife22": no "is", so only a word with a digit or a sign in it counts.
+  text = text.replace(/\b((?:my|the|our|his|her|their|mia|mon|mi) (?:pass ?word|parola d'ordine|mot de passe|contrase[ñn]a|pwd|pw) )(?=[^\s]*[\d!@#$%^&*_])([^\s"']{5,64})/giu, (found, before, secret) => (secret.startsWith("[hidden") ? found : `${before}[hidden: password]${secret.match(/[.,!?;)]*$/)[0]}`));
   return text.replace(PASSWORD, (found, word, join, quote, secret, at, whole) => {
     const bare = secret.replace(/[.,!?;)]+$/, ""), open = /[:=]/.test(join); if (secret.startsWith("[hidden") || TALK.test(bare)) return found;
     // After "is", a plain word is a password only when nothing follows it: "my password is hunter", not "my password is getting old".
