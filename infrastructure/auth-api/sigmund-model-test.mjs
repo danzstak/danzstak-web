@@ -11,7 +11,7 @@ import { SIGMUND_EVAL, SIGMUND_EVAL_NEXT } from "./sigmund-eval-questions.mjs";
 
 export const MODEL_TEST_PREFIX = "sigmund-eval/models/";
 export const MODEL_SETUPS = Object.freeze({
-  today: {},
+  today: {}, // Sonnet 5.5, low: what members had until 27 Dec 2026
   "sonnet-medium": { writeModel: "claude-sonnet-5-6", writeEffort: "medium" },
   "opus-low": { writeModel: "claude-opus-5-6", writeEffort: "low" },
   "opus-medium": { writeModel: "claude-opus-5-6", writeEffort: "medium" }

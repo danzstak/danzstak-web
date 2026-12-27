@@ -77,6 +77,7 @@ import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { isHouseAccount } from "./house-accounts.mjs";
+import { ANSWER_MODEL, answerBrain } from "./sigmund-answer-model.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { pushEveryNotice } from "./notice-push.mjs";
@@ -547,6 +548,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
+  answerLlm: async () => { await aiEpkHandler(); return aiLlmClient && answerBrain({ before: aiLlmClient, next: aiLlmFor?.(ANSWER_MODEL), log: (message, details) => console.warn(message, details) }); },
   search: async () => { await aiEpkHandler(); return sigmundSearch; },
   // Like llm and search: a function that gives the reader. Given the reader itself, Sigmund called it with no address and never opened a page (8 to 23 Dec 2026).
   readPage: () => sigmundPages ||= withDanzstakEpks(safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }), publishedKit),
@@ -731,9 +733,9 @@ const callTranslateService = () => callTranslateInstance ||= createCallTranslate
   db, commands: { UpdateItemCommand, GetItemCommand }, tableName: toursTable, authenticate: getAuthenticatedUser,
   corsHeaders, originAllowed: origin => allowedOrigins.has(origin), translate: translateText
 });
-let aiLlmFor = null; // another writing model, for the model test alone (sigmund-model-test.mjs)
-function aiProviders(anthropicKey, { writeModel, writeEffort } = {}) {
-  const anthropic = anthropicLlm({ apiKey: anthropicKey, extractModel: process.env.AI_EPK_EXTRACT_MODEL || "claude-haiku-4-5", writeModel: writeModel || process.env.AI_EPK_WRITE_MODEL || "claude-sonnet-5-5", ...(writeEffort ? { writeEffort } : {}) });
+let aiLlmFor = null; // another writing model: his answers (sigmund-answer-model.mjs) and the model test (sigmund-model-test.mjs)
+function aiProviders(anthropicKey, { writeModel, writeEffort, timeoutMs } = {}) {
+  const anthropic = anthropicLlm({ apiKey: anthropicKey, extractModel: process.env.AI_EPK_EXTRACT_MODEL || "claude-haiku-4-5", writeModel: writeModel || process.env.AI_EPK_WRITE_MODEL || "claude-sonnet-5-5", ...(writeEffort ? { writeEffort } : {}), ...(timeoutMs ? { timeoutMs } : {}) });
   const pick = (setting, fallback) => (String(process.env[setting] || fallback).trim().toLowerCase() === "bedrock" ? bedrockAdapter(anthropic) : anthropic);
   const extract = pick("AI_EXTRACT_PROVIDER", "bedrock") || anthropic, write = writeModel ? anthropic : pick("AI_WRITE_PROVIDER", "anthropic");
   return routedLlm({ extract, write });
@@ -960,7 +962,7 @@ async function metaKey() {
 }
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
-  secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
+  secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
   store: {
     get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
     put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),

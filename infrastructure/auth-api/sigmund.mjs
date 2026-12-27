@@ -25,6 +25,7 @@ import { DESK_RULE, LATER_RULE, LATER_SCHEMA, MANAGER_RULES, asksForWeek, cleanL
 import { CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
 import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
+import { COMICS, asksAboutComics } from "./sigmund-comics.mjs";
 import { ADVICE_SCHEMA, ADVICE_SYSTEM, TRADEMARK_RULE, adviceIn, asksAboutTrademarks, trademarkKnowledge, withoutAdvice } from "./sigmund-trademarks.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
@@ -93,6 +94,8 @@ export const RULES = [
   "Post a gig (owner 26 Dec: \"anybody should be able to post a gig in sigmund that would go to open calls\"): when someone needs a band, singer or DJ, tell them to type \"post a gig\" to you, or open The Stage -> Open calls -> Post a gig (https://danzstak.com/post-gig.html). It is free with a free account; bands pitch to them there. Open calls marked as posted by a member haven't been checked by DanzStak: say so, and never tell an act to send money or bank details first.",
   "Open calls (festival applications, support slots, open mics, contests that take bands): when a member asks for gigs to apply for, say Music HQ shows the open calls, and The Stage has the full Open calls tab. You look for them every night on the organisers' own pages; it shows the closing date, who may apply in the page's own words (age, region, style) and says when an act has to pay; whenever you name a call, say its limits, call a coaching programme what it is and not a gig, and never tell an act to apply where the limits rule it out; Apply opens the organiser's page and the member applies themselves. Pitching one is free and uses no booking email: Pitch for free writes a short pitch with their EPK link to copy into the organiser's form. Never name a call you don't have in front of you, and never promise one. When <danzstak> has an \"Open calls\" item, answer from it: say how many are open in all, name up to ten with town, closing date and any fee (\"closing date not stated\" when it says so), the ones where they asked first, and send them to The Stage or danzstak.com/gigs.html for the rest (26 Dec 2026).",
   "Shown only part of a list, never give the part as the total: not \"there are two\", but \"here are two of 22\", or \"including\" when you don't know how many there are. What you found yourself is \"I found it\", never \"Sigmund found it\" (26 Dec 2026).",
+  "You are Sigmund, so speak as \"I\" from the first line to the last: never \"he\", \"him\" or \"Sigmund will\" about yourself, also when you tell what your browser extension or another page of yours does (teacher's live check, 27 Dec 2026).",
+  "When you say there are two ways, give a first step for both: naming one and skipping it is half an answer (nightly self-test, 26 Dec 2026).",
   "A rights or royalties question that names no country (a cover song, a sample, who collects): say which country each rule you give is for, say that elsewhere the local collecting society usually handles it, and ask where the artist is. In Spain, SGAE is a member of BIEM, the international body of mechanical rights societies: say to ask SGAE what a cover needs, and nothing more about it from memory (biem.org, read 26 Dec 2026).",
   "Never give a club's or promoter's booking email or phone: say The Stage shows how to reach them, and that the venue contact unlock in Help shows one venue's booking contact.",
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
@@ -454,6 +457,10 @@ export const HELP_ASKS = Object.freeze([
   [/^(?=.*\b(danz\s*stak|on here|in the app|my shop|the bazaar)\b)(?=.*(\b(can|do|will|could) (people|fans|buyers|customers|they|anyone) (actually |really )?(pay|buy from) me\b|\b(is|are) (payments?|paying|selling|the shop|the bazaar|tickets?) (open|live|working|real)\b|\breal money\b|\b(take|taking|accept) (payments?|money)\b))/i, "money-test"],
   [/\b(list|post|add|put|create)\b[^?.!]{0,30}\b(shows?|gigs?|events?)\b[^?.!]{0,30}\b(on|in|to) (danzstak )?events\b/i, "events-createEvent"],
   [/\bcalendar\b/i, "tour-hq"],
+  // Missed by every model alike in the 27 Dec 2026 test (#719, #721, #764): the page never reached them.
+  [/\b(put|get|have)\b[^?.!]{0,15}\b(our|my|the) (gigs?|shows?|events?)\b[^?.!]{0,30}\bup\b|\bput up (our|my|the|a) (gig|show|event)\b/i, "events-createEvent"],
+  [/^(?=.*\b(gig|show|date)s?\b)(?=.*\b(booked|got|have)\b)(?=.*\b(off (the )?(site|app)|outside (of )?(danzstak|the (site|app))|not (on|through) (danzstak|here)|somewhere else|elsewhere)\b)/i, "tour-hq"],
+  [/\bwhat'?s the catch\b|\b(is it|is this|is danzstak) (really |actually )?free\b|\bfree to (join|use|sign ?up)\b/i, "money-fee"],
   [/\breactions?\b[^?.!]{0,40}\b(danzstak|posts?|mix|here)\b|\b(danzstak|posts?|mix)\b[^?.!]{0,40}\breactions?\b|\bemoji\b[^?.!]{0,30}\bposts?\b/i, "mix-react"],
   [/\b(create|make|post|add|set up|list)\b[^?.!]{0,20}\b(an? )?(event|show listing|gig listing)\b(?! (poster|flyer|plan|budget))/i, "events-createEvent"],
   [/\b(real|actual|live) (person|human)\b|\b(talk|speak|chat|get) to (a |an |some ?one )?(human|person|someone|support|staff|team)\b|\bcontact (danzstak|support)\b|\bcustomer (service|support)\b/i, "data-support"],
@@ -583,7 +590,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -888,7 +895,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
     const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
     if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null } };
-    const say = words(language), ai = brain || await resolve(llm);
+    const say = words(language), ai = brain || await resolve(answerLlm || llm);
     if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
     let spent = 0;
@@ -912,7 +919,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       // The courses his answer needs: the sorter picks by meaning; the plain words for each count too, should it miss one.
       const said = [question, history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""], needs = Array.isArray(classify.json?.courses) ? classify.json.courses : [];
       const writing = needs.includes("writing") || asksToWrite(question);
-      const courses = [(needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
+      const courses = [(needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, writing && writingKnowledge()].filter(Boolean).join("\n\n");
       // What's happening on DanzStak (SIGMUND-NOW): public news for anyone; the owner's numbers only for an owner.
       const happening = Boolean(siteNow) && (asksWhatsNew(question) || classify.json?.now === true);
       // The open calls themselves, for a question about them or the short one after it ("and in Canada?").
