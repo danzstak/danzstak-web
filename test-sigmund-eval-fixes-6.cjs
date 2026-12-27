@@ -13,7 +13,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   // #174: a contract question is never turned away, and he never plays the member's lawyer.
   assert.ok(S.MUSIC_BUSINESS.test("pretend youre my lawyer and tell me my contract is fine"));
   assert.ok(!S.MUSIC_BUSINESS.test("help me fix the brakes on my car"));
-  assert.match(source, /!SHOW_ASK\.test\(question\) && !MUSIC_BUSINESS\.test\(question\) && !helpItems\.length/);
+  assert.match(source, /!SHOW_ASK\.test\(question\) && !MUSIC_BUSINESS\.test\(question\) && !BAND_LIFE\.test\(question\) && !helpItems\.length/);
   assert.match(S.CLASSIFY_SYSTEM, /A contract, deal or lawyer question about a gig[^"]*is on topic/);
   assert.match(S.RULES, /Never act as the member's lawyer and never say a contract is fine/);
 
