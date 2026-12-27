@@ -7,6 +7,7 @@
 - "need to figure out how to charge for sigmund"
 - Asked "Should I write up the $30 plan with 300 questions a month and credits for extra?": "yes make the plan for that"
 - "in the pay for sigmund add 1 press release as well"
+- Later the same day, through the teacher chat: "paid account get 4 press release free with paid account"
 - On reading an agreement before signing: "i think this should be for the paid version of sigmund"
 - Asked if members keep attaching files free until then: "no attachments are for the paid version"; for the Eroticon and DanzStak accounts: "yes keep attachments for me to demo"
 - Asked "does Sigmund only write the press release, or also send it to outlets?": "Write and send"
@@ -32,7 +33,7 @@ The rest is Claude's proposal.
 | The week (spec 80) | Asking "what should I do this week" (proposal) | Monday plan: it comes by itself |
 | Show pack with a gig agreement (spec 82) | No | Yes. Only the house accounts until a lawyer has read the blank agreement |
 | Money tracker | No | After each gig: what was paid, merch sold, what is still owed. Private; not counted as DanzStak sales |
-| Press release | Pay as today | 1 a month: Sigmund writes it, and after the artist's yes it goes to The Signal's outlets (sold alone at $29, $31.74 with the fee) |
+| Press release | Pay as today | 4 a month, included (the owner is being asked if all 4 are sent or some only written): Sigmund writes it, and after the artist's yes it goes to The Signal's outlets (sold alone at $29, $31.74 with the fee) |
 | More | Wait for tomorrow | Credits (approved 18 Dec): 50 for $6.30, 150 for $13.72, 500 for $37.10. More pitches at today's prices |
 
 - **When it changes:** the extension and the connector stay as they are, and their work becomes paid the day the account goes on sale. Nothing changes on the live connector before that; it is being reviewed for a directory.
