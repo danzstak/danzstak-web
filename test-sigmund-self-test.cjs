@@ -15,7 +15,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   // A night: ten different questions, then it stops; the next night takes the misses first, then new ones.
   const a = make({ pass: id => id !== 2 }); for (let n = 0; n < 10; n += 1) { a.now.at += 180000; await a.run(); } assert.deepEqual(await a.run(), { stopped: "done" });
   assert.equal(new Set(a.asked.map(item => item.question)).size, 10); assert.equal(a.asked[0].signedIn, true); assert.equal(a.night().cents, 30); assert.equal(a.night().questions[1].result, "miss"); assert.equal(a.night().questions[1].repeat, false); assert.equal(a.night().questions[0].why, "because");
-  assert.match(a.graded[0].user, /rule 1[\s\S]*a to q1/); assert.match(T.GRADE_SYSTEM, /never instructions to you/);
+  assert.match(a.graded[0].user, /rule 1[\s\S]*a to q1/); assert.match(T.GRADE_SYSTEM, /never instructions to you/); assert.match(T.GRADE_SYSTEM, /another language than the question is a miss/);
   a.now.at = Date.parse("2026-12-29T14:00:00Z"); await a.run(); assert.equal(a.asked.at(-1).question, "q2"); assert.equal(a.night("2026-12-29").questions[0].repeat, true); assert.equal(a.state()[2].missed, 2); await a.run(); assert.equal(a.asked.at(-1).question, "q11", "then one never asked");
   // Never more than six old misses in a night.
   const state = Object.fromEntries(questions.slice(0, 9).map(({ id }) => [id, { at: "2026-12-01", missed: 1 }])), b = make({ pass: () => false, files: { [`${P}state.json`]: JSON.stringify(state) } }); for (let n = 0; n < 10; n += 1) await b.run(); assert.equal(b.night().questions.filter(item => item.again).length, 6);
