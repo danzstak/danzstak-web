@@ -573,6 +573,17 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   onPlan: async userId => isHouseAccount(userId),
   lockdownLevel: () => lockdown.lockdownLevel(),
   accountCreatedAt: async userId => { const made = (await opsUserBy(`sub = "${userId}"`))?.UserCreateDate; return made ? new Date(made).toISOString() : ""; },
+  // Open the box: what this member has, for the one next job (sigmund-first-job.mjs).
+  firstJob: {
+    house: userId => isHouseAccount(userId),
+    kits: async userId => (await connectorEpks(userId, true)).map(({ id, artistName, published, missing, updatedAt }) => ({ id, name: artistName, published, missing, updatedAt })),
+    build: async userId => {
+      const read = async slot => (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: slot } }, ConsistentRead: true }))).Item;
+      const [credits, active] = await Promise.all([read(AI_EPK_KEYS.credits), read(AI_EPK_KEYS.active)]), jobId = active?.jobId?.S || "";
+      let status = ""; if (jobId) { try { status = JSON.parse((await read(AI_EPK_KEYS.job(jobId)))?.data?.S || "{}").status || ""; } catch { status = ""; } }
+      return { credits: Number(credits?.builds?.N || 0), status };
+    }
+  },
   booking: { plan: sigmundRun },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
@@ -669,17 +680,17 @@ const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
 });
 // my_epk (part B): each of the member's EPKs as My EPKs shows it, with what epkGate says is still missing. The public
 // link only for a published EPK that isn't held for review; never the kit's booking email or phone themselves.
-async function connectorEpks(userId) {
+async function connectorEpks(userId, withId = false) {
   const [main, others] = await Promise.all([
     db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: EPK_WORKSPACE_KEY } }, ConsistentRead: true })).then(result => result.Item || null),
     queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :user AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":user": { S: userId }, ":prefix": { S: epkRecordPrefix } }, ConsistentRead: true }, 50)
   ]);
   const rows = [...(main ? [["main", main]] : []), ...others.map(item => [item.tourId.S.slice(epkRecordPrefix.length), item]).filter(([id]) => epkIdPattern.test(id))];
   const keyOf = new Map(EPK_REQUIREMENTS.map(([key, label]) => [label, key]));
-  return rows.map(([, item]) => {
+  return rows.map(([id, item]) => {
     const gate = epkGate(item), publicId = validEpkId(item.publicId?.S) ? item.publicId.S : "";
     const shown = gate.published && publicId && item.impersonationHold?.BOOL !== true;
-    return { label: item.label?.S || "", artistName: item.artistName?.S || epkKitOf(item)?.artistName || "", published: gate.published, link: shown ? epkShareLink(publicId) : "", missing: gate.missing.map(label => keyOf.get(label)).filter(Boolean), updatedAt: item.updatedAt?.S || "" };
+    return { ...(withId ? { id } : {}), label: item.label?.S || "", artistName: item.artistName?.S || epkKitOf(item)?.artistName || "", published: gate.published, link: shown ? epkShareLink(publicId) : "", missing: gate.missing.map(label => keyOf.get(label)).filter(Boolean), updatedAt: item.updatedAt?.S || "" };
   });
 }
 // my_pitches (part B): the member's first pitches (not follow-ups) that went out, newest first, with whether the EPK
