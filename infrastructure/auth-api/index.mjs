@@ -612,7 +612,7 @@ const selfTest = () => selfTestInstance ||= createSelfTest({
 // His exam on another model (sigmund-model-test.mjs): only by a direct call to this function, never from the site.
 let modelTestInstance = null;
 const modelTest = () => modelTestInstance ||= createModelTest({
-  answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; },
+  answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
   putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
   getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
   log: (message, details) => console.log(message, details)
