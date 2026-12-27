@@ -2,6 +2,21 @@
 
 Owner, 26 Dec 2026: "sigmund needs browser control", then "Build browser control" to the plan: gig and festival applications first, in a panel beside the page, with Stop; Submit, Send, Post, paying, passwords and agreeing to terms stay with the artist. Extension 2.0.0.
 
+## 2.6.0: a real mouse and keyboard, reading, and DanzStak itself
+
+Owner, 27 Dec 2026: "sigmund needs browser control to function better", "it does not control the browser its html forms", "sigmund needs browser and keyboard controls to take over the process", "sigmund needs to be able to read the page and know what its saying", "and socials as well", "sigmund ext should work really well on danzstak", "the side panel should open the pages that the user needs and start doing the work", "users should be able to drive a lot of the functions of danzstak from the sigmund chatbot". How it works is Claude's design. **Where the older parts below differ, this one holds.**
+
+- **Mouse and keys** (`hands.js`, Chrome's `debugger` permission): he moves, clicks, types and scrolls, opens menus, picks from boxes that suggest, closes a cookie window by saying no. Chrome shows a bar; Cancel there stops him. There is no Enter key. `works.js` decides where: a press goes down only when the page itself says the mouse is over that very button, and a form it tries to send is held back.
+- **Reading:** the whole page, its headings and any window over it. He tells what matters (deadline, fee, who may apply) and keeps it for the next page. A number or date the page doesn't give is dropped. A question about a page is answered without touching it.
+- **On DanzStak:** he starts from any page, or none. `HOME` in `sites.js` lists the pages he may open; private messages, Mix, orders, money, sign-in and Admin are not on it. He looks things up on the web when the job needs it. Save, Post, Send and prices stay with the member. Their EPK comes from DanzStak by itself.
+- **From the chat:** work on DanzStak or the web gets a button under his answer, **Do it for me**. It opens the panel with their words; on DanzStak he starts at once when that site is already allowed.
+- **Social networks:** he reads the open page once, on a tap. He presses, scrolls and posts nothing there (their terms bar automated control), and never reads a private chat. Posting stays with Connect Facebook.
+- 30 steps a job. The two house accounts use up no questions. When the member turns the form's page, he goes on without a tap.
+
+**Before members have it:** the Auth API deploy, then the owner's try in Chrome. Words that need the owner's OK: the panel, the button in the chat, the agreement (version 15) and the privacy section.
+
+**Next:** remembered answers, a list of sites in one job, research over many sites, and a fairer count for a whole job.
+
 ## What the artist does
 1. Sends their EPK to the extension once (My EPK).
 2. On a festival's or club's site: taps Sigmund, then **Do the whole job for me**. He opens beside the page.

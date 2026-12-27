@@ -14,7 +14,7 @@ chrome.runtime.onMessage.addListener((message, sender, answer) => { if (sender.i
 if (location.pathname === "/sigmund-works.html") {
   const open = new Map(); let count = 0;
   window.addEventListener("message", event => { if (event.source !== window || event.origin !== location.origin) return; if (event.data?.type === "danzstak:works-ready") void chrome.runtime.sendMessage({ type: "works-ready" }).catch(() => {}); if (event.data?.type === "danzstak:works-answer") { open.get(event.data.id)?.({ status: Number(event.data.status) || 0, data: event.data.data || {} }); open.delete(event.data.id); } });
-  chrome.runtime.onMessage.addListener((message, sender, answer) => { if (sender.id !== chrome.runtime.id || message?.type !== "works-ask") return false; void sigmundAgreed.has().then(yes => { if (!yes) { answer({ status: 0, data: {} }); return; } const id = count += 1; open.set(id, answer); window.postMessage({ type: "danzstak:works-ask", id, ask: message.ask, facebook: message.facebook, pictures: message.pictures, language: message.language }, location.origin); }); return true; });
+  chrome.runtime.onMessage.addListener((message, sender, answer) => { if (sender.id !== chrome.runtime.id || message?.type !== "works-ask") return false; void sigmundAgreed.has().then(yes => { if (!yes) { answer({ status: 0, data: {} }); return; } const id = count += 1; open.set(id, answer); window.postMessage({ type: "danzstak:works-ask", id, ask: message.ask, kit: message.kit === true, facebook: message.facebook, pictures: message.pictures, language: message.language }, location.origin); }); return true; });
 }
 window.addEventListener("message", async event => {
   if (event.source !== window || event.origin !== location.origin) return;
