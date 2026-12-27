@@ -5,6 +5,8 @@
 // - a centre tap on a swatch doesn't pick that look, doesn't show the preview (opening it on a phone) in that season's
 //   own ground colour and heading mark, or leaves two swatches pressed;
 // - Seasonal doesn't follow the calendar (the clock is set to 31 October: Halloween);
+// - a holiday look picked by name outside its own dates (Christmas, Valentine's on 31 October) doesn't show the default
+//   look, Techno, with the member's pick still pressed (the closet, owner 14 Dec: "goes back to default");
 // - a swatch is under 44px, the row pushes the page sideways, or anything is left untranslated in Italian.
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 const { chromium } = require("playwright");
@@ -35,13 +37,19 @@ const rgb = hex => `rgb(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).
       const chips = await strip.locator(".epk-look-swatch").evaluateAll(nodes => nodes.map(n => ({ look: n.dataset.look, h: n.getBoundingClientRect().height, name: n.textContent.trim() })));
       fail(chips.length === options.length && chips.every(c => c.h >= 43.5), `a swatch is missing or under 44px: ${JSON.stringify(chips)}`);
       if (lang === "it") fail(chips.some(c => c.name === "Natale") && chips.some(c => c.name === "Stagionale") && !chips.some(c => ["Christmas", "Seasonal", "Summer"].includes(c.name)), `Italian swatch names: ${chips.map(c => c.name).join(", ")}`);
-      for (const id of ["christmas", "valentine", "summer", "holiday"]) {
+      for (const id of ["christmas", "valentine", "halloween", "summer", "holiday"]) {
         if (width < 760 && await page.locator("body.epk-preview-open").count()) await page.locator("#toggleMobilePreview").click(); // back to the form
         const chip = strip.locator(`.epk-look-swatch[data-look="${id}"]`);
         await chip.scrollIntoViewIfNeeded();
         const box = await chip.boundingBox();
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await page.waitForTimeout(250);
+        if (S.inCloset(id, new Date(2026, 9, 31, 12))) {
+          const shown = await page.evaluate(() => { const p = document.getElementById("epkPreview"), r = p.getBoundingClientRect(); return { value: document.getElementById("epkLook").value, look: p.dataset.look, ground: getComputedStyle(p).backgroundColor, visible: r.width > 0 && r.top < innerHeight && r.bottom > 0, pressed: [...document.querySelectorAll(".epk-look-swatch[aria-pressed=true]")].map(n => n.dataset.look), overflow: document.documentElement.scrollWidth > innerWidth + 1 }; });
+          fail(shown.value === id && shown.look === "techno", `${id}: out of its dates, wanted Techno: ${JSON.stringify(shown)}`);
+          fail(shown.visible && !shown.overflow && shown.pressed.length === 1 && shown.pressed[0] === id, `${id}: preview, pick or width wrong: ${JSON.stringify(shown)}`);
+          continue;
+        }
         const season = id === "holiday" ? S.byId("halloween") : S.byId(id);
         const state = await page.evaluate(() => { const p = document.getElementById("epkPreview"), r = p.getBoundingClientRect(), mark = p.querySelector(".epk-body h2") ? getComputedStyle(p.querySelector(".epk-body h2"), "::before").content : ""; return { value: document.getElementById("epkLook").value, look: p.dataset.look, season: p.dataset.season, ground: getComputedStyle(p).backgroundColor, visible: r.height > 0 && r.top < innerHeight && r.bottom > 0, mark, pressed: [...document.querySelectorAll(".epk-look-swatch[aria-pressed=true]")].map(n => n.dataset.look), overflow: document.documentElement.scrollWidth > innerWidth }; });
         fail(state.value === id && state.look === "holiday" && state.season === season.id, `${id}: picked ${JSON.stringify(state)}`);
