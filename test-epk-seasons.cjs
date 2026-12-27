@@ -28,6 +28,19 @@ for (let day = 0; day < 731; day++) assert.ok(S.seasonFor(new Date(2027, 0, 1 + 
 assert.equal(S.resolve("holiday", at(2027, 7, 4)).id, "summer", "Seasonal follows the calendar");
 assert.equal(S.resolve("halloween", at(2027, 7, 4)).id, "halloween", "a picked season stays put");
 assert.equal(S.resolve("techno"), null);
+// The closet (owner 14 Dec 2026: an EPK that picked a holiday look by name "goes back to default"): outside its own
+// dates a holiday look shows Techno; inside them, and for the four seasons, nothing changes.
+assert.deepEqual([...S.HOLIDAYS], ["christmas", "newyear", "valentine", "carnival", "halloween"]);
+assert.equal(S.inCloset("christmas", at(2026, 12, 26)), false, "Christmas Day after: still Christmas on the 26th");
+assert.equal(S.inCloset("christmas", at(2026, 12, 27)), true, "27 Dec: Christmas is in the closet");
+assert.equal(S.inCloset("christmas", at(2027, 12, 1)), false, "back out on next year's dates");
+assert.equal(S.inCloset("newyear", at(2027, 1, 6)), false); assert.equal(S.inCloset("newyear", at(2027, 1, 7)), true);
+assert.equal(S.inCloset("halloween", at(2027, 7, 4)), true); assert.equal(S.inCloset("halloween", at(2027, 10, 31)), false);
+assert.equal(S.inCloset("carnival", at(2027, 2, 9)), false); assert.equal(S.inCloset("carnival", at(2027, 2, 10)), true);
+for (const id of ["winter", "spring", "summer", "autumn", "holiday", "techno"]) assert.equal(S.inCloset(id, at(2027, 7, 4)), false, `${id} is not a holiday`);
+const epkSource = fs.readFileSync("assets/epk.js", "utf8");
+assert.match(epkSource, /const chosen = seasons\(\)\?\.inCloset\?\.\(picked\) \? "techno" : picked;/, "the EPK shows Techno for a holiday look out of its dates");
+assert.match(epkSource, /syncLookSwatches\(picked\)/, "the picker still shows what the member picked");
 
 // Contrast: ink and accent on the ground, and the heading mark's ribbon, at 4.5:1 or better.
 for (const s of S.SEASONS) {

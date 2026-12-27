@@ -3,7 +3,15 @@
 // personal from the mailing (no yes or unsubscribe links, no addresses, no template placeholders), words in it/fr/es.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const page = fs.readFileSync("christmas.html", "utf8");
+// In the closet since 27 Dec 2026 (owner 14 Dec: "after christmas store all the interacions and cards in the closet till
+// next year"): kept whole in closet/christmas-2026/ for next year, off the site, out of the sitemap and the offline cache.
+const page = fs.readFileSync("closet/christmas-2026/christmas.html", "utf8");
+assert.ok(!fs.existsSync("christmas.html"), "christmas.html is off the site");
+assert.doesNotMatch(fs.readFileSync("sitemap.xml", "utf8"), /christmas/, "not in the sitemap");
+assert.doesNotMatch(fs.readFileSync("service-worker.js", "utf8"), /christmas\.html/, "not in the offline cache");
+assert.doesNotMatch(fs.readFileSync("infrastructure/amplify-custom-rules.json", "utf8"), /christmas\.html/, "no page rule left for it");
+assert.doesNotMatch(fs.readFileSync(".github/workflows/review.yml", "utf8"), /christmas-page/, "its browser check is in the closet with it");
+for (const kept of ["assets/christmas.css", "assets/christmas.js", "assets/danzstak-christmas-card.jpg", "scripts/mailer/christmas-2026.html", "closet/christmas-2026/christmas-page.cjs"]) assert.ok(fs.existsSync(kept), `${kept} kept for next year`);
 const script = fs.readFileSync("assets/christmas.js", "utf8");
 const meta = name => (page.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`)) || [])[1];
 
@@ -31,5 +39,4 @@ for (const code of ["it", "fr", "es"]) {
   const block = script.match(new RegExp(`\\b${code}: \\{([^\\n]+)\\}`))[1];
   for (const key of [...keys, "left"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
 }
-assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/christmas\.html"/);
 console.log("Christmas card page: preview tags, 1200x630 card, sign-up link, nothing personal, it/fr/es.");
