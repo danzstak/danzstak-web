@@ -9,7 +9,7 @@
 //   POST /ops/sigmund/eval { action: "save", date }           the day's answers gathered into sigmund-eval/<date>.json
 //   GET  /ops/sigmund/eval                                    { ids, set, pass, streak, date }
 // The sets queue (owner 20 Dec: "and a new test", then "put like 5 test in there"; owner 21 Dec: a course and test every week): set 5 (questions.json) first, then
-// sets 6-14 (next-sets.json, in its order: 14 before 12 and 13). GET serves the first set with no done mark at sigmund-eval/sets/set-<n>.json; a save with
+// sets 6-15 (next-sets.json, in its order: 15 before 12 and 13; 14 is `used`, read in the model test of 27 Dec, and never served). GET serves the first set with no done mark at sigmund-eval/sets/set-<n>.json; a save with
 // every question answered writes that mark, so the next tap of Run the test serves the next set. When all are done, the
 // last set is served again.
 // One question per call keeps each call inside the API's time limit; the page asks them one after another. Owner only.
@@ -57,7 +57,7 @@ export function createSigmundEval({ authenticate, isOwner, corsHeaders, allowedO
   const byId = new Map(allSets.flatMap(item => item.questions.map(question => [question.id, question])));
   const setOf = value => allSets.find(item => item.set === Number(value));
   async function currentSet() {
-    for (const item of allSets) {
+    for (const item of allSets.filter(one => !one.used)) {
       let done = null;
       try { done = await getObject(evalSetDoneKey(item.set)); } catch { done = null; }
       if (!done) return item;

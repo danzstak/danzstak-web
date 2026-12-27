@@ -18,17 +18,18 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.equal(E.EVAL_STREAK, 7, "owner 20 Dec: 50 of 55 for 7 tests in a row");
   assert.ok(json.questions.filter(q => q.area === "database").length >= 5, "at least five database questions");
   assert.equal(new Set(json.questions.map(q => q.question.toLowerCase())).size, 55, "no question asked twice");
-  // The queued sets (owner 20 Dec: "put like 5 test in there"; set 10 is the first weekly course test, owner 21 Dec): set 5 here, sets 6-14 in next-sets.json (11 is the publicist course test, owner 23 Dec; 12 the event and 13 the public relations course test, same day), 55 each, numbered
-  // on from set 4 (ids 221-770), at least five database questions each, and no question from any set asked twice.
+  // The queued sets (owner 20 Dec: "put like 5 test in there"; set 10 is the first weekly course test, owner 21 Dec): set 5 here, sets 6-15 in next-sets.json (11 is the publicist course test, owner 23 Dec; 12 the event and 13 the public relations course test, same day), 55 each, numbered
+  // on from set 4 (ids 221-825), at least five database questions each, and no question from any set asked twice.
   const next = JSON.parse(fs.readFileSync("tests/sigmund-eval/next-sets.json", "utf8"));
   assert.deepEqual(JSON.parse(JSON.stringify(Q.SIGMUND_EVAL_NEXT)), next.sets, "the Auth API's copy equals tests/sigmund-eval/next-sets.json: copy it again after a change");
   const queue = [json, ...next.sets];
-  assert.deepEqual(queue.map(item => item.set), [5, 6, 7, 8, 9, 10, 11, 14, 12, 13], "served in this order: 14 before 12 and 13 (owner, 26 Dec 2026)");
-  assert.deepEqual(queue.flatMap(item => item.questions.map(q => q.id)).sort((a, b) => a - b), Array.from({ length: 550 }, (_, i) => 221 + i));
+  assert.deepEqual(queue.map(item => item.set), [5, 6, 7, 8, 9, 10, 11, 14, 15, 12, 13], "15 before 12 and 13");
+  assert.deepEqual(queue.filter(item => item.used).map(item => item.set), [14], "14 was read in the model test: never served again"); assert.deepEqual(queue.filter(item => item.fresh).map(item => item.set), [15]);
+  assert.deepEqual(queue.flatMap(item => item.questions.map(q => q.id)).sort((a, b) => a - b), Array.from({ length: 605 }, (_, i) => 221 + i));
   for (const item of queue) {
     assert.equal(item.questions.length, 55, `set ${item.set} has 55 questions`);
     // Set 14 tests the owner's goals; its look-ups are filed under booking and press.
-    if (item.set !== 14) assert.ok(item.questions.filter(q => q.area === "database").length >= 5, `set ${item.set} has at least five database questions`);
+    if (![14, 15].includes(item.set)) assert.ok(item.questions.filter(q => q.area === "database").length >= 5, `set ${item.set} has at least five database questions`);
   }
   const kept = [1, 2, 3, 4].flatMap(n => JSON.parse(fs.readFileSync(`tests/sigmund-eval/questions-set-${n}.json`, "utf8")).questions);
   assert.deepEqual(kept.map(q => q.id), Array.from({ length: 220 }, (_, i) => 1 + i), "sets 1-4 are kept");
@@ -110,6 +111,8 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
       assert.equal(JSON.parse(box.get(out.run)).about, `Set ${set}.`);
     }
     assert.equal((await go(null)).set, 3, "all done: the last set again");
+    const marks = new Map([5, 6, 7, 8, 9, 10, 11].map(set => [E.evalSetDoneKey(set), "{}"])), real = E.createSigmundEval({ authenticate: async () => ({ userId: "owner" }), isOwner: async () => true, corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]), answer: async () => ({}), putObject: async () => {}, getObject: async key => { if (!marks.has(key)) throw new Error("NoSuchKey"); return marks.get(key); }, clock: () => now });
+    assert.equal(JSON.parse((await real(event("GET"), "GET", E.EVAL_PATH)).body).set, 15, "the owner's next Run the test is set 15");
     assert.equal((await go({ action: "save", date: "2026-12-19", set: 1 })).set, 1, "a save names its own set");
     assert.equal(E.evalSetDoneKey("../x"), "sigmund-eval/sets/set-0.json");
   }

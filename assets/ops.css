@@ -340,6 +340,7 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__sec-head{display:block;font-weight:600;overflow-wrap:anywhere}
 .ds .ops-sig__sec--red .ops-sig__sec-head{color:var(--ds-danger)}
 .ds .ops-sig__sec .ops-sig__line{overflow-wrap:anywhere}
+.ds .ops-sig__sec .ds-btn{margin:8px 8px 0 0}
 .ds .ops-sig__brand-host{display:block;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
 .ds .ops-sig__art-form{margin-top:var(--ds-space-16);padding-top:var(--ds-space-12);border-top:1px solid var(--ds-hairline)}
 .ds .ops-sig__art-form textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:inherit}

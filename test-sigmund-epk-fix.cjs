@@ -34,7 +34,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), vm = requ
 
   // The member's route: his own EPK, one question, the chat read, the plan back; a failure or nothing to say costs nothing.
   let used = 0, answer = { changes: [{ field: "shortBio", text: "Techno from San Francisco since 1988.", why: "Said once" }], needs: ["When is your next show?"] }, fail = false; const requests = [], saved = [];
-  const db = { async send(command) { const v = command.input?.ExpressionAttributeValues; if (v?.[":cap"]) { if (used >= 2) throw Object.assign(new Error("cap"), { name: "ConditionalCheckFailedException" }); used += 1; } else if (v?.[":n"]) used += Number(v[":n"].N); return {}; } };
+  const db = { async send(command) { if (/used < gifted/.test(command.input?.ConditionExpression || "")) throw Object.assign(new Error("no gift"), { name: "ConditionalCheckFailedException" }); const v = command.input?.ExpressionAttributeValues; if (v?.[":cap"]) { if (used >= 2) throw Object.assign(new Error("cap"), { name: "ConditionalCheckFailedException" }); used += 1; } else if (v?.[":n"]) used += Number(v[":n"].N); return {}; } };
   class Get { constructor(input) { this.input = input; } } class Update { constructor(input) { this.input = input; } }
   const memory = { history: async () => [{ role: "sigmund", text: "Fix: say thirty years once.", epk: { id: "main", name: "Eroticon" } }, { role: "member", text: "My next show is at The Chapel in 2027." }], notes: async () => [], savedList: async () => [], save: async (...args) => { saved.push(args); }, addNotes: async () => [] };
   // The builder's own redesigns: a paid AI EPK, 3 every 24 hours.

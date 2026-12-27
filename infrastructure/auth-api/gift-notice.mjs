@@ -5,7 +5,7 @@
 export const GIFT_NOTICE_TYPE = "gift";
 // AI redesigns come with the AI EPK and aren't given on their own (owner 2026-12-07).
 // "founding": the founding member gift (founding-gift.mjs), an AI EPK and an AI profile in one notice.
-export const GIFT_NOTICE_PRODUCTS = Object.freeze(["aiEpk", "aiProfile", "aiShop", "bookingEmails", "translationMinutes", "signalSends", "founding"]);
+export const GIFT_NOTICE_PRODUCTS = Object.freeze(["aiEpk", "aiProfile", "aiShop", "bookingEmails", "translationMinutes", "signalSends", "sigmundQuestions", "founding"]);
 
 export function giftNotice({ tableName, email, product, quantity, requestId, at }) {
   const address = String(email || "").trim().toLowerCase(), count = Number(quantity);

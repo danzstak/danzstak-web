@@ -81,13 +81,28 @@ function compareList(area, check, baseline, key, list, { show = true } = {}) {
   return line(area, check, "red", { note: "CHANGED", count: all.length, added: added.length, removed, ...(show ? { names: names(added) } : {}) });
 }
 
-// Names that only grow (who committed): learned on the first run, a new one is red, and it joins the known ones.
-function newNames(area, check, baseline, key, list) {
+// Things only the owner can vouch for (a sign-in, a new secret, a new name in the code): "Was this you?" on the Admin page. It waits,
+// amber, until the owner answers there, however many mornings that takes; Yes clears it, No keeps it red. Never answered from a chat.
+export const ASK_CHECKS = Object.freeze(["root-sign-in", "sign-in-places", "secrets", "committers"]);
+function askOwner(area, check, baseline, answers, found, at, extra = {}) {
+  const asks = baseline.asks || (baseline.asks = {}), before = asks[check] || { waiting: [], cleared: [] }, cleared = new Set(before.cleared), waiting = [];
+  for (const item of before.waiting) if (answers[item.id]?.yes === true) cleared.add(item.key); else waiting.push(item);
+  for (const { key, name = "" } of found) {
+    const mark = hash(`${check}|${key}`);
+    if (!cleared.has(mark) && !waiting.some(item => item.key === mark)) waiting.push({ key: mark, id: hash(`${mark}|${at}`), name: String(name).slice(0, 120) });
+  }
+  asks[check] = { waiting: waiting.slice(-50), cleared: [...cleared].slice(-200) };
+  const say = (list, state, note) => (list.length ? [line(area, check, state, { note, count: list.length, ids: list.map(item => item.id), ...(list.some(item => item.name) ? { names: names(list.map(item => item.name).filter(Boolean)) } : {}) })] : []);
+  const no = asks[check].waiting.filter(item => answers[item.id]?.yes === false), open = asks[check].waiting.filter(item => answers[item.id]?.yes !== false);
+  return waiting.length ? [...say(no, "red", "NOT_YOU"), ...say(open, "amber", "ASK")] : [line(area, check, "green", extra)];
+}
+
+// Names that only grow (who committed): learned on the first run; a new one is asked about, and joins the known ones on the owner's yes.
+function newNames(area, check, baseline, key, list, answers, at) {
   const known = Array.isArray(baseline[key]) ? baseline[key] : null, now = names(list);
-  baseline[key] = [...new Set([...(known || []), ...now.map(hash)])].slice(-200);
+  if (!known) baseline[key] = now.map(hash);
   if (!known) return line(area, check, "amber", { note: "LEARNED", count: now.length });
-  const fresh = now.filter(name => !known.includes(hash(name)));
-  return fresh.length ? line(area, check, "red", { count: fresh.length, names: fresh }) : line(area, check, "green", { count: now.length });
+  return askOwner(area, check, baseline, answers, now.filter(name => !known.includes(hash(name))).map(name => ({ key: name, name })), at, { count: now.length });
 }
 
 // --- AWS ---------------------------------------------------------------------------------------------------------
@@ -111,20 +126,20 @@ async function rolePolicyLine(aws, since) {
   const deploys = watched.filter(event => event.by === DEPLOY_ROLE), hits = watched.filter(event => event.by !== DEPLOY_ROLE).map(event => event.roleName);
   return hits.length ? line("aws", "role-policies", "red", { count: hits.length, names: names(hits) }) : deploys.length ? line("aws", "role-policies", "green", { note: "DEPLOYS", count: deploys.length }) : line("aws", "role-policies", "green");
 }
-// Console sign-ins: a root sign-in is red; a sign-in from a network not seen before is red. Places are kept as hashes of
+// Console sign-ins: a root sign-in, or one from a network not seen before, is asked about. Places are kept as hashes of
 // the network's first two parts (IPv4) or first three (IPv6), never the address.
 export const placeOf = ip => { const text = String(ip || ""); return text.includes(":") ? text.split(":").slice(0, 3).join(":") : text.split(".").slice(0, 2).join("."); };
-async function signInLines(aws, since, baseline) {
+async function signInLines(aws, since, baseline, answers, at) {
   const known = Array.isArray(baseline.signInPlaces) ? baseline.signInPlaces : null;
   const events = await aws.consoleSignIns({ since: known ? since : since - 89 * 86400000 });
-  const root = events.filter(event => event.root && recent(event.at, since)).length;
+  const root = events.filter(event => event.root && recent(event.at, since)).map(event => ({ key: event.at }));
   const places = events.map(event => hash(placeOf(event.ip)));
-  const fresh = known ? events.filter(event => recent(event.at, since) && !known.includes(hash(placeOf(event.ip)))).length : 0;
-  baseline.signInPlaces = [...new Set([...(known || []), ...places])].slice(-200);
+  const fresh = known ? [...new Set(events.filter(event => recent(event.at, since) && !known.includes(hash(placeOf(event.ip)))).map(event => placeOf(event.ip)))].map(key => ({ key })) : [];
+  if (!known) baseline.signInPlaces = [...new Set(places)].slice(-200); // later ones are cleared by the owner (askOwner)
   return [
-    root ? line("aws", "root-sign-in", "red", { count: root }) : line("aws", "root-sign-in", "green"),
-    !known ? line("aws", "sign-in-places", "amber", { note: "LEARNED", count: new Set(places).size }) : fresh ? line("aws", "sign-in-places", "red", { count: fresh }) : line("aws", "sign-in-places", "green", { count: events.filter(event => recent(event.at, since)).length })
-  ];
+    ...askOwner("aws", "root-sign-in", baseline, answers, root, at),
+    !known ? line("aws", "sign-in-places", "amber", { note: "LEARNED", count: new Set(places).size }) : askOwner("aws", "sign-in-places", baseline, answers, fresh, at, { count: events.filter(event => recent(event.at, since)).length })
+  ].flat();
 }
 async function trailLine(aws) {
   const trails = await aws.trails();
@@ -142,10 +157,10 @@ async function publicAccessLines(aws) {
     open.length ? line("aws", "public-buckets", "red", { count: open.length, names: names(open) }) : line("aws", "public-buckets", "green", { count: buckets.length })
   ];
 }
-async function secretsLine(aws, since) {
+async function secretsLine(aws, since, baseline, answers, at) {
   const secrets = await aws.secrets();
-  const changed = secrets.filter(secret => recent(secret.created, since) || recent(secret.changed, since)).map(secret => secret.name);
-  return changed.length ? line("aws", "secrets", "red", { count: changed.length, names: names(changed) }) : line("aws", "secrets", "green", { count: secrets.length });
+  const changed = secrets.filter(secret => recent(secret.created, since) || recent(secret.changed, since)).map(secret => ({ key: `${secret.name}|${secret.changed || secret.created}`, name: secret.name }));
+  return askOwner("aws", "secrets", baseline, answers, changed, at, { count: secrets.length });
 }
 
 // --- App ---------------------------------------------------------------------------------------------------------
@@ -153,6 +168,7 @@ async function refusalLine(aws, since) {
   // The API's 401 and 403 answers in the last day against the week before's daily average.
   const { today, week } = await aws.refusals({ since });
   const average = Number(week || 0) / 7, count = Number(today || 0);
+  if (!week && !count) return unread("app", "refusals"); // a public site is refused something every week: nothing at all means nothing was read
   if (count > Math.max(50, average * 3)) return line("app", "refusals", "red", { count, average: Math.round(average) });
   if (count > Math.max(25, average * 2)) return line("app", "refusals", "amber", { note: "HIGH", count, average: Math.round(average) });
   return line("app", "refusals", "green", { count, average: Math.round(average) });
@@ -202,9 +218,11 @@ async function sesLines(aws, baseline) {
 
 // --- Stripe ------------------------------------------------------------------------------------------------------
 async function stripeLines(stripe, now, baseline) {
-  const mode = await stripe.mode(), hooks = await stripe.webhooks();
+  const mode = await stripe.mode();
+  // The mode is the read key's own. A test key once payments are open sees none of the real ones: said so, never green.
+  if (mode === "test" && now >= STRIPE_LIVE_AT) return [line("stripe", "mode", "amber", { note: "TEST_KEY" }), line("stripe", "webhooks", "amber", { note: "TEST_KEY" })];
+  const hooks = await stripe.webhooks();
   const modeLine = mode === "live" && now < STRIPE_LIVE_AT ? line("stripe", "mode", "red", { note: "LIVE_EARLY" })
-    : mode === "test" && now >= STRIPE_LIVE_AT ? line("stripe", "mode", "amber", { note: "STILL_TEST" })
     : line("stripe", "mode", "green", { note: mode === "live" ? "LIVE" : "TEST" });
   const shape = hooks.map(hook => `${String(hook.url || "").replace(/^https?:\/\//, "").split("?")[0]}|${hook.status}|${[...(hook.events || [])].sort().join(",")}`).sort();
   return [modeLine, compare("stripe", "webhooks", baseline, "stripeWebhooks", shape, { count: hooks.length })];
@@ -217,6 +235,8 @@ async function securityGroupLine(aws) {
   return open.length ? line("ports", "security-groups", "red", { count: open.length, names: names(open) }) : line("ports", "security-groups", "green", { count: groups.length });
 }
 async function portLine(net) {
+  // The web port must answer first: when nothing answers at all, he had no way out and "all closed" would mean nothing.
+  if (!(await Promise.all(OWN_HOSTS.map(host => net.tcpOpen(host, WEB_PORTS[1]).catch(() => false)))).some(Boolean)) return unread("ports", "own-hosts");
   const answered = [];
   for (const host of OWN_HOSTS) {
     const results = await Promise.all(PORTS_TO_TRY.map(async port => (await net.tcpOpen(host, port).catch(() => false)) ? `${host}:${port}` : null));
@@ -244,24 +264,25 @@ async function servedLine(net) {
   if (!home) return unread("tokens", "served");
   const scripts = [...home.matchAll(/<script[^>]+src="([^"]+)"/g)].map(match => match[1]).filter(src => !/^https?:/.test(src) || /^https:\/\/danzstak\.com\//.test(src)).map(src => new URL(src, "https://danzstak.com/").pathname);
   const paths = ["/", ...new Set([...scripts, "/service-worker.js", "/assets/i18n.js"])].slice(0, 80);
-  const hits = [];
+  const hits = []; let missed = 0;
   for (const path of paths) {
     const text = path === "/" ? home : await net.fetchText(`https://danzstak.com${path}`);
+    if (!text) missed += 1;
     for (const kind of keyKinds(text)) hits.push(`${path} (${kind})`);
   }
-  return hits.length ? line("tokens", "served", "red", { count: hits.length, names: names(hits) }) : line("tokens", "served", "green", { count: paths.length });
+  return hits.length ? line("tokens", "served", "red", { count: hits.length, names: names(hits) }) : missed ? line("tokens", "served", "amber", { note: "UNREAD", count: missed }) : line("tokens", "served", "green", { count: paths.length });
 }
-// Cookies as served: any cookie DanzStak's own hosts set on a plain visit must be HttpOnly, Secure and SameSite. The
-// sign-in cookie itself is set only on a real sign-in; its flags are pinned in the code by test-sigmund-security.cjs.
+// Cookies as served: the pages, and the first step of a real sign-in (Log in, which always sets one, made by the same code as the
+// sign-in cookie itself). Every one must be HttpOnly, Secure and SameSite. No cookie seen means nothing was checked: never green.
 async function cookieLine(net) {
   const cookies = await net.servedCookies();
-  if (!cookies.length) return line("tokens", "cookies", "green", { note: "NONE_SET" });
+  if (!cookies.length) return line("tokens", "cookies", "amber", { note: "NONE_SET" });
   const weak = cookies.filter(cookie => !/;\s*HttpOnly/i.test(cookie) || !/;\s*Secure/i.test(cookie) || !/;\s*SameSite=(Lax|Strict|None)/i.test(cookie)).map(cookie => String(cookie).split("=")[0].trim());
   return weak.length ? line("tokens", "cookies", "red", { count: weak.length, names: names(weak) }) : line("tokens", "cookies", "green", { count: cookies.length });
 }
 
 // --- GitHub ------------------------------------------------------------------------------------------------------
-async function githubLines(github, baseline) {
+async function githubLines(github, baseline, answers, at) {
   const [settings, alerts, collaborators, keys, committers] = await Promise.all([github.settings(), github.secretAlerts(), github.collaborators(), github.deployKeys(), github.committers()]);
   const switches = [settings.secretScanning, settings.pushProtection];
   return [
@@ -269,9 +290,9 @@ async function githubLines(github, baseline) {
     switches.every(value => value === "enabled") ? line("github", "secret-scanning", "green") : line("github", "secret-scanning", "red", { names: names([settings.secretScanning !== "enabled" ? "secret scanning" : "", settings.pushProtection !== "enabled" ? "push protection" : ""].filter(Boolean)) }),
     compareList("github", "collaborators", baseline, "collaborators", collaborators),
     compareList("github", "deploy-keys", baseline, "deployKeys", keys),
-    // Who committed to main in the last day: a name never seen before is red; the known ones grow, never shrink.
-    newNames("github", "committers", baseline, "committers", committers)
-  ];
+    // Who committed to main in the last day: a name never seen before is asked about.
+    newNames("github", "committers", baseline, "committers", committers, answers, at)
+  ].flat();
 }
 
 // --- Backups -----------------------------------------------------------------------------------------------------
@@ -293,17 +314,17 @@ async function guarded(area, check, run, log) {
 
 // The whole morning check. io holds what each part reads (built from AWS in sigmund-finder-lambda.mjs, or fixtures in
 // the tests); on(name) says whether a connector is on.
-export async function runSecurityCheck({ io, on, baseline = {}, clock = Date.now, log = () => {} }) {
+export async function runSecurityCheck({ io, on, baseline = {}, answers = {}, clock = Date.now, log = () => {} }) {
   const now = clock(), since = now - WINDOW_MS, next = JSON.parse(JSON.stringify(baseline || {})), lines = [];
   // A check whose connector is off is amber CONNECTOR_OFF and never runs; one with no connector (own hosts) always runs.
   // A switch that is on with no key behind it (the owner hasn't pasted it yet) is amber NO_KEY.
   const add = async (area, check, connector, run, part) => lines.push(...(connector && !on(connector) ? [off(area, check, connector)] : part && !io[part] ? [line(area, check, "amber", { note: part === "aws" ? "NO_ROLE" : "NO_KEY", connector })] : await guarded(area, check, run, log)));
   await add("aws", "iam", "aws-audit", () => iamLines(io.aws, since), "aws");
   await add("aws", "role-policies", "aws-audit", () => rolePolicyLine(io.aws, since), "aws");
-  await add("aws", "sign-ins", "aws-audit", () => signInLines(io.aws, since, next), "aws");
+  await add("aws", "sign-ins", "aws-audit", () => signInLines(io.aws, since, next, answers, now), "aws");
   await add("aws", "cloudtrail", "aws-audit", () => trailLine(io.aws), "aws");
   await add("aws", "public-access", "aws-audit", () => publicAccessLines(io.aws), "aws");
-  await add("aws", "secrets", "aws-audit", () => secretsLine(io.aws, since), "aws");
+  await add("aws", "secrets", "aws-audit", () => secretsLine(io.aws, since, next, answers, now), "aws");
   await add("app", "refusals", "aws-audit", () => refusalLine(io.aws, since), "aws");
   await add("app", "owner-group", "aws-audit", () => ownerGroupLine(io.aws, next), "aws");
   await add("app", "admin-log", "aws-audit", async () => adminLogLine(io.aws, since, await io.aws.ownerIds()), "aws");
@@ -316,7 +337,7 @@ export async function runSecurityCheck({ io, on, baseline = {}, clock = Date.now
   await add("tokens", "logs", "aws-audit", () => logsLine(io.aws, since), "aws");
   await add("tokens", "served", "", () => servedLine(io.net));
   await add("tokens", "cookies", "", () => cookieLine(io.net));
-  await add("github", "github", "github-watch", () => githubLines(io.github, next), "github");
+  await add("github", "github", "github-watch", () => githubLines(io.github, next, answers, now), "github");
   await add("backup", "backups", "backups", () => backupLines(io.aws, since), "aws");
   // Red first, then amber, then green (daily routine step 5: anything red goes at the top).
   const rank = { red: 0, amber: 1, green: 2 };

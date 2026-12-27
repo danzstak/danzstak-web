@@ -52,9 +52,9 @@ function healthy() {
     },
     stripe: { mode: async () => "test", webhooks: async () => [{ url: "https://api.danzstak.com/stripe/webhook", status: "enabled", events: ["checkout.session.completed"] }] },
     net: {
-      tcpOpen: async () => false,
+      tcpOpen: async (host, port) => port === 443,
       fetchText: async url => (url === "https://danzstak.com/" ? '<script src="assets/app.js?v=1" defer></script><script src="https://cdn.example.net/x.js"></script>' : "console.log('hi')"),
-      servedCookies: async () => []
+      servedCookies: async () => ["__Host-danzstak_oauth=x; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=900"]
     },
     github: {
       settings: async () => ({ secretScanning: "enabled", pushProtection: "enabled" }),
@@ -99,6 +99,10 @@ const find = (report, check) => report.lines.find(item => item.check === check);
   assert.ok(second.green >= 30);
 
   // --- Each thing that should be red is red, by name, never by value.
+  const askWith = async (change, check) => {
+    const io = healthy(); change(io); const item = find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => NOW + DAY }), check);
+    assert.equal(item.state, "amber", check); assert.equal(item.note, "ASK"); assert.equal(item.ids.length, item.count); return item;
+  };
   const redWith = async (change, check, baseline = first.baseline) => {
     const io = healthy(); change(io);
     const report = await Sec.runSecurityCheck({ io, on: allOn, baseline, clock: () => NOW + DAY });
@@ -123,14 +127,14 @@ const find = (report, check) => report.lines.find(item => item.check === check);
     assert.equal(item.state, "green", JSON.stringify(item)); assert.equal(item.note, "DEPLOYS"); assert.equal(item.count, 2);
   }
   assert.deepEqual((await redWith(io => { io.aws.trailEvents = async () => [{ name: "AttachRolePolicy", roleName: "DANZSTAK-Auth-API-role-x", by: "Root" }, { name: "PutRolePolicy", roleName: "DANZSTAK-Auth-API-role-x", by: "DanzStak-GitHub-Deploy" }]; }, "role-policies")).count, 1);
-  await redWith(io => { io.aws.consoleSignIns = async () => [{ at: ago(HOUR - DAY), root: true, ip: "203.0.113.10" }]; }, "root-sign-in");
-  const place = await redWith(io => { io.aws.consoleSignIns = async () => [{ at: ago(HOUR - DAY), root: false, ip: "198.51.100.7" }]; }, "sign-in-places");
+  await askWith(io => { io.aws.consoleSignIns = async () => [{ at: ago(HOUR - DAY), root: true, ip: "203.0.113.10" }]; }, "root-sign-in");
+  const place = await askWith(io => { io.aws.consoleSignIns = async () => [{ at: ago(HOUR - DAY), root: false, ip: "198.51.100.7" }]; }, "sign-in-places");
   assert.ok(!JSON.stringify(place).includes("198.51"), "a new place is counted, never shown");
   await redWith(io => { io.aws.trails = async () => [{ name: "danzstak-audit", logging: false }]; }, "cloudtrail");
   await redWith(io => { io.aws.trails = async () => []; }, "cloudtrail");
   await redWith(io => { io.aws.accountPublicAccess = async () => ({ BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: true, RestrictPublicBuckets: false }); }, "block-public-access");
   assert.deepEqual((await redWith(io => { io.aws.bucketIsPublic = async name => name === "danzstak-media"; }, "public-buckets")).names, ["danzstak-media"]);
-  assert.deepEqual((await redWith(io => { io.aws.secrets = async () => [{ name: "danzstak/github/sigmund-watch", created: ago(HOUR - DAY), changed: ago(HOUR - DAY) }]; }, "secrets")).names, ["danzstak/github/sigmund-watch"]);
+  assert.deepEqual((await askWith(io => { io.aws.secrets = async () => [{ name: "danzstak/github/sigmund-watch", created: ago(HOUR - DAY), changed: ago(HOUR - DAY) }]; }, "secrets")).names, ["danzstak/github/sigmund-watch"]);
   await redWith(io => { io.aws.refusals = async () => ({ today: 400, week: 210 }); }, "refusals");
   {
     const io = healthy(); io.aws.refusals = async () => ({ today: 55, week: 140 });
@@ -157,11 +161,12 @@ const find = (report, check) => report.lines.find(item => item.check === check);
     const io = healthy(); io.stripe.mode = async () => "live";
     assert.equal(find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => Date.parse("2026-12-22T15:20:00Z") }), "mode").state, "green", "live after the switch is the plan");
     io.stripe.mode = async () => "test";
-    assert.equal(find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => Date.parse("2026-12-22T15:20:00Z") }), "mode").note, "STILL_TEST");
+    assert.equal(find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => Date.parse("2026-12-22T15:20:00Z") }), "mode").note, "TEST_KEY");
+    assert.equal(find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => Date.parse("2026-12-22T15:20:00Z") }), "webhooks").note, "TEST_KEY", "a test key sees none of the real payments: never green");
   }
   await redWith(io => { io.stripe.webhooks = async () => [{ url: "https://elsewhere.example/hook", status: "enabled", events: ["*"] }]; }, "webhooks");
   assert.deepEqual((await redWith(io => { io.aws.securityGroups = async region => [{ region, name: "open-db", rules: [{ world: true, ports: "5432-5432" }] }]; }, "security-groups")).names, ["us-east-1 open-db 5432-5432", "us-west-1 open-db 5432-5432"]);
-  assert.deepEqual((await redWith(io => { io.net.tcpOpen = async (host, port) => host === "api.danzstak.com" && port === 22; }, "own-hosts")).names, ["api.danzstak.com:22"]);
+  assert.deepEqual((await redWith(io => { io.net.tcpOpen = async (host, port) => port === 443 || (host === "api.danzstak.com" && port === 22); }, "own-hosts")).names, ["api.danzstak.com:22"]);
   // Token visibility: a Lambda setting shaped like a key is reported by the function and the setting's name, never the value.
   const setting = await redWith(io => { io.aws.functions = async region => (region === "us-west-1" ? [{ name: "DANZSTAK-Example-Fn", settings: { EXAMPLE_MAPS_KEY: FAKE.google, STRIPE_SECRET_NAME: "danzstak/stripe/secret-key" } }] : []); }, "lambda-settings");
   assert.deepEqual(setting.names, ["DANZSTAK-Example-Fn: EXAMPLE_MAPS_KEY (Google API key)"]);
@@ -174,10 +179,39 @@ const find = (report, check) => report.lines.find(item => item.check === check);
   await redWith(io => { io.github.settings = async () => ({ secretScanning: "enabled", pushProtection: "disabled" }); }, "secret-scanning");
   assert.deepEqual((await redWith(io => { io.github.collaborators = async () => ["owner-login", "stranger"]; }, "collaborators")).names, ["stranger"]);
   await redWith(io => { io.github.deployKeys = async () => ["123 laptop"]; }, "deploy-keys");
-  assert.deepEqual((await redWith(io => { io.github.committers = async () => ["owner-login", "unknown-pusher"]; }, "committers")).names, ["unknown-pusher"]);
+  assert.deepEqual((await askWith(io => { io.github.committers = async () => ["owner-login", "unknown-pusher"]; }, "committers")).names, ["unknown-pusher"]);
   assert.equal((await redWith(io => { io.aws.backupJobs = async () => [{ state: "COMPLETED" }, { state: "FAILED" }]; }, "backup")).note, "FAILED");
   assert.equal((await redWith(io => { io.aws.backupJobs = async () => []; }, "backup")).note, "NONE", "a backup that didn't run is red (daily routine step 6)");
   await redWith(io => { io.aws.copyJobs = async () => []; }, "copy");
+
+  // --- Owner 27 Dec: "no keys or tokens the security checks are coming back good". A check that saw nothing is never green.
+  for (const [change, check, note] of [[io => { io.net.servedCookies = async () => []; }, "cookies", "NONE_SET"], [io => { io.net.tcpOpen = async () => false; }, "own-hosts", "UNREAD"], [io => { io.aws.refusals = async () => ({ today: 0, week: 0 }); }, "refusals", "UNREAD"], [io => { const get = io.net.fetchText; io.net.fetchText = async url => (/service-worker/.test(url) ? "" : get(url)); }, "served", "UNREAD"]]) {
+    const io = healthy(); change(io); const item = find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => NOW + DAY }), check);
+    assert.equal(item.state, "amber", check); assert.equal(item.note, note);
+  }
+  // "Was this you?" waits, morning after morning, until the owner answers; Yes clears that one thing only, No stays red.
+  {
+    const io = healthy(); io.github.committers = async () => ["owner-login", "helper"];
+    const run = (baseline, answers, day, parts = healthy()) => Sec.runSecurityCheck({ io: parts, on: allOn, baseline, answers, clock: () => NOW + day * DAY });
+    const one = await run(first.baseline, {}, 1, io), asked = find(one, "committers"), two = await run(one.baseline, {}, 2), id = asked.ids[0];
+    assert.equal(find(two, "committers").note, "ASK", "still waiting the next morning, though nothing new came"); assert.deepEqual(find(two, "committers").ids, asked.ids);
+    const no = await run(two.baseline, { [id]: { yes: false } }, 3); assert.equal(find(no, "committers").state, "red"); assert.equal(find(no, "committers").note, "NOT_YOU");
+    const yes = await run(no.baseline, { [id]: { yes: true } }, 4, io); assert.equal(find(yes, "committers").state, "green", "the owner's yes clears it");
+    assert.equal(find(await run(yes.baseline, {}, 5, io), "committers").state, "green", "and it isn't asked again");
+    io.github.committers = async () => ["helper", "stranger"]; assert.deepEqual(find(await run(yes.baseline, {}, 5, io), "committers").names, ["stranger"], "a yes covers that name alone");
+    const T = await import("./infrastructure/auth-api/sigmund-tasks.mjs"), last = JSON.stringify({ date: one.date, at: one.at, red: one.red, amber: one.amber, green: one.green, lines: one.lines });
+    const shown = T.securitySummary(last, { [id]: { yes: true } }), row = shown.lines.find(item => item.check === "committers");
+    assert.equal(row.state, "green"); assert.equal(shown.amber, one.amber - 1); assert.equal(shown.green, one.green + 1);
+    assert.equal(T.securitySummary(last, { [id]: { yes: false } }).red, one.red + 1);
+    assert.ok(!JSON.stringify(Sec.reportFile({ security: one })).includes(id), "the marks never go in the saved report");
+    assert.doesNotMatch(read("infrastructure/auth-api/sigmund.mjs"), /security_answer|securityAnswers/, "never from a chat");
+  }
+  // The extension's zip: a key in any file stops the build, named by file and kind.
+  {
+    const { noKeys } = require("./scripts/build-sigmund-extension.cjs");
+    assert.throws(() => noKeys({ "popup.js": Buffer.from(`const k = "${FAKE.google}"`) }), error => /popup\.js \(Google API key\)/.test(error.message) && !error.message.includes(FAKE.google));
+    assert.doesNotThrow(() => noKeys({ "popup.js": Buffer.from("const k = 1") }));
+  }
 
   // --- Connectors: off is amber and never read; on with no key or no role is amber; a throw is amber UNREAD.
   {
@@ -320,7 +354,7 @@ const find = (report, check) => report.lines.find(item => item.check === check);
     assert.equal(T.securitySummary("{}"), null);
     assert.equal(T.securitySummary("not json"), null);
     const tasks = read("infrastructure/auth-api/sigmund-tasks.mjs");
-    assert.match(tasks, /security: securitySummary\(settings\?\.securityLast\?\.S\),/);
+    assert.match(tasks, /security: securitySummary\(settings\?\.securityLast\?\.S, securityAnswers\(settings\?\.securityAnswers\?\.S\)\),/);
     const html = read("ops.html"), page = read("assets/ops-sigmund.js");
     assert.match(html, /<div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions ops-watch-security" hidden>/, "hidden until there is a report");
     // First on the Watch tab (owner 27 Dec 2026), not folded into Logs: above the Watch body, shown only with Watch, filled when Admin opens.
