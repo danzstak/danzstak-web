@@ -18,6 +18,7 @@ import { SIGMUND_HELP } from "./sigmund-help.mjs";
 import { isAdultResult, normalUrl } from "./ai-epk.mjs";
 import { cleanSiteAsk, SIGMUND_DATA_KINDS } from "./sigmund-data.mjs";
 import { dataKnowledge } from "./sigmund-data-map.mjs";
+import { ownerKnowledge } from "./sigmund-owner-lessons.mjs";
 import { checkProfileFixes, cleanProfile, profileFixPlan, profileFixRequest } from "./sigmund-profile-fix.mjs";
 import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { DESK_RULE, LATER_RULE, LATER_SCHEMA, MANAGER_RULES, asksForWeek, cleanLater, laterDue, laterOld, localDay, withAsked } from "./sigmund-manager.mjs";
@@ -1006,8 +1007,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       // was a deal, so a deal's answer always ends with the line that it isn't legal advice.
       const extension = extensionRule(Boolean(userId && docs && await docs.onFor(userId).catch(() => false)));
       const result = await ai.complete(files.length
-        ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
-        : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\n${dataKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
+        ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
+        : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
       spent += costCents(result);
       const out = cleanAnswer(result.json, sources.length, sources);
       // The second look (sigmund-writing.mjs): facts nobody gave come out before the member sees the text. A file's facts
