@@ -8,5 +8,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   assert.match(COMICS, /To a publisher[\s\S]*By yourself/); assert.match(code, /said\.some\(asksAboutComics\) && COMICS/);
   assert.match(code, /speak as \\"I\\" from the first line to the last/); assert.match(code, /give a first step for both/);
   assert.doesNotMatch(test, /answer: clean\(/, "the saved answer keeps its line breaks");
+  const { withHelpAsks } = await import("./infrastructure/auth-api/sigmund.mjs"), first = q => withHelpAsks("en", q, []).map(item => item.id);
+  assert.deepEqual(first("how do i put our gig on the 14th up so people see it"), ["events-createEvent"]); assert.deepEqual(first("i booked a show myself off the site, can i keep it with my other dates"), ["tour-hq"]); assert.deepEqual(first("is it free to join and whats the catch"), ["money-fee"]); assert.deepEqual(first("a club booked us but the pa is bad"), []);
   console.log("PASS comics: both roads, only when asked; Sigmund says I; the self-test keeps line breaks");
 })().catch(error => { console.error(error); process.exitCode = 1; });

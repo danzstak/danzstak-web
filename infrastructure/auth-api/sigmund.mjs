@@ -457,6 +457,10 @@ export const HELP_ASKS = Object.freeze([
   [/^(?=.*\b(danz\s*stak|on here|in the app|my shop|the bazaar)\b)(?=.*(\b(can|do|will|could) (people|fans|buyers|customers|they|anyone) (actually |really )?(pay|buy from) me\b|\b(is|are) (payments?|paying|selling|the shop|the bazaar|tickets?) (open|live|working|real)\b|\breal money\b|\b(take|taking|accept) (payments?|money)\b))/i, "money-test"],
   [/\b(list|post|add|put|create)\b[^?.!]{0,30}\b(shows?|gigs?|events?)\b[^?.!]{0,30}\b(on|in|to) (danzstak )?events\b/i, "events-createEvent"],
   [/\bcalendar\b/i, "tour-hq"],
+  // Missed by every model alike in the 27 Dec 2026 test (#719, #721, #764): the page never reached them.
+  [/\b(put|get|have)\b[^?.!]{0,15}\b(our|my|the) (gigs?|shows?|events?)\b[^?.!]{0,30}\bup\b|\bput up (our|my|the|a) (gig|show|event)\b/i, "events-createEvent"],
+  [/^(?=.*\b(gig|show|date)s?\b)(?=.*\b(booked|got|have)\b)(?=.*\b(off (the )?(site|app)|outside (of )?(danzstak|the (site|app))|not (on|through) (danzstak|here)|somewhere else|elsewhere)\b)/i, "tour-hq"],
+  [/\bwhat'?s the catch\b|\b(is it|is this|is danzstak) (really |actually )?free\b|\bfree to (join|use|sign ?up)\b/i, "money-fee"],
   [/\breactions?\b[^?.!]{0,40}\b(danzstak|posts?|mix|here)\b|\b(danzstak|posts?|mix)\b[^?.!]{0,40}\breactions?\b|\bemoji\b[^?.!]{0,30}\bposts?\b/i, "mix-react"],
   [/\b(create|make|post|add|set up|list)\b[^?.!]{0,20}\b(an? )?(event|show listing|gig listing)\b(?! (poster|flyer|plan|budget))/i, "events-createEvent"],
   [/\b(real|actual|live) (person|human)\b|\b(talk|speak|chat|get) to (a |an |some ?one )?(human|person|someone|support|staff|team)\b|\bcontact (danzstak|support)\b|\bcustomer (service|support)\b/i, "data-support"],
