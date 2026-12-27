@@ -1,11 +1,11 @@
 # Chrome Web Store listing: Sigmund by DanzStak
 
-Written for version **2.5.0**, 27 Dec 2026 (2.4.2 is with Google since 26 Dec; 2.5.0 is the update after it and has not been uploaded). The owner does that in the developer dashboard, which is behind their sign-in, so its exact wording wasn't seen.
+Written for version **2.6.0**, 27 Dec 2026 (2.4.2 is with Google since 26 Dec; 2.6.0 is the update after it and has not been uploaded). The owner does that in the developer dashboard, which is behind their sign-in, so its exact wording wasn't seen.
 Google's pages read 27 Dec: [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), [test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions), [register](https://developer.chrome.com/docs/webstore/register). Read 25 Dec: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).
 
 ## Two copies from the same files
 
-`node scripts/build-sigmund-extension.cjs --store` makes **`dist/sigmund-chrome-store-2.5.0.zip`, the one to upload**. Without `--store` it makes the full copy for DanzStak's own accounts.
+`node scripts/build-sigmund-extension.cjs --store` makes **`dist/sigmund-chrome-store-2.6.0.zip`, the one to upload**. Without `--store` it makes the full copy for DanzStak's own accounts.
 
 The store's copy leaves out the whole job, the posts beside a Facebook Page, Answer a post and the button from Ask Sigmund, with the permissions only they use (`sidePanel`, any site, the script on all of DanzStak). A new member, and Google's reviewer, would be told "that isn't on sale yet", and Connect Facebook works only for Meta's testers. They come back in an update on the day the Artist Manager account goes on sale: the agreement has its own number here, so everyone is asked again then.
 

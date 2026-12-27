@@ -58,6 +58,17 @@
   }
   // The member's own Facebook Page: only words they send over, into the box they tapped (docs/tasks/72-facebook-page.md; terms as for chats above).
   const pageBox = address => { try { const url = new URL(address), host = url.hostname.toLowerCase(); return url.protocol === "https:" && (host === "facebook.com" || host.endsWith(".facebook.com")); } catch { return false; } };
-  const api = { pageBox, chats, chat, off, read, reason };
+  // A social page the member has open, read once when they tap (owner 27 Dec 2026: "and socials as well"). He presses, scrolls and opens nothing
+  // there: these networks bar automated control. Never a private chat: those words are someone else's too.
+  const READS = ["facebook.com", "instagram.com", "threads.net", "threads.com", "tiktok.com", "bsky.app"];
+  const social = address => { try { const url = new URL(address), host = url.hostname.toLowerCase(); return url.protocol === "https:" && READS.some(name => host === name || host.endsWith(`.${name}`)) && !/\/(messages?|messenger_media|direct|chat|inbox|t)(\/|$)/i.test(url.pathname); } catch { return false; } };
+  // DanzStak itself (owner 27 Dec 2026: "sigmund ext should work really well on danzstak", "the side panel should open the pages that the user needs
+  // and start doing the work"): the pages a job may open and work on. Not here, so never opened, read or touched: SYNC and other private messages,
+  // Mix and Friends (other people's posts), orders and money, sign-in, Admin.
+  const HOME = [["epk.html", "My EPK: build it, fix it, publish it"], ["booking.html", "The Stage: plan a run of shows, find clubs, pitch them, open calls and applications"], ["shows.html", "My shows: the calendar of gigs"], ["gigs.html", "Open calls: who wants acts now"], ["post-gig.html", "Post a gig that wants acts"], ["flyer.html", "Make a flyer for a show"], ["show-pack.html", "Show pack: everything for one show day"], ["setlists.html", "Track lists of what was played"], ["store.html", "My shop: sell merch and records"], ["royalties.html", "Royalties: the sheet and the sign-ups"], ["trademark.html", "Trademark sheet for a band name"], ["signal.html", "The Signal: news stories and press releases"], ["newsletters.html", "Newsletters to fans"], ["social.html", "Write social messages"], ["facebook-page.html", "Words and pictures for the act's Facebook Page"], ["profile.html", "My profile"], ["record-stores.html", "Find independent record stores"], ["numbers.html", "My numbers"], ["dashboard.html", "Control Panel"], ["help.html", "Help: how things on DanzStak work"]].map(([page, label]) => ({ label, href: `https://danzstak.com/${page}` }));
+  const atHome = address => { try { const url = new URL(address); return url.origin === "https://danzstak.com" && HOME.some(to => new URL(to.href).pathname.replace(/\.html$/, "") === url.pathname.replace(/\.html$/, "")); } catch { return false; } };
+  // Why a job may not go somewhere, or "".
+  const barred = address => { const why = reason(address); return why === "home" && atHome(address) ? "" : why; };
+  const api = { HOME, barred, social, pageBox, chats, chat, off, read, reason };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundSites = api;
 })(typeof self === "undefined" ? this : self);

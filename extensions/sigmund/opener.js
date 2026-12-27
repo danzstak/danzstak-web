@@ -4,7 +4,7 @@
 document.documentElement.dataset.sigmundOpens = "1";
 window.addEventListener("message", async event => {
   if (event.source !== window || event.origin !== location.origin || event.data?.type !== "danzstak:sigmund-open") return;
-  const job = event.data.job === "form" ? "form" : "posts", to = job === "form" && typeof event.data.to === "string" ? event.data.to.slice(0, 1000) : "";
-  let ok = false; try { ok = (await chrome.runtime.sendMessage({ type: "open", job, to }))?.ok === true; } catch { /* updated or switched off since */ }
+  const job = ["form", "do"].includes(event.data.job) ? event.data.job : "posts", ask = job === "do" ? String(event.data.ask || "").slice(0, 300) : "", to = job === "form" && typeof event.data.to === "string" ? event.data.to.slice(0, 1000) : "";
+  let ok = false; try { ok = (await chrome.runtime.sendMessage({ type: "open", job, to, ...(ask ? { ask } : {}) }))?.ok === true; } catch { /* updated or switched off since */ }
   window.postMessage({ type: "danzstak:sigmund-opened", ok }, location.origin);
 });

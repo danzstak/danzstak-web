@@ -10,7 +10,8 @@ for (const ask of ["open the ext", "can you open your extension please", "Sigmun
 for (const ask of ["schedule my posts on facebook", "plan 3 posts for instagram", "programma i miei post su facebook"]) { assert.deepEqual(here(ask), { job: "posts", to: "" }, ask); assert.equal(away(ask), null, ask); }
 for (const ask of ["fill in this form https://fest.example/apply?x=1.", "compila questo modulo: https://fest.example/apply?x=1"]) { assert.deepEqual(here(ask), { job: "form", to: "https://fest.example/apply?x=1" }, ask); assert.equal(away(ask), null, ask); }
 for (const ask of ["how do I open an extension cord store", "open calls near me", "fill my calendar with gigs", "what form do I fill https://a.example", "schedule a post", "rate my epk https://a.example/x", "fill in https://danzstak.com/epk.html", "fill in this form http://a.example"]) assert.equal(here(ask), null, ask);
-for (const key of ["helperOpen", "helperPosts", "helperForm", "helperNone", "helperElse", "helperFailed"]) assert.equal((code.match(new RegExp(`\\b${key}: "`, "g")) || []).length, 4, key);
+assert.match(code, /POST_GIG\.test\(said\) && !\/\\b\(\?:calendar\|/, "a show for their own calendar isn't a posted gig");
+for (const key of ["helperJob", "helperDo", "helperOpen", "helperPosts", "helperForm", "helperNone", "helperElse", "helperFailed"]) assert.equal((code.match(new RegExp(`\\b${key}: "`, "g")) || []).length, 4, key);
 
 (async () => {
   // The extension: only DanzStak's own top page, the panel asked for before anything is waited for, never another page than its own two.
@@ -29,7 +30,13 @@ for (const key of ["helperOpen", "helperPosts", "helperForm", "helperNone", "hel
   await send({ type: "other" }); await send({ type: "danzstak:sigmund-open" }, { origin: "https://evil.example" }); await send({ type: "danzstak:sigmund-open" }, { source: {} }); assert.equal(passed.length, 1); page.gone = true; await send({ type: "danzstak:sigmund-open", job: "posts" }); assert.equal(answers.at(-1).ok, false);
 
   // The form's page opens only after Start and Chrome's own question, and never on a site he stays off.
-  const panel = read("extensions/sigmund/panel.js"); assert.match(panel, /why = start \? sigmundSites\.reason\(start\) : "lost"/); assert.ok(panel.indexOf("chrome.permissions.request({ origins: origins(start) })") < panel.indexOf("chrome.tabs.update(tabId, { url: to })")); assert.ok(panel.indexOf("sigmundSites.reason(start)") < panel.indexOf("chrome.tabs.update(tabId, { url: to })"));
+  const panel = read("extensions/sigmund/panel.js"); assert.match(panel, /away = !start \|\| Boolean\(sigmundSites\.barred\(start\)\)/); assert.ok(panel.indexOf('chrome.permissions.request({ origins: origins(away ? "https://danzstak.com/" : start) })') < panel.indexOf("chrome.tabs.update(tabId, { url: to })")); assert.ok(panel.indexOf("chrome.permissions.request({ origins: origins(away") > 0);
+  // A job asked for in the chat: offered under the answer, its words taken along, and started by itself only on DanzStak once that is allowed.
+  assert.match(panel, /if \(said\.length > 2 && home && await chrome\.permissions\.contains/); assert.match(code, /else if \(helperHere\(\) && !data\.mark && jobFor\(question\)\) offerHelper/);
+  const jobs = history => new Function("document", "history", `${one("plainAsk")}\n${one("LEAD")}\n${block}\nreturn jobFor`)({ documentElement: { dataset: {} } }, history), jobFor = jobs([{ role: "member", text: "How do I add a show to my calendar?" }, { role: "sigmund", text: "Like this." }]);
+  for (const ask of ["add my show on 14 March to my calendar", "can you update my EPK bio", "make a flyer for Friday", "i want you to apply to Harbour Festival", "metti il mio concerto nel calendario", "ajoute mon concert au calendrier", "añade mi concierto al calendario"]) assert.equal(jobFor(ask), ask, ask);
+  for (const ask of ["how do I add a show to my calendar", "what is an EPK", "open calls near me", "who books Bar Neun", "add salt"]) assert.equal(jobFor(ask), "", ask); assert.equal(jobFor("do it for me please"), "How do I add a show to my calendar?"); assert.equal(jobs([])("do it"), "");
+  calls.length = 0; box.closed = false; await say({ ...open, job: "do", ask: "add my show & more" }); assert.equal(calls[0], "panel.html?tab=7&job=add%20my%20show%20%26%20more");
   // The form he finds himself: only a page he cited, only a web page over https, and none when he isn't sure.
   const S = await import("./infrastructure/auth-api/sigmund.mjs"), form = (n, sources = [1, 2]) => S.cleanAnswer({ answer: "Here.", confidence: "checked", sources, form: n }, 3).form;
   assert.deepEqual([form(2), form(3), form(0), form(9), form("x"), form(undefined)], [2, 0, 0, 0, 0, 0]);

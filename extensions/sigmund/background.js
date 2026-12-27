@@ -30,7 +30,7 @@ async function waiting(message, from) {
 // agreement, the EPK and the site. A form's page opens in that same tab, only after Start (panel.js).
 function openBeside(message, sender) {
   const tabId = sender.tab?.id; if (!chrome.sidePanel || sender.frameId !== 0 || !Number.isInteger(tabId) || !/^https:\/\/danzstak\.com\//.test(sender.url || "")) return Promise.resolve({ ok: false });
-  const path = message.job === "form" ? `panel.html?tab=${tabId}&to=${encodeURIComponent(String(message.to || "").slice(0, 1000))}` : "posts.html";
+  const path = message.job === "form" ? `panel.html?tab=${tabId}&to=${encodeURIComponent(String(message.to || "").slice(0, 1000))}` : message.job === "do" ? `panel.html?tab=${tabId}&job=${encodeURIComponent(String(message.ask || "").slice(0, 300))}` : "posts.html";
   void chrome.sidePanel.setOptions({ tabId, path, enabled: true }); return chrome.sidePanel.open({ tabId }).then(() => ({ ok: true }));
 }
 // The small chat window (ask.js) was closed: its number goes too.
