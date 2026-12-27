@@ -17,6 +17,6 @@ const assert = require("node:assert/strict");
   const handle = S.createSigmund({ enabled: true, log: () => {}, tableName: "t", commands: { GetItemCommand, UpdateItemCommand }, db: { send: async () => ({}) }, authenticate: async () => ({ userId: "u" }), corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), allowedOrigins: new Set(), clock: () => Date.parse("2026-12-24T07:00:00Z"), llm });
   const ask = async question => (await handle({ rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ question, language: "en" }) })).statusCode;
   for (const q of ["is there a door to a program", "do i get paid for followers on facebook", "how do i press vinyl"]) assert.equal(await ask(q), 200, q);
-  assert.deepEqual(systems.map(text => text.includes("how social and streaming platforms pay, read")), [true, true, false]); assert.deepEqual(sorted[0].schema.properties.courses.items.enum, ["press", "pr", "events", "platforms", "writing", "trademarks", "security", "life"]);
+  assert.deepEqual(systems.map(text => text.includes("how social and streaming platforms pay, read")), [true, true, false]); assert.deepEqual(sorted[0].schema.properties.courses.items.enum, ["press", "pr", "events", "platforms", "writing", "trademarks", "security", "life", "start"]);
   console.log("Sigmund's platforms course: followers don't pay, every figure with its page, right before and after 1 Feb 2027.");
 })().catch(error => { console.error(error); process.exit(1); });

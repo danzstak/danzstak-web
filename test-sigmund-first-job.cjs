@@ -1,0 +1,47 @@
+"use strict";
+// Open the box (owner 27 Dec 2026: "The hardest thing to get is somebody to open the box and get to work"; "Build the first job"): one job for a new
+// member, the one next thing for someone who stopped, and never a nag.
+const assert = require("node:assert/strict"), fs = require("node:fs"), read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+(async () => {
+  const F = await import("./infrastructure/auth-api/sigmund-first-job.mjs"), M = await import("./infrastructure/auth-api/sigmund.mjs"), X = await import("./infrastructure/auth-api/sigmund-works.mjs"), { EPK_REQUIREMENTS } = await import("./infrastructure/auth-api/booking-pipeline.mjs");
+  // What is next.
+  assert.deepEqual(F.nextJob([], { credits: 1 }), { job: "start", free: true }); assert.deepEqual(F.nextJob([], { credits: 0 }), { job: "start", free: false }, "never called free without the gift");
+  assert.deepEqual(F.nextJob([], { credits: 1, status: "failed" }), { job: "start", free: true }); for (const status of ["draft_ready", "researching"]) assert.deepEqual(F.nextJob([], { credits: 0, status }), { job: "draft" });
+  const kit = (id, published, missing, updatedAt = "") => ({ id, published, missing, updatedAt });
+  assert.deepEqual(F.nextJob([kit("main", false, ["photo", "contact"]), kit("aaaaaaaaaa", false, ["bio"])]), { job: "finish", epk: "aaaaaaaaaa", missing: "bio" }, "the one nearest done"); assert.deepEqual(F.nextJob([kit("main", false, [])]), { job: "finish", epk: "main", missing: "publish" });
+  assert.deepEqual(F.nextJob([kit("main", true, ["live"])]), { job: "finish", epk: "main", missing: "live" }); assert.deepEqual(F.nextJob([kit("main", true, []), kit("aaaaaaaaaa", false, ["bio"])]), { job: "" }, "one EPK out: the box is open");
+  // Never a nag: a week after "Not now", nothing after the second; two days after they opened it; never again for who doesn't play.
+  const rows = new Map(); let now = Date.parse("2026-12-28T10:00:00Z"), fail = false, house = false;
+  const job = F.createFirstJob({ kits: async () => { if (fail) throw new Error("x"); return []; }, build: async () => ({ credits: 1 }), house: async () => house, clock: () => now, readRow: async id => rows.get(id) || {}, saveAnswer: async (id, value) => { const before = rows.get(id); rows.set(id, { answer: { S: value }, answeredAt: { S: new Date(now).toISOString() }, noes: { N: String(Number(before?.noes?.N || 0) + (value === "no" ? 1 : 0)) } }); } });
+  const shown = async () => (await job.offer("ana")).job, days = n => { now += n * 86400000; };
+  assert.equal(await shown(), "start"); await job.answer("ana", "go"); assert.equal(await shown(), ""); days(2); assert.equal(await shown(), "start"); await job.answer("ana", "no"); days(6); assert.equal(await shown(), ""); days(1); assert.equal(await shown(), "start"); await job.answer("ana", "no"); days(400); assert.equal(await shown(), "", "twice is enough");
+  rows.clear(); await job.answer("ana", "other"); days(400); assert.equal(await shown(), ""); rows.clear(); fail = true; assert.deepEqual(await job.offer("ana"), { job: "", later: true }); fail = false; house = true; assert.equal(await shown(), "", "never the house accounts"); assert.equal(await job.answer("ana", "<b>"), false);
+  // Through his own route and his own answer.
+  const sent = [], C = class { constructor(input) { this.input = input; } }, G = class extends C {}, asked = []; let sorted = {};
+  const handler = who => M.createSigmund({ log: () => {}, tableName: "t", db: { send: async command => { if (!(command instanceof G)) sent.push(command.input); return {}; } }, commands: { GetItemCommand: G, PutItemCommand: C, UpdateItemCommand: C, DeleteItemCommand: C, QueryCommand: C }, corsHeaders: () => ({ "access-control-allow-origin": "x" }), authenticate: async () => who,
+    llm: { complete: async request => { asked.push(request); return { json: request.schema?.properties?.courses ? { music: false, search: "", site: { kind: "none", query: "", place: "" }, notes: [], help: [], courses: [], now: false, later: null, desk: false, ...sorted } : { answer: "Your EPK first. What's your act called, and what town?", sources: [], confidence: "" }, usage: { input: 1, output: 1 } }; } },
+    firstJob: { kits: async () => [], build: async () => ({ credits: 1, status: "" }) } });
+  const ask = (who, method, path, extra) => handler(who)({ rawPath: path, headers: { origin: "x" }, requestContext: { http: { method } }, ...extra });
+  const out = await ask("ana", "GET", "/sigmund", { queryStringParameters: { first: "1" } }); assert.deepEqual([out.statusCode, JSON.parse(out.body)], [200, { job: "start", free: true }]);
+  assert.equal((await ask(null, "GET", "/sigmund", { queryStringParameters: { first: "1" } })).statusCode, 401); assert.equal((await ask(null, "POST", "/sigmund/first", { body: '{"answer":"no"}' })).statusCode, 401); assert.equal((await ask("ana", "POST", "/sigmund/first", { body: '{"answer":"x"}' })).statusCode, 400);
+  assert.equal((await ask("ana", "POST", "/sigmund/first", { body: '{"answer":"no"}' })).statusCode, 200); assert.equal(sent.at(-1).Key.tourId.S, F.FIRST_SLOT); assert.match(sent.at(-1).UpdateExpression, /ADD noes :one/); await ask("ana", "POST", "/sigmund/first", { body: '{"answer":"go"}' }); assert.doesNotMatch(sent.at(-1).UpdateExpression, /noes/);
+  const chat = async question => { asked.length = 0; const said = await ask("ana", "POST", "/sigmund/chat", { body: JSON.stringify({ question, language: "en" }) }); return { data: JSON.parse(said.body), system: asked.at(-1).system }; };
+  const lost = await chat("i made an account weeks ago and never went back, too much stuff in there and i got 5 minutes"); assert.deepEqual(lost.data.first, { job: "start", free: true }); assert.match(lost.system, /one free AI EPK waiting/); assert.match(lost.system, /never the first job for an empty account/);
+  sorted = { courses: ["start"] }; assert.ok((await chat("this place is confusing")).data.first, "by meaning too"); sorted = { music: true }; const other = await chat("how do i price a vinyl record"); assert.equal(other.data.first, undefined); assert.doesNotMatch(other.system, /first-job/);
+  assert.equal((await handler("ana").answer({ question: "now what", language: "en" })).data.first, undefined, "the connector knows nobody's account");
+  // Words that mean it, and words that don't.
+  for (const text of ["i signed up and now im just looking at it, what do i do", "i got 5 minutes", "i play drums in a punk band in tucson, why would i even join", "ok i made my epk, now what", "mi sono iscritto ma non so da dove iniziare, sono un dj di torino", "je viens de m’inscrire", "¿por dónde empiezo?", "where do i start?"]) assert.ok(F.asksToStart(text), text);
+  for (const text of ["200 people signed up for my newsletter", "where do i start selling merch in germany", "our set is 45 minutes", "the bus leaves in 5 minutes"]) assert.ok(!F.asksToStart(text), text);
+  // The store is named once a chat: the second time the rule itself says stop.
+  assert.match(X.extensionRule(false), /you may say once in the chat/); assert.match(X.extensionRule(false, true), /don't bring it up again unless they ask/); assert.doesNotMatch(X.extensionRule(false, true), /you may say once/); assert.match(read("infrastructure/auth-api/sigmund.mjs"), /history\.some\(turn => turn\.role === "sigmund" && \/Chrome Web Store\/i\.test/);
+  // The page: every line in it, fr and es, no innerHTML, a box for each thing that can be missing, and it exists in the builder.
+  const page = read("assets/sigmund-first-job.js"), epk = read("epk.html"), words = new Function(`return ${page.match(/const WORDS = (\{[\s\S]*?\n  \});/)[1]}`)(), lines = Object.keys(words.it);
+  for (const code of ["fr", "es"]) assert.deepEqual(Object.keys(words[code]), lines); const rest = page.slice(page.indexOf("const NEXT")); for (const line of lines) assert.ok(rest.includes(JSON.stringify(line)), line); assert.doesNotMatch(page, /innerHTML/);
+  for (const call of rest.matchAll(/\bt\("([^"]+)"\)/g)) assert.ok(lines.includes(call[1]), call[1]);
+  const next = new Function(`return ${page.match(/const NEXT = (\{.*\});/)[1]}`)(); assert.deepEqual(Object.keys(next).sort(), [...EPK_REQUIREMENTS.map(([key]) => key), "publish"].sort()); for (const [line, id] of Object.values(next)) { assert.ok(lines.includes(line)); assert.ok(epk.includes(`id="${id}"`), id); }
+  assert.ok(epk.indexOf("assets/sigmund-first-job.js") < epk.indexOf("assets/epk-ai.js")); for (const file of ["feed.html", "profile.html", "bazaar.html"]) { const html = read(file); assert.ok(html.indexOf("assets/sigmund-first-job.js") > 0 && html.indexOf("assets/sigmund-first-job.js") < html.indexOf("assets/signup-onboarding.js"), file); }
+  assert.match(read("service-worker.js"), /"\/assets\/sigmund-first-job\.js"/); const chatPage = read("assets/sigmund.js"); assert.equal((chatPage.match(/\bfirstStart: "/g) || []).length, 4); assert.equal((chatPage.match(/\bfirstOpen: "/g) || []).length, 4);
+  const steps = read("assets/signup-onboarding.js"); assert.ok(steps.indexOf("await lookStep();") < steps.indexOf("danzstakSigmundFirstJob?.offer() || \"\");\n      if (asked") && steps.indexOf("if (asked") < steps.indexOf("deviceStep();\n      if (!asked)"), "name, look, job, then SYNC");
+  assert.match(read("scripts/deploy-smoke.cjs"), /\/sigmund\?first=1/);
+  console.log("PASS Open the box: one first job, the one next thing, a Not now that is kept");
+})().catch(error => { console.error(error); process.exitCode = 1; });

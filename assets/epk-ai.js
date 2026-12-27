@@ -701,7 +701,16 @@
     offer = res.data;
     mountChoice(); renderChoice();
     const paid = new URLSearchParams(location.search).get("ai-epk") === "paid";
-    const drive = () => openSheet(byId("epkAiStart")?.dataset.mode === "redesign" ? "redesign" : undefined);
+    const drive = () => {
+      // From his first-job window (sigmund-first-job.js): the act and town they just told him, straight into the build when it's free for them.
+      const told = !offer.job && window.danzstakSigmundFirstJob?.brought();
+      if (!told) { openSheet(byId("epkAiStart")?.dataset.mode === "redesign" ? "redesign" : undefined); return; }
+      whenBuilderLoaded(() => {
+        for (const [id, value] of [["artistName", told.name], ["hometown", told.town], ["actType", told.act]]) { const box = byId(id); if (box) box.value = value; }
+        byId("epkForm")?.dispatchEvent(new Event("input", { bubbles: true }));
+        openSheet(offer.credits > 0 ? "who-auto" : "start");
+      });
+    };
     if (offer.available && !paid) window.danzstakSigmundBuilds?.offer("epk", drive);
     if (sheet?.open) return; // "you drive" opened it
         if (paid) { try { history.replaceState(history.state, "", location.pathname); } catch {} }

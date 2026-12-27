@@ -5,7 +5,7 @@
 (() => {
   const API = "https://api.danzstak.com";
   const PLACEHOLDER_NAMES = new Set(["danzstak member", ""]);
-  const DEVICE_PROMPT_KEY = "danzstak_device_prompt_seen";
+  const DEVICE_PROMPT_KEY = "danzstak_device_prompt_seen", DEVICE_DUE_KEY = "danzstak_device_prompt_due";
   // Owner 2026-11-17: also any account with no @username, or whose "name" is really an email address, names itself on its next visit.
   const needsName = profile => profile?.isOwner === true && (PLACEHOLDER_NAMES.has(String(profile.name || "").trim().toLowerCase()) || String(profile.name || "").includes("@") || !String(profile.handle || "").trim() || /^danzstak-member/i.test(String(profile.handle || "")));
   const t = value => window.danzstakTranslate?.(value) || value;
@@ -129,20 +129,35 @@ ${europe() ? `<label class="ds-news-tick"><input type="checkbox" name="news" che
     d.showModal();
   }
 
+  // Someone who has a name: SYNC's step left over from sign-up, else the first job, else Sigmund for Chrome. One of them a visit.
+  async function later(name) {
+    let due = false; try { due = localStorage.getItem(DEVICE_DUE_KEY) === "1"; } catch {}
+    if (due && !/^\/epk(\.html)?\/?$/.test(location.pathname) && !/[?&](invite|invited)=/.test(location.search)) {
+      try { localStorage.removeItem(DEVICE_DUE_KEY); } catch {}
+      deviceStep(); return;
+    }
+    if (due || await (window.danzstakSigmundFirstJob?.offer(name) || "")) return;
+    void window.danzstakSigmundStore?.offer();
+  }
+
   async function start() {
     try {
       const response = await fetch(API + "/profiles", { credentials: "include", cache: "no-store" });
       if (!response.ok) return; // signed out: nothing to do
       const profile = (await response.json()).profile || {};
-      if (!needsName(profile)) void window.danzstakSigmundStore?.offer(); // a name already: only what's left to tell (sigmund-store.js)
+      if (!needsName(profile)) void later(profile.name); // a name already: only what's left to do or tell
       if (!needsName(profile)) return;
       // Rampify conversion (spec cd50acec): the account exists now, so count the sign-up once per browser, label only.
       try { if (!localStorage.getItem("danzstak_signup_counted") && window.danzstakConversion?.("signup")) localStorage.setItem("danzstak_signup_counted", "1"); } catch {}
       await nameStep(profile);
       await lookStep();
       // Answer to join (owner 2026-11-18): a call invitee is walked through device verification by call-invite.js.
+      // The first job comes first (owner 27 Dec 2026: "somebody to open the box and get to work"); SYNC's step right after a "Not now", or on their
+      // next visit when they went to do the job. Sigmund for Chrome waits for another visit: one ask from him at a time.
+      const asked = await (window.danzstakSigmundFirstJob?.offer() || "");
+      if (asked === "go") { try { localStorage.setItem(DEVICE_DUE_KEY, "1"); } catch {} return; }
       if (!/[?&](invite|invited)=/.test(location.search)) deviceStep();
-      void window.danzstakSigmundStore?.offer(); // waits until the window above is closed
+      if (!asked) void window.danzstakSigmundStore?.offer(); // waits until the window above is closed
     } catch { /* never block the page on a network error */ }
   }
   window.danzstakSignupOnboarding = { needsName, suggestHandle, lookStep };
