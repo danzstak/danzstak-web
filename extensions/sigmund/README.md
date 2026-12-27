@@ -14,6 +14,6 @@ Fills in club, festival and press forms in the member's own browser, from their 
 - **Opened from Ask Sigmund (2.3.0):** `opener.js` runs on all of DanzStak and only passes on one tap on "Open my browser helper". `background.js` opens `posts.html`, or `panel.html` with the form's link; that page opens in the same tab after Start and Chrome's question for the site. Chrome refuses without a real tap (`docs/tasks/83-sigmund-opens-helper.md`).
 - **Track lists:** the popup shows the list, and a tap copies a title, artist or writer. Filling a society's form stays off (`adapters.js`, `fill.js`): BMI's terms (read 22 Dec 2026) bar "robots, scrapers, framing mechanisms or similar devices", until BMI agrees in writing; the owner is asking bmilive@bmi.com. BumaStemra's portal terms weren't read yet.
 
-- **The store's copy (2.4.1):** `node scripts/build-sigmund-extension.cjs --store` leaves out the whole job, the posts and their permissions until the paid version is on sale (`store/LISTING.md`). `chrome.sidePanel` missing is how the code knows.
+- **The store's copy (2.4.2):** `node scripts/build-sigmund-extension.cjs --store` leaves out the whole job, the posts and their permissions until the paid version is on sale (`store/LISTING.md`). `chrome.sidePanel` missing is how the code knows.
 
 Try it: Chrome or Edge on a computer, Extensions, Developer mode, Load unpacked, this folder. Chrome on Android has no extensions.
