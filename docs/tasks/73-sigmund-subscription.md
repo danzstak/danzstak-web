@@ -24,7 +24,7 @@ The rest is Claude's proposal.
 
 | | Free | Sigmund, $30 a month |
 |---|---|---|
-| Questions | **20 a month** (owner, 27 Dec: "fee account give users 20 questions a month"). On with the next update (owner, same day) | 300 a month (proposal). Eroticon and DanzStak keep the daily number |
+| Questions | **20 a month** (owner, 27 Dec: "fee account give users 20 questions a month"). On with the next update (owner, same day) | **200 a month** (owner, 27 Dec: "200 questions"), fresh on each payment date. Eroticon and DanzStak keep the daily number |
 | Club pitches | Pay as today | 10 a month: the contact, the booking email and its one follow-up |
 | Files in Ask Sigmund | No. Pasting words still works | Yes: agreements, riders, statements, screenshots. Sigmund reads them and makes suggestions |
 | Flyers (owner 26 Dec: "this will be a paid feature of sigmund", "in the monthly plan") | No: Sigmund writes the flyer's words. Promoters selling tickets here keep their free ones | Yes: three to choose from each time (spec 79). Claude's proposal: 3 different flyers in 24 hours, counted on the server before the plan is sold |
@@ -45,7 +45,7 @@ The rest is Claude's proposal.
   - The owner, 26 Dec: "its 1/3 the normal cost". $30 of $99.93 is 30%, so "less than a third of the price" is true for the pitches and press releases together. Use it only while the live prices keep it true and press releases are on sale; without them it is $30 against $36.45.
   - Words the owner OK'd ("yes do that", in the teacher chat): "Everything Sigmund can do, for less than a third of the price. $1 a day." Italian, French and Spanish still need an OK.
   - Everything else is listed as included, with no made-up value. The words need the owner's OK.
-- **What it costs DanzStak (estimate):** about 3 cents a question, from 835 answers in the 14 days to 26 Dec (about 12,200 tokens in, 450 out, at the prices in `sigmund.mjs`, plus a search). 300 is about $10; 20 a day would have been about $20. Stripe's fee and the emails are on top.
+- **What it costs DanzStak (estimate, 27 Dec):** 5 to 7 cents a question (266 answers in 5 days averaged 5.1 cents; the first 5 on the newer model 7.1), before the web search. 200 is about $10 to $14 if all are used. Stripe's fee and the emails are on top.
 - **Paying members get their own allowance.** Today everyone shares one $15 a day; a busy day must never stop someone who pays.
 
 ## More in the plan (Claude's answer, 26 Dec 2026; the owner chose the show pack first)
