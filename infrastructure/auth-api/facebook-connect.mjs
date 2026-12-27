@@ -19,7 +19,11 @@ export const IG_SCOPES = ["instagram_basic", "instagram_content_publish"];
 export const PAGE_KEY = "FACEBOOK#PAGE", STATE_KEY = "FACEBOOK#STATE", PLAN_KEY = "FACEBOOK#PLAN", UNDO_KEY = "FACEBOOK#UNDO";
 // DanzStak's own posts always show the logo (owner 2026-12-26: "on any ad on any post always use the logo"): this page's link card carries it.
 export { GIG_CARD };
-const TEN_MINUTES = 600000, HOUR = 3600000, DAY = 86400000, REMOVE_MOST = 20, WORDS = { about: INTRO_MOST, description: 2000, pinned: 2000, post1: 2000, post2: 2000, post3: 2000 }, LATER = { post1: 2, post2: 4, post3: 6 };
+const TEN_MINUTES = 600000, HOUR = 3600000, DAY = 86400000, REMOVE_MOST = 20, WORDS = { about: INTRO_MOST, description: 2000, website: 200, email: 120, pinned: 2000, post1: 2000, post2: 2000, post3: 2000 }, LATER = { post1: 2, post2: 4, post3: 6 };
+// The parts of a Page's About an app may fill in (Meta's Page reference, "Updating", read 27 Dec 2026): about, description, website, emails. The list
+// of links, the personal details and the rest can't be written by an app, so the member gets those to paste.
+const FIELDS = ["about", "description", "website", "email"], fieldParams = (id, value) => id === "email" ? { emails: JSON.stringify(value ? [value] : []) } : { [id]: value };
+const SHAPE = { website: /^https:\/\/[^\s/]+\.[^\s]+$/, email: /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/ };
 const text = value => String(value ?? "").trim(), hash = value => createHash("sha256").update(String(value)).digest("hex"), same = value => text(value).normalize("NFC").toLowerCase().replace(/\s+/g, " ");
 
 export function seal(value, key, owner) { const iv = randomBytes(12), cipher = createCipheriv("aes-256-gcm", Buffer.from(key, "hex"), iv).setAAD(Buffer.from(owner)), body = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]); return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64"); }
@@ -33,7 +37,7 @@ export function doublesOf(posts, pageId) {
 }
 
 // store: get(userId, key) → object | null; put(userId, key, value); take(userId, key) → the value, removed in the same step, or null.
-export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, corsHeaders, allowedOrigin = () => true, write, pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
+export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) }), go = location => ({ statusCode: 302, headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" }, body: "" });
   async function keys(userId) { const found = await secret().catch(() => null); if (!found?.appId || !found.appSecret || !/^[a-f0-9]{64}$/.test(found.tokenKey || "")) return null; return found.open === true || await isOwner(userId) ? found : null; }
   // One call to Meta. The token goes in the body or a header-safe query on graph.facebook.com only; an error keeps Meta's number, never its text.
@@ -83,34 +87,40 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
   async function look(event, userId, app, body, language) {
     const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true });
     const goal = page.house ? "gigs" : body.goal, epk = page.house ? "" : body.epk; // DanzStak's own Page is always Sigmund's voice, never a band's
-    const [now, feed] = await Promise.all([graph(`/${page.id}`, { app, token: page.token, params: { fields: "about,description,website" } }), graph(`/${page.id}/feed`, { app, token: page.token, params: { fields: "id,message,created_time,from", limit: "50" } })]);
+    const [now, feed, mails, reach] = await Promise.all([graph(`/${page.id}`, { app, token: page.token, params: { fields: "about,description,website" } }), graph(`/${page.id}/feed`, { app, token: page.token, params: { fields: "id,message,created_time,from", limit: "50" } }), graph(`/${page.id}`, { app, token: page.token, params: { fields: "emails" } }).catch(() => null), epk ? contact(userId, epk).catch(() => null) : null]);
     const posts = Array.isArray(feed.data) ? feed.data : [], own = posts.filter(post => post?.from?.id === page.id && text(post.message));
     const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 2500) || "(empty)"}`, now.website ? `Website: ${text(now.website).slice(0, 200)}` : "Website: (empty)", "Newest posts:", ...own.slice(0, 10).map(post => `${String(post.created_time).slice(0, 10)}: ${text(post.message).slice(0, 250)}`)].join("\n").slice(0, 6000);
     const out = await write(event, userId, { page: { goal, epk, voice: page.house ? "" : cleanVoice((await store.get(userId, VOICE_KEY))?.text), now: seen, want: body.want }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
-    const before = { about: text(now.about), description: text(now.description) }, changes = found.pieces.map(piece => { const id = piece.id === "intro" ? "about" : piece.id === "about" ? "description" : piece.id; return { id, text: piece.text, ...(id in before ? { before: before[id] } : { on: LATER[id] ? new Date(clock() + LATER[id] * DAY).toISOString() : "" }) }; }), doubles = doublesOf(posts, page.id), plan = randomId();
+    const before = { about: text(now.about), description: text(now.description) }, changes = found.pieces.map(piece => { const id = piece.id === "intro" ? "about" : piece.id === "about" ? "description" : piece.id; return { id, text: piece.text, ...(id in before ? { before: before[id] } : { on: LATER[id] ? new Date(clock() + LATER[id] * DAY).toISOString() : "" }) }; }), empty = [], doubles = doublesOf(posts, page.id), plan = randomId();
+    // The website and the email only where the Page has none, and only from the press kit the member picked.
+    if (reach && !text(now.website) && SHAPE.website.test(text(reach.website))) empty.push({ id: "website", text: text(reach.website), before: before.website = "" });
+    if (reach && mails && !(mails.emails || []).some(text) && SHAPE.email.test(text(reach.email))) empty.push({ id: "email", text: text(reach.email), before: before.email = "" });
+    changes.splice(changes.filter(change => "before" in change).length, 0, ...empty);
+    const links = (reach?.links || []).map(text).filter(link => SHAPE.website.test(link) && link !== text(now.website)).slice(0, 12);
     await store.put(userId, PLAN_KEY, { plan, page: page.id, goal: goal === "gigs" ? "gigs" : "", before, changes: changes.map(({ id }) => id), doubles: doubles.map(({ id }) => id), until: clock() + HOUR });
-    return reply(event, 200, { plan, page: { name: page.name }, first: found.first, works: found.works, fixes: found.fixes, changes, doubles, asksLeftToday: found.asksLeftToday });
+    return reply(event, 200, { plan, page: { name: page.name }, first: found.first, works: found.works, fixes: found.fixes, changes, links, doubles, asksLeftToday: found.asksLeftToday });
   }
   // After the member's Yes: only what was listed, only once. Words first, then posts, then the doubles.
   async function apply(event, userId, app, body) {
     const changes = Array.isArray(body.changes) ? body.changes : [], remove = Array.isArray(body.remove) ? [...new Set(body.remove)] : []; const kept = await store.get(userId, PLAN_KEY), page = await pageOf(userId, app);
     if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: "This list is old. Look at your Page again first." });
     if (!changes.length && !remove.length || changes.some(change => !kept.changes.includes(change?.id) || !text(change.text) || [...text(change.text)].length > WORDS[change.id]) || new Set(changes.map(change => change.id)).size !== changes.length || remove.some(id => !kept.doubles.includes(id))) return reply(event, 400, { error: "Check the words: one is empty or too long." });
+    if (changes.some(change => SHAPE[change.id] && !SHAPE[change.id].test(text(change.text)))) return reply(event, 400, { error: "Check the website and the email: one isn't complete." });
     if (!await store.take(userId, PLAN_KEY)) return reply(event, 409, { error: "This list is old. Look at your Page again first." });
     const done = [], undo = { page: page.id, posts: [], until: clock() + 30 * DAY }, ends = clock() + 20000, call = (path, options) => graph(path, { app, token: page.token, ...options });
     const run = async (id, work) => { if (clock() > ends) { done.push({ id, ok: false }); return; } try { await work(); done.push({ id, ok: true, ...(LATER[id] ? { on: new Date(clock() + LATER[id] * DAY).toISOString() } : {}) }); } catch (error) { log("facebook change refused", { what: /^\d/.test(id) ? "remove" : id, code: Number(error?.code) || 0 }); done.push({ id, ok: false, ...(error?.code === 190 ? { reconnect: true } : {}) }); } };
     for (const change of changes) {
-      if (change.id in kept.before) await run(change.id, async () => { await call(`/${page.id}`, { method: "POST", params: { [change.id]: text(change.text) } }); undo[change.id] = kept.before[change.id]; });
+      if (change.id in kept.before) await run(change.id, async () => { await call(`/${page.id}`, { method: "POST", params: fieldParams(change.id, text(change.text)) }); undo[change.id] = kept.before[change.id]; });
       else await run(change.id, async () => { const later = LATER[change.id], made = await call(`/${page.id}/feed`, { method: "POST", params: { message: text(change.text), ...(kept.goal === "gigs" ? { link: GIG_CARD } : {}), ...(later ? { published: "false", scheduled_publish_time: String(Math.floor(clock() / 1000) + later * 86400) } : {}) } }); if (made.id) undo.posts.push(String(made.id)); });
     }
     for (let at = 0; at < remove.length; at += 4) await Promise.all(remove.slice(at, at + 4).map(id => run(id, () => call(`/${id}`, { method: "DELETE" }))));
-    if (undo.posts.length || "about" in undo || "description" in undo) await store.put(userId, UNDO_KEY, undo);
-    return reply(event, 200, { done, undo: Boolean(undo.posts.length || "about" in undo || "description" in undo) });
+    if (undo.posts.length || FIELDS.some(field => field in undo)) await store.put(userId, UNDO_KEY, undo);
+    return reply(event, 200, { done, undo: Boolean(undo.posts.length || FIELDS.some(field => field in undo)) });
   }
   // The words as they were, and the posts he put up taken down. A post that was deleted can't come back.
   async function undo(event, userId, app) {
     const page = await pageOf(userId, app), old = await store.take(userId, UNDO_KEY); if (!page || !old || old.page !== page.id) return reply(event, 409, { error: "There is nothing to take back." }); let failed = 0, call = (path, options) => graph(path, { app, token: page.token, ...options }).catch(() => { failed += 1; });
-    for (const field of ["about", "description"]) if (field in old) await call(`/${page.id}`, { method: "POST", params: { [field]: old[field] } }); for (const id of old.posts) await call(`/${id}`, { method: "DELETE" }); return reply(event, 200, { failed });
+    for (const field of FIELDS) if (field in old) await call(`/${page.id}`, { method: "POST", params: fieldParams(field, old[field]) }); for (const id of old.posts) await call(`/${id}`, { method: "DELETE" }); return reply(event, 200, { failed });
   }
 
   async function handle(event, method, path) {
