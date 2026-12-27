@@ -3,7 +3,7 @@
 // lists every change, and after one Yes makes them. Meta's guides, read 26 Dec 2026 (developers.facebook.com/docs/pages-api/manage-pages,
 // .../posts, .../facebook-login/guides/advanced/manual-flow, .../access-tokens/get-long-lived, .../graph-api/guides/secure-requests).
 //   GET  /facebook/connect, /facebook/callback     POST /sigmund/chat { facebook: { action } }: status, pick, look, apply, undo, disconnect, and the posts (facebook-posts.mjs)
-// Off without the secret danzstak/meta/app-key {"appId","appSecret","tokenKey"}. Until Meta's review only DanzStak's owners see it ("open": true
+// Off without the secret danzstak/meta/app-key {"appId","appSecret","tokenKey"}. Until Meta's review only DanzStak's owners and its two house accounts (house-accounts.mjs) see it ("open": true
 // opens it to everyone). The Page key is kept encrypted, on the server only; never in an answer, an address or a log.
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import { VOICE_KEY, cleanVoice } from "./sigmund-voice.mjs";
@@ -37,9 +37,9 @@ export function doublesOf(posts, pageId) {
 }
 
 // store: get(userId, key) → object | null; put(userId, key, value); take(userId, key) → the value, removed in the same step, or null.
-export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
+export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, isHouse = () => false, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) }), go = location => ({ statusCode: 302, headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" }, body: "" });
-  async function keys(userId) { const found = await secret().catch(() => null); if (!found?.appId || !found.appSecret || !/^[a-f0-9]{64}$/.test(found.tokenKey || "")) return null; return found.open === true || await isOwner(userId) ? found : null; }
+  async function keys(userId) { const found = await secret().catch(() => null); if (!found?.appId || !found.appSecret || !/^[a-f0-9]{64}$/.test(found.tokenKey || "")) return null; return found.open === true || isHouse(userId) || await isOwner(userId) ? found : null; }
   // One call to Meta. The token goes in the body or a header-safe query on graph.facebook.com only; an error keeps Meta's number, never its text.
   async function graph(path, { method = "GET", token = "", app, params = {} } = {}) {
     const query = new URLSearchParams(params); if (token) { query.set("access_token", token); query.set("appsecret_proof", createHmac("sha256", app.appSecret).update(token).digest("hex")); }
