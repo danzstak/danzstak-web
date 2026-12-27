@@ -3,6 +3,7 @@
 //   news()   what anyone on DanzStak can see: shows coming up, The Signal, new EPKs, open calls, public posts, what's new.
 //   office() the owner's day: sign-ups, posts, sales, reports, tickets, what broke. Only ever built for an owner.
 // Never read, by either: SYNC words, friends-only and Tribe posts, calls. news() never carries how many members there are.
+import { STORE_PAGE, ownerSurroundings, publicSurroundings } from "./sigmund-surroundings.mjs";
 const WORDS = [
   /\bwhat(?:'s| is|s)?\s+(?:been\s+)?(?:happening|going on|new|up)\b(?=[^?]*\b(?:danz\s?stak|site|here|clubhouse|today|this week|tonight|lately)\b)/i,
   /\b(?:danz\s?stak|site|clubhouse)\b[^?]{0,40}\b(?:news|happening|going on|latest|updates?)\b/i, /\b(?:news|latest|updates?)\b[^?]{0,20}\b(?:on|from|at|about)\s+(?:danz\s?stak|the site|the clubhouse)\b/i,
@@ -13,6 +14,12 @@ export const asksWhatsNew = question => WORDS.some(pattern => pattern.test(Strin
 // The owner's own words for his numbers. For anyone else these change nothing.
 const OFFICE = /\b(?:sign[- ]?ups?|signed up|new members?|how many (?:members|people|users)|sales|sold|purchases?|orders?|revenue|money (?:did|have) we|reports?|tickets?|errors?|broke|broken|alarms?|deploy|visits?|visitors?|numbers|stats)\b/i;
 export const asksForNumbers = question => OFFICE.test(String(question || "")) && /\b(?:today|yesterday|this week|site|danz\s?stak|we|our|so far|lately|open|new|anything)\b/i.test(String(question || ""));
+
+// "Is your extension live?", "what version are you", "is the site locked": about Sigmund himself (sigmund-surroundings.mjs).
+const HIMSELF = [/\b(?:extension|chrome (?:web )?store|web store|estensione|extensi[oó]n)\b[^?]{0,60}\b(?:live|out|up|ready|approved|published|available|version|down|gone|attiva|disponibile|pubblicata|versione|disponible|publi[eé]e|publicada|versi[oó]n)\b/i, /\b(?:live|out|up|approved|published|version|versione|versi[oó]n)\b[^?]{0,60}\b(?:extension|chrome (?:web )?store|web store|estensione|extensi[oó]n)\b/i];
+const HIS_SERVER = /\b(?:server update|site locked|locked down|lockdown|security check|what(?:'s| is) going on with (?:you|sigmund)|are you (?:ok|live|up to date|updated)|last (?:server )?update|waiting for my approve|to[- ]?dos? for me)\b/i;
+export const asksAboutHimself = question => HIMSELF.some(pattern => pattern.test(String(question || "")));
+export const asksHisServer = question => HIS_SERVER.test(String(question || ""));
 
 // What members got, newest first. Kept by hand when something goes live: a line here is a promise that it works.
 export const WHATS_NEW = Object.freeze([
@@ -49,7 +56,7 @@ const day = (iso, timeZone = "America/Los_Angeles") => { try { return new Intl.D
 
 // shows() stories() epks() calls() → rows; posts() → [{ id, authorId, authorEmail, author, text, at }] public ones only;
 // hidden(viewer, post) → true when either has blocked the other; summary() → ops.summary(); sales(sinceMs) tickets() safety() → rows
-export function createSigmundNow({ shows, stories, epks, calls, posts, hidden = async () => false, isOwner = async () => false, summary, sales, tickets, reports, safety, connector, clock = Date.now, log = () => {} }) {
+export function createSigmundNow({ shows, stories, epks, calls, posts, hidden = async () => false, isOwner = async () => false, summary, sales, tickets, reports, safety, connector, surroundings = async () => null, clock = Date.now, log = () => {} }) {
   const kept = new Map();
   async function read(name, load) {
     const now = clock(), old = kept.get(name);
@@ -73,6 +80,7 @@ export function createSigmundNow({ shows, stories, epks, calls, posts, hidden = 
       out.push({ kind: "post", title: text(post.author || "A member", 80), subtitle: day(post.at), facts: `A public post, ${day(post.at)}: "${text(post.text, 160)}"`, url: `https://danzstak.com/feed.html#post-${encodeURIComponent(post.id)}` });
       shown += 1;
     }
+    const himself = publicSurroundings(await read("surroundings", surroundings), now); if (himself) out.push({ kind: "new", title: "Sigmund for Chrome", subtitle: "", facts: `${himself} Checked with the store within the last hours.`, url: STORE_PAGE });
     for (const item of WHATS_NEW.filter(row => Date.parse(row.on) > now - 21 * DAY).slice(0, 3)) out.push({ kind: "new", title: item.title, subtitle: "", facts: `New on DanzStak. ${item.facts}`, url: item.url });
     return out;
   }
@@ -89,11 +97,15 @@ export function createSigmundNow({ shows, stories, epks, calls, posts, hidden = 
     return { kind: "call", title: "Open calls", subtitle: "", facts, url: "https://danzstak.com/gigs.html" };
   }
 
+  // About himself: one line for anyone, what the store page shows.
+  async function himself() { const facts = publicSurroundings(await read("surroundings", surroundings), clock()); return facts ? { kind: "new", title: "Sigmund for Chrome", subtitle: "", facts: `${facts} You checked this with the store yourself; it is newer than anything else written here about it.`, url: STORE_PAGE } : null; }
+
   // The owner's day as one item. Counts, never a name, an address or anyone's words. A part that couldn't be read says so.
   async function office(userId) {
     if (!userId || !await isOwner(userId)) return null;
     const [site, sold, open, told, found, apps] = await Promise.all([read("summary", summary), read("sales", () => sales(clock() - 7 * DAY)), read("tickets", tickets), read("reports", reports), read("safety", safety), read("connector", connector)]);
-    const lines = [], unread = [], count = name => site?.counts?.[name];
+    const own = await read("surroundings", surroundings);
+    const lines = own ? ownerSurroundings(own, clock()) : [], unread = [], count = name => site?.counts?.[name];
     const pair = (label, name) => { const row = count(name); if (row) lines.push(`${label}: ${row.today ?? "not counted"} today, ${row.week ?? "not counted"} in 7 days.`); };
     if (site) {
       lines.push("Site counts run on UTC days, so \"today\" starts at 4 or 5 p.m. San Francisco time the day before.");
@@ -120,5 +132,5 @@ export function createSigmundNow({ shows, stories, epks, calls, posts, hidden = 
     if (unread.length) lines.push(`Couldn't be read just now: ${unread.join(", ")}. Say so; never guess them.`);
     return { kind: "office", title: "Admin", subtitle: "", facts: lines.join("\n"), url: "https://danzstak.com/ops.html" };
   }
-  return { news, office, openCallsFor };
+  return { news, office, himself, openCallsFor };
 }

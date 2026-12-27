@@ -1,6 +1,6 @@
 
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { linkPreview } from "./link-preview.mjs";
 import {
   randomBytes,
@@ -87,7 +87,7 @@ import { createGigBuyers, createGigMessages, gigMessageFields } from "./gig-mess
 import { createShopRelease } from "./shop-release.mjs";
 import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
-import { createSigmundTasks } from "./sigmund-tasks.mjs";
+import { SETTINGS_ID as SIGMUND_SETTINGS_ID, createSigmundTasks, securityAnswers, securitySummary } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
 import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
 import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
@@ -169,6 +169,7 @@ import { createSavedGigs } from "./saved-gigs.mjs";
 import { createSignalChart } from "./signal-chart.mjs";
 import { createMyWatch, salesJumpFields } from "./my-watch.mjs";
 import { createReleaseWatch, releaseNoticeFields } from "./release-watch.mjs";
+import { STORE_CHECK, createSurroundings, surroundingFields } from "./sigmund-surroundings.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -547,6 +548,7 @@ const sigmundNow = () => createSigmundNow({
     ]);
     return [...products, ...orders].filter(live).map(item => ({ at: item.paidAt.S, cents: Number(item.amountPaidCents?.N ?? item.amountTotal?.N ?? item.amountCents?.N ?? 0) || 0 }));
   },
+  surroundings: () => surroundings().read(),
   tickets: () => scanAll({ TableName: supportTicketsTable, FilterExpression: "#status = :new", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":new": { S: "new" } }, ProjectionExpression: "ticketId" }),
   reports: () => opsReports.listReports(),
   safety: () => safetyDesk.list([]),
@@ -4568,7 +4570,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), ...releaseNoticeFields(item), ...gigPitchFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), ...salesJumpFields(item), ...releaseNoticeFields(item), ...gigPitchFields(item), ...surroundingFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -9108,8 +9110,24 @@ const sigmundProfile = createSigmundProfile({
 // over 24 hours old (signup-timeout.mjs), then once a day the tight
 // database count (read only; from 11:00 UTC), then press pickup in the time left. The function's 30 s timeout leaves a
 // margin.
+// Sigmund's hourly look at himself (sigmund-surroundings.mjs): what changed goes to the owners' bells and devices, and his answers use it.
+let surroundingsInstance = null, serverCodeMark = "";
+const surroundings = () => surroundingsInstance ||= createSurroundings({
+  db, commands: { GetItemCommand, PutItemCommand }, tableName, noticesTable: engagementNotificationsTable, ownerSubs: listOwnerSubs, emailForUser: accountForSub,
+  languageOf: async email => await savedLanguage(String(email || "").trim().toLowerCase()) || "en",
+  store: async () => { const answer = await fetch(STORE_CHECK, { signal: AbortSignal.timeout(6000) }); return answer.ok ? answer.text() : null; },
+  // A mark of the code that is really running here: it changes only when a server update is live.
+  serverCode: () => { if (!serverCodeMark) { const here = new URL(".", import.meta.url), hash = createHash("sha256"); for (const name of readdirSync(here).filter(file => file.endsWith(".mjs")).sort()) hash.update(name).update(readFileSync(new URL(name, here))); serverCodeMark = hash.digest("hex").slice(0, 16); } return serverCodeMark; },
+  deploy: () => opsGithubRun("deploy.yml"), liveCheck: () => opsGithubRun("live-check.yml"), alarms: opsAlarms, lockLevel: () => lockdown.lockdownLevel(),
+  security: async () => { const row = (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: SIGMUND_SETTINGS_ID } }, ProjectionExpression: "securityLast, securityAnswers" }))).Item; return securitySummary(row?.securityLast?.S, securityAnswers(row?.securityAnswers?.S)); },
+  reports: async () => (await opsReports.listReports()).filter(row => row.status === "open").length, safety: async () => (await safetyDesk.list([])).filter(row => row.status === "waiting").length,
+  tickets: async () => (await scanAll({ TableName: supportTicketsTable, FilterExpression: "#status = :new", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":new": { S: "new" } }, ProjectionExpression: "ticketId" })).length,
+  log: (message, details) => console.warn(message, details)
+});
 async function hourly() {
   const start = Date.now();
+  // Beside the rest, and in a lockdown too: that is when the owner most needs to hear.
+  const looked = surroundings().run().then(found => console.log("Sigmund's surroundings", found)).catch(error => console.error("Sigmund's surroundings failed", { errorName: error?.name || "Error" }));
   // Read only on the owner's lockdown switch (owner 27 Dec 2026, "yes pause both"): paying sellers and deleting accounts
   // wait until the site is opened again, then carry on where they left off. Nothing is lost; each run picks up what is due.
   let lockLevel = 0;
@@ -9171,6 +9189,7 @@ async function hourly() {
   let pickup = null;
   if (!held) try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
+  await looked;
   return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
