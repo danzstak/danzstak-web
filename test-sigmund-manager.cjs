@@ -10,7 +10,7 @@ class GetItemCommand extends Command {} class PutItemCommand extends Command {} 
   const M = await import("./infrastructure/auth-api/sigmund-manager.mjs"), S = await import("./infrastructure/auth-api/sigmund.mjs"), Mem = await import("./infrastructure/auth-api/sigmund-memory.mjs");
 
   // The rules: one question, three things, no promises, honest about what he is.
-  for (const rule of [/never ask for something that is there/, /one question in the whole answer/, /gets its answer and no question back/, /at most three things for a week/, /Never promise gigs, coverage or money/, /not a licensed agent or their legal manager/, /Never say a listing has been changed already/]) assert.match(S.RULES, rule);
+  for (const rule of [/never ask for something that is there/, /one question in the whole answer/, /gets its answer and no question back/, /at most three things for a week/, /Never promise gigs, coverage or money/, /one bold move that fits this act/, /worst that can happen/, /do the first piece now, or offer to/, /a no from them ends it/, /No loans or credit card debt for music, no paying to play, no made-up numbers/, /not a licensed agent or their legal manager/, /Never say a listing has been changed already/]) assert.match(S.RULES, rule);
 
   for (const ask of ["What should I do this week?", "what should we do next", "plan my week", "Cosa devo fare questa settimana?", "Que dois-je faire cette semaine ?", "¿Qué debo hacer esta semana?"]) assert.ok(M.asksForWeek(ask), ask);
   for (const ask of ["What should I charge for a wedding?", "How many people live in Leeds?", "what do I need for a UK visa"]) assert.equal(M.asksForWeek(ask), false, ask);
