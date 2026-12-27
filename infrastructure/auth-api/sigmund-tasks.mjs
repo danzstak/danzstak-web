@@ -209,7 +209,12 @@ export function lookalikeFinds(text) {
 // isn't shaped like one, or a name with an @ in it, never reaches Admin. Owner only, like the rest of Admin → Sigmund.
 export const SECURITY_SHOWN = 60;
 const SECURITY_WORD = /^[a-z][a-z-]{1,30}$/, SECURITY_NOTE = /^[A-Z_]{2,30}$/, SECURITY_STATES = ["red", "amber", "green"];
-export function securitySummary(text) {
+// The owner's answers to "Was this you?" (settings `securityAnswers`: a line's mark, yes or no, and when), newest 200.
+const ASK_ID = /^[a-f0-9]{32}$/;
+export function securityAnswers(text) {
+  try { const kept = JSON.parse(String(text || "")); return kept && typeof kept === "object" && !Array.isArray(kept) ? Object.fromEntries(Object.entries(kept).filter(([id, answer]) => ASK_ID.test(id) && typeof answer?.yes === "boolean").slice(-200)) : {}; } catch { return {}; }
+}
+export function securitySummary(text, answers = {}) {
   let saved = null;
   try { saved = JSON.parse(String(text || "")); } catch { saved = null; }
   if (!saved || typeof saved !== "object" || Array.isArray(saved) || !/^\d{4}-\d{2}-\d{2}$/.test(String(saved.date || "")) || Number.isNaN(Date.parse(String(saved.at || "")))) return null;
@@ -220,9 +225,18 @@ export function securitySummary(text) {
     note: SECURITY_NOTE.test(String(row.note || "")) ? row.note : "",
     count: row.count === undefined ? null : whole(row.count),
     names: (Array.isArray(row.names) ? row.names : []).map(plain).filter(name => name && !name.includes("@")).slice(0, 20),
-    connector: SECURITY_WORD.test(String(row.connector || "")) ? row.connector : ""
+    connector: SECURITY_WORD.test(String(row.connector || "")) ? row.connector : "",
+    ids: (Array.isArray(row.ids) ? row.ids : []).filter(id => ASK_ID.test(String(id))).slice(0, 50)
   }));
-  return { date: saved.date, at: new Date(Date.parse(saved.at)).toISOString(), red: whole(saved.red), amber: whole(saved.amber), green: whole(saved.green), saved: saved.saved === true, lines };
+  // An answer shows at once; the next morning's check reads it too.
+  const counts = { red: whole(saved.red), amber: whole(saved.amber), green: whole(saved.green) };
+  for (const row of lines) {
+    if (!row.ids.length || !row.ids.every(id => answers[id])) continue;
+    const state = row.ids.every(id => answers[id].yes) ? "green" : "red";
+    if (state !== row.state) { counts[row.state] = Math.max(0, counts[row.state] - 1); counts[state] += 1; }
+    row.state = state; row.note = state === "green" ? "YOU" : "NOT_YOU";
+  }
+  return { date: saved.date, at: new Date(Date.parse(saved.at)).toISOString(), ...counts, saved: saved.saved === true, lines };
 }
 // The newest mentions the watch kept (settings `watch`, written on real runs only): the site, its own https page, the
 // page's own title, the term that matched and when. Anything else, or a page off its site, never reaches Admin.
@@ -330,7 +344,7 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       mentions: recentMentions(settings?.watch?.S),
       lookalikes: lookalikeFinds(settings?.brandFinds?.S),
       brandRun: brandRunSummary(settings?.brandRun?.S),
-      security: securitySummary(settings?.securityLast?.S),
+      security: securitySummary(settings?.securityLast?.S, securityAnswers(settings?.securityAnswers?.S)),
       // The night shift (sigmund-night.mjs): last night's runs, verify and database, with a red line for a missed run.
       night: nightLines(parseNight(settings?.nightShift?.S), clock()),
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
@@ -484,6 +498,24 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
           throw error;
         }
         return reply(200, { connector: { name, on: body.on, at, locked: false } });
+      }
+      // "Was this you?": only a line the last check really asked about, only here, and the admin log keeps the answer.
+      if (action === "security_answer") {
+        const settings = await readItem(SETTINGS_ID), check = String(body.check || ""), kept = securityAnswers(settings?.securityAnswers?.S);
+        const row = (securitySummary(settings?.securityLast?.S)?.lines || []).find(item => item.check === check && item.ids.length && Array.isArray(body.ids) && item.ids.length === body.ids.length && item.ids.every(id => body.ids.includes(id)));
+        if (!row || typeof body.yes !== "boolean") return reply(400, { error: "Bad request." });
+        const at = iso(), before = settings?.securityAnswers?.S;
+        for (const id of row.ids) { delete kept[id]; kept[id] = { yes: body.yes, at }; }
+        try {
+          await db.send(new TransactWriteItemsCommand({ TransactItems: [
+            { Update: { TableName: tableName, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET securityAnswers = :a", ConditionExpression: before ? "securityAnswers = :b" : "attribute_not_exists(securityAnswers)", ExpressionAttributeValues: { ":a": S(JSON.stringify(Object.fromEntries(Object.entries(kept).slice(-200)))), ...(before ? { ":b": S(before) } : {}) } } },
+            logLine({ requestId, action: body.yes ? "sigmund_security_yes" : "sigmund_security_no", note: check, product: "", by: session.userId, at })
+          ] }));
+        } catch (error) {
+          if ((error?.CancellationReasons || []).some(reason => reason?.Code === "ConditionalCheckFailed")) return reply(409, { error: "Already done." });
+          throw error;
+        }
+        return reply(200, { answered: true, check, yes: body.yes });
       }
       return reply(400, { error: "Bad request." });
     } catch (error) {
