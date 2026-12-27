@@ -203,5 +203,5 @@ export function createSigmundDocs({ db, commands, memoryTable, tableName, mediaP
   }
 
   const limits = { perQuestion: DOCS_PER_QUESTION, perDay: DOCS_PER_DAY, maxBytes: DOC_MAX_BYTES, maxImageBytes: DOC_IMAGE_MAX_BYTES, maxPages: DOC_MAX_PAGES, types: Object.keys(DOC_TYPES) };
-  return { on, onFor, sign, load, take, giveBack, forgetAll, usedToday, limits };
+  return { on, onFor, paid: mayUse, sign, load, take, giveBack, forgetAll, usedToday, limits };
 }
