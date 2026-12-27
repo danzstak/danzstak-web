@@ -7,7 +7,7 @@
 - "need to figure out how to charge for sigmund"
 - Asked "Should I write up the $30 plan with 300 questions a month and credits for extra?": "yes make the plan for that"
 - "in the pay for sigmund add 1 press release as well"
-- Later the same day, through the teacher chat: "paid account get 4 press release free with paid account"
+- Later the same day, through the teacher chat: "paid account get 4 press release free with paid account", then "now change that to 2 press release and show the savongs"
 - On reading an agreement before signing: "i think this should be for the paid version of sigmund"
 - Asked if members keep attaching files free until then: "no attachments are for the paid version"; for the Eroticon and DanzStak accounts: "yes keep attachments for me to demo"
 - Asked "does Sigmund only write the press release, or also send it to outlets?": "Write and send"
@@ -33,14 +33,16 @@ The rest is Claude's proposal.
 | The week (spec 80) | Asking "what should I do this week" (proposal) | Monday plan: it comes by itself |
 | Show pack with a gig agreement (spec 82) | No | Yes. Only the house accounts until a lawyer has read the blank agreement |
 | Money tracker | No | After each gig: what was paid, merch sold, what is still owed. Private; not counted as DanzStak sales |
-| Press release | Pay as today | 4 a month, included (the owner is being asked if all 4 are sent or some only written): Sigmund writes it, and after the artist's yes it goes to The Signal's outlets (sold alone at $29, $31.74 with the fee) |
+| Press release | Pay as today | 2 a month, written and sent: Sigmund writes it, and after the artist's yes it goes to The Signal's outlets (sold alone at $29, $31.74 with the fee) |
 | More | Wait for tomorrow | Credits (approved 18 Dec): 50 for $6.30, 150 for $13.72, 500 for $37.10. More pitches at today's prices |
 
 - **When it changes:** the extension and the connector stay as they are, and their work becomes paid the day the account goes on sale. Nothing changes on the live connector before that; it is being reviewed for a directory.
 - **Planning tours isn't one of these features.** It belongs in the booking tool, The Stage, as members have it today, and Sigmund sends them there. The connector's plan_run is left alone for now.
 - **The artist pays $30 a month in all.** DanzStak's 6% fee is inside it. On the page once it is on sale: $1 a day.
 - **Sigmund and DanzStak are never called an agent or an agency** (owner, 17 Dec). The artist books and sends; Sigmund prepares. No public line says he finds or books gigs for the fee.
-- **Compared with today:** 10 contacts ($8.95) and 10 booking emails ($27.50) are $36.45.
+- **The savings, shown on the account's page** (owner, 26 Dec). At today's prices with fees: 10 clubs' contacts $8.95 and 10 booking emails $27.50 are $36.45, so $30 saves $6.45 a month. With the 2 press releases ($31.74 each, $63.48) it is $99.93, so it saves $69.93.
+  - The page works the sum out from the live prices, never from typed numbers. It counts only what is on sale that day: the press releases join once The Signal's distribution opens.
+  - Everything else is listed as included, with no made-up value. The words need the owner's OK.
 - **What it costs DanzStak (estimate):** about 3 cents a question, from 835 answers in the 14 days to 26 Dec (about 12,200 tokens in, 450 out, at the prices in `sigmund.mjs`, plus a search). 300 is about $10; 20 a day would have been about $20. Stripe's fee and the emails are on top.
 - **Paying members get their own allowance.** Today everyone shares one $15 a day; a busy day must never stop someone who pays.
 
