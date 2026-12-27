@@ -89,6 +89,7 @@ import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
 import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
+import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
 import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
@@ -608,6 +609,14 @@ const selfTest = () => selfTestInstance ||= createSelfTest({
   getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
   log: (message, details) => console.log(message, details)
 });
+// His exam on another model (sigmund-model-test.mjs): only by a direct call to this function, never from the site.
+let modelTestInstance = null;
+const modelTest = () => modelTestInstance ||= createModelTest({
+  answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; },
+  putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
+  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
+  log: (message, details) => console.log(message, details)
+});
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
@@ -722,10 +731,11 @@ const callTranslateService = () => callTranslateInstance ||= createCallTranslate
   db, commands: { UpdateItemCommand, GetItemCommand }, tableName: toursTable, authenticate: getAuthenticatedUser,
   corsHeaders, originAllowed: origin => allowedOrigins.has(origin), translate: translateText
 });
-function aiProviders(anthropicKey) {
-  const anthropic = anthropicLlm({ apiKey: anthropicKey, extractModel: process.env.AI_EPK_EXTRACT_MODEL || "claude-haiku-4-5", writeModel: process.env.AI_EPK_WRITE_MODEL || "claude-sonnet-5-5" });
+let aiLlmFor = null; // another writing model, for the model test alone (sigmund-model-test.mjs)
+function aiProviders(anthropicKey, { writeModel, writeEffort } = {}) {
+  const anthropic = anthropicLlm({ apiKey: anthropicKey, extractModel: process.env.AI_EPK_EXTRACT_MODEL || "claude-haiku-4-5", writeModel: writeModel || process.env.AI_EPK_WRITE_MODEL || "claude-sonnet-5-5", ...(writeEffort ? { writeEffort } : {}) });
   const pick = (setting, fallback) => (String(process.env[setting] || fallback).trim().toLowerCase() === "bedrock" ? bedrockAdapter(anthropic) : anthropic);
-  const extract = pick("AI_EXTRACT_PROVIDER", "bedrock") || anthropic, write = pick("AI_WRITE_PROVIDER", "anthropic");
+  const extract = pick("AI_EXTRACT_PROVIDER", "bedrock") || anthropic, write = writeModel ? anthropic : pick("AI_WRITE_PROVIDER", "anthropic");
   return routedLlm({ extract, write });
 }
 function aiEpkHandler() {
@@ -737,7 +747,7 @@ function aiEpkHandler() {
       braveSearchKey()
     ]);
     const llm = aiProviders(anthropicKey);
-    aiLlmClient = llm;
+    aiLlmClient = llm; aiLlmFor = setup => aiProviders(anthropicKey, setup);
     sigmundSearch = braveSearch({ apiKey: braveKey });
     // Write it with AI (task 19) shares the provider and the key.
     aiShop = createAiShop({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchImage: safeFetchImage() });
@@ -9065,7 +9075,7 @@ const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type":
 
 // The five-minute timer: Instagram posts that are due, then messages to people who asked under a post. One failing never stops the other.
 const fiveMinutes = async () => { const deadline = Date.now() + 24000, instagram = await facebook.instagram({ deadline }).catch(error => { console.error("instagram run failed", { reason: error?.name || "Error" }); return null; }); return { instagram, comments: await facebook.comments({ deadline }) }; };
-export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isSelfTestInvoke(event) ? await selfTest()() : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isSelfTestInvoke(event) ? await selfTest()() : isModelTestInvoke(event) ? await modelTest()(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;

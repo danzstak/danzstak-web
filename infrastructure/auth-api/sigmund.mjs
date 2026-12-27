@@ -52,7 +52,7 @@ export const SIGMUND_KEYS = Object.freeze({ usage: day => `SIGMUND#USAGE#${day}`
 export const GAP_TOPICS = Object.freeze(["visas", "royalties", "contracts", "booking", "festivals", "press", "radio", "streaming", "social media", "money and tax", "merch", "touring", "live production", "recording", "releases", "books", "film", "art and crafts", "a place or person", "using DanzStak", "other"]);
 const HELP_LANGUAGES = ["en", "it", "fr", "es"];
 // Rough list prices per million tokens (input, output), only to keep the daily cost cap; unknown models count high.
-const PRICE_PER_MTOK = { "claude-haiku-4-5": [1, 5], "us.anthropic.claude-haiku-4-5-20251001-v1:0": [1, 5], "claude-sonnet-5-5": [2, 10], "us.anthropic.claude-sonnet-5-5": [2, 10] };
+const PRICE_PER_MTOK = { "claude-haiku-4-5": [1, 5], "us.anthropic.claude-haiku-4-5-20251001-v1:0": [1, 5], "claude-sonnet-5-5": [2, 10], "us.anthropic.claude-sonnet-5-5": [2, 10], "claude-sonnet-5-6": [2, 10], "claude-opus-5-6": [4, 20] };
 const SEARCH_CENTS = 0.5;
 
 export const FALLBACK_PROMPT = [
@@ -880,11 +880,11 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
-  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost }) {
+  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null }) {
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
     const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
     if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null } };
-    const say = words(language), ai = await resolve(llm);
+    const say = words(language), ai = brain || await resolve(llm);
     if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
     let spent = 0;
@@ -1056,7 +1056,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // The Sigmund connector's ask_sigmund (sigmund-mcp.mjs): signed out, so no memory and no member count.
   // signedIn: the owner's listing test (sigmund-eval.mjs) answers as a signed-in member would, counts included.
-  async function answer({ question: raw, language: lang, timeZone, signedIn = false, charge = null } = {}) {
+  async function answer({ question: raw, language: lang, timeZone, signedIn = false, charge = null, brain = null } = {}) {
     const language = sigmundLanguage(lang), say = words(language);
     if (!enabled) return { status: 503, data: { error: say.off } };
     if (!await resolve(llm)) return { status: 503, data: { error: say.off } };
@@ -1064,7 +1064,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!question) return { status: 400, data: { error: say.ask } };
     // The nightly self-test (sigmund-self-test.mjs) counts its own cost and has its own stop, apart from the members' day.
     if (!charge && await spentToday() >= dailyCents) return { status: 503, data: { error: say.busy, resting: true } };
-    return respond({ userId: null, question, language, timeZone, signedIn: signedIn === true, ...(charge ? { charge } : {}) });
+    return respond({ userId: null, question, language, timeZone, signedIn: signedIn === true, ...(charge ? { charge } : {}), ...(charge && brain ? { brain } : {}) }); // brain: another model, for the model test alone (sigmund-model-test.mjs)
   }
 
   const handler = async function handler(event) {

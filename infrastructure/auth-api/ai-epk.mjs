@@ -129,7 +129,7 @@ export function cleanInput(raw) {
 // Claude through the Anthropic Messages API with plain fetch (no SDK in the Lambda bundle; owner's queue item 5b).
 // Extraction: claude-haiku-4-5 (the model the owner tested live). Writing: the current Sonnet at low effort, with the
 // server-side refusal fallback. Strict JSON via output_config.format.
-export function anthropicLlm({ apiKey, fetcher = fetch, extractModel = "claude-haiku-4-5", writeModel = "claude-sonnet-5-5", timeoutMs = 24000 }) {
+export function anthropicLlm({ apiKey, fetcher = fetch, extractModel = "claude-haiku-4-5", writeModel = "claude-sonnet-5-5", writeEffort = "low", timeoutMs = 24000 }) {
   if (!apiKey) return null;
   return {
     name: "anthropic",
@@ -137,8 +137,8 @@ export function anthropicLlm({ apiKey, fetcher = fetch, extractModel = "claude-h
       const model = purpose === "write" ? writeModel : extractModel;
       const body = { model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }], output_config: { format: { type: "json_schema", schema } } };
       const headers = { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2026-10-21" };
-      if (/^claude-sonnet-5-5/.test(model)) {
-        body.output_config.effort = "low";
+      if (/^claude-(sonnet|opus)-5-[56]/.test(model)) {
+        body.output_config.effort = writeEffort;
         body.fallbacks = "default";
         headers["anthropic-beta"] = "server-side-fallback-2026-07-01";
       }
@@ -151,6 +151,7 @@ export function anthropicLlm({ apiKey, fetcher = fetch, extractModel = "claude-h
       if (!response.ok) { const error = new Error(`AI provider returned ${response.status}`); error.retryable = response.status === 429 || response.status >= 500; throw error; }
       if (data.stop_reason === "refusal") throw new Error("The AI provider declined this request.");
       if (data.stop_reason === "max_tokens") throw new Error("The AI answer was cut off.");
+      if (data.stop_reason === "schema_enforcement_failed") throw new Error("The AI answer was not in the right shape.");
       const out = (data.content || []).filter(block => block.type === "text").map(block => block.text).join("");
       let json; try { json = JSON.parse(out); } catch { throw new Error("The AI answer was not valid JSON."); }
       return { json, model: data.model || model, usage: { input: Number(data.usage?.input_tokens) || 0, output: Number(data.usage?.output_tokens) || 0 } };
