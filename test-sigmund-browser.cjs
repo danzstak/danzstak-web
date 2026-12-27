@@ -27,7 +27,10 @@ for (const [label, options] of [["Genre", ["Tech House", "Warehouse", "Rock"]], 
 const from = (over) => facts.act({ ...kit, ...over }, "");
 // A festival's own question (Kosmos Festival, 26 Dec 2026): DJ, Live act or Other. The owner plays both ways: "i am what they call a hybrid act".
 const PLAYS = ["DJ", "Live act", "Other:"], plays = (actType, many = false, options = PLAYS, more = {}) => pick("Type of performance", options, many, from({ actType, ...more }));
-assert.deepEqual([plays("dj"), plays("electronic"), plays("band"), plays("solo"), plays("band", false, PLAYS, { lineup: [] })], [[0], [1], [1], [1], []]); assert.deepEqual([plays("hybrid"), plays("hybrid", true), plays("hybrid", false, ["DJ", "Live", "Hybrid"]), plays("hybrid", true, ["DJ", "Band"])], [[], [0, 1], [2], []], "one answer only: the member's to choose");
+assert.deepEqual([plays("dj"), plays("electronic"), plays("band"), plays("solo"), plays("band", false, PLAYS, { lineup: [] })], [[0], [1], [1], [1], []]); assert.deepEqual([plays("hybrid"), plays("hybrid", true), plays("hybrid", false, ["DJ", "Live", "Hybrid"]), plays("hybrid", true, ["DJ", "Band"])], [[1], [0, 1], [2], []], "live is the main answer");
+// The owner on Kosmos's form, 27 Dec 2026: "i put other and live as the main and hybrid in other"; an act that is more DJ says DJ in its EPK.
+const wrote = (actType, many) => { const { picks, write = "" } = match.choose("Type of performance", PLAYS, from({ actType }), many, true); return [picks, write]; };
+assert.deepEqual([wrote("hybrid", false), wrote("hybrid", true), wrote("dj", false)], [[[2], "Live (hybrid: live and DJ)"], [[1, 2], "Hybrid: live and DJ"], [[0], ""]]);
 assert.equal(facts.act({ ...kit, actType: "hybrid" }, "").actType, "hybrid");
 assert.deepEqual(pick("Country", ["Italy", "United Kingdom"], false, from({ hometown: "Leeds, UK" })), [1]); assert.deepEqual(pick("Type of act", ["Band", "DJ"], false, from({ actType: "dj" })), [1]); assert.deepEqual(pick("Type of act", ["Band", "DJ"], false, from({ actType: "band", lineup: [] })), [], "band is what an empty EPK says");
 for (const [label, want] of Object.entries({ "Press photo (JPG)": true, "Band picture": true, "Logo": true, "Photo ID": false, "Passport photo": false, "Signed contract image": false, "Tech rider": false })) assert.equal(match.photo(label), want, label);

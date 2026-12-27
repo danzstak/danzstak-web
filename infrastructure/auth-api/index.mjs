@@ -974,7 +974,14 @@ const facebook = createFacebook({
     due: async until => ((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :due AND tourId <= :until", ExpressionAttributeValues: { ":due": { S: "INSTAGRAM#DUE" }, ":until": { S: `${until}~` } }, ConsistentRead: true, Limit: 25 }))).Items || []).map(item => { const [, userId, id] = item.tourId.S.split("#"); return { key: item.tourId.S, userId, id }; })
   },
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
-  write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) })
+  write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) }),
+  // For the Page's About: the published EPK's own address, the booking email only when the EPK shows it to everyone, and the act's links, DanzStak's first.
+  contact: async (userId, id) => {
+    const epkId = epkIdOf(id); if (!epkId) return null;
+    const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } }, ConsistentRead: true })), kit = epkKitOf(Item); if (!kit) return null;
+    const seen = epkForViewer(kit, true), epk = Item.published?.BOOL === true && Item.publicId?.S ? epkShareLink(Item.publicId.S) : "", urls = list => (Array.isArray(list) ? list : []).map(link => String(link?.url || ""));
+    return { website: epk || String(seen.website || ""), email: String(seen.bookingEmail || ""), links: [...new Set([epk, seen.website, ...urls(seen.musicLinks), ...urls(seen.videoLinks), ...urls(seen.socialLinks)].filter(Boolean))] };
+  }
 });
 
 // My Numbers (spec 68): the member's own records sold, from paid Bazaar orders and what they report after a show.

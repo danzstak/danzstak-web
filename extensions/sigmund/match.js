@@ -71,7 +71,7 @@
   // Only a choice that says the same thing counts; anything else, and every yes or no, is the member's.
   const SAME = { usa: "united states", us: "united states", "united states of america": "united states", uk: "united kingdom", england: "united kingdom", scotland: "united kingdom", wales: "united kingdom", italia: "italy", espana: "spain", deutschland: "germany" };
   const NUMBER = { one: 1, two: 2, three: 3, four: 4, five: 5 };
-  function choose(rawLabel, options, act, many) {
+  function choose(rawLabel, options, act, many, writes = false) {
     const label = plain(rawLabel), none = { fact: "", picks: [] };
     if (!act || !label || YOURS.test(label) || OTHERS.test(label)) return none;
     const texts = options.map(option => YOURS.test(plain(option)) ? "" : option), whole = (option, want) => plain(option) === want, part = (option, want) => String(option).split(/[/,|]/).some(piece => plain(piece) === want);
@@ -82,8 +82,16 @@
     }
     if (only(label, "(type|kind) of (act|artist|performer|group|project)|(act|artist|performer|group) (type|category)|tipo di (artista|progetto)|type d artiste|tipo de artista|(type|kind) of (performance|set)|(performance|set) type|tipo di (performance|esibizione)|type de (performance|set)|tipo de (actuacion|set)")) {
       const LIVE = ["live act", "live", "live set", "live performance", "live pa"];
-      // Hybrid is DJ and live: both ticks where both are allowed, its own answer where the form has one, and otherwise the member chooses.
-      if (act.actType === "hybrid") { const own = ["hybrid", "hybrid set", "hybrid act", "hybrid dj live", "dj and live", "dj live", "both"].map(one).find(hit => hit >= 0), dj = one("dj"), live = LIVE.map(one).find(hit => hit >= 0); return own !== undefined ? { fact: "actType", picks: [own] } : many && dj >= 0 && live !== undefined ? { fact: "actType", picks: [dj, live] } : none; }
+      // Hybrid (the owner, 27 Dec 2026): live is the main answer, and hybrid goes in the write-in where the form has one. An act that is
+      // more DJ says DJ in its EPK and gets the DJ slot.
+      if (act.actType === "hybrid") {
+        const own = ["hybrid", "hybrid set", "hybrid act", "hybrid dj live", "dj and live", "dj live", "both"].map(one).find(hit => hit >= 0), dj = one("dj"), live = LIVE.map(one).find(hit => hit >= 0);
+        const other = writes ? texts.findIndex(option => /^(other|altro|altra|autre|otro|otra)\b/.test(plain(option))) : -1;
+        if (own !== undefined) return { fact: "actType", picks: [own] };
+        if (live === undefined) return none;
+        if (other >= 0) return many ? { fact: "actType", picks: [live, other], write: "Hybrid: live and DJ" } : { fact: "actType", picks: [other], write: "Live (hybrid: live and DJ)" };
+        return { fact: "actType", picks: many && dj >= 0 ? [dj, live] : [live] };
+      }
       const wants = act.actType === "dj" ? ["dj", "dj producer"] : act.actType === "solo" ? ["solo", "solo artist", "solo act", "solo performer", "solista", "artiste solo", ...LIVE] : act.actType === "band" && act.lineup.length > 1 ? ["band", "group", "gruppo", "groupe", "grupo", "banda", "live band", ...LIVE] : act.actType === "electronic" ? ["electronic live act", ...LIVE] : [];
       const at = wants.map(one).find(hit => hit >= 0); return at === undefined ? none : { fact: "actType", picks: [at] };
     }
