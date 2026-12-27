@@ -96,7 +96,7 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
     if (reach && !text(now.website) && SHAPE.website.test(text(reach.website))) empty.push({ id: "website", text: text(reach.website), before: before.website = "" });
     if (reach && mails && !(mails.emails || []).some(text) && SHAPE.email.test(text(reach.email))) empty.push({ id: "email", text: text(reach.email), before: before.email = "" });
     changes.splice(changes.filter(change => "before" in change).length, 0, ...empty);
-    const links = (reach?.links || []).map(text).filter(link => SHAPE.website.test(link) && link !== text(now.website)).slice(0, 12);
+    const links = (reach?.links || []).map(text).filter(link => SHAPE.website.test(link) && link !== text(now.website) && !/^https:\/\/([\w-]+\.)*(facebook\.com|fb\.com|fb\.me)(\/|$)/i.test(link)).slice(0, 12);
     await store.put(userId, PLAN_KEY, { plan, page: page.id, goal: goal === "gigs" ? "gigs" : "", before, changes: changes.map(({ id }) => id), doubles: doubles.map(({ id }) => id), until: clock() + HOUR });
     return reply(event, 200, { plan, page: { name: page.name }, first: found.first, works: found.works, fixes: found.fixes, changes, links, doubles, asksLeftToday: found.asksLeftToday });
   }

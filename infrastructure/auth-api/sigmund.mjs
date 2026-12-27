@@ -24,6 +24,7 @@ import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { DESK_RULE, LATER_RULE, LATER_SCHEMA, MANAGER_RULES, asksForWeek, cleanLater, laterDue, laterOld, localDay, withAsked } from "./sigmund-manager.mjs";
 import { CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
 import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
+import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
 import { ADVICE_SCHEMA, ADVICE_SYSTEM, TRADEMARK_RULE, adviceIn, asksAboutTrademarks, trademarkKnowledge, withoutAdvice } from "./sigmund-trademarks.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
@@ -911,7 +912,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       // The courses his answer needs: the sorter picks by meaning; the plain words for each count too, should it miss one.
       const said = [question, history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""], needs = Array.isArray(classify.json?.courses) ? classify.json.courses : [];
       const writing = needs.includes("writing") || asksToWrite(question);
-      const courses = [(needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
+      const courses = [(needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
       // What's happening on DanzStak (SIGMUND-NOW): public news for anyone; the owner's numbers only for an owner.
       const happening = Boolean(siteNow) && (asksWhatsNew(question) || classify.json?.now === true);
       // The open calls themselves, for a question about them or the short one after it ("and in Canada?").

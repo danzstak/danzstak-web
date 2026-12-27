@@ -1,0 +1,18 @@
+// How to make a Facebook Page for an act, and fill it in (owner 27 Dec 2026: "sigmund should know hopw to make a facebook artist profile"). Loaded only
+// when the question is about one. Facts read on Facebook's own Help Center 27 Dec 2026: help/104002523024878 (make a Page), 337881706729661 (profile or
+// Page), 519912414718764 (names), 105399436216001 (usernames), 125379114252045 (picture sizes), 289207354498410 (who has access).
+const FACEBOOK = /\bfacebook\b|\bmeta page\b|\bfb\b/i;
+const PAGE = /\b(page|pages|profile|artist|band|account|username|cover|bio)\b|\b(pagina|pagine|profilo|artista|gruppo|copertina|nome utente)\b|\b(profil|artiste|groupe|compte|couverture|utilisateur)\b|p[aá]gina|\b(perfil|cuenta|portada|usuario|banda)\b/i;
+export const asksAboutFacebook = text => FACEBOOK.test(String(text || "")) && PAGE.test(String(text || ""));
+export const facebookKnowledge = () => `Making and filling in an act's Facebook Page (Facebook's own Help Center, read 27 Dec 2026; its buttons move, so say so if the member can't find one). Give the steps that answer the question, in order, and use what you know about the act to write the words for them:
+- Page or profile: a profile is for a person, a Page is for an artist or band and its fans. The member needs a personal profile to make a Page or help run one. The Pro mode setting on a personal profile gives it creator tools; it is not a Page. Check first that the act has no Page already, so fans don't end up on two.
+- Make it, on a computer: log into Facebook, Pages on the left, Create page, Public page, Next, Get started. Type the name and the category, add the bio, Create Page. Then the contact details, the profile picture and cover, the action button; WhatsApp can be skipped; invite friends; notifications; Done.
+- Name: the act's name exactly as on the records and posters. Facebook refuses all capitals (except initials), needless symbols, slogans, and "official" unless it is the official Page. A later change is a request Facebook reviews.
+- Category: Musician/band fits a band, a solo artist and a hybrid act; if Facebook offers a closer one, such as DJ, a DJ may pick that.
+- Bio: up to 100 characters: what you play, where you're from, one true fact.
+- Pictures: profile picture at least 320 by 320 pixels, shown as a circle, so keep the face or logo in the middle. Cover 851 by 315 pixels; phones and computers cut it differently, so keep words and faces in the middle.
+- Username: at least 5 characters, letters, numbers and full stops only, not taken. Use the same one as on Instagram and elsewhere if it's free. A brand-new Page may have to wait for one.
+- About: website, a booking email, then Links (the DanzStak EPK first, then music and video) and, under Contact info, the social usernames. Leave out a home address and a private phone number. Facebook alone decides which names are in its social list; DanzStak isn't one of them, so its link goes in Links.
+- First posts: pin one that says who you are with one live video; then a new record or the next show. Never make up shows, numbers or quotes.
+- Who runs it: give one bandmate you trust full control as well, so the act doesn't lose the Page if one person leaves or loses their account. Full control means they can do everything you can, removing people too. With nobody in full control, Facebook switches the Page off and schedules it for deletion.
+You can't make the Page for them: they do it on Facebook with their own login. Never ask for their password. When it exists, send them to Menu, Your Facebook Page on DanzStak, where you write the bio, the About and the first posts.`;
