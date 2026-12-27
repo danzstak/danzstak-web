@@ -10,11 +10,13 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
 const posts = Array.from({ length: 60 }, (_, i) => ({ postId: `33333333-3333-4333-8333-3333333333${10 + i}`, postKind: "image", visibility: "public", content: `Post number ${i}. ${"Loud night, good room. ".repeat(6)} https://example.com/track-${i}`, authorName: "Ana", authorId: "11111111-1111-4111-8111-111111111111", userId: "11111111-1111-4111-8111-111111111111", createdAt: new Date(Date.now() - i * 3600000).toISOString(), canEdit: false }));
 async function one(browser, file) {
   const context = await browser.newContext({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
-  const page = await context.newPage(); let previews = 0, asked = 0, open = 0, most = 0, sigmund = 0;
+  const page = await context.newPage(); let previews = 0, asked = 0, open = 0, most = 0, sigmund = 0, firstJob = 0;
   await page.route("https://api.danzstak.com/**", async route => {
     const at = new URL(route.request().url()).pathname, headers = { "access-control-allow-origin": new URL(base).origin, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "content-type": "application/json" };
     if (at === "/engagement") { asked += 1; open += 1; most = Math.max(most, open); await new Promise(done => setTimeout(done, 120)); open -= 1; return route.fulfill({ status: 200, headers, body: '{"reactionCounts":{},"comments":[]}' }); }
     if (at === "/link-preview") previews += 1;
+    // His question about a first job (sigmund-first-job.js) is its own: one at most, and never asked again when the server is busy.
+    if (at === "/sigmund" && new URL(route.request().url()).searchParams.has("first")) { firstJob += 1; return route.fulfill({ status: 429, headers, body: "{}" }); }
       if (at === "/sigmund") { sigmund += 1; return route.fulfill({ status: sigmund === 1 ? 429 : 200, headers, body: '{"enabled":true,"available":true,"dailyAsks":30,"asksLeftToday":30}' }); }
     const body = at === "/secure-posts" ? { posts } : at === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : at === "/profiles" ? { profile: { memberId: "11111111-1111-4111-8111-111111111111", name: "Ana", handle: "ana", isOwner: true } } : {};
     return route.fulfill({ status: 200, headers, body: JSON.stringify(body) });
@@ -38,8 +40,9 @@ async function one(browser, file) {
   await page.waitForTimeout(800);
   assert.ok(asked > first, "scrolling asks for the next posts");
   if (file === "profile.html") assert.ok(asked < drawn, `posts flicked past did not ask (${asked} of ${drawn})`);
+  assert.ok(firstJob <= 1, `${file} asked for a first job ${firstJob} times`);
   assert.ok(most <= 4, `at most four at once (${most})`);
-  console.log(`${file} loads gently: ${first} asks for ${drawn} posts on opening, ${asked} after scrolling, ${most} at once; Sigmund opens after a busy answer.`);
+  console.log(`${file} loads gently: ${first} asks for ${drawn} posts on opening, ${asked} after scrolling, ${most} at once; Sigmund opens after a busy answer; first job asked ${firstJob}.`);
   await context.close();
 }
 
