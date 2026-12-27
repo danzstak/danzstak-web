@@ -128,5 +128,12 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8").replace
   assert.match(api, /sessionId: \{ S: "ops#lockdown-code" \}, type: \{ S: "ops_lockdown_code" \}, hash: \{ S: hash \}, salt: \{ S: salt \}/, "the code record holds a hash and salt");
   assert.match(api, /opsLogLine\(\{ action: "lockdown_code", accountId: "", reason, note: changed \? "changed" : "chosen"/, "choosing or changing the code is logged, never the code");
   assert.match(api, /if \(path === "\/ops\/lockdown"\) \{ const lockdownResponse = await lockdown\.handle/);
+  // Read only pauses the hourly jobs that pay sellers and delete accounts (owner 27 Dec 2026, "yes pause both").
+  const hourlyBody = api.slice(api.indexOf("async function hourly()"), api.indexOf("async function hourly()") + 1600);
+  assert.match(hourlyBody, /const paused = lockLevel >= 3 \? \{ paused: "lockdown" \} : null;/, "read only pauses the hourly money and erase jobs");
+  assert.match(hourlyBody, /const erase = paused \|\| await accountEraser\.eraseDue\(/, "the account eraser waits at read only");
+  assert.match(hourlyBody, /if \(!paused\) \{\n    try \{ payouts = await shopRelease\.releaseDue\(/, "shop payouts wait at read only");
+  assert.match(hourlyBody, /if \(!paused\) \{\n    try \{ ticketPayouts = await ticketRelease\.releaseDue\(/, "ticket payouts wait at read only");
+  assert.ok(hourlyBody.indexOf("const paused") < hourlyBody.indexOf("signupTimeout.run"), "the sign-up timeout still runs");
   console.log("Lockdown: levels close the right routes, owners pass, fresh sign-in + second tap, logged, owners stay signed in.");
 })().catch(error => { console.error(error); process.exit(1); });
