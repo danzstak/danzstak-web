@@ -686,7 +686,7 @@ async function optionalAiSecret(name, fields) {
 // = bedrock | anthropic switch either one with no code change. The Bedrock client comes from the AWS SDK that ships in
 // the Lambda runtime (createRequire, no new package). If it can't load, extraction falls back to the Anthropic API.
 let bedrockRuntime;
-function bedrockAdapter() {
+function bedrockAdapter(spare = null) {
   if (bedrockRuntime === undefined) {
     try {
       const { BedrockRuntimeClient, ConverseCommand } = createRequire(import.meta.url)("@aws-sdk/client-bedrock-runtime");
@@ -694,7 +694,7 @@ function bedrockAdapter() {
     } catch (error) { console.warn("Bedrock runtime unavailable", { reason: error.code || error.name || "error" }); bedrockRuntime = null; }
   }
   if (!bedrockRuntime) return null;
-  return bedrockLlm({ ...bedrockRuntime, extractModel: process.env.AI_BEDROCK_EXTRACT_MODEL || BEDROCK_MODELS.haiku, writeModel: process.env.AI_BEDROCK_WRITE_MODEL || BEDROCK_MODELS.sonnet });
+  return bedrockLlm({ ...bedrockRuntime, spare, extractModel: process.env.AI_BEDROCK_EXTRACT_MODEL || BEDROCK_MODELS.haiku, writeModel: process.env.AI_BEDROCK_WRITE_MODEL || BEDROCK_MODELS.sonnet });
 }
 // Task 21: live translated captions in SYNC calls (call-translate.mjs). Amazon Translate comes from the AWS SDK that
 // ships in the Lambda runtime (createRequire, no new package); without it every /call-translate route says unavailable.
@@ -715,7 +715,7 @@ const callTranslateService = () => callTranslateInstance ||= createCallTranslate
 });
 function aiProviders(anthropicKey) {
   const anthropic = anthropicLlm({ apiKey: anthropicKey, extractModel: process.env.AI_EPK_EXTRACT_MODEL || "claude-haiku-4-5", writeModel: process.env.AI_EPK_WRITE_MODEL || "claude-sonnet-5-5" });
-  const pick = (setting, fallback) => (String(process.env[setting] || fallback).trim().toLowerCase() === "bedrock" ? bedrockAdapter() : anthropic);
+  const pick = (setting, fallback) => (String(process.env[setting] || fallback).trim().toLowerCase() === "bedrock" ? bedrockAdapter(anthropic) : anthropic);
   const extract = pick("AI_EXTRACT_PROVIDER", "bedrock") || anthropic, write = pick("AI_WRITE_PROVIDER", "anthropic");
   return routedLlm({ extract, write });
 }

@@ -164,7 +164,10 @@ export function anthropicLlm({ apiKey, fetcher = fetch, extractModel = "claude-h
 // forced tool whose input schema is the answer's schema gives strict JSON. `client` is a BedrockRuntimeClient (or a
 // test double with send()); `Command` is ConverseCommand. Throttling is tried once more, then the build gives up and
 // restores the credit; a denied or missing model fails closed (retryable false: the credit comes back, nothing charged).
+// `spare` (the Anthropic adapter, the same Haiku): this account's Bedrock takes 10 requests a minute, so 22 questions to Sigmund
+// at once on 27 Dec 2026 left 12 without an answer. A full Bedrock now hands an extraction straight to the spare, without waiting.
 export const BEDROCK_MODELS = Object.freeze({ haiku: "us.anthropic.claude-haiku-4-5-20251001-v1:0", sonnet: "us.anthropic.claude-sonnet-5-5" });
+const BEDROCK_FULL = new Set(["ThrottlingException", "TooManyRequestsException"]);
 const BEDROCK_RETRY = new Set(["ThrottlingException", "TooManyRequestsException", "ServiceUnavailableException", "ModelNotReadyException", "InternalServerException", "ModelTimeoutException"]);
 // Anthropic-style content (a string, or text and base64 image blocks, as the AI shop sends a seller's photo) in
 // Converse's shape, so either provider can take a photo.
@@ -176,11 +179,12 @@ export function bedrockContent(user) {
       ? { document: { format: "pdf", name: "press-kit", source: { bytes: Buffer.from(block.source.data, "base64") } } } // an EPK PDF (epk-import.mjs)
       : { text: String(block?.text ?? "") });
 }
-export function bedrockLlm({ client, Command, extractModel = BEDROCK_MODELS.haiku, writeModel = BEDROCK_MODELS.haiku, retryDelayMs = 1500, sleep = ms => new Promise(done => setTimeout(done, ms)) }) {
+export function bedrockLlm({ client, Command, extractModel = BEDROCK_MODELS.haiku, writeModel = BEDROCK_MODELS.haiku, spare = null, retryDelayMs = 1500, sleep = ms => new Promise(done => setTimeout(done, ms)) }) {
   if (!client || !Command) return null;
   return {
     name: "bedrock",
-    async complete({ purpose, system, user, schema, maxTokens }) {
+    async complete(request) {
+      const { purpose, system, user, schema, maxTokens } = request;
       const modelId = purpose === "write" ? writeModel : extractModel;
       const input = {
         modelId,
@@ -194,6 +198,7 @@ export function bedrockLlm({ client, Command, extractModel = BEDROCK_MODELS.haik
         try { data = await client.send(new Command(input)); break; }
         catch (cause) {
           const name = cause?.name || "Error";
+          if (spare && purpose !== "write" && BEDROCK_FULL.has(name)) return spare.complete(request);
           if (BEDROCK_RETRY.has(name) && attempt === 0) { await sleep(retryDelayMs); continue; }
           const error = new Error(`AI provider returned ${name}`);
           // One retry already happened inside: the build stops and gives the credit back instead of trying again.
