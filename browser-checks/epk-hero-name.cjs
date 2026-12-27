@@ -14,8 +14,6 @@ const photos = { white: png(64, 64, [250, 250, 250]), black: png(64, 64, [8, 8, 
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const luminance = rgb => { const [r, g, b] = rgb.map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-// Lettering drawn as a gradient (the New Year look, from 27 December) has a see-through colour: every shade in it has to read, the darkest too.
-const worst = (state, behind) => Math.min(...(state.shades.length ? state.shades : [state.color]).map(color => /^rgba\(.*, 0\)$/.test(color) ? 1 : contrast(rgbOf(color), behind)));
 const rgbOf = text => text.match(/[\d.]+/g).slice(0, 3).map(Number);
 
 (async () => {
@@ -43,7 +41,11 @@ const rgbOf = text => text.match(/[\d.]+/g).slice(0, 3).map(Number);
     const pictureBottom = hero.classList.contains("is-sized") && ratio ? Math.min(box.width, innerHeight * 0.8 * ratio) / ratio : box.height;
     const grounds = [hero, document.getElementById("epkPreview"), document.body].map(node => getComputedStyle(node).backgroundColor).filter(color => !/rgba\(0, 0, 0, 0\)|transparent/.test(color));
     const onPicture = nameBox.top + nameBox.height / 2 - box.top < pictureBottom;
-    return { onPicture, ground: grounds[0] || "rgb(11, 11, 12)", color: getComputedStyle(name).color, shades: getComputedStyle(name).webkitBackgroundClip === "text" ? getComputedStyle(name).backgroundImage.match(/rgba?\([^)]*\)/g) || [] : [], tone: hero.dataset.nameTone || "", lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size, size: parseFloat(getComputedStyle(name).fontSize), overflow: name.scrollWidth > name.clientWidth + 1, pageOverflow: document.documentElement.scrollWidth > innerWidth };
+    // A look may paint the name with its gradient through the letters (New Year's gold: background-clip:text, colour
+    // transparent). Then the letters are the gradient's colours, and every one of them has to read.
+    const style = getComputedStyle(name), clipped = /text/.test(style.backgroundClip || style.webkitBackgroundClip || "");
+    const stops = clipped ? style.backgroundImage.match(/rgba?\([^)]*\)/g) || [] : [];
+    return { onPicture, ground: grounds[0] || "rgb(11, 11, 12)", color: stops.length ? stops.join(" / ") : style.color, paint: stops.length ? stops : [style.color], tone: hero.dataset.nameTone || "", lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size, size: parseFloat(getComputedStyle(name).fontSize), overflow: name.scrollWidth > name.clientWidth + 1, pageOverflow: document.documentElement.scrollWidth > innerWidth };
   });
   try {
     for (const look of ["techno", "punk", "metal", "house", "holiday", "newyear"]) for (const width of look === "newyear" ? [390] : [320, 390, 1280]) { // New Year all year round: "holiday" follows the calendar
@@ -53,9 +55,9 @@ const rgbOf = text => text.match(/[\d.]+/g).slice(0, 3).map(Number);
         try {
           const state = await nameState(page);
           // The name sits high in the hero, where the fade has barely begun: it must read against the photo itself.
-          if (!state.onPicture) assert.ok(worst(state, rgbOf(state.ground)) >= 3, `${label}: the name (${state.shades.join(" ") || state.color}) under the picture does not read on the ground (${state.ground})`);
-          else if (photo === "white") assert.ok(worst(state, backdrop) >= 3, `${label}: the name (${state.color}) does not read on the photo`);
-          else assert.ok(luminance(rgbOf(state.color)) > 0.3, `${label}: the name (${state.color}) should be light on a dark photo`);
+          if (!state.onPicture) assert.ok(Math.min(...state.paint.map(color => contrast(rgbOf(color), rgbOf(state.ground)))) >= 3, `${label}: the name (${state.color}) under the picture does not read on the ground (${state.ground})`);
+          else if (photo === "white") assert.ok(Math.min(...state.paint.map(color => contrast(rgbOf(color), backdrop))) >= 3, `${label}: the name (${state.color}) does not read on the photo`);
+          else assert.ok(Math.min(...state.paint.map(color => luminance(rgbOf(color)))) > 0.3, `${label}: the name (${state.color}) should be light on a dark photo`);
           assert.equal(state.lines, 1, `${label}: a one-word name is on one line`);
           assert.equal(state.overflow, false, `${label}: the name fits its box`); assert.equal(state.pageOverflow, false, `${label}: no sideways scroll`);
           assert.deepEqual(errors, [], `${label}: page errors`);

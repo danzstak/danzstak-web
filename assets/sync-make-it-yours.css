@@ -3,9 +3,9 @@ html[data-sync-accent] .message.mine{background:var(--sync-mine-bg)!important;co
 html[data-sync-accent] .message.mine .message-meta,html[data-sync-accent] .message.mine .message-receipt:not(.is-read){color:var(--sync-mine-ink)!important;opacity:.78}
 html[data-sync-accent] #messageForm .message-send{background:var(--sync-accent)!important;color:var(--sync-on-accent)!important}
 html[data-sync-bubbles=square] .message{border-radius:3px!important}
-html[data-sync-text="0"] .message{font-size:14px!important;line-height:19px!important}
-html[data-sync-text="2"] .message{font-size:17px!important;line-height:23px!important}
-html[data-sync-text="3"] .message{font-size:19px!important;line-height:26px!important}
+html[data-sync-text="0"] .message{font-size:15px!important;line-height:20px!important}
+html[data-sync-text="2"] .message{font-size:18.5px!important;line-height:25px!important}
+html[data-sync-text="3"] .message{font-size:21px!important;line-height:28px!important}
 .myo-body{display:grid;gap:4px;padding:0 0 8px}
 .myo-preview{display:flex;flex-direction:column;gap:4px;min-height:0!important;max-height:none!important;margin:12px 20px 4px;padding:12px!important;border-radius:14px;overflow:hidden!important}
 .myo-preview .message{max-width:80%}

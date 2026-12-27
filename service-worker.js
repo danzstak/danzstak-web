@@ -187,6 +187,15 @@ function missedCallNotice(payload, callId) {
     data: { url, type: "notification", callId: "", memberId: "" }
   });
 }
+// Owner 2026-12-26 (missed calls): when the browser replaces this phone's ring link, make the new one straight away. The
+// next DanzStak page sees a link it hasn't sent and saves it with the phone's SYNC device (push-notifications.js).
+self.addEventListener("pushsubscriptionchange", event => {
+  const key = event.oldSubscription?.options?.applicationServerKey;
+  if (!key) return;
+  event.waitUntil(self.registration.pushManager.getSubscription()
+    .then(current => current || self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }))
+    .catch(() => null));
+});
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data?.json() || {}; }
