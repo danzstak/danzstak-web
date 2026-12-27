@@ -7,7 +7,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   for (const { id, say, plus } of OWNER_LESSONS) { assert.ok(id && say && plus !== ""); assert.ok(text.includes(say) && (!plus || text.includes(plus)), id); }
   assert.equal((code.match(/\$\{ownerKnowledge\(\)\}/g) || []).length, 2, "with and without files");
   assert.match(text, /a law, an official page or the member's own contract still wins/); assert.match(text, /Never say who taught you/);
-  assert.doesNotMatch(text, /shawn|danz/i); assert.doesNotMatch(text, /@|\+?\d{7,}/);
+  assert.doesNotMatch(text, /shawn|the owner/i); assert.doesNotMatch(text, /@|\+?\d{7,}/);
   assert.ok(text.length < 6000, "read with every question, so it stays short: past this, pick the lessons by question");
   console.log("PASS the owner's lessons: in both prompts, unnamed, short, the two voices apart");
 })().catch(error => { console.error(error); process.exitCode = 1; });
