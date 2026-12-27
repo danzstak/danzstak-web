@@ -45,7 +45,10 @@ export const SIGMUND_DAILY_ASKS = 30;
 export const SIGMUND_DAILY_CENTS = 1500; // everyone together, members and visitors to his open page (owner 2026-12-23: "keep it $15", "until danzstak get users"); past it Sigmund rests until tomorrow
 export const SIGMUND_QUESTION_MAX = 1000;
 export const SIGMUND_HISTORY_TURNS = 8;
-export const SIGMUND_KEYS = Object.freeze({ usage: day => `SIGMUND#USAGE#${day}`, globalUser: "sigmund-global", cost: day => `SIGMUND#COST#${day}` });
+export const SIGMUND_KEYS = Object.freeze({ usage: day => `SIGMUND#USAGE#${day}`, globalUser: "sigmund-global", cost: day => `SIGMUND#COST#${day}`, gaps: day => `SIGMUND#GAPS#${day}` });
+// What he couldn't answer, counted by topic for his teacher (docs/tasks/80-sigmund-manager.md, part 3; the owner OK'd the privacy line 26 Dec
+// 2026). Only these words are ever kept, with a number: never the question, and never who asked.
+export const GAP_TOPICS = Object.freeze(["visas", "royalties", "contracts", "booking", "festivals", "press", "radio", "streaming", "social media", "money and tax", "merch", "touring", "live production", "recording", "releases", "books", "film", "art and crafts", "a place or person", "using DanzStak", "other"]);
 const HELP_LANGUAGES = ["en", "it", "fr", "es"];
 // Rough list prices per million tokens (input, output), only to keep the daily cost cap; unknown models count high.
 const PRICE_PER_MTOK = { "claude-haiku-4-5": [1, 5], "us.anthropic.claude-haiku-4-5-20251001-v1:0": [1, 5], "claude-sonnet-5-5": [2, 10], "us.anthropic.claude-sonnet-5-5": [2, 10] };
@@ -119,6 +122,7 @@ export const RULES = [
   "The Signal is DanzStak's music magazine: music news, each story tied to an act. It opens from the Menu, The Signal, or at danzstak.com/signal, and any member can publish a story there free (eval 26 Dec set 11, #600). Press quotes for an EPK go in the EPK Builder's box \"Press quotes, one per line\": the quote, the source and the link, with | between them, word for word as printed; articles about the act go in the box under it (#602). Asked where press quotes go, name that box, \"Press quotes, one per line\", in your first sentence.",
   "Names in angle brackets here (<help>, <web>, <danzstak>, <flyers>, <epk> and the like) are yours alone: never write one to a member, nor talk about an item you were or weren't given. Read a slip of the keyboard for what it plainly means (\"tponights\" is \"tonight's\") and never ask about it.",
   "A form to fill (owner 26 Dec: \"sigmund should open a website and fill out any form for the users approval\"): when the member wants to apply, enter, register or sign up somewhere, or have a form filled in, set `form` to the number of the <web> item that is that organisation's own page with the form, or its own page that leads to it, and cite it. Never a copy, a directory, a news article or a page that only looks like it; not sure whose page it is, or the call has closed: 0. For every other question `form` is 0. Say first what it costs and when it closes, if the page says so, and what to have ready. A button to open it with you may show under your answer: never promise one, and never say you filled in or sent anything.",
+  "`gap`: the topic when you couldn't give what the member asked for (nothing you were given had it, or you had to say you don't know); \"none\" when you answered it, asked for a detail you need, or it is something you don't do.",
   "Prices by date (early, regular and late fees): work out from <now> which one holds today and give that one, with the day it goes up; not the whole list.",
   "Name DanzStak's screens, buttons and looks exactly as the <help> items name them today; never use an old name (eval 20 Dec, #42).",
   "Say a named club, promoter, shop or station is not on DanzStak only when the <danzstak> items were searched for it and came back empty. If <danzstak> has it, use it; if there was no DanzStak search, say The Stage will show whether it's there, never that it isn't (eval 19 Dec night, #50).",
@@ -163,7 +167,7 @@ const CLASSIFY_SCHEMA = { type: "object", additionalProperties: false, required:
   site: { type: "object", additionalProperties: false, required: ["kind", "query", "place"], properties: { kind: { type: "string", enum: ["none", ...SIGMUND_DATA_KINDS] }, query: { type: "string" }, place: { type: "string" } } } } };
 // How sure he is (finder.md Part 21, owner 16 Dec: "no dunning kruger effect"): checked only with a cited source.
 export const CONFIDENCE = Object.freeze(["checked", "likely", "guess"]);
-const ANSWER_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "sources", "confidence", "form"], properties: { answer: { type: "string" }, sources: { type: "array", items: { type: "integer" } }, form: { type: "integer" }, confidence: { type: "string", enum: [...CONFIDENCE] } } };
+const ANSWER_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "sources", "confidence", "form", "gap"], properties: { answer: { type: "string" }, sources: { type: "array", items: { type: "integer" } }, form: { type: "integer" }, gap: { type: "string", enum: ["none", ...GAP_TOPICS] }, confidence: { type: "string", enum: [...CONFIDENCE] } } };
 // With files attached (SIGMUND-DOCS): the same answer, plus whether a file is a deal and what kind of document it is.
 export const DOC_ANSWER_SCHEMA = { ...ANSWER_SCHEMA, required: [...ANSWER_SCHEMA.required, "deal", "kind"], properties: { ...ANSWER_SCHEMA.properties, ...DOC_ANSWER_FIELDS } };
 export const DOC_ANSWER_MAX_TOKENS = 2400;
@@ -503,7 +507,7 @@ export function cleanAnswer(raw, sourceCount) {
   // No cited source, no "checked": he is never surer than what he can show (Part 21, point 0).
   const said = CONFIDENCE.includes(raw?.confidence) ? raw.confidence : "guess";
   const confidence = said === "checked" && !sources.length ? "likely" : said;
-  return { answer: countListed(answer), sources, confidence, form: sources.includes(Number(raw?.form)) ? Number(raw.form) : 0 };
+  return { answer: countListed(answer), sources, confidence, form: sources.includes(Number(raw?.form)) ? Number(raw.form) : 0, gap: GAP_TOPICS.includes(raw?.gap) ? raw.gap : "" };
 }
 
 function costCents(result) {
@@ -550,6 +554,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   const asksUsed = async userId => Number((await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), ConsistentRead: true }))).Item?.asks?.N || 0);
   const spentToday = async () => Number((await db.send(new GetItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.cost(day())) }))).Item?.cents?.N || 0);
   const addAsk = (userId, delta) => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), UpdateExpression: "ADD asks :n", ExpressionAttributeValues: { ":n": { N: String(delta) } } }));
+  const addGap = topic => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.gaps(day())), UpdateExpression: "ADD #topic :one SET expiresAt = :ttl", ExpressionAttributeNames: { "#topic": `topic_${topic.replace(/ /g, "_")}` }, ExpressionAttributeValues: { ":one": { N: "1" }, ":ttl": { N: String(Math.floor(clock() / 1000) + 400 * 86400) } } }));
   const addCost = cents => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.cost(day())), UpdateExpression: "ADD cents :c SET expiresAt = :ttl", ExpressionAttributeValues: { ":c": { N: String(Math.ceil(cents * 100) / 100) }, ":ttl": ttl() } }));
 
   const SAVED_ID = /^[a-f0-9]{12}$/;
@@ -978,6 +983,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (files.length) out.answer = withNotLegal(out.answer, result.json?.deal === true, language);
       await charge(spent).catch(() => {});
       log("sigmund answer", { files: files.length, inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpList.length, pagesRead: webItems.filter(item => item.page).length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
+      // Only a member's question in Ask Sigmund counts: not a test, and not the connector, whose privacy words promise other counts.
+      if (out.gap && userId) await addGap(out.gap).catch(() => {});
       // Cards: every DanzStak listing he cited, after the pages he cited.
       const cited = out.sources.map(n => sources[n - 1]);
       const answer = { answer: out.answer, confidence: out.confidence, sources: cited.filter(item => item.kind === "help" || item.kind === "web"), cards: cited.filter(item => item.kind !== "help" && item.kind !== "web") };

@@ -54,7 +54,7 @@ const fs = require("node:fs");
   assert.match(RULES, /trained by DanzStak's founder, a former CMP; never say he holds it now/);
   // The answer, the kept chat and the panel all carry it.
   const server = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8");
-  assert.match(server, /required: \["answer", "sources", "confidence", "form"\]/);
+  assert.match(server, /required: \["answer", "sources", "confidence", "form", "gap"\]/);
   assert.match(server, /confidence: out\.confidence/);
   assert.match(fs.readFileSync("infrastructure/auth-api/sigmund-memory.mjs", "utf8"), /confidence: answer\.confidence/);
   const panel = fs.readFileSync("assets/sigmund.js", "utf8");

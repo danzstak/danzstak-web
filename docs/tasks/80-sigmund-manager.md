@@ -12,8 +12,10 @@
 
 Another member's desk is never read, and the connector in other AI apps has none.
 
-## Not built (part 3, learning from gaps)
+## Part 3, learning from gaps (built 27 Dec 2026)
 
-Counting by topic the questions he couldn't answer, and answers marked wrong, for the teacher's daily lesson. Topics and counts only. It needs new privacy words first, which are the owner's to OK (QUEUE row SIGMUND-LEARNS).
+The privacy line, OK'd by the owner on 26 Dec San Francisco time ("ok"), is on the Privacy page under "Questions Sigmund can’t answer".
 
-Checks: `test-sigmund-manager.cjs`. Needs the Auth API deploy. The course's seven check questions are run live by the teacher afterwards.
+When a member asks and he can't give what was asked for, one is added to that topic's count for the day. The topic comes from a fixed list (`GAP_TOPICS`), so no words of a question can be kept. In DANZSTAK-Tours, user `sigmund-global`, item `SIGMUND#GAPS#<date>` (UTC day), one number per topic, gone after 400 days. The connector and the tests aren't counted.
+
+**Not built:** answers a member marks as wrong. The privacy line doesn't cover them.

@@ -16,6 +16,6 @@ EventBridge rule `DANZSTAK-Sigmund-SelfTest`, `cron(0/3 14 ? * * *)` (6 to 7 a.m
 
 ## Later
 
-A self-check before an answer where he has slipped before (sums, dates, "here are N"); the topics he couldn't answer, once the privacy words are OK'd; a chart in Admin.
+A self-check before an answer where he has slipped before (sums, dates, "here are N"); a chart in Admin.
 
 Check: `test-sigmund-self-test.cjs`.
