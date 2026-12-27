@@ -8,6 +8,10 @@
 - "Schedule my posts on Facebook" shows the same button, and so does "fill in this form" with the form's link. For a form, the page opens in the same tab after the member taps Start and allows the site in Chrome. He still never presses Submit, and sites on his off list stay off.
 - Without the extension he says it has to be installed. On a phone or another browser he says it works in Chrome on a computer. Planning posts and form links then stay ordinary questions.
 
+## He finds the form himself
+
+**Owner, 26 Dec 2026, through his teacher:** "sigmund should open a website and fill out any form for the users approval". Asked to apply, register or sign up somewhere, he looks for the organisation's own page. The server hands over that page only when he cited it (`form` in the answer), and where the extension is, Ask Sigmund shows the same button with the site's name. The rest is as for a pasted link: Start, he fills it in, the member checks and presses Submit. Needs the Auth API deploy.
+
 **Never by itself.** Chrome opens the panel only for a real tap, and refuses once anything has been waited for (tried in Chromium 159). So `background.js` opens it first, and the panel asks for the agreement, the EPK and the site.
 
 A small new script, `opener.js`, runs on all of DanzStak's own pages. It says the extension is there and passes on that one tap; it reads nothing. No new permission.

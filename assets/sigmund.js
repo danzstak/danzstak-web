@@ -399,7 +399,7 @@
     if (link) return helperHere() && !/^https:\/\/(?:www\.)?danzstak\.com\//i.test(link) && (FILL_FORM.test(`${said} `) || OPEN_HELPER.test(said)) ? { job: "form", to: link } : null;
     return OPEN_HELPER.test(said) || helperHere() && PLAN_POSTS.test(said) ? { job: "posts", to: "" } : null;
   }
-  function offerHelper({ job, to }) {
+  function offerHelper({ job, to, found = false }) {
     const words = say();
     if (!helperHere()) { const agent = navigator.userAgent; bubble("sigmund", /Mobi|Android|iPhone|iPad/i.test(agent) || !/Chrome\//.test(agent) ? words.helperElse : words.helperNone); return; }
     const item = bubble("sigmund", job === "form" ? words.helperForm : words.helperPosts), row = el("div", "sigmund-drive-pick"), go = el("button", "sigmund-drive-button sigmund-helper", words.helperOpen); go.type = "button";
@@ -409,6 +409,7 @@
       const heard = event => { if (event.source === window && event.origin === location.origin && event.data?.type === "danzstak:sigmund-opened") done(event.data.ok === true); };
       window.addEventListener("message", heard); window.postMessage({ type: "danzstak:sigmund-open", job, to }, location.origin);
     });
+    if (found) item.append(el("p", "sigmund-sure", new URL(to).hostname.replace(/^www\./, ""))); // which site, before the tap
     row.append(go); item.append(row); list.scrollTop = list.scrollHeight;
   }
   const asksForFlyer = text => { const said = plainAsk(text); return said.length <= 600 && FLYER.test(said); };
@@ -562,6 +563,7 @@
     if (code === 200 && data.answer) {
       history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, confidence: data.confidence || "", sources: data.sources || [], cards: data.cards || [], ...(data.epk?.id ? { epk: data.epk } : {}) });
       fixButton(bubble("sigmund", data.answer, data.sources, data.cards, data.confidence), data.epk);
+      if (helperHere() && /^https:\/\//.test(data.form || "")) offerHelper({ job: "form", to: data.form, found: true }); // the form he found himself
       if (state) { state.asksLeftToday = data.asksLeftToday; if (Array.isArray(data.notes)) state.notes = data.notes; if (state.files && keys.length) state.files.leftToday = Math.max(0, (state.files.leftToday || 0) - keys.length); }
       setStatus(Number.isFinite(data.asksLeftToday) ? words.left(data.asksLeftToday) : "");
     } else {

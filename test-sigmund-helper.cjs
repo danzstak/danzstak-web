@@ -30,5 +30,9 @@ for (const key of ["helperOpen", "helperPosts", "helperForm", "helperNone", "hel
 
   // The form's page opens only after Start and Chrome's own question, and never on a site he stays off.
   const panel = read("extensions/sigmund/panel.js"); assert.match(panel, /why = start \? sigmundSites\.reason\(start\) : "lost"/); assert.ok(panel.indexOf("chrome.permissions.request({ origins: origins(start) })") < panel.indexOf("chrome.tabs.update(tabId, { url: to })")); assert.ok(panel.indexOf("sigmundSites.reason(start)") < panel.indexOf("chrome.tabs.update(tabId, { url: to })"));
+  // The form he finds himself: only a page he cited, only a web page over https, and none when he isn't sure.
+  const S = await import("./infrastructure/auth-api/sigmund.mjs"), form = (n, sources = [1, 2]) => S.cleanAnswer({ answer: "Here.", confidence: "checked", sources, form: n }, 3).form;
+  assert.deepEqual([form(2), form(3), form(0), form(9), form("x"), form(undefined)], [2, 0, 0, 0, 0, 0]);
+  const server = read("infrastructure/auth-api/sigmund.mjs"); assert.match(server, /page\?\.kind === "web" && \/\^https:/); assert.match(server, /never say you filled in or sent anything/); assert.match(code, /if \(helperHere\(\) && [^\n]*offerHelper\(\{ job: "form", to: data\.form, found: true \}\)/);
   console.log("PASS Ask Sigmund opens his extension from one tap: the ask in four languages, DanzStak's own page only, nothing before Start");
 })().catch(error => { console.error(error); process.exitCode = 1; });
