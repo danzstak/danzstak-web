@@ -68,7 +68,7 @@ export function createSelfTest({ answer, complete, costCents, putObject, getObje
     }
     // No answer or no grade is neither a pass nor a miss: his record keeps what it said before.
     const missed = graded && !graded.pass ? (before.missed || 0) + 1 : 0;
-    Object.assign(entry, { at: said.at, answer: clean(said.answer, 3000), confidence: said.confidence, sources: said.sources.map(({ title, url }) => ({ title, url })), result: graded ? graded.pass ? "pass" : "miss" : said.status === 200 ? "not graded" : "no answer", why: clean(graded?.why, 300), ...(missed ? { repeat: missed > 1, missedInARow: missed } : {}), cents: Math.round(spent * 100) / 100 });
+    Object.assign(entry, { at: said.at, answer: String(said.answer ?? "").trim().slice(0, 3000), confidence: said.confidence, sources: said.sources.map(({ title, url }) => ({ title, url })), result: graded ? graded.pass ? "pass" : "miss" : said.status === 200 ? "not graded" : "no answer", why: clean(graded?.why, 300), ...(missed ? { repeat: missed > 1, missedInARow: missed } : {}), cents: Math.round(spent * 100) / 100 });
     night.cents = Math.round((counted + spent) * 100) / 100;
     state[question.id] = { at: said.at, result: entry.result, missed: graded ? missed : before.missed || 0 };
     await write(`${date}.json`, night); await write("state.json", state);

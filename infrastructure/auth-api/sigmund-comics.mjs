@@ -1,0 +1,3 @@
+// Getting comics out, from the nightly self-test's first miss (question 221, 26 Dec 2026; the teacher's lesson). Loaded only when the question names them.
+export const asksAboutComics = text => /\b(comics?|comic books?|graphic novels?|webcomics?|fumett[oi]|bandes? dessin[ée]es?|historietas?|c[oó]mics?)(?![\wé])/i.test(String(text || ""));
+export const COMICS = "Getting comics out. To a publisher: read that publisher's own submission page first, then send a short pitch and finished sample pages; no page, no unasked post. By yourself: webcomic, print on demand or a short run, then sell at comic conventions and ask local comic shops to stock it. Never name a publisher's terms you haven't read.";
