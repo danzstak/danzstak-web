@@ -12,7 +12,7 @@
   const API = "https://api.danzstak.com";
   const EN = {
     driveWhich: "What should I build?", driveOn: "On it. Watch the page.", driveHint: "Type “you drive” and I build it: your profile, EPK, shop or newsletter.", driveNames: {"profile": "Profile", "epk": "EPK", "shop": "Shop", "newsletter": "Newsletter"},
-    ask: "Ask Sigmund", title: "Sigmund", role: "Your guide to doing it indie", close: "Close", send: "Send",
+    formAsk: "Write the text for this box on a form I'm filling in, from what you know about my act: \"{q}\" Give me only the text to paste. Need something from me? Ask first.", copy: "Copy", copied: "Copied", ask: "Ask Sigmund", title: "Sigmund", role: "Your guide to doing it indie", close: "Close", send: "Send",
      note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources", onDanzStak: "On DanzStak", sure: { likely: "Likely, from what I know. Not checked against a source.", guess: "A guess. Check it before you rely on it." },
     kinds: { club: "Club", promoter: "Promoter", "record shop": "Record shop", radio: "Radio", press: "Press", epk: "EPK", shop: "For sale", show: "Show", story: "The Signal", call: "Open call", post: "Post", new: "New", office: "Admin", numbers: "My Numbers" },
     left: n => (n === 1 ? "1 question left today" : `${n} questions left today`),
@@ -24,7 +24,7 @@
   const WORDS = {
     it: {
       driveWhich: "Cosa costruisco?", driveOn: "Ci penso io. Guarda la pagina.", driveHint: "Scrivi “guida tu” e lo costruisco io: profilo, EPK, negozio o newsletter.", driveNames: {"profile": "Profilo", "epk": "EPK", "shop": "Negozio", "newsletter": "Newsletter"},
-      ask: "Chiedi a Sigmund", title: "Sigmund", role: "La tua guida per fare da indipendente", close: "Chiudi", send: "Invia",
+      formAsk: "Scrivi il messaggio per questa casella di un modulo, con quello che sai del mio progetto: \"{q}\" Dammi solo il testo da incollare. Ti serve qualcosa da me? Chiedi prima.", copy: "Copia", copied: "Copiato", ask: "Chiedi a Sigmund", title: "Sigmund", role: "La tua guida per fare da indipendente", close: "Chiudi", send: "Invia",
        note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti", onDanzStak: "Su DanzStak", sure: { likely: "Probabile, da ciò che so. Non verificato con una fonte.", guess: "È un'ipotesi. Controllala prima di fidarti." },
       kinds: { club: "Locale", promoter: "Promoter", "record shop": "Negozio di dischi", radio: "Radio", press: "Stampa", epk: "EPK", shop: "In vendita", show: "Concerto", story: "The Signal", call: "Bando", post: "Post", new: "Novità", office: "Admin", numbers: "I miei numeri" },
       left: n => (n === 1 ? "1 domanda rimasta oggi" : `${n} domande rimaste oggi`),
@@ -35,7 +35,7 @@
     },
     fr: {
       driveWhich: "Je construis quoi ?", driveOn: "Je m'en occupe. Regarde la page.", driveHint: "Écris « tu conduis » et je le construis : ton profil, ton EPK, ta boutique ou ta newsletter.", driveNames: {"profile": "Profil", "epk": "EPK", "shop": "Boutique", "newsletter": "Newsletter"},
-      ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide pour tout faire en indé", close: "Fermer", send: "Envoyer",
+      formAsk: "Écris le message pour ce champ d'un formulaire, avec ce que tu sais de mon projet : \"{q}\" Donne-moi seulement le texte à coller. Il te manque quelque chose ? Demande d'abord.", copy: "Copier", copied: "Copié", ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide pour tout faire en indé", close: "Fermer", send: "Envoyer",
        note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources", onDanzStak: "Sur DanzStak", sure: { likely: "Probable, d'après ce que je sais. Pas vérifié avec une source.", guess: "C'est une supposition. Vérifie avant de t'y fier." },
       kinds: { club: "Club", promoter: "Promoteur", "record shop": "Disquaire", radio: "Radio", press: "Presse", epk: "EPK", shop: "À vendre", show: "Concert", story: "The Signal", call: "Appel", post: "Post", new: "Nouveau", office: "Admin", numbers: "Mes chiffres" },
       left: n => (n === 1 ? "1 question restante aujourd'hui" : `${n} questions restantes aujourd'hui`),
@@ -46,7 +46,7 @@
     },
     es: {
       driveWhich: "¿Qué construyo?", driveOn: "Voy yo. Mira la página.", driveHint: "Escribe “conduce tú” y lo construyo yo: tu perfil, EPK, tienda o newsletter.", driveNames: {"profile": "Perfil", "epk": "EPK", "shop": "Tienda", "newsletter": "Newsletter"},
-      ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía para hacerlo independiente", close: "Cerrar", send: "Enviar",
+      formAsk: "Escribe el mensaje para esta casilla de un formulario, con lo que sabes de mi proyecto: \"{q}\" Dame solo el texto para pegar. ¿Te falta algo de mí? Pregunta antes.", copy: "Copiar", copied: "Copiado", ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía para hacerlo independiente", close: "Cerrar", send: "Enviar",
        note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes", onDanzStak: "En DanzStak", sure: { likely: "Probable, por lo que sé. Sin comprobar con una fuente.", guess: "Es una suposición. Compruébalo antes de fiarte." },
       kinds: { club: "Sala", promoter: "Promotor", "record shop": "Tienda de discos", radio: "Radio", press: "Prensa", epk: "EPK", shop: "En venta", show: "Concierto", story: "The Signal", call: "Convocatoria", post: "Publicación", new: "Nuevo", office: "Admin", numbers: "Mis números" },
       left: n => (n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`),
@@ -525,7 +525,8 @@
   async function ask() {
     const question = input.value.trim();
     if (!question || busy) return;
-    const words = say();
+    const words = say(), wanted = formAsk; formAsk = "";
+    if (wanted && question.startsWith(wanted.slice(0, 40)) && !picked.length) { await send(question, {}, true); return; } // a box of a form: never read as a job for one of his tools
     // "You drive" isn't a question: he builds the product, and none of the day's questions is used (sigmund-drive.js).
     const drive = picked.length ? null : window.danzstakSigmundDrive?.read(question, { waiting: askedWhich });
     if (drive) { input.value = ""; resize(); bubble("member", question); driveNow(drive.product); return; }
@@ -544,7 +545,8 @@
     if (picks) { input.value = ""; resize(); bubble("member", question); chooseEpk(picking.kind, picks, picking.ask); return; }
     await send(question);
   }
-  async function send(question, extra = {}) {
+  let formAsk = "";
+  async function send(question, extra = {}, toPaste = false) {
     const words = say();
     askedWhich = false; picking = null;
     busy = true; input.value = ""; sendButton.disabled = true; resize();
@@ -570,7 +572,8 @@
     busy = false; sendButton.disabled = false;
     if (code === 200 && data.answer) {
       history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, confidence: data.confidence || "", sources: data.sources || [], cards: data.cards || [], ...(data.epk?.id ? { epk: data.epk } : {}) });
-      fixButton(bubble("sigmund", data.answer, data.sources, data.cards, data.confidence), data.epk);
+      const said = bubble("sigmund", data.answer, data.sources, data.cards, data.confidence); fixButton(said, data.epk);
+      if (toPaste) { const copy = el("button", "sigmund-drive-button", words.copy); copy.type = "button"; copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(data.answer); copy.textContent = words.copied; } catch { copy.textContent = words.copy; } }); said.append(copy); }
       if (helperHere() && /^https:\/\//.test(data.form || "")) offerHelper({ job: "form", to: data.form, found: true }); // the form he found himself
       if (data.mark) offerNameSearch(String(data.mark));
       if (state) { state.asksLeftToday = data.asksLeftToday; if (Array.isArray(data.notes)) state.notes = data.notes; if (state.files && keys.length) state.files.leftToday = Math.max(0, (state.files.leftToday || 0) - keys.length); }
@@ -665,7 +668,17 @@
     if (profileSearch) { profileSearch.after(button()); return mark(); }
     return false;
   }
+  // "Ask Sigmund" in his browser helper opens this page in a small window with #ask-sigmund: the chat is what the member came for.
+  // With a box's question behind it ("Write it with Sigmund"), the ask is typed in for them and they press Send. The question leaves the address at once.
+  const asked = () => {
+    const found = /^#ask-sigmund(?:=(.{1,2000}))?$/.exec(location.hash); if (!found) return;
+    let about = ""; try { about = decodeURIComponent(found[1] || "").replace(/["<>\s]+/g, " ").trim().slice(0, 200); } catch { /* not ours */ }
+    if (about) window.history.replaceState(window.history.state, "", "#ask-sigmund");
+    open(); if (about) { formAsk = say().formAsk.replace("{q}", () => about); input.value = formAsk; resize(); }
+  };
+  window.addEventListener("hashchange", asked);
   const start = () => {
+    asked();
     if (place()) return;
     const observer = new MutationObserver(() => { if (place()) observer.disconnect(); });
     observer.observe(document.body, { childList: true, subtree: true });

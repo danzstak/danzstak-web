@@ -56,6 +56,9 @@
     const type = kind(field), same = other => kind(other) === type, box = field.closest("[role='radiogroup'],[role='group'],[role='list'],fieldset");
     const inBox = box ? all.filter(other => box.contains(other)) : [];
     if (inBox.length > 1 && inBox.every(same)) return { box, fields: inBox };
+    // The box beside "Other" belongs to the same question (Kosmos Festival's Google form, 26 Dec 2026: DJ, Live act or Other came out as separate questions).
+    const picks = inBox.filter(same), rest = inBox.filter(other => !same(other));
+    if (picks.length > 1 && rest.length === 1 && TEXT.test(kind(rest[0])) && /^(other|altro|altra|autre|otro|otra)\b/.test(match.plain(labelOf(rest[0])))) return { box, fields: picks, other: rest[0] };
     const named = native(field) && field.name ? all.filter(other => same(other) && other.name === field.name && other.form === field.form) : [field];
     let around = named.length > 1 ? field.parentElement : null; while (around && !named.every(other => around.contains(other))) around = around.parentElement;
     return { box: around, fields: named };
@@ -109,10 +112,12 @@
     return AGREES.test(match.plain((found[0].closest("form") || document.body).innerText)) ? null : found[0];
   }
 
+  // A long box he could write with the member in the chat (owner 26 Dec 2026: "the bot should be able to write some of these"): never a fee, a link, an agreement or anything private.
+  const writable = ({ field, label }) => /^(textarea|editor)$/.test(kind(field)) && Boolean(label) && !match.yours(label) && !match.yours(about(field)) && !/\b(links?|urls?|website|sito|enlaces?|liens?|cachet|compenso|tarifa|honorarios|costs?|rate)\b/.test(match.plain(label));
   function state(reason = "") {
     // A box the member has answered since is off the list. One on a page the form has thrown away can't be checked any more.
     yours = yours.filter(item => { if (!item.field.isConnected || !answered(item)) return true; unmark(item.field); return false; });
-    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item), wrote: item.wrote === true })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [] })) };
+    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item), wrote: item.wrote === true })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [], write: writable(item) })) };
   }
   const photoTypes = (field, label) => match.photo(label) && !match.yours(about(field)) ? ["image/jpeg", "image/png"].filter(type => { const takes = (field.accept || "").toLowerCase().split(",").map(part => part.trim()).filter(Boolean); return !takes.length || takes.some(part => part === type || part === "image/*" || part === "*/*" || (type === "image/jpeg" ? [".jpg", ".jpeg"] : [".png"]).includes(part)); }) : [];
 
@@ -127,7 +132,7 @@
       const done = new Set(), items = [];
       for (const field of list) {
         if (done.has(field)) continue;
-        const type = kind(field), group = isChoice(field) ? together(field, list) : { box: null, fields: [field] }; group.fields.forEach(other => done.add(other));
+        const type = kind(field), group = isChoice(field) ? together(field, list) : { box: null, fields: [field] }; group.fields.forEach(other => done.add(other)); if (group.other) done.add(group.other);
         const label = (group.fields.length > 1 || type === "radio") && asked(group.box, field) || (isChoice(field) ? optionText(field) : labelOf(field)), item = { field, fields: group.fields, label, value: "" }; items.push(item);
         if (group.fields.some(other => match.yours(about(other)) || /^(cc-|one-time-code|bday|sex|new-password|current-password|username)/.test(other.autocomplete || "")) || match.yours(label)) continue;
         if (isChoice(field) && group.fields.length > 1 || type === "select") {

@@ -80,8 +80,11 @@
       const hits = [...new Set(act.genres.map(genre => one(plain(genre))).filter(at => at >= 0))], most = label.match(/\b(?:up to|max|maximum|maximum of|pick|choose|select|only|fino a|massimo|jusqu a|maximum de|hasta|maximo)\s+(\d|one|two|three|four|five)\b/)?.[1];
       return hits.length ? { fact: "genres", picks: hits.slice(0, many ? Number(NUMBER[most] || most) || hits.length : 1) } : none;
     }
-    if (only(label, "(type|kind) of (act|artist|performer|group|project)|(act|artist|performer|group) (type|category)|tipo di (artista|progetto)|type d artiste|tipo de artista")) {
-      const wants = act.actType === "dj" ? ["dj", "dj producer"] : act.actType === "solo" ? ["solo", "solo artist", "solo act", "solo performer", "solista", "artiste solo"] : act.actType === "band" && act.lineup.length > 1 ? ["band", "group", "gruppo", "groupe", "grupo", "banda"] : [];
+    if (only(label, "(type|kind) of (act|artist|performer|group|project)|(act|artist|performer|group) (type|category)|tipo di (artista|progetto)|type d artiste|tipo de artista|(type|kind) of (performance|set)|(performance|set) type|tipo di (performance|esibizione)|type de (performance|set)|tipo de (actuacion|set)")) {
+      const LIVE = ["live act", "live", "live set", "live performance", "live pa"];
+      // Hybrid is DJ and live: both ticks where both are allowed, its own answer where the form has one, and otherwise the member chooses.
+      if (act.actType === "hybrid") { const own = ["hybrid", "hybrid set", "hybrid act", "hybrid dj live", "dj and live", "dj live", "both"].map(one).find(hit => hit >= 0), dj = one("dj"), live = LIVE.map(one).find(hit => hit >= 0); return own !== undefined ? { fact: "actType", picks: [own] } : many && dj >= 0 && live !== undefined ? { fact: "actType", picks: [dj, live] } : none; }
+      const wants = act.actType === "dj" ? ["dj", "dj producer"] : act.actType === "solo" ? ["solo", "solo artist", "solo act", "solo performer", "solista", "artiste solo", ...LIVE] : act.actType === "band" && act.lineup.length > 1 ? ["band", "group", "gruppo", "groupe", "grupo", "banda", "live band", ...LIVE] : act.actType === "electronic" ? ["electronic live act", ...LIVE] : [];
       const at = wants.map(one).find(hit => hit >= 0); return at === undefined ? none : { fact: "actType", picks: [at] };
     }
     if (only(label, "country|country of origin|home country|(band|artist) country|paese|nazione|pays|pais")) {
