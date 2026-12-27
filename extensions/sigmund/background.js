@@ -33,6 +33,8 @@ function openBeside(message, sender) {
   const path = message.job === "form" ? `panel.html?tab=${tabId}&to=${encodeURIComponent(String(message.to || "").slice(0, 1000))}` : "posts.html";
   void chrome.sidePanel.setOptions({ tabId, path, enabled: true }); return chrome.sidePanel.open({ tabId }).then(() => ({ ok: true }));
 }
+// The small chat window (ask.js) was closed: its number goes too.
+chrome.windows.onRemoved.addListener(async closed => { if ((await chrome.storage.session.get("chat")).chat === closed) await chrome.storage.session.remove("chat"); });
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (sender.id !== chrome.runtime.id) return false;
   if (message?.type === "open") { openBeside(message, sender).then(answer, () => answer({ ok: false })); return true; }

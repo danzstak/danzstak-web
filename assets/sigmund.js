@@ -665,7 +665,10 @@
     if (profileSearch) { profileSearch.after(button()); return mark(); }
     return false;
   }
+  // "Ask Sigmund" in his browser helper opens this page in a small window with #ask-sigmund: the chat is what the member came for.
+  const asked = () => { if (location.hash === "#ask-sigmund") open(); };
   const start = () => {
+    asked();
     if (place()) return;
     const observer = new MutationObserver(() => { if (place()) observer.disconnect(); });
     observer.observe(document.body, { childList: true, subtree: true });
