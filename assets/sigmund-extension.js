@@ -24,6 +24,8 @@
     });
     return node;
   }
+  // Remembered in this browser, so nobody who has the extension is told to get it (sigmund-store.js).
+  if (here()) try { localStorage.setItem("danzstak_sigmund_here", "1"); } catch { /* private mode */ }
   let missed = false;
   const release = (story, className, tell) => here() ? button(className, async () => ({ type: "danzstak:release", story }), tell) : null;
   async function savedEpk() {

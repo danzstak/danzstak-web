@@ -134,6 +134,7 @@ ${europe() ? `<label class="ds-news-tick"><input type="checkbox" name="news" che
       const response = await fetch(API + "/profiles", { credentials: "include", cache: "no-store" });
       if (!response.ok) return; // signed out: nothing to do
       const profile = (await response.json()).profile || {};
+      if (!needsName(profile)) void window.danzstakSigmundStore?.offer(); // a name already: only what's left to tell (sigmund-store.js)
       if (!needsName(profile)) return;
       // Rampify conversion (spec cd50acec): the account exists now, so count the sign-up once per browser, label only.
       try { if (!localStorage.getItem("danzstak_signup_counted") && window.danzstakConversion?.("signup")) localStorage.setItem("danzstak_signup_counted", "1"); } catch {}
@@ -141,6 +142,7 @@ ${europe() ? `<label class="ds-news-tick"><input type="checkbox" name="news" che
       await lookStep();
       // Answer to join (owner 2026-11-18): a call invitee is walked through device verification by call-invite.js.
       if (!/[?&](invite|invited)=/.test(location.search)) deviceStep();
+      void window.danzstakSigmundStore?.offer(); // waits until the window above is closed
     } catch { /* never block the page on a network error */ }
   }
   window.danzstakSignupOnboarding = { needsName, suggestHandle, lookStep };

@@ -32,6 +32,7 @@ import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { LIFE_SAFETY, lifeKnowledge, soundsInDanger } from "./sigmund-life.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
+import { STORE_SLOT, createStoreOffer } from "./sigmund-store.mjs";
 import { extensionRule, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
@@ -612,7 +613,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -626,6 +627,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     return monthly ? { cap: freeMonth.asks, monthly, used: SIGMUND_KEYS.usage(at.slice(0, 7)), ttl: { N: String(Math.floor(clock() / 1000) + 40 * 86400) } } : { cap: dailyAsks, monthly, used: SIGMUND_KEYS.usage(at), ttl: ttl() };
   }
   const row = async (userId, slot) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, slot), ConsistentRead: true }))).Item || {};
+  // The browser extension in the Chrome Web Store: told once to a new member (sigmund-store.mjs). An answer given is never overwritten by "phone".
+  const store = createStoreOffer({ readRow: userId => row(userId, STORE_SLOT), createdAt: accountCreatedAt, saveAnswer: (userId, value) => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, STORE_SLOT), UpdateExpression: "SET answer = :a, answeredAt = :at", ...(value === "phone" ? { ConditionExpression: "attribute_not_exists(answer)" } : {}), ExpressionAttributeValues: { ":a": { S: value }, ":at": { S: new Date(clock()).toISOString() } } })).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; }) });
   const giftLeft = item => Math.max(0, Number(item.gifted?.N || 0) - Number(item.used?.N || 0));
   async function counts(userId) {
     const mine = await allowance(userId), [now, extra] = await Promise.all([row(userId, mine.used), row(userId, SIGMUND_KEYS.extra)]);
@@ -647,6 +650,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const wanted = String(event.queryStringParameters?.saved || "");
     // The Stage's Open calls tab: what his night runs found (sigmund-gigs.mjs). No question is used.
     if (openCalls && event.queryStringParameters?.calls) { const found = await openCalls().catch(() => null); return found ? reply(event, 200, found) : reply(event, 503, { error: "Open calls can't be read right now. Try again in a minute." }); }
+    if (event.queryStringParameters?.store) return reply(event, 200, await store.offer(userId, event.queryStringParameters.store === "phone"));
     if (epks && event.queryStringParameters?.epks) { const [list, fixes] = await Promise.all([epks.list(userId), epks.redesigns.status(userId)]); return reply(event, 200, { epks: list, fixes }); }
     if (profiles && event.queryStringParameters?.profile) return reply(event, 200, { fixes: await profiles.status(userId) });
     if (memory && SAVED_ID.test(wanted)) { const turns = await memory.savedChat(userId, wanted); return turns ? reply(event, 200, { id: wanted, turns }) : reply(event, 404, { error: "Not found" }); }
@@ -1139,6 +1143,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (method === "GET" && path === "/sigmund") return state(event, userId);
     if (method === "POST" && path === "/sigmund/chat") return chat(event, userId);
     if (method === "POST" && path === "/sigmund/forget") return forget(event, userId);
+    if (method === "POST" && path === "/sigmund/store") { const ok = await store.answer(userId, String(parse(event)?.answer || "")); return ok ? reply(event, 200, { ok: true }) : reply(event, 400, { error: "Bad request." }); }
     if (method === "POST" && path === "/sigmund/upload") {
       const body = parse(event) || {};
       if (!enabled || !docs) return reply(event, 403, { error: docWords(sigmundLanguage(body.language)).off });
