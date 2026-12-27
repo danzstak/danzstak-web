@@ -294,7 +294,7 @@
   // night shift and the security check in one row, closed when the page opens, open or closed kept on this device. The
   // closed row names what is inside and says how many red lines there are, so a red never hides behind the fold.
   const LOG_KEY = "danzstak_ops_logs_open";
-  const LOG_PARTS = [["opsSigNight", "Night shift"], ["opsSigSecurity", "Security check"], ["opsSigMentions", "New mentions"], ["opsSigBrand", "Names and brands"]];
+  const LOG_PARTS = [["opsSigNight", "Night shift"], ["opsSigMentions", "New mentions"], ["opsSigBrand", "Names and brands"]];
   // Sigmund, the finder: a folder like Logs (owner 18 Dec 2026: "Need to make the Sigmund admin page cleaner", "Two
   // boxes, rest folded"), closed on load, its open state kept on this device. The closed row says on or off.
   const FINDER_KEY = "danzstak_ops_finder_open";
@@ -511,42 +511,7 @@
     }
     // The morning security check (SIGMUND-SECURITY): the day's counts, whether it was saved, and the lines to look at,
     // red first. A fine line is only counted. Names are things (a role, a bucket, a setting's name, a port), never a value.
-    const security = state.security && typeof state.security === "object" ? state.security : null;
-    byId("opsSigSecurity").hidden = !security;
-    if (security) {
-      byId("opsSigSecurityLine").textContent = [
-        t("{day}: {red} red, {amber} to look at, {green} fine.", { day: day(security.date), red: number(security.red), amber: number(security.amber), green: number(security.green) }),
-        t(security.saved ? "Saved to his private store." : "Not saved: the save is switched off or didn't go through.")
-      ].join(" ");
-      const shown = (Array.isArray(security.lines) ? security.lines : []).filter(row => row && (row.state === "red" || row.state === "amber"));
-      byId("opsSigSecurityList").replaceChildren(...shown.map(row => {
-        const red = row.state === "red", item = el("li", `ops-sig__mention ops-sig__sec${red ? " ops-sig__sec--red" : ""}`);
-        item.append(el("span", "ops-sig__sec-head", `${t(red ? "Red" : "To look at")} · ${t(SECURITY_CHECKS[row.check] || String(row.check || ""))}`));
-        const detail = [
-          SECURITY_NOTES[row.note] ? t(SECURITY_NOTES[row.note]) : "",
-          red && typeof row.count === "number" && row.count > 0 ? t("{count} found", { count: number(row.count) }) : "",
-          (Array.isArray(row.names) ? row.names : []).map(String).join(", ")
-        ].filter(Boolean).join(" · ");
-        if (detail) item.append(el("span", "ops-sig__line", detail));
-        // "Was this you?" waits here for the owner's tap; a No can still become a Yes.
-        if (Array.isArray(row.ids) && row.ids.length) {
-          const status = el("p", "ops-codes__status"); status.setAttribute("role", "status");
-          const choice = (text, yes) => {
-            const button = el("button", "ds-btn ds-btn--quiet", t(text)); button.type = "button";
-            button.addEventListener("click", async () => {
-              if (busy) return;
-              busy = true;
-              try { if (await post({ action: "security_answer", check: row.check, ids: row.ids, yes, requestId: requestId() }, status)) await load(); }
-              catch { status.textContent = t("That didn't work. Try again."); }
-              finally { busy = false; }
-            });
-            return button;
-          };
-          item.append(choice("Yes, that was me", true), ...(row.note === "ASK" ? [choice("No, it wasn't me", false)] : []), status);
-        }
-        return item;
-      }));
-    }
+    drawSecurity(state.security);
     // The newest mentions he kept, each a link to the page on the site's own address, its own title and when.
     const mentions = Array.isArray(state.mentions) ? state.mentions : [];
     byId("opsSigMentions").hidden = !mentions.length;
@@ -567,6 +532,49 @@
     byId("opsSigList").replaceChildren(...tasks.map(row));
   }
 
+  // The morning security check (SIGMUND-SECURITY): the day's counts, whether it was saved, and the lines to look at,
+  // red first. A fine line is only counted. Names are things (a role, a bucket, a setting's name, a port), never a value.
+  // It sits first on the Watch tab, so it is drawn on its own when Admin opens (watch()) and again with the Sigmund tab.
+  function drawSecurity(given) {
+    const security = given && typeof given === "object" ? given : null;
+    byId("opsSigSecurityTitle").textContent = t("Security check");
+    byId("opsSigSecurity").hidden = !security;
+    byId("opsSigSecurity").classList.toggle("ops-watch-security--red", Boolean(security && Number(security.red) > 0));
+    if (!security) return;
+    byId("opsSigSecurityLine").textContent = [
+      t("{day}: {red} red, {amber} to look at, {green} fine.", { day: day(security.date), red: number(security.red), amber: number(security.amber), green: number(security.green) }),
+      t(security.saved ? "Saved to his private store." : "Not saved: the save is switched off or didn't go through.")
+    ].join(" ");
+    const shown = (Array.isArray(security.lines) ? security.lines : []).filter(row => row && (row.state === "red" || row.state === "amber"));
+    byId("opsSigSecurityList").replaceChildren(...shown.map(row => {
+      const red = row.state === "red", item = el("li", `ops-sig__mention ops-sig__sec${red ? " ops-sig__sec--red" : ""}`);
+      item.append(el("span", "ops-sig__sec-head", `${t(red ? "Red" : "To look at")} · ${t(SECURITY_CHECKS[row.check] || String(row.check || ""))}`));
+      const detail = [
+        SECURITY_NOTES[row.note] ? t(SECURITY_NOTES[row.note]) : "",
+        red && typeof row.count === "number" && row.count > 0 ? t("{count} found", { count: number(row.count) }) : "",
+        (Array.isArray(row.names) ? row.names : []).map(String).join(", ")
+      ].filter(Boolean).join(" · ");
+      if (detail) item.append(el("span", "ops-sig__line", detail));
+      // "Was this you?" waits here for the owner's tap; a No can still become a Yes.
+      if (Array.isArray(row.ids) && row.ids.length) {
+        const status = el("p", "ops-codes__status"); status.setAttribute("role", "status");
+        const choice = (text, yes) => {
+          const button = el("button", "ds-btn ds-btn--quiet", t(text)); button.type = "button";
+          button.addEventListener("click", async () => {
+            if (busy) return;
+            busy = true;
+            try { if (await post({ action: "security_answer", check: row.check, ids: row.ids, yes, requestId: requestId() }, status)) await watch(); }
+            catch { status.textContent = t("That didn't work. Try again."); }
+            finally { busy = false; }
+          });
+          return button;
+        };
+        item.append(choice("Yes, that was me", true), ...(row.note === "ASK" ? [choice("No, it wasn't me", false)] : []), status);
+      }
+      return item;
+    }));
+  }
+
   async function load() {
     const count = byId("opsSigTaskCount");
     try {
@@ -577,8 +585,19 @@
     } catch { count.textContent = t("Couldn't load. Try again."); }
   }
 
+  // Admin opens on Watch: fetch Sigmund's status once and draw only the security check there.
+  async function watch() {
+    try {
+      const response = await api("/ops/sigmund");
+      if (!response.ok) return;
+      const status = await response.json();
+      drawSecurity(status.security);
+    } catch {}
+  }
+
   window.danzstakOpsSigmund = {
     t,
+    watch,
     logWords: (action, note) => LOG[action] ? t(LOG[action], { name: connectorName(note) }) : "",
     open(reauth, given = {}) { if (typeof reauth === "function") askReauth = reauth; if (given && typeof given === "object") hooks = given; build(); load(); window.danzstakOpsSigmundArt?.open(askReauth); window.danzstakOpsSigmundOutreach?.open(askReauth); window.danzstakOpsPublicity?.open(); window.danzstakOpsSigmundProfile?.open(); window.danzstakOpsSigmundEval?.open(askReauth); }
   };

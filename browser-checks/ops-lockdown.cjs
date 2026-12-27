@@ -78,7 +78,7 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
         assert.deepEqual(await page.evaluate(() => [document.getElementById("opsLockNew").value, document.getElementById("opsLockAgain").value, document.getElementById("opsLockSetup").open]), ["", "", false], `${label}: the fields clear and the form folds`);
         assert.equal(await page.$eval("#opsLockStatus", line => line.textContent), it ? "Codice salvato." : "Code saved.");
         posts.length = 0;
-        assert.equal(await page.$eval("#opsLockdown", box => box.nextElementSibling?.id), "opsBody", `${label}: first on Watch, above the dashboard`);
+        assert.equal(await page.$eval("#opsLockdown", box => box.nextElementSibling?.id), "opsWatchTop", `${label}: first on Watch, above the security check and the dashboard`);
         assert.equal(await page.$eval("#opsLockTitle", title => title.textContent), it ? "Blocco" : "Lockdown");
         assert.equal(await page.$eval("#opsLockNow", line => line.textContent), it ? "Aperto: tutto funziona." : "Open: everything works.");
         const buttons = await page.$$eval("#opsLockButtons .ops-lockdown__btn", rows => rows.map(button => { const box = button.getBoundingClientRect(); return { key: button.dataset.lock, off: button.disabled, height: box.height, right: box.right }; }));

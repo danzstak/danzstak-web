@@ -756,14 +756,21 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!docs || !await docs.onFor(userId)) return reply(event, 403, { error: docWords(language).off, paid: true });
     const ask = cleanWork(body.work); if (!ask) return reply(event, 400, { error: say.ask });
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
-    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    // DanzStak's own two accounts are never charged for anything (owner 24 Dec), and a job is many steps: theirs use up no questions. The day's money stop above still holds.
+    const house = await Promise.resolve(onPlan(userId)).catch(() => false) === true;
+    if (!house && !await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try {
-      const result = await ai.complete({ purpose: "write", system: workSystem(language, day()), user: workWords(ask, fence), schema: WORK_SCHEMA, maxTokens: 3000 });
+      const result = await ai.complete({ purpose: "write", system: workSystem(language, day(), ask.hands), user: workWords(ask, fence), schema: WORK_SCHEMA, maxTokens: 3000 });
       await addCost(costCents(result)).catch(() => {});
       const next = checkWork(result.json, ask); if (!next) throw new Error("no next step");
-      return reply(event, 200, { ...next, asksLeftToday: await asksLeft(userId) });
+      // He looks something up on the web for the job; the member's browser opens what he picks.
+      const look = next.steps.at(-1)?.do === "search" ? next.steps.at(-1) : null, searcher = look ? await resolve(search) : null, found = [];
+      if (searcher) {
+        try { const hits = await searcher.search(look.text, 8); await addCost(SEARCH_CENTS).catch(() => {}); for (const item of hits) if (/^https:\/\//.test(item?.url || "") && !isAdultResult(item) && !isOwnCode(item) && found.length < 8) found.push({ label: clean(item.title, 120), href: item.url.slice(0, 1000), note: clean(item.snippet || item.description, 200) }); } catch (error) { log("sigmund job search failed", { reason: clean(error?.name || "error", 60) }); }
+      }
+      return reply(event, 200, { ...next, ...(look ? { found } : {}), asksLeftToday: await asksLeft(userId) });
     } catch (error) {
-      log("sigmund job step not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
+      log("sigmund job step not written", { reason: clean(error?.name || "error", 60) }); if (!house) await addAsk(userId, -1).catch(() => {});
       return reply(event, 502, { error: say.failed || say.off });
     }
   }

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=29">
+  <link rel="stylesheet" href="assets/ops.css?v=31">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
   <script src="assets/ops-sigmund-eval.js?v=3" defer></script>
@@ -25,10 +25,10 @@
   <script src="assets/ops-safety.js?v=1" defer></script>
   <script src="assets/ops-lockdown.js?v=1" defer></script>
   <script src="assets/ops-sigmund-art.js?v=6" defer></script>
-  <script src="assets/ops-sigmund.js?v=29" defer></script>
+  <script src="assets/ops-sigmund.js?v=30" defer></script>
   <script src="assets/ops-press.js?v=5" defer></script>
   <script src="assets/ops-campaigns.js?v=2" defer></script>
-  <script src="assets/ops.js?v=36" defer></script>
+  <script src="assets/ops.js?v=38" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=5">
 <script src="assets/ds-looks.js?v=1"></script>
 <script src="assets/rampify-conversions.js?v=1" defer></script>
@@ -339,7 +339,7 @@
           <p id="opsSigEvalState" class="ops-sig__line" aria-live="polite"></p>
           <div class="ops-ad__buttons"><button type="button" id="opsSigEvalRun" class="ds-btn ds-btn--go">Run the test</button></div>
         </div>
-        <!-- Logs (owner 18 Dec: "the logs need a folder"): mentions, names and brands, the night shift and the security check
+        <!-- Logs (owner 18 Dec: "the logs need a folder"): mentions, names and brands, and the night shift
              in one folder, closed when the page opens, like Connectors. A red line shows on the closed row. -->
         <div id="opsSigLogs" class="ops-codes__make ops-sig__connectors" hidden>
           <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigLogToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigLogBody"><span class="ops-sig__fold-text"><span id="opsSigLogTitle" class="ops-sig__fold-name">Logs</span><span id="opsSigLogSummary" class="ops-sig__fold-sum"></span><span id="opsSigLogRed" class="ops-sig__fold-red" hidden></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
@@ -356,17 +356,10 @@
             <p id="opsSigBrandNote" class="ops-sig__note">Web addresses that carry DanzStak or your names, from the public certificate logs. Your own sites show up here too, until you can mark them as yours. Open the certificate, not the address.</p>
             <ul id="opsSigBrandList" class="ops-sig__mentionlist"></ul>
           </div>
-          <!-- The morning security check (SIGMUND-SECURITY; CLAUDE.md daily routine steps 5 and 6): the day's counts and the
-               lines to look at, red first. Read only. Never a key's value, an address or a member's data. -->
           <div id="opsSigNight" class="ops-codes__make ops-sig__mentions" hidden>
             <h2 id="opsSigNightTitle" class="ops-section__title">Night shift</h2>
             <p id="opsSigNightLine" class="ops-sig__line"></p>
             <ul id="opsSigNightList" class="ops-sig__mentionlist"></ul>
-          </div>
-          <div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions" hidden>
-            <h2 id="opsSigSecurityTitle" class="ops-section__title">Security check</h2>
-            <p id="opsSigSecurityLine" class="ops-sig__line"></p>
-            <ul id="opsSigSecurityList" class="ops-sig__mentionlist"></ul>
           </div>
           </div>
         </div>
@@ -452,6 +445,15 @@
           <p id="opsLockCodeNote" class="ops-product__note"></p>
         </details>
       </section>
+      <!-- The morning security check sits first on the Watch tab (owner 27 Dec 2026: "i dont see security check in the admin"),
+           so a red line shows when Admin opens. Filled from GET /ops/sigmund by assets/ops-sigmund.js. -->
+      <div id="opsWatchTop" class="ops-watch-top">
+        <div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions ops-watch-security" hidden>
+          <h2 id="opsSigSecurityTitle" class="ops-section__title">Security check</h2>
+          <p id="opsSigSecurityLine" class="ops-sig__line"></p>
+          <ul id="opsSigSecurityList" class="ops-sig__mentionlist"></ul>
+        </div>
+      </div>
       <div id="opsBody"><div class="ops-skeleton" aria-hidden="true"></div><div class="ops-skeleton" aria-hidden="true"></div><div class="ops-skeleton" aria-hidden="true"></div></div>
       <p id="opsUpdated" class="ops-updated" aria-live="polite"></p>
     </main>

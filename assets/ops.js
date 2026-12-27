@@ -499,6 +499,8 @@
       if (!response.ok) throw new Error("summary");
       render(await response.json());
       api("/ops/reports").then(reply => reply.ok ? reply.json() : null).then(data => { if (data) reportBadge(data.open || 0); }).catch(() => {});
+      // The morning security check, first on Watch (owner 27 Dec 2026: "i dont see security check in the admin").
+      window.danzstakOpsSigmund?.watch?.();
     } catch {
       const again = el("button", "ds-btn ds-btn--go", t("Try again"));
       again.type = "button";
@@ -610,6 +612,7 @@
     byId("opsOutlets").hidden = name !== "outlets";
     byId("opsBody").hidden = !watch;
     window.danzstakOpsLockdown?.show(watch);
+    byId("opsWatchTop").hidden = !watch;
     byId("opsUpdated").hidden = !watch;
     byId("opsMembers").hidden = name !== "members";
     byId("opsLog").hidden = name !== "log";
