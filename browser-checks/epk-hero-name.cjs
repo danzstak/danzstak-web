@@ -48,7 +48,7 @@ const rgbOf = text => text.match(/[\d.]+/g).slice(0, 3).map(Number);
     return { onPicture, ground: grounds[0] || "rgb(11, 11, 12)", color: stops.length ? stops.join(" / ") : style.color, paint: stops.length ? stops : [style.color], tone: hero.dataset.nameTone || "", lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size, size: parseFloat(getComputedStyle(name).fontSize), overflow: name.scrollWidth > name.clientWidth + 1, pageOverflow: document.documentElement.scrollWidth > innerWidth };
   });
   try {
-    for (const look of ["techno", "punk", "metal", "house", "holiday"]) for (const width of [320, 390, 1280]) {
+    for (const look of ["techno", "punk", "metal", "house", "holiday", "newyear"]) for (const width of look === "newyear" ? [390] : [320, 390, 1280]) { // New Year all year round: "holiday" follows the calendar
       for (const [photo, backdrop] of [["white", [250, 250, 250]], ["black", [8, 8, 8]]]) {
         const label = `${look} ${width}px ${photo} photo`;
         const { page, context, errors } = await open(width, { artistName: "Eroticon", look, heroImage: `https://media.test/${photo}.png` });

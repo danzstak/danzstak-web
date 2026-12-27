@@ -9,7 +9,7 @@
 //
 // Records (tours table):
 //   <userId> / SIGMUND#CHAT    turns: JSON [{ role, text, confidence?, sources, cards, at }]   (kept 180 days after the last chat)
-//   <userId> / SIGMUND#NOTES   notes: JSON [{ id, text, at }]
+//   <userId> / SIGMUND#NOTES   notes: JSON [{ id, text, at, askOn? }]; askOn: a day (YYYY-MM-DD) he may ask about it, once
 //   <userId> / SIGMUND#SAVED   list: JSON [{ id, title, at }], newest first, SAVED_MAX at most (owner 2026-12-23: "or save a chat")
 //   <userId> / SIGMUND#SAVED#<id> turns: JSON, as in SIGMUND#CHAT; kept until the member deletes it
 //   sigmund-web / page#<sha256(url)>     url, title, text, readAt   (7 days)
@@ -67,6 +67,21 @@ export function createSigmundMemory({ db, commands, tableName, clock = Date.now 
     await writeNotes(userId, list);
     return list;
   }
+  // "Ask about later" (sigmund-manager.mjs): a note with the day he may ask, seen and deleted like any other.
+  async function addLater(userId, later) {
+    const text = cleanNote(later?.text), list = await notes(userId);
+    if (!text || !later.on || list.some(note => sameNote(text, note.text))) return null;
+    const next = [{ id: randomBytes(6).toString("hex"), text, at: new Date(clock()).toISOString(), askOn: later.on }, ...list].slice(0, NOTES_MAX);
+    await writeNotes(userId, next);
+    return next;
+  }
+  // Asked once, or too old to ask: gone. null when there was nothing to take away.
+  async function dropNotes(userId, ids) {
+    const list = await notes(userId), next = list.filter(note => !ids.includes(note.id));
+    if (next.length === list.length) return null;
+    await writeNotes(userId, next);
+    return next;
+  }
   async function forgetNote(userId, id) { const list = (await notes(userId)).filter(note => note.id !== id); await writeNotes(userId, list); return list; }
   // Chats the member asked to keep. The id comes from the words, so the same chat saved twice is one copy.
   async function savedList(userId) { return parse((await read(userId, MEMORY_KEYS.saved))?.list?.S, []); }
@@ -113,5 +128,5 @@ export function createSigmundMemory({ db, commands, tableName, clock = Date.now 
     return page;
   };
 
-  return { history, save, notes, addNotes, forgetNote, forgetChat, savedList, savedChat, saveChat, forgetSaved, forgetAll, cachedSearch, saveSearch, remembering };
+  return { history, save, notes, addNotes, addLater, dropNotes, forgetNote, forgetChat, savedList, savedChat, saveChat, forgetSaved, forgetAll, cachedSearch, saveSearch, remembering };
 }

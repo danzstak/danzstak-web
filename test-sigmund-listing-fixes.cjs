@@ -35,7 +35,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   assert.ok(kept.includes("Use the Booking Agent"), "the rest of the answer stays");
   assert.equal(S.dropInventedPlaces("The Worcester row on DanzStak lists Electric Haze.", [], "clubs near Boston"), "", "the Worcester row he cited is dropped");
   assert.equal(S.dropInventedPlaces("Try Electric Haze in Worcester.", [], ""), "Try Electric Haze in Worcester.", "a place not said to be on DanzStak is left to the other rules");
-  assert.match(rules, /out\.answer = dropInventedPlaces\(out\.answer, siteItems, question\);\n\s*if \(!out\.answer\)/, "applied before the answer goes out");
+  assert.match(rules, /out\.answer = dropInventedPlaces\(dropInsideNames\(out\.answer\), siteItems, question\);\n\s*if \(!out\.answer\)/, "applied before the answer goes out");
 
   // One radio station, one card: same website domain, or the same frequency in the same town.
   const radio = [

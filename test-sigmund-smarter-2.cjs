@@ -12,7 +12,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
 
   // Question 48: the French answer was cut off at 900 tokens; the write step now has room for 220 words in any language.
   assert.ok(S.ANSWER_MAX_TOKENS >= 1600);
-  assert.match(source, /schema: ANSWER_SCHEMA, maxTokens: ANSWER_MAX_TOKENS \}/);
+  assert.match(source, /schema: askAbout\.length \? withAsked\(ANSWER_SCHEMA\) : ANSWER_SCHEMA, maxTokens: writing \? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS \}/);
   assert.doesNotMatch(source, /maxTokens: 900/);
 
   // Question 37: a government's own page is read first and further in.
