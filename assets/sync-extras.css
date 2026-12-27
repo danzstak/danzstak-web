@@ -1,0 +1,24 @@
+/* SYNC extras (owner 2026-12-26): the bell beside the ⋮, Sigmund pinned at the top of Chats, the bottom bar that slides away. */
+.sync-bell{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;color:inherit;text-decoration:none;flex:0 0 auto}
+.sync-bell:hover,.sync-bell:focus-visible{background:rgba(15,23,42,.06)}
+.sync-bell-count{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e5484d;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--sync-surface,#f5f6fa)}
+.sync-bell-count[hidden]{display:none}
+.sync-sigmund-row{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid #e4e7ec;background:#fff;border-radius:14px;padding:10px 12px;margin:0 0 8px;cursor:pointer;color:inherit;font:inherit}
+.sync-sigmund-face{width:52px;height:52px;border-radius:999px;object-fit:cover;flex:0 0 auto}
+.sync-sigmund-copy{display:grid;gap:2px;min-width:0;flex:1 1 auto}
+.sync-sigmund-copy strong{font-size:17px;font-weight:600;line-height:22px}
+.sync-sigmund-copy span{font-size:15px;line-height:20px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync-sigmund-pin{flex:0 0 auto;font:700 11px/1 system-ui,sans-serif;letter-spacing:.04em;color:#c2410c;background:#fff1e6;border-radius:999px;padding:5px 8px}
+@media (max-width:760px){
+  /* The phone list used to stop at 360px (chat.css) and the page could not scroll, so chats past the first five or six were
+     out of reach. In the list view the page now scrolls the whole list, with room under the last chat for the bottom bar. */
+  body.messages-page:not(.is-conversation-open) .chat-list-panel{max-height:none!important;overflow:visible!important}
+  body.messages-page:not(.is-conversation-open) .chat-shell{overflow:visible!important}
+  /* The body was its own scroll box with overscroll-behavior:none (sync-shell.css), so a swipe on the list stopped there
+     and went nowhere. In the list view the page itself scrolls (html keeps overflow-x:clip, so nothing goes sideways). */
+  body.messages-page:not(.is-conversation-open){overflow:visible!important}
+  body.messages-page:not(.is-conversation-open) #conversationUsers{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .messages-page .ds-mobile-nav{transition:transform .22s ease}
+  .messages-page.sync-bars-away .ds-mobile-nav{transform:translateY(110%)}
+}
+@media (prefers-reduced-motion:reduce){.messages-page .ds-mobile-nav{transition:none}}
