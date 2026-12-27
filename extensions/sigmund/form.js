@@ -137,8 +137,8 @@
         if (group.fields.some(other => match.yours(about(other)) || /^(cc-|one-time-code|bday|sex|new-password|current-password|username)/.test(other.autocomplete || "")) || match.yours(label)) continue;
         if (isChoice(field) && group.fields.length > 1 || type === "select") {
           const options = type === "select" ? [...field.options].map(option => option.disabled || !option.value ? "" : option.text.trim()) : group.fields.map(optionText);
-          const found = match.choose(label, options, act, type === "checkbox" || field.multiple === true);
-          if (!field.disabled && !group.fields.some(other => other.disabled)) Object.assign(item, { fact: found.fact, picks: found.picks, value: found.picks.map(at => options[at]).join(", ") });
+          const found = match.choose(label, options, act, type === "checkbox" || field.multiple === true, Boolean(group.other && !group.other.value && !group.other.disabled));
+          if (!field.disabled && !group.fields.some(other => other.disabled)) Object.assign(item, { fact: found.fact, picks: found.picks, other: found.write ? group.other : null, write: found.write || "", value: found.write || found.picks.map(at => options[at]).join(", ") });
           continue;
         }
         if (!usable(field)) continue;
@@ -158,8 +158,8 @@
     // One song, one writer: a second row of writer boxes stays empty.
     const once = new Set(); if (mode === "royalty") for (const item of best) if (item.value) { if (once.has(item.fact)) item.value = ""; else once.add(item.fact); }
     const page = best.map(item => item.label).join("|"), gone = [...filled, ...yours].filter(item => item.page === page && !item.field.isConnected); filled = filled.filter(item => !gone.includes(item)); yours = yours.filter(item => !gone.includes(item));
-    for (const { field, fields, label, value, picks } of best) {
-      const item = { field, fields, label: label.slice(0, 120), value, page };
+    for (const { field, fields, label, value, picks, other, write } of best) {
+      const item = { field, fields, label: label.slice(0, 120), value, page, ...(write ? { other, write } : {}) };
       if (answered(item)) { const mine = TEXT.test(kind(field)) && gone.find(old => old.label === item.label && old.value === field.value); if (mine && !filled.some(old => old.field === field)) { filled.push({ ...item, value: mine.value }); mark(field, "#15803d"); } continue; } // the member's own words stay
       if (value && await place(item, picks)) { filled.push(item); mark(field, "#15803d"); continue; }
       item.value = ""; if (kind(field) === "file") item.types = photoTypes(field, item.label);
@@ -175,19 +175,20 @@
     if (kind(field) === "select") { item.was = [...field.options].flatMap((option, at) => option.selected ? [at] : []); item.picks = picks; select(field, picks); return true; }
     item.picks = picks; for (const at of picks) press(fields[at], "choice");
     for (let tries = 0; tries < 5 && !picks.every(at => isOn(fields[at])); tries += 1) await wait(60);
-    if (picks.every(at => isOn(fields[at]))) return true;
+    if (picks.every(at => isOn(fields[at]))) { if (item.write) put(item.other, item.write); return true; }
     for (const at of picks) if (isOn(fields[at])) press(fields[at], "choice"); // half an answer is none
     return false;
   }
   // Takes back only what he did; an answer the member changed since stays as they left it. Returns what he couldn't undo:
   // a box on a page the form threw away, a round button drawn by the site, a photo the site has already taken.
   function takeBack(items) {
-    return items.filter(({ field, fields, value, picks, was, file }) => {
+    return items.filter(({ field, fields, value, picks, was, file, other, write }) => {
       if (!field.isConnected) return true;
       if (file) { if (!field.files.length) return true; if (field.files[0].name === file.name && field.files[0].size === file.size) { field.value = ""; for (const name of ["input", "change"]) field.dispatchEvent(new Event(name, { bubbles: true })); } return false; }
       if (kind(field) === "select") { if ([...field.options].every((option, at) => option.selected === picks.includes(at))) select(field, was); return false; }
       if (picks) {
-        if (!fields.every((other, at) => isOn(other) === picks.includes(at))) return false;
+        if (write && other.value === write) put(other, "");
+        if (!fields.every((each, at) => isOn(each) === picks.includes(at))) return false;
         for (const at of picks) { if (kind(field) === "radio" && !native(field)) return true; if (kind(field) === "radio") choice(fields[at], false); else press(fields[at], "choice"); }
         return false;
       }
