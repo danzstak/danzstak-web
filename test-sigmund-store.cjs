@@ -1,7 +1,7 @@
 "use strict";
 // Sigmund's extension is in the Chrome Web Store (owner 27 Dec 2026: "the ext was published to chrome store", "Yes, tell new members"): a new member is
 // told once, a "Not now" stays with the account, and Sigmund no longer says he isn't there.
-const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), read = file => fs.readFileSync(file, "utf8");
+const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 (async () => {
   const S = await import("./infrastructure/auth-api/sigmund-store.mjs"), X = await import("./infrastructure/auth-api/sigmund-works.mjs"), M = await import("./infrastructure/auth-api/sigmund.mjs");
   // The account's side.
