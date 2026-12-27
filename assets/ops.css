@@ -367,3 +367,4 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__out-actions .ds-btn{min-height:44px;min-width:44px}
 .ds .ops-camp__stop{min-height:44px;min-width:44px;margin-top:8px}
 .ds .ops-sig__art-new{grid-template-columns:minmax(0,1fr);max-width:420px;margin-top:var(--ds-space-12)}
+.ds .ops-sig__fold-close{min-height:44px;margin-top:12px}
