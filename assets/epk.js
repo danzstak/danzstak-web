@@ -580,7 +580,9 @@
   function heroMeta(bits) { const line = document.createElement("p"); line.className = "epk-hero-meta"; bits.forEach((bit, index) => { if (index) line.append(text("span", " | ", "epk-hero-meta__gap")); line.append(text("span", bit)); }); return line; }
   function render(kit = {}) {
     preview.replaceChildren(); const hero = document.createElement("div"), body = document.createElement("div"); hero.className = "epk-hero"; body.className = "epk-body";
-    const chosen = epkLooks.has(kit.look) ? kit.look : "techno";
+    const picked = epkLooks.has(kit.look) ? kit.look : "techno";
+    // A holiday look picked by name goes back to the default look once its dates are over (owner 14 Dec: "goes back to default").
+    const chosen = seasons()?.inCloset?.(picked) ? "techno" : picked;
     const season = chosen === "holiday" || SEASON_LOOKS.includes(chosen) ? seasons()?.resolve(chosen) || null : null;
     // Every holiday and season look wears the holiday frame; its colours come from the season.
     const look = season || chosen === "holiday" ? "holiday" : chosen;
@@ -588,7 +590,7 @@
     if (document.body.classList.contains("public-mode")) document.body.dataset.epkLook = look;
     const home = resolveHometown(kit);
     applyHometown(look, home, season);
-    syncLookSwatches(chosen);
+    syncLookSwatches(picked);
     const publicDetails = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail:true, bookingPhone:true, technical:true, hospitality:true };
     const imageSource = value => /^(?:https:\/\/|blob:)/i.test(value || "") ? value : "";
     // The page shows a picture's small display copy when it has one; Download and the 8x10 print use the original (full).

@@ -58,7 +58,15 @@
     if (look === "holiday") return seasonFor(date);
     return byId(look);
   }
-  const api = Object.freeze({ SEASONS, IDS, byId, seasonFor, resolve, easter });
+  // The closet (owner 14 Dec 2026, asked what happens to an EPK that picked a holiday look by name: "goes back to
+  // default"). Holidays, not the four seasons: outside its own dates a holiday look picked by name shows the default
+  // look, Techno. The member's saved choice is kept as it is, so it comes back by itself on next year's dates.
+  const HOLIDAYS = Object.freeze(["christmas", "newyear", "valentine", "carnival", "halloween"]);
+  function inCloset(look, date = new Date()) {
+    if (!HOLIDAYS.includes(look)) return false;
+    return !inWindow(byId(look), new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())));
+  }
+  const api = Object.freeze({ SEASONS, IDS, HOLIDAYS, byId, seasonFor, resolve, inCloset, easter });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.danzstakEpkSeasons = api;
 })(typeof window !== "undefined" ? window : globalThis);

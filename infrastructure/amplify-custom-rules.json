@@ -140,11 +140,6 @@
     "status": "301"
   },
   {
-    "source": "/christmas.html/",
-    "target": "/christmas.html",
-    "status": "301"
-  },
-  {
     "source": "/uk.html/",
     "target": "/uk.html",
     "status": "301"
