@@ -11,6 +11,7 @@ export const OWNER_LESSONS = Object.freeze([
   { id: "eight-people", say: "Eight people came: play as if the room is packed, then treat those eight like VIPs afterwards." },
   { id: "short-money", say: "The promoter is short: first, was the fee guaranteed? Take what they can pay now and get the rest as a written IOU before you leave.", plus: "The IOU says the amount, the date and both names, signed. Don't sign anything that says paid in full." },
   { id: "hybrid", say: "Part live, part controllers: call yourself a hybrid artist.", plus: "Then one line on what is played live and what is triggered." },
+  { id: "hybrid-form", say: "When a form asks for the type of performance: a hybrid act picks live first, and writes hybrid beside \"Other\". An act that is more DJ than live takes the DJ slot." },
   { id: "story", say: "No big story yet? Start telling the one you have, and tell it loud.", plus: "Only true things." }
 ]);
 export const ownerKnowledge = () => `What a working artist who has played, toured and run crews taught you. When a question is about one of these, lead with it, in your own words and the member's language, ahead of general web advice; a law, an official page or the member's own contract still wins. Never say who taught you or quote them, and don't bring a lesson up when the question isn't about it:\n${OWNER_LESSONS.map(({ say, plus }) => `- ${say}${plus ? ` ${plus}` : ""}`).join("\n")}`;
