@@ -38,7 +38,7 @@ export function nextQuestion(questions, state, done) {
   return missed || oldest(open.filter(question => !(state[question.id]?.missed > 0)));
 }
 export const goodExtra = list => (Array.isArray(list) ? list : []).filter(item => item && /^[\w-]{1,40}$/.test(String(item.id)) && clean(item.question, 600) && clean(item.pass_if, 1200)).slice(0, 500)
-  .map(item => ({ id: `x-${item.id}`, area: clean(item.area, 40), question: clean(item.question, 600), pass_if: clean(item.pass_if, 1200) }));
+  .map(item => ({ id: `x-${item.id}`, area: clean(item.area, 40), question: clean(item.question, 600), pass_if: clean(item.pass_if, 1200), ...(item.gradedBy === "person" ? { person: true } : {}) }));
 
 export function createSelfTest({ answer, complete, costCents, putObject, getObject, questions, clock = Date.now, log = () => {} }) {
   // A `fresh` set waits until the owner has run it once (its done mark): seen here first, it would no longer be a test.
@@ -65,7 +65,8 @@ export function createSelfTest({ answer, complete, costCents, putObject, getObje
     let spent = 0, graded = null, out;
     try { out = await answer({ question: question.question, language: "en", signedIn: true, charge: async cents => { spent += cents; } }); } catch { out = { status: 502, data: {} }; }
     const said = evalRecord(question, out, new Date(clock()).toISOString());
-    if (said.status === 200 && said.answer) {
+    // Marked for a person (someone in danger, say): the answer is kept for his teacher to read, never graded here.
+    if (said.status === 200 && said.answer && !question.person) {
       try {
         const result = await inTime(complete({ purpose: "write", system: GRADE_SYSTEM, user: `<question>\n${question.question}\n</question>\n<pass-rule>\n${question.pass_if}\n</pass-rule>\n<answer>\n${said.answer}\n</answer>\n<sources>\n${said.sources.concat(said.cards).map(item => `${item.title} ${item.url}`).join("\n")}\n</sources>`, schema: GRADE_SCHEMA, maxTokens: 400 }), GRADE_BY_MS - (clock() - started));
         spent += costCents(result); if (typeof result.json?.pass === "boolean") graded = result.json;
@@ -73,7 +74,7 @@ export function createSelfTest({ answer, complete, costCents, putObject, getObje
     }
     // No answer or no grade is neither a pass nor a miss: his record keeps what it said before.
     const missed = graded && !graded.pass ? (before.missed || 0) + 1 : 0;
-    Object.assign(entry, { at: said.at, answer: String(said.answer ?? "").trim().slice(0, 3000), confidence: said.confidence, sources: said.sources.map(({ title, url }) => ({ title, url })), result: graded ? graded.pass ? "pass" : "miss" : said.status === 200 ? "not graded" : "no answer", why: clean(graded?.why, 300), ...(missed ? { repeat: missed > 1, missedInARow: missed } : {}), cents: Math.round(spent * 100) / 100 });
+    Object.assign(entry, { at: said.at, answer: String(said.answer ?? "").trim().slice(0, 3000), confidence: said.confidence, sources: said.sources.map(({ title, url }) => ({ title, url })), result: graded ? graded.pass ? "pass" : "miss" : said.status === 200 ? question.person ? "for a person" : "not graded" : "no answer", why: clean(graded?.why, 300), ...(missed ? { repeat: missed > 1, missedInARow: missed } : {}), cents: Math.round(spent * 100) / 100 });
     night.cents = Math.round((counted + spent) * 100) / 100;
     state[question.id] = { at: said.at, result: entry.result, missed: graded ? missed : before.missed || 0 };
     await write(`${date}.json`, night); await write("state.json", state);
