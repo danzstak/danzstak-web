@@ -305,6 +305,11 @@
     "status": "301"
   },
   {
+    "source": "/trademark.html/",
+    "target": "/trademark.html",
+    "status": "301"
+  },
+  {
     "source": "/show-pack.html/",
     "target": "/show-pack.html",
     "status": "301"
