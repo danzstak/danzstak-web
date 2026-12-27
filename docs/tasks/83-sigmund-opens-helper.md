@@ -18,7 +18,16 @@
 
 **He doesn't fill anything in there.** Read 27 Dec 2026: the USPTO's general terms name no ban on it, but the account agreement behind Trademark Center couldn't be opened, so `uspto.gov` is on his off list and the member gets copy buttons. To change that, a person reads that agreement after signing in. Owner, class, basis, signature and payment stay with the member either way.
 
-**Not built:** the trademark sheet beside the site, in the extension's panel.
+**Searching the name.** "if a user asks can they trade mark thier band name sigmund should open uspto and search the name" (owner, 26 Dec). The USPTO's search page takes no name in its address (tried 27 Dec), so a button under his answer copies the name and opens the page, on phones too. Only a name the member wrote. He helps read what they paste and never says a name is free.
+
+| Lang | Button | Owner's OK |
+|---|---|---|
+| en | Copy the name and open the USPTO search | waiting |
+| it | Copia il nome e apri la ricerca USPTO | waiting |
+| fr | Copier le nom et ouvrir la recherche USPTO | waiting |
+| es | Copiar el nombre y abrir la búsqueda de la USPTO | waiting |
+
+**Not built:** him typing the name in or reading the results on the screen; the trademark sheet beside the site, in the extension's panel.
 
 **Never by itself.** Chrome opens the panel only for a real tap, and refuses once anything has been waited for (tried in Chromium 159). So `background.js` opens it first, and the panel asks for the agreement, the EPK and the site.
 
