@@ -16,7 +16,11 @@
 
 "sigmund should know how to file trademarks"; "sigmund should open ext and fill out the forms". The lessons are in `sigmund-trademarks.mjs`. He writes the member's trademark sheet in the chat, and the button opens the trademark office's site.
 
-**He doesn't fill anything in there.** Read 27 Dec 2026: the USPTO's general terms name no ban on it, but the account agreement behind Trademark Center couldn't be opened, so `uspto.gov` is on his off list and the member gets copy buttons. To change that, a person reads that agreement after signing in. Owner, class, basis, signature and payment stay with the member either way.
+**He doesn't fill anything in there yet.** Read 27 Dec 2026: the account agreement, the terms and the user roles page have nothing against software. The account is for the member's sole use, the signature is theirs alone, and non-attorney filing companies may not prepare and file for others. Whether a paid helper counts as one is for a lawyer, so `uspto.gov` stays on his off list. The form is behind an identity-checked sign-in, so its boxes can't be seen or tested from here either.
+
+**The plan for filling** ("sigmund should filll out the forms correctly and then leave the user at pay uspto or quit the task", owner, 26 Dec): the member confirms each answer and signs in; he fills a page at a time from those answers and never guesses; the member reads and signs the declaration; he stops at the pay page. Quit is always there and submits nothing. Not built.
+
+**Not a lawyer** ("he is not a lawyer", owner, 26 Dec): he says so once, shows what each class covers, and the member picks. No predictions, no ruling on two names, no office actions.
 
 **Searching the name.** "if a user asks can they trade mark thier band name sigmund should open uspto and search the name" (owner, 26 Dec). The USPTO's search page takes no name in its address (tried 27 Dec), so a button under his answer copies the name and opens the page, on phones too. Only a name the member wrote. He helps read what they paste and never says a name is free.
 

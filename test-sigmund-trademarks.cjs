@@ -3,8 +3,8 @@
 const assert = require("node:assert/strict");
 (async () => {
   const T = await import("./infrastructure/auth-api/sigmund-trademarks.mjs"), S = await import("./infrastructure/auth-api/sigmund.mjs"), sites = require("./extensions/sigmund/sites.js"), told = T.trademarkKnowledge();
-  assert.equal(T.TRADEMARK_COURSE.length, 11); for (const item of T.TRADEMARK_COURSE) for (const from of item.from) assert.ok(from === "craft" || /^https:\/\/www\.(uspto\.gov|wipo\.int)\//.test(from), item.id);
-  for (const pattern of [/\$350 for each class/, /Never say a name is free/, /never choose the owner, the class or the filing basis/, /never sign or pay/, /UIBM in Italy/, /3 x \$350 = \$1,050/, /write \\?"you decide\\?" for owner, class and basis/, /under penalty of law/, /never asks for payment by phone/]) assert.match(told, pattern);
+  assert.equal(T.TRADEMARK_COURSE.length, 13); for (const item of T.TRADEMARK_COURSE) for (const from of item.from) assert.ok(from === "craft" || /^https:\/\/www\.(uspto\.gov|wipo\.int)\//.test(from), item.id);
+  for (const pattern of [/\$350 for each class/, /Never say a name is free/, /you are not a lawyer/, /The member decides whether to file, who owns it, the classes and the basis, signs and pays/, /never predict who would win/, /Would you like to file for the trademark/, /class 41, entertainment/, /refused as decoration/, /UIBM in Italy/, /3 x \$350 = \$1,050/, /write \\?"you decide\\?" for owner, class and basis/, /under penalty of law/, /never asks for payment by phone/]) assert.match(told, pattern);
   for (const q of ["how do i trademark my band name", "got a letter saying pay $980 to register my trademark or i lose it, is it real", "our trademark was registered july 2018", "come registro il nome della band in italia", "comment déposer le nom du groupe", "can i use ® on shirts"]) assert.ok(T.asksAboutTrademarks(q), q);
   for (const q of ["how do i press vinyl", "where do i register my songs", "how do i register for a festival", ""]) assert.ok(!T.asksAboutTrademarks(q), q);
   // The trademark office's site: opened, never filled, copy buttons only.
