@@ -9,8 +9,9 @@ const DESK = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 async function open(browser, { width, language = "en", offer = true, over = false }) {
   const context = await browser.newContext({ viewport: { width, height: 800 }, userAgent: width < 900 ? PHONE : DESK, hasTouch: width < 900, serviceWorkers: "block" }), said = [], errors = [];
   await context.addInitScript(([code, block]) => { localStorage.setItem("danzstak_language", code); if (block) document.addEventListener("DOMContentLoaded", () => { const box = document.createElement("dialog"); box.id = "other"; document.body.append(box); box.showModal(); }); }, [language, over]);
-  await context.route("https://chromewebstore.google.com/**", route => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Store</title>" }));
-  const page = await context.newPage(); page.on("pageerror", error => errors.push(error.message));
+  // The store's page is never opened here: the button is asked which address it wants (Edge on the runner closed itself on a made-up store page, 27 Dec).
+  await context.addInitScript(() => { window.__opened = []; window.open = (...args) => { window.__opened.push(args); return null; }; });
+  const page = await context.newPage(); page.on("pageerror", error => errors.push(error.message)); page.on("crash", () => console.error(`page crashed: ${width} ${language}`));
   await page.route("https://api.danzstak.com/**", route => {
     const request = route.request(), url = new URL(request.url());
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST" } });
@@ -27,18 +28,19 @@ const until = async (said, expected) => { for (let n = 0; n < 100 && said.length
 const BOX = ".ds-onboard--store";
 (async () => {
   fs.mkdirSync(shots, { recursive: true }); const browser = await chromium.launch({ headless: true, ...(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? {} : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge" }) });
+  let ended = false; browser.on("disconnected", () => { if (!ended) console.error("the browser closed by itself"); });
   try {
     await Promise.all([[320, "fr"], [360, "it"], [390, "en"], [430, "es"], [1280, "en"], [1280, "fr"], [1280, "it"], [1280, "es"]].map(async ([width, language]) => {
       const { context, page, said, errors } = await open(browser, { width, language }), box = page.locator(BOX); await box.waitFor({ timeout: 20000 });
       const fit = await box.evaluate(node => ({ out: node.getBoundingClientRect().left < 0 || node.getBoundingClientRect().right > innerWidth || node.scrollWidth > node.clientWidth, small: [...node.querySelectorAll("button")].filter(one => one.getBoundingClientRect().height < 44).length, logo: node.querySelector("img").complete && node.querySelector("img").naturalWidth > 0, buttons: node.querySelectorAll("button").length }));
       assert.deepEqual(fit, { out: false, small: 0, logo: true, buttons: width < 900 ? 1 : 2 }, `${width} ${language}`); await box.screenshot({ path: path.join(shots, `${width}-${language}.png`) });
       if (width < 900) { await box.locator("button").tap(); await box.waitFor({ state: "detached" }); await until(said, ["phone", { answer: "phone" }]); }
-      else if (language === "en") { const [tab] = await Promise.all([context.waitForEvent("page"), box.locator(".ds-go").click()]); await tab.waitForURL(/^https:\/\/chromewebstore\.google\.com\/detail\/sigmund-by-danzstak\/ceoclppblknajicldpimkajbgdodogon$/, { timeout: 20000 }); /* a new tab starts empty */ await until(said, ["computer", { answer: "added" }]); await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(2500); assert.equal(await box.count(), 0, "once"); assert.equal(said.length, 2); }
+      else if (language === "en") { await box.locator(".ds-go").click(); assert.deepEqual(await page.evaluate(() => window.__opened), [["https://chromewebstore.google.com/detail/sigmund-by-danzstak/ceoclppblknajicldpimkajbgdodogon", "_blank", "noopener"]]); await until(said, ["computer", { answer: "added" }]); await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(2500); assert.equal(await box.count(), 0, "once"); assert.equal(said.length, 2); }
       else { await page.keyboard.press("Escape"); await box.waitFor({ state: "detached" }); await until(said, ["computer", { answer: "no" }]); }
       assert.deepEqual(errors, []); await context.close();
     }));
     const quiet = await open(browser, { width: 1280, offer: false }); await quiet.page.waitForTimeout(3000); assert.equal(await quiet.page.locator(BOX).count(), 0); assert.deepEqual(quiet.said, ["computer"]); await quiet.context.close();
     const under = await open(browser, { width: 1280, over: true }); await under.page.waitForTimeout(3000); assert.equal(await under.page.locator(BOX).count(), 0, "not over another window"); await under.page.evaluate(() => document.getElementById("other").close()); await under.page.locator(BOX).waitFor({ timeout: 5000 }); await under.context.close();
     console.log("PASS A new member is told about Sigmund for Chrome once: five widths, four languages, the account remembers");
-  } finally { await browser.close(); }
+  } finally { ended = true; await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
