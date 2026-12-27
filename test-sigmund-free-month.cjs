@@ -56,5 +56,8 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
 
   assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /onPlan: async userId => isHouseAccount\(userId\)/);
   assert.equal((fs.readFileSync("assets/sigmund.js", "utf8").match(/leftMonth: n =>/g) || []).length, 4, "the panel says month in all four languages");
+  // The $30 account's price: in his answers only while it is on sale (owner 27 Dec 2026).
+  assert.equal(S.managerPriceRule(false).length, 0); assert.match(S.managerPriceRule(true)[0], /\$30 a month in all.*200 questions.*20 questions a month.*never promise/);
+  assert.equal([].concat(S.RULES).join(" ").includes("Artist Manager account is $30"), S.SIGMUND_MANAGER_SALE.on, "never quoted before it can be bought");
   console.log("PASS A free account's 20 questions a month: one count for the month, back on the 1st, house accounts keep the day");
 })().catch(error => { console.error(error); process.exitCode = 1; });
