@@ -21,6 +21,8 @@ const art = color => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 16
 
 async function newContext(browser, width, reducedMotion = "no-preference") {
   const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true, serviceWorkers: "block", reducedMotion });
+  // The page takes the slide-in off a tile once it ends, so a slow machine can look too late: note each tile's motion as it starts.
+  await context.addInitScript(() => { window.dailyMotion = {}; document.addEventListener("animationstart", event => { const id = event.target.dataset?.storyId; if (!id || !event.target.closest("#storiesRail")) return; const style = getComputedStyle(event.target); window.dailyMotion[id] = { name: event.animationName, duration: style.animationDuration, delay: style.animationDelay }; }, true); });
   await context.route(`${origin}/**`, route => {
     const url = new URL(route.request().url());
     if (url.pathname.startsWith("/__daily/")) return route.fulfill({ status: 200, contentType: "image/svg+xml", body: art(path.basename(url.pathname, ".svg")) });
@@ -44,6 +46,7 @@ async function newContext(browser, width, reducedMotion = "no-preference") {
 async function visit(page, { url = `${origin}/feed.html?view=feed`, reload = false } = {}) {
   if (reload) await page.reload({ waitUntil: "domcontentloaded" }); else await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelectorAll("#storiesRail .story[data-story-id]").length >= 5, null, { timeout: 10000 });
+  if (await page.evaluate(() => !matchMedia("(prefers-reduced-motion: reduce)").matches)) await page.waitForFunction(() => Object.keys(window.dailyMotion).length >= 5, null, { timeout: 10000 }).catch(() => {});
   return page.evaluate(() => {
     const rail = document.getElementById("storiesRail");
     const tiles = [...rail.querySelectorAll(".story[data-story-id]")];
@@ -51,7 +54,7 @@ async function visit(page, { url = `${origin}/feed.html?view=feed`, reload = fal
     return {
       order: tiles.map(tile => tile.dataset.storyId),
       ownFirst: Boolean(firstTile?.classList.contains("story-create")),
-      motion: tiles.map(tile => { const style = getComputedStyle(tile); return { name: style.animationName, duration: style.animationDuration, delay: style.animationDelay }; })
+      motion: tiles.map(tile => { const style = getComputedStyle(tile); return window.dailyMotion[tile.dataset.storyId] || { name: style.animationName, duration: style.animationDuration, delay: style.animationDelay }; })
     };
   });
 }
