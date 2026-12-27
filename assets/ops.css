@@ -368,3 +368,7 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-camp__stop{min-height:44px;min-width:44px;margin-top:8px}
 .ds .ops-sig__art-new{grid-template-columns:minmax(0,1fr);max-width:420px;margin-top:var(--ds-space-12)}
 .ds .ops-sig__fold-close{min-height:44px;margin-top:12px}
+/* The security check, first on the Watch tab (owner 27 Dec 2026). A red day gets a red edge. */
+.ds .ops-watch-top{margin:0 0 16px}
+.ds .ops-watch-security{border:1px solid var(--ds-border,#e4e7ec);border-radius:14px;padding:14px 16px}
+.ds .ops-watch-security--red{border-color:var(--ds-danger);box-shadow:inset 4px 0 0 var(--ds-danger)}
