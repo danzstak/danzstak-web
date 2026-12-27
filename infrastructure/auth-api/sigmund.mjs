@@ -47,9 +47,9 @@ import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from 
 // question (POST /sigmund/upload signs them; /sigmund/chat reads them with the question).
 
 export const SIGMUND_DAILY_ASKS = 30;
-// A free account's questions (owner 27 Dec 2026: "fee account give users 20 questions a month"). Off until the day the Artist Manager account
-// goes on sale (spec 73): until then there is nothing to move up to, so everyone keeps the daily number.
-export const SIGMUND_FREE_MONTH = Object.freeze({ asks: 20, on: false });
+// A free account's questions (owner 27 Dec 2026: "fee account give users 20 questions a month"). On with this update
+// (owner, same day: "With the next update"). The accounts that are never charged keep the daily number; a gift adds to it.
+export const SIGMUND_FREE_MONTH = Object.freeze({ asks: 20, on: true });
 export const SIGMUND_DAILY_CENTS = 1500; // everyone together, members and visitors to his open page (owner 2026-12-23: "keep it $15", "until danzstak get users"); past it Sigmund rests until tomorrow
 export const SIGMUND_QUESTION_MAX = 1000;
 export const SIGMUND_HISTORY_TURNS = 8;

@@ -35,7 +35,7 @@ const path = require("path");
     { url: "https://porn.example/x", title: "xxx porn", site: "porn.example", snippet: "adult" }
   ]; } };
   let user = "user_1", prompt = "PRIVATE-PROMPT-TEXT";
-  const make = options => S.createSigmund({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: async () => user, corsHeaders: origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {}, tableName: "Tours", llm: async () => llm, search: async () => search, loadPrompt: async () => prompt, clock: () => Date.UTC(2026, 11, 7, 12), log: (...args) => logs.push(args), dailyAsks: 3, ...options });
+  const make = options => S.createSigmund({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: async () => user, onPlan: async () => true, corsHeaders: origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {}, tableName: "Tours", llm: async () => llm, search: async () => search, loadPrompt: async () => prompt, clock: () => Date.UTC(2026, 11, 7, 12), log: (...args) => logs.push(args), dailyAsks: 3, ...options });
   let handler = make();
   const call = (method, route, body, origin = "https://danzstak.com") => handler({ requestContext: { http: { method } }, rawPath: route, headers: { origin }, body: body === undefined ? undefined : JSON.stringify(body) });
   const ask = (question, extra = {}) => call("POST", "/sigmund/chat", { question, language: "en", ...extra });

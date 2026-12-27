@@ -24,7 +24,7 @@ The rest is Claude's proposal.
 
 | | Free | Sigmund, $30 a month |
 |---|---|---|
-| Questions | **20 a month** (owner, 27 Dec: "fee account give users 20 questions a month"). Built, off; members have 30 a day until it is switched on | 300 a month (proposal). Eroticon and DanzStak keep the daily number |
+| Questions | **20 a month** (owner, 27 Dec: "fee account give users 20 questions a month"). On with the next update (owner, same day) | 300 a month (proposal). Eroticon and DanzStak keep the daily number |
 | Club pitches | Pay as today | 10 a month: the contact, the booking email and its one follow-up |
 | Files in Ask Sigmund | No. Pasting words still works | Yes: agreements, riders, statements, screenshots. Sigmund reads them and makes suggestions |
 | Flyers (owner 26 Dec: "this will be a paid feature of sigmund", "in the monthly plan") | No: Sigmund writes the flyer's words. Promoters selling tickets here keep their free ones | Yes: three to choose from each time (spec 79). Claude's proposal: 3 different flyers in 24 hours, counted on the server before the plan is sold |

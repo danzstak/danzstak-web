@@ -164,7 +164,7 @@ const fs = require("node:fs");
   r = await chat([`${own(7)}.pdf`]); assert.equal(r.statusCode, 404, "a file that was never uploaded");
   r = await chat([`${own(1)}.pdf`, `${own(1)}.pdf`]); assert.equal(r.statusCode, 403, "the same file twice");
   assert.equal(calls.length, 0, "no refused file reached the model");
-  assert.equal(json(await call("GET", "/sigmund")).asksLeftToday, 30, "a refused file costs no question");
+  assert.equal(json(await call("GET", "/sigmund")).asksLeftToday, 20, "a refused file costs no question");
 
   // --- An agreement: the same five things every time, in the file's own words (owner 25 Dec 2026), and here, not on a page of
   // its own (owner 26 Dec: "this page doesnt need to be a user can upload the agreement to sigmund and sigmund makes suggestions").

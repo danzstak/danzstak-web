@@ -1,9 +1,9 @@
 "use strict";
-// A free account's 20 questions a month (owner 27 Dec 2026, spec 73): off today; on, they last the month and come back on the 1st; house accounts keep the day.
+// A free account's 20 questions a month (owner 27 Dec 2026, spec 73): they last the month and come back on the 1st; house accounts keep the day.
 const assert = require("node:assert/strict"), fs = require("node:fs");
 (async () => {
   const S = await import("./infrastructure/auth-api/sigmund.mjs");
-  assert.equal(S.SIGMUND_FREE_MONTH.asks, 20); assert.equal(S.SIGMUND_FREE_MONTH.on, false, "off until the owner says so");
+  assert.equal(S.SIGMUND_FREE_MONTH.asks, 20); assert.equal(S.SIGMUND_FREE_MONTH.on, true, "on (owner: \"With the next update\")");
   class GetItemCommand { constructor(input) { this.input = input; } } class UpdateItemCommand extends GetItemCommand {}
   const make = more => {
     const box = new Map(), now = { at: Date.UTC(2026, 11, 28, 12) }, fails = { on: false };
@@ -21,7 +21,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   };
   const on = { freeMonth: { asks: 20, on: true }, onPlan: async who => who === "house" };
 
-  const off = make({}); assert.equal((await off.state("ana")).asksLeftToday, 30, "today: 30 a day"); assert.equal((await off.state("ana")).asksPeriod, undefined);
+  assert.equal((await make({}).state("ana")).asksLeftToday, 20, "as it runs: 20 a month"); const off = make({ freeMonth: { asks: 20, on: false } }); assert.equal((await off.state("ana")).asksLeftToday, 30, "switched off: 30 a day"); assert.equal((await off.state("ana")).asksPeriod, undefined);
 
   const a = make(on); let seen = await a.state("ana"); assert.equal(seen.asksLeftToday, 20); assert.equal(seen.asksPeriod, "month");
   for (let n = 1; n <= 20; n += 1) { if (n === 11) a.now.at += 86400000; const out = await a.ask("ana"); assert.equal(out.status, 200); assert.equal(out.asksLeftToday, 20 - n, "one count across the days"); }
@@ -46,5 +46,5 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
 
   assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /onPlan: async userId => isHouseAccount\(userId\)/);
   assert.equal((fs.readFileSync("assets/sigmund.js", "utf8").match(/leftMonth: n =>/g) || []).length, 4, "the panel says month in all four languages");
-  console.log("PASS A free account's 20 questions a month: off today, one count for the month, back on the 1st, house accounts keep the day");
+  console.log("PASS A free account's 20 questions a month: one count for the month, back on the 1st, house accounts keep the day");
 })().catch(error => { console.error(error); process.exitCode = 1; });
