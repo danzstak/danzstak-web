@@ -60,16 +60,20 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
       const agreed = Number(/VERSION = (\d+)/.exec(fs.readFileSync(path.join(folder, "agreed.js"), "utf8"))[1]); // the text this extension asks a yes to
       const facts = require(path.join(folder, "facts.js")), held = { act: facts.act(kit, "https://danzstak.com/e/night-shift"), release: facts.release(story), photos: facts.photos([{ name: "Live at the Crocodile", type: "image/jpeg", data: JPEG }, { name: "Logo", type: "image/png", data: PNG }]) };
       let injected = 0;
-      async function popup(address, keep = held, language = "en-US") {
+      async function popup(address, keep = held, language = "en-US", filled = false) {
         if (form.url() !== address) await form.goto(address);
         const page = await context.newPage(); await page.setViewportSize({ width, height: 600 }); page.on("pageerror", error => errors.push(error.message));
         await page.exposeFunction("inPage", async (files, source, args) => { for (const file of files) { injected += 1; await form.evaluate(fs.readFileSync(path.join(folder, file), "utf8")); } return source ? await form.evaluate(`(${source})(...${JSON.stringify(args)})`) : null; });
         await page.addInitScript(([keep, address, language, agreed]) => {
           Object.defineProperty(navigator, "language", { get: () => language });
           const kept = JSON.parse(sessionStorage.getItem("kept") || JSON.stringify(keep));
-          window.chrome = { storage: { local: { get: async () => ({ agreed }) }, session: { get: async () => kept, remove: async keys => { for (const key of [keys].flat()) delete kept[key]; sessionStorage.setItem("kept", JSON.stringify(kept)); } } }, tabs: { query: async () => [{ id: 1, url: address }] }, scripting: { executeScript: async ({ files = [], func, args = [] }) => [{ result: await window.inPage(files, func ? String(func) : "", args) }] } };
+          window.chrome = { runtime: { sendMessage: async () => ({}) }, storage: { onChanged: { addListener() {} }, local: { get: async () => ({ agreed }) }, session: { get: async () => kept, remove: async keys => { for (const key of [keys].flat()) delete kept[key]; sessionStorage.setItem("kept", JSON.stringify(kept)); } } }, tabs: { query: async () => [{ id: 1, url: address }] }, scripting: { executeScript: async ({ files = [], func, args = [] }) => [{ result: await window.inPage(files, func ? String(func) : "", args) }] } };
         }, [keep, address, language, agreed]);
-        await page.goto("https://ext.example/popup.html"); await page.locator("#form h1, #form p").first().waitFor(); return page;
+        await page.goto("https://ext.example/popup.html"); await page.locator("#talk h1").waitFor();
+        // He opens to his chat (27 Dec 2026); the form is under it. A form he already filled opens by itself, so only a folded one is tapped.
+        if (filled) { await page.locator("#form .rows").first().waitFor(); return page; } // it must show without a tap
+        await page.waitForTimeout(150); if (!await page.locator("details.tools").evaluate(node => node.open)) await page.locator("details.tools > summary").click();
+        await page.locator("#form h1, #form p").first().waitFor(); return page;
       }
       const value = id => form.locator(`#${id}`).inputValue(), untouched = async () => { assert.equal(await form.evaluate(() => window.sent), undefined, "never submitted"); assert.equal(await form.evaluate(() => window.clicks), undefined, "never clicked"); };
 
@@ -85,7 +89,7 @@ const APPLY = ["a", "b", "c", "e", "f", "g", "h", "i", "j"];
       await page.locator(".row.yours", { hasText: "Favourite colour" }).click(); await form.waitForFunction(() => document.activeElement?.id === "q"); await untouched();
 
       // Opened again: the same list. Undo takes back only what he typed.
-      await page.close(); page = await popup("https://festival.example/apply"); await page.getByText("Filled in (9)").waitFor();
+      await page.close(); page = await popup("https://festival.example/apply", held, "en-US", true); await page.getByText("Filled in (9)").waitFor();
       await form.locator("#b").fill("Somebody else"); await page.getByRole("button", { name: "Undo all" }).click(); await page.getByText("Undone.").waitFor();
       assert.deepEqual(await Promise.all(APPLY.map(value)), ["", "Somebody else", "", "", "", "", "", "", ""]); assert.equal(await value("d"), "my own number"); assert.equal(await form.locator("#a").evaluate(node => node.style.outline), ""); await untouched(); await page.close();
 
