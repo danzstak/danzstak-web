@@ -14,7 +14,7 @@ A small new script, `opener.js`, runs on all of DanzStak's own pages. It says th
 
 ## Before members have it
 
-- The words, in four languages, need the owner's OK.
+- Words OK'd by the owner, 26 Dec San Francisco time ("Words are OK").
 - The owner uploads 2.3.0 to the Chrome Web Store with the listing in `extensions/sigmund/store/LISTING.md`. There is no store link yet, so he can't give one; add it to his words once there is.
 - Part of the Artist Manager account from the day that goes on sale (spec 73).
 
