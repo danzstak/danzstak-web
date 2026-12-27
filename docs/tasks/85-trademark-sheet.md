@@ -18,9 +18,10 @@
 
 Rules the owner sent through the teacher, 26 Dec 2026: "No Tailored Legal Advice. Neither your software's AI nor your staff can advise a user on legal strategy—such as whether their mark is legally protectable, which specific International Classes legally cover their business, how to overcome a USPTO Office Action, or how to draft patent claims to maximize legal scope." And: "clear in the disclaimer i think the user needs to tick this box before sigmund starts filling out the form", with "You must clearly state in your Terms of Service and user interface that your platform is not a law firm, does not provide legal advice, and does not create an attorney-client relationship."
 
-- **The box** is empty at first and nothing on the sheet starts without it. The time and the version of the words are kept with the sheet, on the device. Form filling, once built, needs its own tick, kept with the account.
+- **The box is for the extension** ("this is for the extentioin", owner, 26 Dec, through the teacher), not this page. Built together with the form filling: empty at first, asked for each new application, nothing filled before it, kept with the account, the time and the version of the words. The owner OK'd its English words ("yes the tick box words are ok"): "DanzStak and Sigmund are not a law firm. Sigmund does not give legal advice, and using him does not create an attorney-client relationship. I choose what to file, and I check, sign and pay for it myself." Button: "I understand, start".
+- **This page says it** in plain text at the top, with a link to the Terms.
 - **Terms 8E** says the same, live only when this is merged with the owner's OK.
 - **The page** shows the USPTO's list the same way to everyone; nothing is ticked first and no order is suggested.
 - **In code:** a trademark answer that says "you should file", "covers your business", "is protectable", "good chance" and the like, in any of the four languages, is written again once; what still slips through is taken out (`adviceIn`, `withoutAdvice`). It catches set phrases, not every way of saying it.
 
-**Waiting for the owner's OK:** the box, Terms 8E, and the words changed since 27 Dec. Not read by a lawyer, in any language.
+**Waiting for the owner's OK:** Terms 8E, and the words changed since 27 Dec. Not read by a lawyer, in any language.

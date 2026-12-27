@@ -7,4 +7,3 @@
 .tm-sum{margin:0;font-size:26px;font-weight:800;line-height:32px;font-variant-numeric:tabular-nums}
 .tm-gap{margin:0;font-size:16px;line-height:22px;color:var(--ds-muted)}
 @media (min-width:600px){.tm-dates{grid-template-columns:1fr 1fr}}
-.tm-agree{align-items:flex-start}.tm-agree .tm-pick__words{font-size:16px;line-height:23px}
