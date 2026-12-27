@@ -37,17 +37,21 @@ export function doublesOf(posts, pageId) {
 }
 
 // store: get(userId, key) → object | null; put(userId, key, value); take(userId, key) → the value, removed in the same step, or null.
-export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, isHouse = () => false, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
+export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, isHouse = () => false, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, closed = async () => "", pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) }), go = location => ({ statusCode: 302, headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" }, body: "" });
   async function keys(userId) { const found = await secret().catch(() => null); if (!found?.appId || !found.appSecret || !/^[a-f0-9]{64}$/.test(found.tokenKey || "")) return null; return found.open === true || isHouse(userId) || await isOwner(userId) ? found : null; }
+  // While the owner's lockdown switch closes what leaves DanzStak (sigmund-lockdown.mjs) nothing is written to Meta; reading and taking a post back still work.
+  async function open() { if (await closed("en")) throw Object.assign(new Error("closed for now"), { name: "LockdownClosed", code: 0 }); }
   // One call to Meta. The token goes in the body or a header-safe query on graph.facebook.com only; an error keeps Meta's number, never its text.
   async function graph(path, { method = "GET", token = "", app, params = {} } = {}) {
+    if (method === "POST") await open();
     const query = new URLSearchParams(params); if (token) { query.set("access_token", token); query.set("appsecret_proof", createHmac("sha256", app.appSecret).update(token).digest("hex")); }
     const url = `${GRAPH}${path}`, response = await fetchImpl(method === "POST" ? url : `${url}?${query}`, { method, redirect: "error", signal: AbortSignal.timeout(8000), ...(method === "POST" ? { headers: { "content-type": "application/x-www-form-urlencoded" }, body: query.toString() } : {}) }), data = await response.json().catch(() => ({}));
     if (!response.ok || data.error) { const error = new Error("facebook refused"); error.code = Number(data.error?.code || response.status); throw error; } return data;
   }
   // A picture for a scheduled post, sent as the file itself: no address of the member's private folder leaves DanzStak.
   async function photo(path, { token, app, file, params }) {
+    await open();
     const form = new FormData(); for (const [name, value] of Object.entries({ ...params, access_token: token, appsecret_proof: createHmac("sha256", app.appSecret).update(token).digest("hex") })) form.set(name, value); form.set("source", new Blob([file.bytes], { type: file.type }), file.type === "image/png" ? "picture.png" : "picture.jpg");
     const response = await fetchImpl(`${GRAPH}${path}`, { method: "POST", redirect: "error", signal: AbortSignal.timeout(12000), body: form }), data = await response.json().catch(() => ({})); if (!response.ok || data.error || !data.id) { const error = new Error("facebook refused"); error.code = Number(data.error?.code || response.status); throw error; } return data;
   }
@@ -131,6 +135,8 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
     if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
     if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
     const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
+    // Asked before anything is started, so a list of posts never stops halfway.
+    const shut = ["apply", "undo", "schedule", "move"].includes(ask.action) || ask.action === "commenters" && ask.on === true ? await closed(body.language) : ""; if (shut) return reply(event, 503, { error: shut, code: "LOCKDOWN" });
     try {
       if (ask.action === "status") return reply(event, 200, await status(userId, app));
       if (ask.action === "pick") { const kept = await store.get(userId, PAGE_KEY), page = kept?.until > clock() && kept.choices?.find(item => item.id === ask.id); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, page); return reply(event, 200, await status(userId, app)); }

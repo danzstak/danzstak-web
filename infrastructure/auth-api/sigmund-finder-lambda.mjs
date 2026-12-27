@@ -20,9 +20,10 @@ import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
 import { createBrandStep } from "./sigmund-brand.mjs";
 import { CALLS_KEY, createGigStep } from "./sigmund-gigs.mjs";
+import { WORK_CLOSED } from "./sigmund-lockdown.mjs";
 import { isSecurityEvent } from "./sigmund-security.mjs";
 import { addRun, parseNight } from "./sigmund-night.mjs";
-import { securityRunFromAws } from "./sigmund-security-aws.mjs";
+import { auditAws, securityRunFromAws } from "./sigmund-security-aws.mjs";
 import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, createWebMentionStep, mergeChanges, mergeMentioned, queuePickups } from "./sigmund-watch.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
@@ -633,6 +634,8 @@ export function createFinderHandler(deps) {
     let connectors = { off: [], unread: false };
     try { connectors = { off: connectorsOff(connectorStates(await built.store.connectors())), unread: false }; } catch { connectors = { off: [], unread: true }; }
     const on = name => !connectors.unread && !connectors.off.includes(name);
+    // The owner's lockdown switch at read only: the night run saves nothing and makes no call. Unread: the run goes on, as before.
+    if (on("aws-audit") && typeof built.lockdown === "function" && await built.lockdown().catch(() => 0) >= WORK_CLOSED) { console.log("Sigmund finder run", { stopped: "LOCKDOWN" }); return { ok: true, stopped: "LOCKDOWN" }; }
     const judging = on("judge");
     const clock = deps.clock || Date.now, log = (message, name) => console.warn(message, { errorName: name });
     // The inbox (finder.md Part 8): its key is read, and its reader built, only while its switch is on. No key: the step
@@ -692,6 +695,8 @@ async function buildFromAws(env) {
     buckets: { brain: env.BRAIN_BUCKET || "danzstak-sigmund-private", contacts: env.CONTACTS_BUCKET || "" }
   });
   return {
+    // Read through his read-only audit role, the one the morning check uses.
+    lockdown: async () => (await auditAws(env)).lockdown(),
     store,
     // No key: no search adapter, and the run says NO_SEARCH_KEY (sigmund-finder.mjs). An empty stand-in made every search
     // look like one that found nothing.

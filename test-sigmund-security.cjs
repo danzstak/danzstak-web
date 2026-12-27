@@ -38,7 +38,7 @@ function healthy() {
       refusals: async () => ({ today: 30, week: 210 }),
       ownerGroup: async () => ["owner-username"],
       ownerIds: async () => ["owner-username", "owner-sub"],
-      adminLog: async () => [{ action: "give_credits", by: "owner-sub", accountId: "a" }, { action: "redeem_code", by: "member-1", accountId: "member-1" }, { action: "founding_gift", by: "signup", accountId: "member-2" }],
+      lockdown: async () => 0, adminLog: async () => [{ action: "give_credits", by: "owner-sub", accountId: "a" }, { action: "redeem_code", by: "member-1", accountId: "member-1" }, { action: "founding_gift", by: "signup", accountId: "member-2" }],
       sesIdentities: async region => (region === "us-east-1" ? [{ region, name: "danzstak.com", type: "DOMAIN", dkim: "SUCCESS" }, { region, name: "someone" + "@" + "example.org", type: "EMAIL_ADDRESS", dkim: "" }] : []),
       securityGroups: async region => [{ region, name: "default", rules: [{ world: false, ports: "all" }] }],
       functions: async region => (region === "us-west-1" ? [{ name: "DANZSTAK-Auth-API", settings: { SESSIONS_TABLE: "DANZSTAK-Sessions", STRIPE_SECRET_NAME: "danzstak/stripe/secret-key" } }] : []),
