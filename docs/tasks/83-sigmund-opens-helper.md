@@ -16,7 +16,7 @@
 
 "sigmund should know how to file trademarks"; "sigmund should open ext and fill out the forms". The lessons are in `sigmund-trademarks.mjs`. He writes the member's trademark sheet in the chat, and the button opens the trademark office's site.
 
-**He doesn't fill anything in there yet.** Read 27 Dec 2026: the account agreement, the terms and the user roles page have nothing against software. The account is for the member's sole use, the signature is theirs alone, and non-attorney filing companies may not prepare and file for others. Whether a paid helper counts as one is for a lawyer, so `uspto.gov` stays on his off list. The form is behind an identity-checked sign-in, so its boxes can't be seen or tested from here either.
+**He doesn't fill anything in there yet.** Read 27 Dec 2026: the account agreement, the terms and the user roles page have nothing against software. The account is for the member's sole use, the signature is theirs alone, and non-attorney filing companies may not prepare and file for others. The owner sees him as a self-help form tool ("its the same as legalzoom", 26 Dec, through the teacher, who told them the risk; no lawyer has looked). `uspto.gov` stays on his off list until filling is built and the owner says yes. The form is behind an identity-checked sign-in, so its boxes can't be seen or tested from here either.
 
 **The plan for filling** ("sigmund should filll out the forms correctly and then leave the user at pay uspto or quit the task", owner, 26 Dec): the member confirms each answer and signs in; he fills a page at a time from those answers and never guesses; the member reads and signs the declaration; he stops at the pay page. Quit is always there and submits nothing. Not built.
 
@@ -26,10 +26,10 @@
 
 | Lang | Button | Owner's OK |
 |---|---|---|
-| en | Copy the name and open the USPTO search | waiting |
-| it | Copia il nome e apri la ricerca USPTO | waiting |
-| fr | Copier le nom et ouvrir la recherche USPTO | waiting |
-| es | Copiar el nombre y abrir la búsqueda de la USPTO | waiting |
+| en | Copy the name and open the USPTO search | ok, 27 Dec 2026 |
+| it | Copia il nome e apri la ricerca USPTO | ok, 27 Dec 2026 |
+| fr | Copier le nom et ouvrir la recherche USPTO | ok, 27 Dec 2026 |
+| es | Copiar el nombre y abrir la búsqueda de la USPTO | ok, 27 Dec 2026 |
 
 **Not built:** him typing the name in or reading the results on the screen; the trademark sheet beside the site, in the extension's panel.
 
