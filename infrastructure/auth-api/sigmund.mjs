@@ -27,7 +27,7 @@ import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
 import { COMICS, asksAboutComics } from "./sigmund-comics.mjs";
 import { HIDDEN_RULE, asksAboutSafety, hideSecrets, safetyKnowledge } from "./sigmund-safety.mjs";
-import { ADVICE_SCHEMA, ADVICE_SYSTEM, TRADEMARK_RULE, adviceIn, asksAboutTrademarks, trademarkKnowledge, withoutAdvice } from "./sigmund-trademarks.mjs";
+import { ADVICE_SCHEMA, ADVICE_SYSTEM, SENTENCES, TRADEMARK_RULE, adviceIn, asksAboutTrademarks, trademarkKnowledge, withoutAdvice } from "./sigmund-trademarks.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
@@ -103,6 +103,10 @@ export const RULES = [
   HIDDEN_RULE,
   "When you say there are two ways, give a first step for both: naming one and skipping it is half an answer (nightly self-test, 26 Dec 2026).",
   "A rights or royalties question that names no country (a cover song, a sample, who collects): say which country each rule you give is for, say that elsewhere the local collecting society usually handles it, and ask where the artist is. In Spain, SGAE is a member of BIEM, the international body of mechanical rights societies: say to ask SGAE what a cover needs, and nothing more about it from memory (biem.org, read 26 Dec 2026).",
+  "What DanzStak costs, asked in general (\"what's this gonna cost me\"): first what is free (joining, the EPK builder, pitching an open call), then the fee as <help> gives it, who pays it and that the total shows before paying, then one or two paid things with their Help prices.",
+  "$3.65 is the whole price of one booking email, the fee in it. Never multiply it and never add a fee to it: emails bought in one order pay the $1 once, so 10 in one order are $27.50 in all. For any other number say one is $3.65, more in one order cost less each, and Buy credits shows the total.",
+  "A deal or a contract someone put in front of them: say what worries you, what it could cost them and what to ask for. Never say whether to sign, not even \"I wouldn't sign it\".",
+  "In a message for them to copy, a blank is words in brackets ([your share], [how many years]), never a number in brackets.",
   "Never give a club's or promoter's booking email or phone: say The Stage shows how to reach them, and that the venue contact unlock in Help shows one venue's booking contact.",
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
   "When you say how many <danzstak> items fit the question, first decide which ones fit, then give the number of the ones you name; never state a number and correct it later in the answer (eval 20 Dec set 3, #137: \"Four ... That's three, not four\"). The About N count covers the whole place, and the genre when its line names one, so it can be more than the items you see: say \"about N\" for the count and name only the items that fit; never call an item by that genre unless its facts list it, and never say an item fits and then that it doesn't (eval 20 Dec set 5, #267). Never put a number on part of a list (\"Four are checked or found as follows\" before five names): just list them (eval 20 Dec set 9, #489).",
@@ -162,6 +166,7 @@ export const HELP_PICKS = 3;
 export const CLASSIFY_SYSTEM = [
   "You sort questions sent to Sigmund, the indie guide on DanzStak (a community for independent artists: EPKs, booking, touring, shops, events, SYNC chat). Sigmund helps with everything indie and every kind of art: music, books, film and video, live performance of every sort, visual art, photography, design, fashion, crafts and making of every kind, and stage work and crew of every kind.",
   "music: true when the question is about indie creative work of any kind: music and musicians; books, writing, self-publishing, poetry, zines and comics; film, video, documentaries, music videos and film festivals; live performance of every sort (gigs, theatre, comedy, dance, spoken word, drag, circus, performance art, festivals, touring); visual art of every kind (painting, drawing, illustration, sculpture, street art, tattoo, digital art, animation), photography, design and fashion; crafts and making of every kind (jewellery, ceramics, woodwork, leather, textiles, glass, candles, trinkets, handmade goods), pricing and selling them, commissions, craft fairs, markets and galleries; stage work and crew of every kind (stagehands, carpenters, riggers, sound engineers and front of house, monitors, lighting design and programming, video and LED walls, backline techs, stage managers, production and tour managers, wardrobe, hair and make-up, props, scenic and set building, pyro and special effects, load-in and load-out, stage plots, input lists, riders, power from the generators to the controllers in the venue (generators, shore power, distro, three-phase, cam-lok, grounding, cable runs, motor controllers and chain hoists, lighting consoles and DMX networks, sound consoles and system processing, show control, the venue's house systems), safety, unions such as IATSE and how crew get hired, paid and certified); funding, grants, crowdfunding, merch, promotion and the business of any of these; and also the music business, gigs, gear, production, promotion, publishing (music publishing and book publishing, including books by or about artists), copyright, trademarks and band or label names, licensing (a track, a sample, a cover, an image, a photo, artwork, a video, a font), royalties of every kind (mechanical, performance, neighbouring rights, sync, streaming, book royalties) and collecting societies, or DanzStak itself. Every question about using DanzStak is true: posts, comments, profiles, photos, videos, Mix, The Roll, Dailies, SYNC chat and calls, Tribes, events, the Bazaar and shops, EPKs, booking, newsletters, accounts, sign-in, settings, privacy, payments, deleting or changing anything. A short follow-up in a conversation about DanzStak or music is true. When in doubt, true. false only for things with nothing to do with creative work or DanzStak (cooking, homework, politics, medical, coding, and so on).",
+  "Artist management is music too, even with no word of music in it: a band or an artist asking about their work, money, time, day job, rest or falling out ('should we quit our jobs', 'we are late on everything') means music: true.",
   "When the member wants to apply, enter, register or sign up somewhere, or have a form filled in, `search` looks for that organisation's own page with the form (its name, then 'official application form' or 'sign up').",
   "search: a short web search query for almost every question: music, books, film, live performance, the industry, publishing, licensing, royalties, a venue, a festival, a label, a person, a law, a fee, a deadline, prices, news, how-to. Sigmund surfs the web to answer well, so search unless the question is only about how to use DanzStak itself. Write it in the language the pages are most likely in.",
   "site: what to look up in DanzStak's own database, or kind \"none\". DanzStak's database comes first: whenever the question names or asks for places, acts or items (or how many there are), pick the kind. clubs (venues to play), promoters, record_shops, radio (radio stations), outlets (press: magazines, blogs, newspapers, podcasts), epks (artists' press kits: an act, a genre or a town), shop (items for sale: records, merch, gear). query: the words to match (a name, a genre, an item); place: the town, city, region or country asked about, else empty. When the question names one club, promoter, shop or station (even to ask for its email or booker), pick its kind and put its name in query.",
@@ -378,6 +383,9 @@ export async function readTopPages(reader, items, { pages = READ_PAGES, chars = 
 // question got the off-topic line).
 export const MUSIC_BUSINESS = /\b(contracts?|gigs?|bookings?|venues?|promoters?|royalt(y|ies)|record labels?|tours?|riders?|setlists?|set lists?)\b/i;
 
+// Work, money and life, asked by an act ("should we quit our jobs", test 15 #800): that is artist management.
+export const BAND_LIFE = /(?<![\p{L}\p{N}])(?:(?:quit|quitting|leave|leaving|keep|keeping|give up|giving up) (?:my|our|the|a) (?:day |full[- ]time |regular )?jobs?|day jobs?|(?:lasciare|lascio|lasciamo|mollare|mollo|molliamo) il (?:mio |nostro )?lavoro|(?:quitter|quitte|quittons|lâcher|lâche|lâchons) (?:mon|notre|nos|le) (?:travail|boulot|job)s?|(?:dejar|dejo|dejamos|dejemos) (?:mi|nuestro|nuestros|el) (?:trabajo|curro)s?|burn(?:ed|t)? ?out)(?![\p{L}\p{N}])/iu;
+
 // Does the question (or the talk so far) name DanzStak or one of its parts? Then it is on topic, whatever the sorter said.
 const DANZSTAK_WORDS = /\b(danz\s*stak|danzstack|dansstak|sync|mix|the roll|dailies|tribes?|bazaar|epk|sigmund|pivot|music hq|newsletters?|my (post|posts|profile|account|shop|page|photo|photos|video|videos|comment|comments|story|stories|password|email|data))\b/i;
 export function aboutDanzStak(question, history = []) {
@@ -493,7 +501,7 @@ export function withHelpAsks(language, question, items) {
 const INSIDE = "<\\/?(?:help|web|danzstak|flyers|epk|ask-about|member-notes|conversation|question|now|help-index|desk|brief|given|known|draft|tired)>";
 export function dropInsideNames(answer) {
   const text = String(answer || ""), inside = new RegExp(INSIDE, "i"); if (!inside.test(text)) return text;
-  const left = text.split(/\n/).map(line => inside.test(line) ? (line.match(/[^.!?]+[.!?]*\s*/g) || [line]).filter(part => !inside.test(part)).join("").trimEnd() : line).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const left = text.split(/\n/).map(line => inside.test(line) ? (line.match(SENTENCES) || [line]).filter(part => !inside.test(part)).join("").trimEnd() : line).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return left || text.replace(new RegExp(INSIDE, "gi"), "").replace(/ {2,}/g, " ").trim();
 }
 
@@ -504,8 +512,9 @@ export function dropInsideNames(answer) {
 const ON_DANZSTAK = /\b(on|in) DanzStak\b|\bDanzStak(?:'s)? (?:directory|listings?|database|rows?)\b|\b(?:row|listing) on DanzStak\b/i;
 const NOT_NAMES = new Set(["DanzStak", "Sigmund", "The", "A", "An", "Help", "SYNC", "EPK", "EPKs", "Bazaar", "Booking", "Agent", "Tour", "Manager", "Signal", "Mix", "Roll", "Pivot", "Stage", "Admin", "I", "It", "They", "There", "This", "That", "These", "Those", "You", "Your", "We", "Yes", "No", "If", "When", "Only", "Here", "On", "In", "For", "And", "But", "Or", "So", "AI"]);
 const plainWords = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-export function dropInventedPlaces(answer, siteItems = [], question = "") {
-  const known = plainWords(`${siteItems.map(item => `${item?.title || ""} ${item?.subtitle || ""} ${item?.facts || ""}`).join(" ")} ${question}`);
+// `help`: the Help answers he was given: a button they name ("What's on your mind?") is no invented place.
+export function dropInventedPlaces(answer, siteItems = [], question = "", help = []) {
+  const known = plainWords(`${help.map(item => `${item?.q || ""} ${item?.a || ""}`).join(" ")} ${siteItems.map(item => `${item?.title || ""} ${item?.subtitle || ""} ${item?.facts || ""}`).join(" ")} ${question}`);
   const keep = sentence => {
     if (!ON_DANZSTAK.test(sentence)) return true;
     const names = (sentence.match(/\b[A-Z][\p{L}0-9'&.-]*(?:\s+[A-Z][\p{L}0-9'&.-]*)*/gu) || [])
@@ -513,7 +522,7 @@ export function dropInventedPlaces(answer, siteItems = [], question = "") {
       .filter(name => name.length > 1);
     return names.every(name => ` ${known} `.includes(` ${plainWords(name)} `));
   };
-  return String(answer || "").split(/\n/).map(line => (line.match(/[^.!?]+[.!?]*\s*/g) || [line]).filter(keep).join("").trimEnd())
+  return String(answer || "").split(/\n/).map(line => (line.match(SENTENCES) || [line]).filter(keep).join("").trimEnd())
     .join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
@@ -556,8 +565,11 @@ export function namedSources(text, names = []) {
   })).join("\n");
 }
 const nameOf = item => { if (item?.kind !== "web") return item?.kind === "help" ? "DanzStak Help" : clean(item?.title, 80); try { return item.site || new URL(item.url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+// "[15]% commission, a [1] year term": a number in a message to copy, not a source (test 15, #798: it became "-%" and "DanzStak Help year"). It stays, without the brackets.
+const AMOUNTS = /(?<=[$€£]\s?)\[(\d{1,2})\]|\[(\d{1,2})\](?=\s?%|[ -](?:percent|per cent|years?|months?|weeks?|days?|hours?|per cento|ann[oi]|mes[ei]|settiman[ae]|giorn[oi]|or[ae]|pour cent|ans|années?|mois|semaines?|jours?|heures?|por ciento|años?|meses|semanas?|días?|horas?)(?![\p{L}\p{N}]))/giu;
+export const keepAmounts = text => String(text || "").replace(AMOUNTS, (whole, one, two) => one || two);
 export function cleanAnswer(raw, sourceCount, given = []) {
-  const answer = clean(namedSources(String(raw?.answer || "").replace(/\r/g, ""), given.map(nameOf)), 4000).replace(/https?:\/\/\S+/g, "").replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  const answer = clean(namedSources(keepAmounts(raw?.answer).replace(/\r/g, ""), given.map(nameOf)), 4000).replace(/https?:\/\/\S+/g, "").replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   const sources = [...new Set((Array.isArray(raw?.sources) ? raw.sources : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= sourceCount))].slice(0, 6);
   // No cited source, no "checked": he is never surer than what he can show (Part 21, point 0).
   const said = CONFIDENCE.includes(raw?.confidence) ? raw.confidence : "guess";
@@ -968,7 +980,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const today = localDay(clock(), memberTimeZone(timeZone)), wantsDesk = classify.json?.desk === true || asksForWeek(question);
       const desk = ownDesk && userId && wantsDesk ? await ownDesk(userId, today).catch(() => null) : null;
       const office = siteNow && userId && (happening || asksForNumbers(question)) ? await siteNow.office(userId).catch(() => null) : null;
-      if (!happening && !office && !mine && !wantsDesk && !callList && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !helpItems.length && !picked.length && !courses) {
+      if (!happening && !office && !mine && !wantsDesk && !callList && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
         await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
         return { status: 200, data: { answer: OFF_TOPIC[helpLanguage(language)], sources: [], offTopic: true, asksLeftToday: await left() } };
@@ -1064,13 +1076,14 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         if (check) { spent += costCents(check); const looked = applyCheck(out.answer, check.json); out.answer = looked.emptied ? "" : looked.text; log("sigmund writing checked", { removed: looked.removed, tired: tired.length }); }
       }
       // No tailored legal advice on trademarks (owner 26 Dec 2026): written again once, and what still slips through comes out.
-      const advice = courses.includes(TRADEMARK_RULE) ? adviceIn(out.answer) : [];
+      // He may come to a class by himself, with no word of it in the question ("just pick the class for me", test 15): then his own lines about a class are read.
+      const aside = !courses.includes(TRADEMARK_RULE), advice = adviceIn(out.answer, aside);
       if (advice.length) {
         const again = await inTime(ai.complete({ purpose: "extract", system: ADVICE_SYSTEM, user: `<advice>\n${advice.map(fence).join("\n")}\n</advice>\n<draft>\n${fence(out.answer)}\n</draft>`, schema: ADVICE_SCHEMA, maxTokens: ANSWER_MAX_TOKENS }), LOOK_BY_MS - (clock() - started)).catch(() => null);
         if (again) spent += costCents(again);
-        out.answer = withoutAdvice(clean(again?.json?.answer, 4000) || out.answer) || say.failed; log("sigmund trademark advice", { lines: advice.length, rewritten: Boolean(again) });
+        out.answer = withoutAdvice(clean(again?.json?.answer, 4000) || out.answer, aside) || say.failed; log("sigmund trademark advice", { lines: advice.length, rewritten: Boolean(again) });
       }
-      out.answer = dropInventedPlaces(dropInsideNames(out.answer), siteItems, question);
+      out.answer = dropInventedPlaces(dropInsideNames(out.answer), siteItems, question, helpList);
       if (!out.answer) throw new Error("The answer was empty.");
       if (files.length) out.answer = withNotLegal(out.answer, result.json?.deal === true, language);
       await charge(spent).catch(() => {});
