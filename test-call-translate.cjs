@@ -41,6 +41,7 @@ const vm = require("node:vm");
   const db = { send: async command => {
     const input = command.input, k = keyOf(input.Key);
     if (command instanceof GetItemCommand) return { Item: table.get(k) };
+    if (/^SET starter/.test(input.UpdateExpression)) { table.set(k, { starter: input.ExpressionAttributeValues[":starter"], expiresAt: input.ExpressionAttributeValues[":expires"] }); return {}; }
     const item = table.get(k) || {}, field = input.ExpressionAttributeNames["#field"], amount = Number(input.ExpressionAttributeValues[":amount"].N), room = Number(input.ExpressionAttributeValues[":room"].N);
     if (item[field] && Number(item[field].N) > room) throw Object.assign(new Error("no"), { name: "ConditionalCheckFailedException" });
     item[field] = { N: String(Number(item[field]?.N || 0) + amount) };
@@ -116,6 +117,32 @@ const vm = require("node:vm");
   assert.equal((await call("POST", "/call-translate/stream", { language: "fr" })).status, 429);
   const trialItem = [...table.entries()].find(([k]) => k.endsWith("|trial"));
   assert.ok(trialItem && !trialItem[1].expiresAt, "the trial counter never expires");
+
+  // Owner 2026-12-26: "both users dont need translation minutes". The starter pays; the person who allows spends nothing.
+  signedIn = "member-1"; // no minutes left: can't start
+  assert.equal((await call("POST", "/call-translate/pass", {})).data.code, "minutes", "a starter with no minutes gets no pass");
+  signedIn = "starter";
+  result = await call("POST", "/call-translate/pass", {});
+  assert.equal(result.status, 200);
+  const pass = result.data.pass;
+  assert.match(pass, /^[a-f0-9]{32}$/);
+  signedIn = "member-1"; // the other person, with no minutes of their own
+  assert.equal((await call("POST", "/call-translate/stream", { language: "fr" })).status, 429, "without the pass their own minutes count");
+  assert.equal((await call("POST", "/call-translate/stream", { language: "fr", pass })).status, 200, "with the starter's pass they can stream");
+  assert.equal((await call("POST", "/call-translate/text", { texts: ["Hello"], from: "en", to: "fr", pass })).status, 200, "and read captions");
+  for (let i = 0; i < 3; i += 1) assert.equal((await call("POST", "/call-translate/minute", { pass })).status, 200);
+  signedIn = "starter";
+  assert.equal((await call("GET", "/call-translate")).data.minutesLeft, FREE_TRIAL_MINUTES, "the other phone's minute calls spend nothing");
+  for (let i = 0; i < FREE_TRIAL_MINUTES; i += 1) await call("POST", "/call-translate/minute", {});
+  signedIn = "member-1";
+  assert.equal((await call("POST", "/call-translate/minute", { pass })).data.code, "minutes", "when the starter runs out, it stops for both");
+  assert.equal((await call("POST", "/call-translate/stream", { language: "fr", pass: "0".repeat(32) })).data.code, "pass", "an unknown pass is refused");
+  assert.equal((await call("POST", "/call-translate/stream", { language: "fr", pass: "not-a-pass" })).data.code, "pass", "a malformed pass is refused");
+  signedIn = "starter2";
+  const pass2 = (await call("POST", "/call-translate/pass", {})).data.pass;
+  now += 4 * 3600 * 1000;
+  signedIn = "member-1";
+  assert.equal((await call("POST", "/call-translate/stream", { language: "fr", pass: pass2 })).data.code, "pass", "a pass ends after 3 hours");
   // Characters too.
   signedIn = "member-2";
   const long = "a".repeat(500);
