@@ -9092,13 +9092,22 @@ const sigmundProfile = createSigmundProfile({
 // margin.
 async function hourly() {
   const start = Date.now();
-  const erase = await accountEraser.eraseDue({ deadline: start + 12000 });
-  let payouts = null;
-  try { payouts = await shopRelease.releaseDue({ deadline: start + 18000 }); }
-  catch (error) { console.error("Shop payouts failed", { errorName: error?.name || "Error" }); }
-  let ticketPayouts = null;
-  try { ticketPayouts = await ticketRelease.releaseDue({ deadline: start + 19000 }); }
-  catch (error) { console.error("Ticket payouts failed", { errorName: error?.name || "Error" }); }
+  // Read only on the owner's lockdown switch (owner 27 Dec 2026, "yes pause both"): paying sellers and deleting accounts
+  // wait until the site is opened again, then carry on where they left off. Nothing is lost; each run picks up what is due.
+  let lockLevel = 0;
+  try { lockLevel = await lockdown.lockdownLevel(); } catch { lockLevel = 0; }
+  const paused = lockLevel >= 3 ? { paused: "lockdown" } : null;
+  const erase = paused || await accountEraser.eraseDue({ deadline: start + 12000 });
+  let payouts = paused;
+  if (!paused) {
+    try { payouts = await shopRelease.releaseDue({ deadline: start + 18000 }); }
+    catch (error) { console.error("Shop payouts failed", { errorName: error?.name || "Error" }); }
+  }
+  let ticketPayouts = paused;
+  if (!paused) {
+    try { ticketPayouts = await ticketRelease.releaseDue({ deadline: start + 19000 }); }
+    catch (error) { console.error("Ticket payouts failed", { errorName: error?.name || "Error" }); }
+  }
   let signups = null;
   if (Date.now() < start + 20000) {
     try { signups = await signupTimeout.run({ deadline: start + 23000 }); }
