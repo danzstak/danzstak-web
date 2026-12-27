@@ -12,6 +12,14 @@
 
 **Owner, 26 Dec 2026, through his teacher:** "sigmund should open a website and fill out any form for the users approval". Asked to apply, register or sign up somewhere, he looks for the organisation's own page. The server hands over that page only when he cited it (`form` in the answer), and where the extension is, Ask Sigmund shows the same button with the site's name. The rest is as for a pasted link: Start, he fills it in, the member checks and presses Submit. Needs the Auth API deploy.
 
+## Trademarks (owner, 26 Dec 2026, through his teacher)
+
+"sigmund should know how to file trademarks"; "sigmund should open ext and fill out the forms". The lessons are in `sigmund-trademarks.mjs`. He writes the member's trademark sheet in the chat, and the button opens the trademark office's site.
+
+**He doesn't fill anything in there.** Read 27 Dec 2026: the USPTO's general terms name no ban on it, but the account agreement behind Trademark Center couldn't be opened, so `uspto.gov` is on his off list and the member gets copy buttons. To change that, a person reads that agreement after signing in. Owner, class, basis, signature and payment stay with the member either way.
+
+**Not built:** the trademark sheet beside the site, in the extension's panel.
+
 **Never by itself.** Chrome opens the panel only for a real tap, and refuses once anything has been waited for (tried in Chromium 159). So `background.js` opens it first, and the panel asks for the agreement, the EPK and the site.
 
 A small new script, `opener.js`, runs on all of DanzStak's own pages. It says the extension is there and passes on that one tap; it reads nothing. No new permission.
