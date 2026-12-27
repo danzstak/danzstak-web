@@ -24,4 +24,4 @@ Rules the owner sent through the teacher, 26 Dec 2026: "No Tailored Legal Advice
 - **The page** shows the USPTO's list the same way to everyone; nothing is ticked first and no order is suggested.
 - **In code:** a trademark answer that says "you should file", "covers your business", "is protectable", "good chance" and the like, in any of the four languages, is written again once; what still slips through is taken out (`adviceIn`, `withoutAdvice`). It catches set phrases, not every way of saying it.
 
-**Waiting for the owner's OK:** Terms 8E, and the words changed since 27 Dec. Not read by a lawyer, in any language.
+The owner OK'd Terms 8E and the sheet's changed English words on 26 Dec ("yes"). Not read by a lawyer, in any language; nobody else has checked the translations.
