@@ -75,8 +75,15 @@
     query.delete("next"); try { history.replaceState(history.state, "", `${location.pathname}${query.size ? `?${query}` : ""}${location.hash}`); } catch { /* the address keeps it */ }
     const node = document.getElementById(id); if (!node) return;
     if (!node.getClientRects().length && document.body.classList.contains("epk-guided")) document.getElementById("showAllFields")?.click();
-    // After the builder's own scroll and focus.
-    setTimeout(() => { const target = node.closest("label") || node; node.focus({ preventScroll: true }); target.classList.add("ds-first-here"); target.scrollIntoView({ block: "center" }); }, 400);
+    // After the builder's own scroll and focus. What loads late above it can push it away on a slow phone, so it is brought back for a few seconds,
+    // until they touch the page: from then on the scroll is theirs.
+    setTimeout(() => {
+      const target = node.closest("label") || node, show = () => target.scrollIntoView({ block: "center", behavior: "instant" }), mine = ["wheel", "touchstart", "pointerdown", "keydown"];
+      node.focus({ preventScroll: true }); target.classList.add("ds-first-here"); show();
+      const until = Date.now() + 8000, timer = setInterval(() => { const { top, bottom } = target.getBoundingClientRect(); if (Date.now() > until) stop(); else if (top < 0 || bottom > innerHeight && top > innerHeight / 2) show(); }, 250);
+      function stop() { clearInterval(timer); for (const name of mine) window.removeEventListener(name, stop); }
+      for (const name of mine) window.addEventListener(name, stop, { passive: true });
+    }, 400);
   }
   window.danzstakSigmundFirstJob = Object.freeze({ offer, address, brought });
   if (onEpk) { if (window.danzstakEpkBuilderLoaded) point(); else window.addEventListener("danzstak:epk-builder-loaded", () => setTimeout(point, 0), { once: true }); }
