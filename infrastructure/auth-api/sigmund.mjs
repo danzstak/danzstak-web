@@ -341,6 +341,13 @@ export const OFFICIAL_PAGE_CHARS = 8000;
 export const isOfficialPage = item => { try { return /(^|\.)(gov\.uk|gov|europa\.eu|gouv\.fr|gc\.ca|canada\.ca|gov\.au|govt\.nz)$/i.test(new URL(item?.url).hostname); } catch { return false; } };
 const safeHost = url => { try { return new URL(url).hostname.toLowerCase(); } catch { return ""; } };
 export const officialFirst = items => [...items.filter(isOfficialPage), ...items.filter(item => !isOfficialPage(item))];
+// Better pages first (his teacher, 26 Dec 2026: he cited Grokipedia and sales blogs on deal questions): governments, universities and the
+// bodies themselves, then trade press and law sites, then the rest, then blogs. An AI-written encyclopedia only when nothing else came.
+const BODIES = /(^|\.)(edu|ac\.uk|wipo\.int|themlc\.com|soundexchange\.com|ascap\.com|bmi\.com|sesac\.com|harryfox\.com|songtrust\.com|siae\.it|soundreef\.com|sacem\.fr|gema\.de|gvl\.de|prsformusic\.com|ppluk\.com|sgae\.es|musiciansunion\.org\.uk|afm\.org|sagaftra\.org|americanbar\.org|danzstak\.com)$/i;
+const PRESS = /(^|\.)(billboard\.com|pollstar\.com|variety\.com|musicbusinessworldwide\.com|completemusicupdate\.com|musically\.com|iqmagazine\.com|musicweek\.com|rollingstone\.com|hypebot\.com|digitalmusicnews\.com|residentadvisor\.net|ra\.co|pitchfork\.com|nolo\.com|justia\.com|findlaw\.com|reuters\.com|apnews\.com|bbc\.co\.uk|bbc\.com|theguardian\.com|nytimes\.com|npr\.org)$/i;
+const COPIED = /(^|\.)grokipedia\.com$/i;
+const pageRank = item => { const host = safeHost(item?.url); return isOfficialPage(item) || BODIES.test(host) ? 0 : PRESS.test(host) ? 1 : /^blog\.|\/blogs?(\/|$)/i.test(String(item?.url || "").replace(/^https?:\/\//i, "")) ? 3 : 2; };
+export const betterPages = items => { const real = items.filter(item => !COPIED.test(safeHost(item?.url))); return (real.length ? real : items).map((item, at) => [pageRank(item), at, item]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(row => row[2]); };
 export async function readTopPages(reader, items, { pages = READ_PAGES, chars = PAGE_CHARS, ms = READ_MS } = {}) {
   const read = Promise.all(items.slice(0, pages).map(async item => {
     try {
@@ -496,6 +503,19 @@ export function dropInventedPlaces(answer, siteItems = [], question = "") {
 // only when it holds fewer; a list with lines under its lines, or with headings in it, stays as he wrote it.
 const NUMBERS = { en: "two three four five six seven eight nine ten", it: "due tre quattro cinque sei sette otto nove dieci", fr: "deux trois quatre cinq six sept huit neuf dix", es: "dos tres cuatro cinco seis siete ocho nueve diez" };
 const HERE_ARE = [["en", /\b(here are|these are)( the)? (\d{1,2}|LIST)\b/i], ["it", /\b(ecco)( i| le| gli)? (\d{1,2}|LIST)\b/i], ["fr", /\b(voici)( les)? (\d{1,2}|LIST)\b/i], ["es", /\b(aquí tienes|aquí van|aquí están|estos son|estas son)( los| las)? (\d{1,2}|LIST)(?![\p{L}\p{N}])/iu]].map(([lang, shape]) => [NUMBERS[lang].split(" "), new RegExp(shape.source.replace("LIST", NUMBERS[lang].split(" ").join("|")), shape.flags)]);
+// "1) ... 2) ... 3) ..." run together in one paragraph (his teacher, 26 Dec 2026, an Italian answer): one line each. Short ones stay in the sentence.
+export function splitListed(answer) {
+  return String(answer).split("\n").map(line => {
+    for (const mark of [")", "."]) {
+      const at = []; let from = 0;
+      for (let n = 1; n < 21; n += 1) { const found = new RegExp(`(^|\\s)${n}\\${mark}\\s+(?=${mark === "." ? "\\p{Lu}" : "\\S"})`, "u").exec(line.slice(from)); if (!found) break; at.push(from + found.index + found[1].length); from += found.index + found[0].length - 1; }
+      if (at.length < (mark === "." ? 3 : 2)) continue;
+      const items = at.map((start, i) => line.slice(start, at[i + 1]).trim()); if (items.reduce((sum, item) => sum + item.length, 0) / items.length < 40) continue;
+      const lead = line.slice(0, at[0]).trim(); return [...(lead ? [lead] : []), ...items].join("\n");
+    }
+    return line;
+  }).join("\n");
+}
 export function countListed(answer) {
   const lines = String(answer).split("\n"), item = /^(?:[-•*]|\d{1,2}[.)])\s+\S/, at = lines.findIndex(line => item.test(line)); if (at < 1) return answer;
   let end = at, count = 0; for (; end < lines.length; end += 1) { const line = lines[end]; if (item.test(line)) { if (/:\s*$/.test(line)) return answer; count += 1; } else if (/^\s+\S/.test(line)) return answer; else if (line.trim()) break; }
@@ -523,7 +543,7 @@ export function cleanAnswer(raw, sourceCount, given = []) {
   // No cited source, no "checked": he is never surer than what he can show (Part 21, point 0).
   const said = CONFIDENCE.includes(raw?.confidence) ? raw.confidence : "guess";
   const confidence = said === "checked" && !sources.length ? "likely" : said;
-  return { answer: countListed(answer), sources, confidence, form: sources.includes(Number(raw?.form)) ? Number(raw.form) : 0, mark: clean(raw?.mark, 80), gap: GAP_TOPICS.includes(raw?.gap) ? raw.gap : "" };
+  return { answer: countListed(splitListed(answer)), sources, confidence, form: sources.includes(Number(raw?.form)) ? Number(raw.form) : 0, mark: clean(raw?.mark, 80), gap: GAP_TOPICS.includes(raw?.gap) ? raw.gap : "" };
 }
 
 function costCents(result) {
@@ -913,12 +933,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (searcher) {
         try {
           const known = memory ? await memory.cachedSearch(query) : null;
-          if (known) webItems = known.filter(item => item?.url && !isAdultResult(item) && !isOwnCode(item)).slice(0, 5);
+          if (known) webItems = betterPages(known.filter(item => item?.url && !isAdultResult(item) && !isOwnCode(item))).slice(0, 5);
           else {
             const found = await searcher.search(query, 8);
             spent += SEARCH_CENTS;
             if (memory) await memory.saveSearch(query, found.filter(item => item?.url));
-            webItems = found.filter(item => item?.url && !isAdultResult(item) && !isOwnCode(item)).slice(0, 5);
+            webItems = betterPages(found.filter(item => item?.url && !isAdultResult(item) && !isOwnCode(item))).slice(0, 5);
           }
         } catch { webItems = []; }
       }
