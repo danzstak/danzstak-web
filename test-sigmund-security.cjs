@@ -322,7 +322,15 @@ const find = (report, check) => report.lines.find(item => item.check === check);
     const tasks = read("infrastructure/auth-api/sigmund-tasks.mjs");
     assert.match(tasks, /security: securitySummary\(settings\?\.securityLast\?\.S\),/);
     const html = read("ops.html"), page = read("assets/ops-sigmund.js");
-    assert.match(html, /<div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions" hidden>/, "hidden until there is a report");
+    assert.match(html, /<div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions ops-watch-security" hidden>/, "hidden until there is a report");
+    // First on the Watch tab (owner 27 Dec 2026), not folded into Logs: above the Watch body, shown only with Watch, filled when Admin opens.
+    assert.ok(html.indexOf('id="opsSigSecurity"') < html.indexOf('<div id="opsBody">') && html.indexOf('id="opsSigSecurity"') > html.indexOf('id="opsWatchTop"'), "the security check sits first on Watch");
+    assert.doesNotMatch(html.slice(html.indexOf('<section id="opsSigmund"'), html.indexOf('<section id="opsLog"')), /id="opsSigSecurity"/, "not inside the Logs folder");
+    const ops = read("assets/ops.js");
+    assert.match(ops, /byId\("opsWatchTop"\)\.hidden = !watch;/);
+    assert.match(ops, /window\.danzstakOpsSigmund\?\.watch\?\.\(\);/);
+    assert.match(page, /async function watch\(\) \{[\s\S]*?drawSecurity\(status\.security\)/);
+    assert.doesNotMatch(page, /\["opsSigSecurity", "Security check"\]/, "no longer counted in the Logs folder");
     for (const id of ["opsSigSecurityTitle", "opsSigSecurityLine", "opsSigSecurityList"]) assert.match(html, new RegExp(`id="${id}"`));
     const count = text => page.split(JSON.stringify(text)).length - 1;
     const checks = Function(`return ${page.match(/const SECURITY_CHECKS = (\{.*?\});/)[1]}`)();

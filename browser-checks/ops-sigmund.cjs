@@ -128,7 +128,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       let logs = await logFold();
       assert.deepEqual([logs.open, logs.body], ["false", true], `${label}: the logs folder is closed on load`);
       assert.match(logs.red, it ? /^rossi: [1-9]\d*$/ : /^[1-9]\d* red$/, `${label}: a red line shows on the closed row`);
-      assert.match(await page.$eval("#opsSigLogSummary", line => line.textContent), it ? /^Turno di notte · Controllo di sicurezza · Nuove menzioni/ : /^Night shift · Security check · New mentions/, `${label}: the closed row names what is inside`);
+      assert.match(await page.$eval("#opsSigLogSummary", line => line.textContent), it ? /^Turno di notte · Nuove menzioni/ : /^Night shift · New mentions/, `${label}: the closed row names what is inside`);
       assert.match(logs.name, it ? /^Registri: chiuso\./ : /^Logs: closed\./, `${label}: a screen reader hears closed`);
       assert.ok(logs.height >= 44, `${label}: the logs row is 44px`);
       assert.notEqual(await page.$eval("#opsSigLogRed", line => getComputedStyle(line).color), await page.$eval("#opsSigLogSummary", line => getComputedStyle(line).color), `${label}: the red count reads red`);
@@ -170,6 +170,10 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigBrand")).screenshot({ path: path.join(output, `brand-${width}-${lang}.png`) });
       // The morning security check (SIGMUND-SECURITY): the day's counts, whether it was saved, and the lines to look at,
       // red first; a fine line is only counted. Long names wrap inside the row.
+      // It sits first on the Watch tab (owner 27 Dec 2026: "i dont see security check in the admin"), not on the Sigmund tab.
+      assert.equal(await page.$eval("#opsWatchTop", top => top.hidden), true, `${label}: not shown on the Sigmund tab`);
+      await page.$eval("#opsTabWatch", tab => tab.click());
+      assert.equal(await page.$eval("#opsWatchTop", top => top.hidden || top.nextElementSibling.id !== "opsBody"), false, `${label}: first on Watch, above the dashboard`);
       await page.waitForSelector("#opsSigSecurity:not([hidden]) .ops-sig__sec");
       assert.equal(await page.$eval("#opsSigSecurityTitle", title => title.textContent), it ? "Controllo di sicurezza" : "Security check");
       assert.equal(await page.$eval("#opsSigSecurityLine", line => line.textContent), it ? "18 dic 2026: rossi 1, da guardare 2, a posto 30. Non salvato: il salvataggio è spento o non è andato a buon fine." : "Dec 18, 2026: 1 red, 2 to look at, 30 fine. Saved to his private store.");
@@ -187,6 +191,8 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.ok(secFit, `${label}: a long name wraps inside its row`);
       assert.notEqual(await page.$eval("#opsSigSecurityList .ops-sig__sec--red .ops-sig__sec-head", head => getComputedStyle(head).color), await page.$eval("#opsSigSecurityList .ops-sig__sec:not(.ops-sig__sec--red) .ops-sig__sec-head", head => getComputedStyle(head).color), `${label}: red reads red`);
       if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigSecurity")).screenshot({ path: path.join(output, `security-${width}-${lang}.png`) });
+      assert.ok(await page.$eval("#opsSigSecurity", box => box.classList.contains("ops-watch-security--red")), `${label}: a red day gets a red edge`);
+      await page.$eval("#opsTabSigmund", tab => tab.click());
       // The night shift: the night's counts, a missed run red at the top, a practice run to look at, the rule said plainly.
       await page.waitForSelector("#opsSigNight:not([hidden]) .ops-sig__sec");
       assert.equal(await page.$eval("#opsSigNightTitle", title => title.textContent), it ? "Turno di notte" : "Night shift");
