@@ -38,7 +38,7 @@ export function createSecurityRun({ build, clock = Date.now, log = () => {} }) {
     catch { console.warn("Sigmund security check", { stopped: "CONNECTORS_UNREAD" }); return { ok: false, stopped: "CONNECTORS_UNREAD" }; }
     const settings = await parts.settings().catch(() => ({}));
     const io = await parts.io({ on });
-    const security = await runSecurityCheck({ io, on, baseline: settings.baseline || {}, clock, log });
+    const security = await runSecurityCheck({ io, on, baseline: settings.baseline || {}, answers: settings.answers || {}, clock, log });
     let file = reportFile({ security, system: settings.system?.date === security.date ? settings.system : null, night: settings.night ? nightLines(settings.night, clock()) : null });
     // A report that would carry anything shaped like a key, an address or an IP keeps its states and counts only.
     if (!reportIsClean(file)) file = { ...file, security: { ...file.security, lines: file.security.lines.map(({ names, ...rest }) => ({ ...rest, ...(names ? { note: rest.note || "NAMES_HELD" } : {}) })) } };
@@ -49,7 +49,9 @@ export function createSecurityRun({ build, clock = Date.now, log = () => {} }) {
     }
     const summary = { date: security.date, at: security.at, red: security.red, amber: security.amber, green: security.green, saved };
     const days = [summary, ...(Array.isArray(settings.days) ? settings.days : []).filter(day => day?.date !== summary.date)].slice(0, DAYS_KEPT);
-    await parts.save({ last: { ...summary, lines: file.security.lines }, days, baseline: security.baseline });
+    // The answer's marks go to Admin only, beside their line, never into the saved report.
+    const lines = file.security.lines.map((item, at) => (security.lines[at].ids ? { ...item, ids: security.lines[at].ids } : item));
+    await parts.save({ last: { ...summary, lines }, days, baseline: security.baseline });
     console.log("Sigmund security check", { red: summary.red, amber: summary.amber, green: summary.green, saved });
     return { ok: true, ...summary };
   };
@@ -207,7 +209,11 @@ export function ownHosts({ fetchImpl = fetch, tcp = tcpOpen } = {}) {
   return {
     tcpOpen: (host, port) => (OWN_HOSTS.includes(host) ? tcp(host, port) : Promise.resolve(false)),
     fetchText: async url => (await read(url)).text,
-    servedCookies: async () => (await Promise.all(["https://danzstak.com/", "https://www.danzstak.com/"].map(read))).flatMap(result => result.cookies)
+    // The pages, and Log in's own first answer (a redirect, not followed): nothing is signed in.
+    servedCookies: async () => {
+      const login = await fetchImpl("https://api.danzstak.com/auth/login", { headers: { "user-agent": USER_AGENT }, redirect: "manual", signal: AbortSignal.timeout(15000) }).then(response => (typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : []));
+      return login.length ? [...(await Promise.all(["https://danzstak.com/", "https://www.danzstak.com/"].map(read))).flatMap(result => result.cookies), ...login] : [];
+    }
   };
 }
 
@@ -241,8 +247,8 @@ export async function buildSecurityFromAws(env = process.env) {
       return Object.fromEntries(items.filter(item => typeof item?.sk === "string" && item.sk.startsWith("connector#")).map(item => [item.sk.slice(10), { on: item.on, at: item.at }]));
     },
     settings: async () => {
-      const item = (await db.send(new GetItemCommand({ TableName: opsTable, Key: { sessionId: S(SETTINGS_ID) }, ProjectionExpression: "securityDays, securityBaseline, systemCheck, nightShift" }))).Item || {};
-      return { days: parse(item.securityDays?.S) || [], baseline: parse(item.securityBaseline?.S) || {}, system: parse(item.systemCheck?.S), night: parseNight(item.nightShift?.S) };
+      const item = (await db.send(new GetItemCommand({ TableName: opsTable, Key: { sessionId: S(SETTINGS_ID) }, ProjectionExpression: "securityDays, securityBaseline, securityAnswers, systemCheck, nightShift" }))).Item || {};
+      return { days: parse(item.securityDays?.S) || [], baseline: parse(item.securityBaseline?.S) || {}, answers: parse(item.securityAnswers?.S) || {}, system: parse(item.systemCheck?.S), night: parseNight(item.nightShift?.S) };
     },
     save: ({ last, days, baseline }) => db.send(new UpdateItemCommand({ TableName: opsTable, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET securityLast = :l, securityDays = :d, securityBaseline = :b", ExpressionAttributeValues: { ":l": S(JSON.stringify(last)), ":d": S(JSON.stringify(days)), ":b": S(JSON.stringify(baseline)) } })),
     io: async ({ on }) => ({

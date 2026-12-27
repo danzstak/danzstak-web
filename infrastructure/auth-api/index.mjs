@@ -94,7 +94,7 @@ import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
 import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
-import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
+import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, SIGMUND_EXTRA_SLOT as OPS_SIGMUND_EXTRA_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
 import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs";
@@ -560,6 +560,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
+  onPlan: async userId => isHouseAccount(userId),
   booking: { plan: sigmundRun },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
@@ -1683,7 +1684,7 @@ function opsAdmin() {
     async accountExists(sub) { return Boolean(await opsUserBy(`sub = "${sub.replace(/["\\]/g, "")}"`)); },
     async balances(userId) {
       const get = (partition, slot) => db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: partition + userId }, tourId: { S: slot } }, ConsistentRead: true })).then(found => found.Item || null);
-      const [epk, emails, profile, shop, minutes, sends] = await Promise.all([get("", "AI_EPK#CREDITS"), get("", OPS_BOOKING_SLOT), get("", "AI_PROFILE#CREDITS"), get("", "AI_SHOP#CREDITS"), get("call-translate#", "trial"), get("", OPS_SIGNAL_SEND_SLOT)]);
+      const [epk, emails, profile, shop, minutes, sends, questions] = await Promise.all([get("", "AI_EPK#CREDITS"), get("", OPS_BOOKING_SLOT), get("", "AI_PROFILE#CREDITS"), get("", "AI_SHOP#CREDITS"), get("call-translate#", "trial"), get("", OPS_SIGNAL_SEND_SLOT), get("", OPS_SIGMUND_EXTRA_SLOT)]);
       const shopBought = Math.max(0, opsNum(shop, "purchased") + opsNum(shop, "gifted") - opsNum(shop, "refunded"));
       return {
         aiEpk: opsNum(epk, "builds"),
@@ -1691,7 +1692,8 @@ function opsAdmin() {
         aiShop: Math.max(0, shopBought * 10 - opsNum(shop, "listingsUsed")),
         bookingEmails: opsNum(emails, "credits"),
         translationMinutes: Math.max(0, 10 + opsNum(minutes, "giftedMinutes") - opsNum(minutes, "minutes")),
-        signalSends: Math.max(0, opsNum(sends, "sends") - opsNum(sends, "used"))
+        signalSends: Math.max(0, opsNum(sends, "sends") - opsNum(sends, "used")),
+        sigmundQuestions: Math.max(0, opsNum(questions, "gifted") - opsNum(questions, "used"))
       };
     },
     async giveCredits({ accountId, plan, note, by, requestId, at }) {

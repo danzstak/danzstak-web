@@ -118,6 +118,10 @@ const fs = require("node:fs");
           if (ConditionExpression === "attribute_not_exists(sessionId) OR #at < :since") return found && !(found.at.S < entry.Put.ExpressionAttributeValues[":since"].S) ? "ConditionalCheckFailed" : "None";
           if (ConditionExpression === "version = :v") return found?.version?.N === entry.Put.ExpressionAttributeValues[":v"].N ? "None" : "ConditionalCheckFailed";
         }
+        if (entry.Update?.ConditionExpression?.includes("securityAnswers")) {
+          const kept = store(entry.Update.TableName).get(keyOf(entry.Update.TableName, entry.Update.Key))?.securityAnswers?.S, was = entry.Update.ExpressionAttributeValues[":b"]?.S;
+          return kept === was ? "None" : "ConditionalCheckFailed";
+        }
         return "None";
       });
       if (reasons.some(reason => reason !== "None")) { const error = new Error("cancelled"); error.name = "TransactionCanceledException"; error.CancellationReasons = reasons.map(Code => ({ Code })); throw error; }
@@ -125,6 +129,7 @@ const fs = require("node:fs");
         if (entry.Put) store(entry.Put.TableName).set(keyOf(entry.Put.TableName, entry.Put.Item), entry.Put.Item);
         if (entry.Update) {
           const id = keyOf(entry.Update.TableName, entry.Update.Key), item = { ...(store(entry.Update.TableName).get(id) || entry.Update.Key) }, values = entry.Update.ExpressionAttributeValues;
+          if (/securityAnswers = :a/.test(entry.Update.UpdateExpression)) { item.securityAnswers = values[":a"]; store(entry.Update.TableName).set(id, item); continue; }
           item.finderEnabled = values[":on"]; item.switchedAt = values[":at"]; item.switchedBy = values[":by"];
           store(entry.Update.TableName).set(id, item);
         }
@@ -284,6 +289,18 @@ const fs = require("node:fs");
   assert.equal(data.tasks.length, S.TASK_LIMITS.kept, "no more than 60 tasks are kept");
   assert.equal(data.tasks.filter(item => S.OPEN_STATUSES.includes(item.status)).length, openNow - 1, "every open task stays");
   assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "the newest finished task stays");
+
+  // --- "Was this you?" (SIGMUND-CHECK-HONEST): only a line the last check asked about, by its own marks; the answer shows at once and is logged.
+  {
+    const id = "a".repeat(32), before = sessions.get(S.SETTINGS_ID), ask = body => call("POST", { body: { action: "security_answer", requestId: rid(), ...body } });
+    sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, securityLast: { S: JSON.stringify({ date: "2026-12-27", at: "2026-12-27T15:20:00Z", red: 0, amber: 1, green: 5, lines: [{ area: "aws", check: "secrets", state: "amber", note: "ASK", count: 1, names: ["danzstak/meta/app-key"], ids: [id] }] }) } });
+    for (const body of [{ check: "secrets", ids: ["b".repeat(32)], yes: true }, { check: "iam-users", ids: [id], yes: true }, { check: "secrets", ids: [id], yes: "yes" }, { check: "secrets", ids: [id, id], yes: true }]) assert.equal((await ask(body)).statusCode, 400, JSON.stringify(body));
+    assert.equal((await ask({ check: "secrets", ids: [id], yes: true })).statusCode, 200);
+    const security = json(await call("GET")).security; assert.equal(security.lines[0].state, "green"); assert.equal(security.lines[0].note, "YOU"); assert.equal(security.amber, 0); assert.equal(security.green, 6);
+    assert.ok([...tours.values()].some(item => item.action.S === "sigmund_security_yes" && item.note.S === "secrets"));
+    assert.equal((await ask({ check: "secrets", ids: [id], yes: false })).statusCode, 200); assert.equal(json(await call("GET")).security.red, 1, "a changed mind counts");
+    if (before) sessions.set(S.SETTINGS_ID, before); else sessions.delete(S.SETTINGS_ID);
+  }
 
   // --- The switch: the finder's own setting, with a log line.
   const switched = await call("POST", { body: { action: "switch", on: true, requestId: rid() } });

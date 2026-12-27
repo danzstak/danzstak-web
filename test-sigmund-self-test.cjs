@@ -12,6 +12,13 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
       complete: async request => { graded.push(request); const id = Number(/q(\d+)/.exec(request.user)[1]); return { json: { pass: pass(id), why: "because" } }; }, ...more });
     return { run, now, asked, graded, files, night: (day = "2026-12-28") => JSON.parse(files[`${P}${day}.json`]), state: () => JSON.parse(files[`${P}state.json`]) };
   };
+  // A fresh set waits for the owner's own run: not one of its questions is asked before its done mark.
+  {
+    const Q = await import("./infrastructure/auth-api/sigmund-eval-questions.mjs"), fresh = Q.SIGMUND_EVAL_NEXT.find(set => set.fresh), known = Object.fromEntries([Q.SIGMUND_EVAL, ...Q.SIGMUND_EVAL_NEXT].filter(set => set !== fresh).flatMap(set => set.questions).map(item => [item.id, { at: "2026-12-01", missed: 0 }])), isFresh = item => fresh.questions.some(one => one.question === item.question);
+    const more = { questions: undefined, complete: async () => ({ json: { pass: true, why: "ok" } }) };
+    const before = make({ ...more, files: { [`${P}state.json`]: JSON.stringify(known) } }); await before.run(); assert.equal(isFresh(before.asked[0]), false);
+    const after = make({ ...more, files: { [`${P}state.json`]: JSON.stringify(known), [`sigmund-eval/sets/set-${fresh.set}.json`]: "{}" } }); await after.run(); assert.equal(isFresh(after.asked[0]), true, "after it, they join the night");
+  }
   // A night: ten different questions, then it stops; the next night takes the misses first, then new ones.
   const a = make({ pass: id => id !== 2 }); for (let n = 0; n < 10; n += 1) { a.now.at += 180000; await a.run(); } assert.deepEqual(await a.run(), { stopped: "done" });
   assert.equal(new Set(a.asked.map(item => item.question)).size, 10); assert.equal(a.asked[0].signedIn, true); assert.equal(a.night().cents, 30); assert.equal(a.night().questions[1].result, "miss"); assert.equal(a.night().questions[1].repeat, false); assert.equal(a.night().questions[0].why, "because");

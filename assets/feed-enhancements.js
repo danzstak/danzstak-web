@@ -138,10 +138,11 @@ const GIFT_NOTICE_TEMPLATES = Object.freeze({
   aiShop: "Gift from {name}: AI shop × {count}",
   bookingEmails: "Gift from {name}: booking emails × {count}",
   signalSends: "Gift from {name}: press release sends × {count}",
+  sigmundQuestions: "Gift from {name}: {count} questions for Sigmund",
   // The founding member gift (founding-gift.mjs): one notice for the AI EPK and the AI profile.
   founding: "Founding member gift: a free AI EPK and AI profile"
 });
-const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html", signalSends: "signal.html#distribution", founding: "epk.html" });
+const GIFT_NOTICE_PAGES = Object.freeze({ sigmundQuestions: "feed.html#ask-sigmund", translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html", signalSends: "signal.html#distribution", founding: "epk.html" });
 // Owner 2026-12-22: each step of a purchase shows in the bell (order-notices.mjs), and SYNC's Orders chat has the same.
 const ORDER_NOTICE_TEMPLATES = Object.freeze({
   shop_bought: "You bought {item}. We'll tell you when it ships.",

@@ -24,6 +24,7 @@ export const OPS_DAY_PREFIX = "ops#day#";
 // AI redesigns aren't sold or given on their own any more (owner 2026-12-07).
 export const BOOKING_CREDITS_SLOT = "TOUR_MANAGER#BOOKING_EMAIL_CREDITS";
 export const SIGNAL_SEND_SLOT = "SIGNAL_DIST#CREDITS";
+export const SIGMUND_EXTRA_SLOT = "SIGMUND#EXTRA";
 export const GIFT_PRODUCTS = Object.freeze({
   aiEpk: { max: 10, updates: q => [{ slot: "AI_EPK#CREDITS", add: { builds: q, giftedBuilds: q } }, { slot: BOOKING_CREDITS_SLOT, add: { credits: q, giftedCredits: q } }] },
   aiProfile: { max: 1, updates: q => [{ slot: "AI_PROFILE#CREDITS", add: { gifted: q } }] },
@@ -33,7 +34,9 @@ export const GIFT_PRODUCTS = Object.freeze({
   // Press release sends on The Signal's distribution (owner 2026-12-11: "need to be able to give credits for press
   // release distribution", "in the admin ops"). Sends wait on the account until distribution opens; one send = one
   // press release to the outlets that fit.
-  signalSends: { max: 15, updates: q => [{ slot: SIGNAL_SEND_SLOT, add: { sends: q, gifted: q } }] }
+  signalSends: { max: 15, updates: q => [{ slot: SIGNAL_SEND_SLOT, add: { sends: q, gifted: q } }] },
+  // Questions for Sigmund (owner 2026-12-27: "give me 20 question to send in gifts"): used once the member's free ones are gone, no end date.
+  sigmundQuestions: { max: 200, updates: q => [{ slot: SIGMUND_EXTRA_SLOT, add: { gifted: q } }] }
 });
 export function giftPlan(product, quantity) {
   const spec = GIFT_PRODUCTS[product], q = Number(quantity);

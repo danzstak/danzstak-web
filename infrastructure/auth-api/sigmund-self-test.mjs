@@ -9,7 +9,7 @@
 //   sigmund-eval/self-test/state.json    each question's last result and how often in a row he missed it
 //   sigmund-eval/self-test/extra.json    optional: more questions from the teacher's courses, [{ id, area, question, pass_if }]
 import { SIGMUND_EVAL, SIGMUND_EVAL_NEXT } from "./sigmund-eval-questions.mjs";
-import { evalRecord } from "./sigmund-eval.mjs";
+import { evalSetDoneKey, evalRecord } from "./sigmund-eval.mjs";
 import { inTime } from "./sigmund-writing.mjs";
 
 export const SELF_TEST_PREFIX = "sigmund-eval/self-test/";
@@ -41,7 +41,12 @@ export const goodExtra = list => (Array.isArray(list) ? list : []).filter(item =
   .map(item => ({ id: `x-${item.id}`, area: clean(item.area, 40), question: clean(item.question, 600), pass_if: clean(item.pass_if, 1200) }));
 
 export function createSelfTest({ answer, complete, costCents, putObject, getObject, questions, clock = Date.now, log = () => {} }) {
-  const own = questions || [SIGMUND_EVAL, ...SIGMUND_EVAL_NEXT].flatMap(set => set.questions);
+  // A `fresh` set waits until the owner has run it once (its done mark): seen here first, it would no longer be a test.
+  async function own() {
+    if (questions) return questions;
+    const ready = await Promise.all([SIGMUND_EVAL, ...SIGMUND_EVAL_NEXT].map(async set => (!set.fresh || Boolean(await getObject(evalSetDoneKey(set.set)).catch(() => null)) ? set.questions : [])));
+    return ready.flat();
+  }
   // Not there yet reads as NoSuchKey, or AccessDenied without the right to list. Any other fault stops the run: an unread file is never written over.
   async function read(name, empty) {
     let text; try { text = await getObject(`${SELF_TEST_PREFIX}${name}`); } catch (error) { if (["NoSuchKey", "AccessDenied"].includes(error?.name)) return empty; throw error; }
@@ -53,7 +58,7 @@ export function createSelfTest({ answer, complete, costCents, putObject, getObje
     const [night, state, extra] = await Promise.all([read(`${date}.json`, { date, cents: 0, questions: [] }), read("state.json", {}), read("extra.json", [])]);
     if (night.questions.length >= SELF_TEST_QUESTIONS) return { stopped: "done" };
     if (night.cents + SELF_TEST_RESERVE > SELF_TEST_CENTS) return { stopped: "cost" };
-    const question = nextQuestion([...own, ...goodExtra(extra)], state, night.questions); if (!question) return { stopped: "none" };
+    const question = nextQuestion([...await own(), ...goodExtra(extra)], state, night.questions); if (!question) return { stopped: "none" };
     const before = state[question.id] || {}, entry = { id: question.id, area: question.area, question: question.question, pass_if: question.pass_if, again: before.missed > 0, result: "unfinished", cents: SELF_TEST_RESERVE };
     const counted = night.cents; night.questions.push(entry); night.cents = counted + SELF_TEST_RESERVE; await write(`${date}.json`, night);
 
