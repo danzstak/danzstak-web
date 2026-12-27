@@ -571,7 +571,7 @@ function selectedMessageCopyText() {
     .sort((left, right) => String(left.createdAt || "").localeCompare(String(right.createdAt || "")) || String(left.messageId).localeCompare(String(right.messageId)))
     .map(message => {
       const speaker = message.senderEmail === currentEmail ? messageTranslate("You") : activeContactName;
-      const time = new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const time = new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       return `${speaker} · ${time}\n${String(message.content || "")}`;
     })
     .join("\n\n");
@@ -656,7 +656,7 @@ function openMessageReactions(item, message, x, y, focusFirst = false) {
 function lastSeenText(iso) {
   const at = new Date(iso);
   if (!iso || Number.isNaN(at.getTime())) return "";
-  const time = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), today = new Date(), yesterday = new Date(today.getTime() - 86400000);
+  const time = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), today = new Date(), yesterday = new Date(today.getTime() - 86400000);
   if (at.toDateString() === today.toDateString()) return messageFormat("last seen today at {time}", { time });
   if (at.toDateString() === yesterday.toDateString()) return messageFormat("last seen yesterday at {time}", { time });
   return messageFormat("last seen {date}", { date: at.toLocaleDateString([], { day: "numeric", month: "short" }) });
@@ -857,7 +857,7 @@ function callLogItem(message) {
   const time = document.createElement("time");
   time.className = "call-log-time";
   time.dateTime = message.createdAt || "";
-  time.textContent = message.createdAt ? new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  time.textContent = message.createdAt ? new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
   item.setAttribute("role", "note");
   item.setAttribute("aria-label", `${words.textContent}, ${time.textContent}`);
   item.append(icon, words, time);
@@ -895,7 +895,7 @@ function directMessageItem(message) {
   meta.className = "message-meta";
   // Like familiar messengers: time (and "edited") inside the bubble; the sender is clear from the side and stays in
   // the message's accessible label.
-  meta.textContent = (message.editedAt ? messageTranslate("edited") + " · " : "") + new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  meta.textContent = (message.editedAt ? messageTranslate("edited") + " · " : "") + new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   if (mine) {
     const receipt = document.createElement("span");
     receipt.className = "message-receipt";
@@ -1225,7 +1225,7 @@ function chatListTime(value) {
   const date = new Date(value);
   if (!value || !Number.isFinite(date.valueOf())) return "";
   const now = new Date(), day = 86400000, startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).valueOf();
-  if (date.valueOf() >= startOfToday) return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (date.valueOf() >= startOfToday) return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   if (date.valueOf() >= startOfToday - day) return messageTranslate("Yesterday");
   if (date.valueOf() >= startOfToday - 6 * day) return date.toLocaleDateString([], { weekday: "short" });
   return date.toLocaleDateString([], { day: "numeric", month: "short", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "2-digit" }) });

@@ -81,7 +81,16 @@
     (document.getElementById("messageForm") || list).before(jump);
     let unseen = 0, known = new Set([...list.querySelectorAll(".message[data-message-id]")].map(node => node.dataset.messageId));
     const distance = () => list.scrollHeight - list.scrollTop - list.clientHeight;
+    // Owner 2026-12-26 (screenshot: "Dec 12" showing round the edges of "Today"): the day labels stick to the top one on
+    // top of another. Only the newest stuck label shows; the ones under it step aside, like the phone's messenger.
+    const coverChips = () => {
+      const top = list.getBoundingClientRect().top, stuck = [];
+      for (const chip of list.querySelectorAll(".message-date-chip")) if (chip.getBoundingClientRect().top <= top + 8) stuck.push(chip);
+      const showing = stuck.pop();
+      for (const chip of list.querySelectorAll(".message-date-chip")) chip.classList.toggle("is-covered", stuck.includes(chip) && chip !== showing);
+    };
     const update = () => {
+      coverChips();
       wasAtBottom = distance() < 80;
       if (wasAtBottom) { unseen = 0; }
       jump.hidden = distance() < 240;

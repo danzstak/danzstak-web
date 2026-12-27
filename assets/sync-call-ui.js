@@ -185,7 +185,7 @@
   let chromeTimer = 0;
   const chromeHidden = () => document.body.dataset.callChrome === "hidden";
   function chromeMayHide() {
-    return callKind() === "video" && Boolean(connectedAt) && document.body.dataset.callLink !== "reconnecting"
+    return callKind() === "video" && Boolean(connectedAt) && document.body.dataset.callLink !== "reconnecting" && !document.querySelector(".local-video.is-dragging")
       && !$("callSheet") && !document.querySelector(".call-note-sheet:not([hidden])")
       && $("resumeRemoteAudio")?.hidden !== false && !$("mediaControls")?.querySelector(":focus-visible");
   }
@@ -209,14 +209,35 @@
       conversation.addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => conversation.removeEventListener("click", swallow, { capture: true }), 700);
     };
+    // Owner 2026-12-26: "the controls are sensitive it keeps popping up". The buttons used to come and go on the first
+    // touch of any kind, so a drag, a scroll or a resting thumb flicked them. Now only a real tap does it: the finger lifts
+    // within half a second and hasn't moved. Touching the buttons themselves keeps them on show.
+    let tap = null;
     conversation.addEventListener("pointerdown", event => {
       if (callKind() !== "video" || !connectedAt) return;
-      const onVideo = event.target.closest?.(".video-grid") && !event.target.closest(".local-video");
-      if (chromeHidden()) { swallowNextClick(); showChrome(); return; }
-      if (onVideo && chromeMayHide()) { event.preventDefault(); hideChrome(); return; }
-      showChrome();
+      // Owner 2026-12-26: "The pip can't move when the controls pop up". A touch on your own camera window leaves the buttons
+      // as they are, so the window doesn't jump out from under the finger; they wait while it is being moved.
+      if (event.target.closest?.(".local-video")) { tap = null; clearTimeout(chromeTimer); return; }
+      const onVideo = Boolean(event.target.closest?.(".video-grid"));
+      tap = { id: event.pointerId, x: event.clientX, y: event.clientY, at: Date.now(), onVideo, hidden: chromeHidden() };
+      if (!tap.hidden && !onVideo) showChrome();
     }, true);
+    const endTap = event => {
+      const start = tap;
+      if (!start || event.pointerId !== start.id) return;
+      tap = null;
+      if (event.type !== "pointerup" || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12 || Date.now() - start.at > 500) {
+        if (!start.hidden && !chromeHidden()) showChrome();
+        return;
+      }
+      if (start.hidden) { swallowNextClick(); showChrome(); return; }
+      if (start.onVideo && chromeMayHide()) { hideChrome(); return; }
+      showChrome();
+    };
+    conversation.addEventListener("pointerup", endTap, true);
+    conversation.addEventListener("pointercancel", endTap, true);
     document.addEventListener("keydown", () => { if (chromeHidden() || chromeTimer) showChrome(); });
+    document.addEventListener("danzstak:pip-done", () => { if (!chromeHidden()) showChrome(); });
   }
 
   function build() {
@@ -232,8 +253,11 @@
     const who = document.createElement("div"); who.className = "ds-call-who";
     who.innerHTML = '<strong class="ds-call-name"></strong><span class="ds-call-sub"></span><span class="ds-call-lock"></span>';
     who.querySelector(".ds-call-lock").textContent = t("Encrypted");
-    const spacer = document.createElement("span"); spacer.className = "ds-call-spacer"; spacer.setAttribute("aria-hidden", "true");
-    top.append(minimiseButton, who, spacer);
+    // Owner 2026-12-26: "needs to be able the flip camera as well". Top right on a video call, where a phone's messenger has it.
+    const flipButton = newButton("callFlipCamera", "refresh", "Flip camera");
+    flipButton.classList.add("ds-call-round", "ds-call-flip");
+    flipButton.addEventListener("click", async () => { flipButton.disabled = true; try { await window.danzstakFlipCamera?.(); } finally { flipButton.disabled = false; } showChrome(); });
+    top.append(minimiseButton, who, flipButton);
     // Middle: photo and state.
     const stage = document.createElement("div"); stage.id = "callStage"; stage.className = "ds-call-stage";
     stage.innerHTML = '<div class="ds-call-photo" aria-hidden="true"></div><p class="ds-call-state" role="status"></p>';
@@ -303,6 +327,7 @@
     document.addEventListener("keydown", () => { delete document.documentElement.dataset.callPointer; }, true);
     paintWho(); paintState(); refreshKeys();
   }
-  window.danzstakCallScreen = Object.freeze({ refresh: () => { paintWho(); paintState(); refreshKeys(); } });
+  // Shared with call-screen.js (own camera corner, swap, fit): add to it, never replace it.
+  window.danzstakCallScreen = Object.assign(window.danzstakCallScreen || {}, { refresh: () => { paintWho(); paintState(); refreshKeys(); } });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build, { once: true }); else build();
 })();
