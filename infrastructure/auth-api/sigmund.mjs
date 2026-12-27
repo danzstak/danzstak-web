@@ -23,7 +23,7 @@ import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { DESK_RULE, LATER_RULE, LATER_SCHEMA, MANAGER_RULES, asksForWeek, cleanLater, laterDue, laterOld, localDay, withAsked } from "./sigmund-manager.mjs";
 import { CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
 import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
-import { asksAboutTrademarks, trademarkKnowledge } from "./sigmund-trademarks.mjs";
+import { ADVICE_SCHEMA, ADVICE_SYSTEM, TRADEMARK_RULE, adviceIn, asksAboutTrademarks, trademarkKnowledge, withoutAdvice } from "./sigmund-trademarks.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
@@ -993,6 +993,13 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         const tired = tiredIn(out.answer), given = [...history.filter(turn => turn.role === "member").map(turn => turn.text), question].map(fence).join("\n");
         const check = await inTime(ai.complete({ purpose: "extract", system: CHECK_SYSTEM, user: `<given>\n${given}\n</given>\n<known>\n${[...told.map(note => fence(note.text)), kitText, siteBlock.slice(0, 5000), webBlock.slice(0, 4000)].filter(Boolean).join("\n")}\n</known>\n<tired>${tired.join("; ")}</tired>\n<draft>\n${out.answer}\n</draft>`, schema: CHECK_SCHEMA, maxTokens: WRITING_MAX_TOKENS }), LOOK_BY_MS - (clock() - started)).catch(error => { log("sigmund writing not checked", { reason: error?.name || "error" }); return null; });
         if (check) { spent += costCents(check); const looked = applyCheck(out.answer, check.json); out.answer = looked.emptied ? "" : looked.text; log("sigmund writing checked", { removed: looked.removed, tired: tired.length }); }
+      }
+      // No tailored legal advice on trademarks (owner 26 Dec 2026): written again once, and what still slips through comes out.
+      const advice = courses.includes(TRADEMARK_RULE) ? adviceIn(out.answer) : [];
+      if (advice.length) {
+        const again = await inTime(ai.complete({ purpose: "extract", system: ADVICE_SYSTEM, user: `<advice>\n${advice.map(fence).join("\n")}\n</advice>\n<draft>\n${fence(out.answer)}\n</draft>`, schema: ADVICE_SCHEMA, maxTokens: ANSWER_MAX_TOKENS }), LOOK_BY_MS - (clock() - started)).catch(() => null);
+        if (again) spent += costCents(again);
+        out.answer = withoutAdvice(clean(again?.json?.answer, 4000) || out.answer) || say.failed; log("sigmund trademark advice", { lines: advice.length, rewritten: Boolean(again) });
       }
       out.answer = dropInventedPlaces(dropInsideNames(out.answer), siteItems, question);
       if (!out.answer) throw new Error("The answer was empty.");
