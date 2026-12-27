@@ -34,7 +34,7 @@ for (const code of ["it", "fr", "es"]) {
   const block = script.match(new RegExp(`\\b${code}: \\{([^\\n]+)\\}`))[1];
   for (const key of [...keys, "left", "wait", "full"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
 }
-assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/christmas\.html"/);
+assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/uk\.html"/);
 // DanzStak is for everybody (owner 2026-12-08: "its for everybody", "all types of users"): the page never addresses
 // only the music scene, and it says what non-musicians get (selling what they make, chat and calls) as well as music.
 assert.doesNotMatch(page, /underground/i, "the UK page speaks to everyone, not only the underground");
