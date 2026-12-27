@@ -34,6 +34,16 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   seen = await a.state("house"); assert.equal(seen.asksLeftToday, 30, "a house account keeps the day"); assert.equal(seen.asksPeriod, undefined);
   const broken = make({ ...on, onPlan: async () => { throw new Error("x"); } }); assert.equal((await broken.state("ana")).asksLeftToday, 30, "a plan that can't be read never cuts anyone off");
 
+  // The Artist Manager account (owner 27 Dec 2026: "200 questions"): counted from one payment date to the next.
+  const paid = { at: { active: true, periodStart: "2026-12-10T09:00:00Z", periodEnd: "2027-01-10T09:00:00Z" } }, p = make({ ...on, manager: async who => who === "mia" ? paid.at : null });
+  assert.equal(S.SIGMUND_MANAGER_MONTH.asks, 200); seen = await p.state("mia"); assert.equal(seen.asksLeftToday, 200); assert.equal(seen.asksPeriod, "month"); assert.equal((await p.state("ana")).asksLeftToday, 20, "others keep the free number");
+  await p.ask("mia"); p.now.at = Date.UTC(2027, 0, 2); assert.equal((await p.state("mia")).asksLeftToday, 199, "the 1st changes nothing");
+  p.box.set("mia|SIGMUND#USAGE#M#2026-12-10", { asks: { N: "200" } }); for (const [language, words] of Object.entries({ en: "January 10", it: "10 gennaio", fr: "10 janvier", es: "10 de enero" })) { const out = await p.ask("mia", language); assert.equal(out.status, 429); assert.ok(out.error.includes(words) && out.error.includes("200"), out.error); }
+  p.now.at = Date.UTC(2027, 0, 11); assert.equal((await p.state("mia")).asksLeftToday, 30, "a renewal still on its way never cuts them off");
+  paid.at = { active: true, periodStart: "2027-01-10T09:00:00Z", periodEnd: "2027-02-10T09:00:00Z" }; assert.equal((await p.state("mia")).asksLeftToday, 200, "fresh on the payment date");
+  paid.at = { active: false }; assert.equal((await p.state("mia")).asksLeftToday, 20, "ended: back to free");
+  assert.equal((await make({ ...on, manager: async () => { throw new Error("x"); } }).state("mia")).asksLeftToday, 30, "can't be read: not cut off");
+
   // A gift of 20 (owner 27 Dec 2026): used only after the free ones, given back when an answer fails, kept past the month.
   const O = await import("./infrastructure/auth-api/ops.mjs"), G = await import("./infrastructure/auth-api/gift-codes.mjs");
   assert.deepEqual(O.giftPlan(G.GIFT_KINDS.sigmund.product, G.GIFT_KINDS.sigmund.quantity).updates, [{ slot: S.SIGMUND_KEYS.extra, add: { gifted: 20 } }], "a code adds 20 where Sigmund reads them");

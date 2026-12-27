@@ -50,6 +50,9 @@ export const SIGMUND_DAILY_ASKS = 30;
 // A free account's questions (owner 27 Dec 2026: "fee account give users 20 questions a month"). On with this update
 // (owner, same day: "With the next update"). The accounts that are never charged keep the daily number; a gift adds to it.
 export const SIGMUND_FREE_MONTH = Object.freeze({ asks: 20, on: true });
+// The Artist Manager account ($30 a month): the owner, 27 Dec 2026: "200 questions". Counted from one payment date to the next.
+// `manager(userId)` gives { active, periodStart, periodEnd } from the payment server; until it exists nobody is on it.
+export const SIGMUND_MANAGER_MONTH = Object.freeze({ asks: 200 });
 export const SIGMUND_DAILY_CENTS = 1500; // everyone together, members and visitors to his open page (owner 2026-12-23: "keep it $15", "until danzstak get users"); past it Sigmund rests until tomorrow
 export const SIGMUND_QUESTION_MAX = 1000;
 export const SIGMUND_HISTORY_TURNS = 8;
@@ -247,11 +250,12 @@ export function smallTalk(question, { talking = false } = {}) {
   }
   return null;
 }
+const paidDay = (at, language) => new Intl.DateTimeFormat(language, { day: "numeric", month: "long", timeZone: "UTC" }).format(at);
 const WORDS = {
-  en: { off: "Sigmund is coming soon.", ask: "Ask Sigmund a question about music, art, crafts, books, film or live shows.", busy: "Sigmund is resting for today. Ask again tomorrow.", limit: n => `That's ${n} questions today. Ask again tomorrow.`, month: n => `That's all ${n} of your free questions this month. You get ${n} more on the 1st.`, failed: "Sigmund couldn't answer just now. It wasn't counted. Try again." },
-  it: { off: "Sigmund arriva presto.", ask: "Fai a Sigmund una domanda su musica, arte, artigianato, libri, film o spettacoli dal vivo.", busy: "Sigmund oggi riposa. Chiedi di nuovo domani.", limit: n => `Sono ${n} domande oggi. Chiedi di nuovo domani.`, month: n => `Hai usato tutte le ${n} domande gratis di questo mese. Il 1° del mese ne avrai altre ${n}.`, failed: "Sigmund non è riuscito a rispondere. Non è stata contata. Riprova." },
-  fr: { off: "Sigmund arrive bientôt.", ask: "Pose à Sigmund une question sur la musique, l'art, l'artisanat, les livres, le cinéma ou la scène.", busy: "Sigmund se repose pour aujourd'hui. Redemande demain.", limit: n => `Ça fait ${n} questions aujourd'hui. Redemande demain.`, month: n => `Tu as utilisé tes ${n} questions gratuites du mois. Tu en auras ${n} de plus le 1er.`, failed: "Sigmund n'a pas pu répondre. Ce n'est pas compté. Réessaie." },
-  es: { off: "Sigmund llega pronto.", ask: "Hazle a Sigmund una pregunta sobre música, arte, artesanía, libros, cine o espectáculos en vivo.", busy: "Sigmund descansa por hoy. Vuelve a preguntar mañana.", limit: n => `Son ${n} preguntas hoy. Vuelve a preguntar mañana.`, month: n => `Has usado tus ${n} preguntas gratis de este mes. El día 1 tendrás ${n} más.`, failed: "Sigmund no pudo responder. No se ha contado. Inténtalo de nuevo." }
+  en: { off: "Sigmund is coming soon.", ask: "Ask Sigmund a question about music, art, crafts, books, film or live shows.", busy: "Sigmund is resting for today. Ask again tomorrow.", limit: n => `That's ${n} questions today. Ask again tomorrow.`, paidMonth: (n, until) => `That's all ${n} of your questions for this month. You get ${n} more on ${paidDay(until, "en")}.`, month: n => `That's all ${n} of your free questions this month. You get ${n} more on the 1st.`, failed: "Sigmund couldn't answer just now. It wasn't counted. Try again." },
+  it: { off: "Sigmund arriva presto.", ask: "Fai a Sigmund una domanda su musica, arte, artigianato, libri, film o spettacoli dal vivo.", busy: "Sigmund oggi riposa. Chiedi di nuovo domani.", limit: n => `Sono ${n} domande oggi. Chiedi di nuovo domani.`, paidMonth: (n, until) => `Hai usato tutte le ${n} domande di questo mese. Ne avrai altre ${n} il ${paidDay(until, "it")}.`, month: n => `Hai usato tutte le ${n} domande gratis di questo mese. Il 1° del mese ne avrai altre ${n}.`, failed: "Sigmund non è riuscito a rispondere. Non è stata contata. Riprova." },
+  fr: { off: "Sigmund arrive bientôt.", ask: "Pose à Sigmund une question sur la musique, l'art, l'artisanat, les livres, le cinéma ou la scène.", busy: "Sigmund se repose pour aujourd'hui. Redemande demain.", limit: n => `Ça fait ${n} questions aujourd'hui. Redemande demain.`, paidMonth: (n, until) => `Tu as utilisé tes ${n} questions du mois. Tu en auras ${n} de plus le ${paidDay(until, "fr")}.`, month: n => `Tu as utilisé tes ${n} questions gratuites du mois. Tu en auras ${n} de plus le 1er.`, failed: "Sigmund n'a pas pu répondre. Ce n'est pas compté. Réessaie." },
+  es: { off: "Sigmund llega pronto.", ask: "Hazle a Sigmund una pregunta sobre música, arte, artesanía, libros, cine o espectáculos en vivo.", busy: "Sigmund descansa por hoy. Vuelve a preguntar mañana.", limit: n => `Son ${n} preguntas hoy. Vuelve a preguntar mañana.`, paidMonth: (n, until) => `Ya usaste tus ${n} preguntas de este mes. Tendrás ${n} más el ${paidDay(until, "es")}.`, month: n => `Has usado tus ${n} preguntas gratis de este mes. El día 1 tendrás ${n} más.`, failed: "Sigmund no pudo responder. No se ha contado. Inténtalo de nuevo." }
 };
 
 // Where and when he is (owner 16 Dec: "sigmund knows where he is at"): the member's own time zone, as the phone
@@ -598,7 +602,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, manager = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -608,8 +612,13 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   const resolve = async value => (typeof value === "function" ? value() : value);
   // Whose count: a free account's month, once that is on; the day for the accounts that pay or are never charged. If the plan can't be read, the day.
   async function allowance(userId) {
-    const monthly = freeMonth?.on === true && !await Promise.resolve(onPlan(userId)).catch(() => true), at = day();
-    return monthly ? { cap: freeMonth.asks, monthly, used: SIGMUND_KEYS.usage(at.slice(0, 7)), ttl: { N: String(Math.floor(clock() / 1000) + 40 * 86400) } } : { cap: dailyAsks, monthly, used: SIGMUND_KEYS.usage(at), ttl: ttl() };
+    const at = day(), daily = { cap: dailyAsks, monthly: false, used: SIGMUND_KEYS.usage(at), ttl: ttl() };
+    // If either can't be read, the daily number: nobody who pays is cut to the free one.
+    let house, plan; try { house = await onPlan(userId); plan = house || !manager ? null : await manager(userId); } catch { return daily; }
+    const from = Date.parse(plan?.periodStart || ""), until = Date.parse(plan?.periodEnd || "");
+    if (plan?.active === true) return from <= clock() && clock() < until ? { cap: SIGMUND_MANAGER_MONTH.asks, monthly: true, until, used: SIGMUND_KEYS.usage(`M#${new Date(from).toISOString().slice(0, 10)}`), ttl: { N: String(Math.floor(until / 1000) + 40 * 86400) } } : daily;
+    const monthly = freeMonth?.on === true && !house;
+    return monthly ? { cap: freeMonth.asks, monthly, used: SIGMUND_KEYS.usage(at.slice(0, 7)), ttl: { N: String(Math.floor(clock() / 1000) + 40 * 86400) } } : daily;
   }
   const row = async (userId, slot) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, slot), ConsistentRead: true }))).Item || {};
   const giftLeft = item => Math.max(0, Number(item.gifted?.N || 0) - Number(item.used?.N || 0));
@@ -618,7 +627,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     return { mine, own: Math.max(0, mine.cap - Number(now.asks?.N || 0)), gift: giftLeft(extra), giftUsed: Number(extra.used?.N || 0) };
   }
   const asksLeft = async userId => { const { own, gift } = await counts(userId); return own + gift; };
-  const limitWords = async (userId, say) => { const mine = await allowance(userId); return mine.monthly ? say.month(mine.cap) : say.limit(mine.cap); };
+  const limitWords = async (userId, say) => { const mine = await allowance(userId); return mine.until ? say.paidMonth(mine.cap, mine.until) : mine.monthly ? say.month(mine.cap) : say.limit(mine.cap); };
   const spentToday = async () => Number((await db.send(new GetItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.cost(day())) }))).Item?.cents?.N || 0);
   // A question given back. The free ones are always used first, so with none of them left the last one came out of the gift.
   async function addAsk(userId, delta) {
