@@ -466,6 +466,8 @@ export const HELP_ASKS = Object.freeze([
   // Missed by every model alike in the 27 Dec 2026 test (#719, #721, #764): the page never reached them.
   [/\b(put|get|have)\b[^?.!]{0,15}\b(our|my|the) (gigs?|shows?|events?)\b[^?.!]{0,30}\bup\b|\bput up (our|my|the|a) (gig|show|event)\b/i, "events-createEvent"],
   [/^(?=.*\b(gig|show|date)s?\b)(?=.*\b(booked|got|have)\b)(?=.*\b(off (the )?(site|app)|outside (of )?(danzstak|the (site|app))|not (on|through) (danzstak|here)|somewhere else|elsewhere)\b)/i, "tour-hq"],
+  // A gig they got on their own, to be kept beside the others (hq-1, 27 Dec). It needs the keeping words: "how do i book a show myself" is a booking question.
+  [/^(?=.*\b(gig|show|date)s?\b)(?=.*\b(booked|got|have)\b)(?=.*\b((my|our|your|them|him|her)sel(f|ves)|(on|by) (my|our|their|his|her) own|not through (you|danzstak|here))\b)(?=.*\b(keep|add|put|sit|log|next to|alongside|along with|(with|beside) (my|our|the|their) (others?|danzstak)|where does (it|that|this) go)\b)/i, "tour-hq"],
   [/\bwhat'?s the catch\b|\b(is it|is this|is danzstak) (really |actually )?free\b|\bfree to (join|use|sign ?up)\b/i, "money-fee"],
   [/\breactions?\b[^?.!]{0,40}\b(danzstak|posts?|mix|here)\b|\b(danzstak|posts?|mix)\b[^?.!]{0,40}\breactions?\b|\bemoji\b[^?.!]{0,30}\bposts?\b/i, "mix-react"],
   [/\b(create|make|post|add|set up|list)\b[^?.!]{0,20}\b(an? )?(event|show listing|gig listing)\b(?! (poster|flyer|plan|budget))/i, "events-createEvent"],
@@ -483,7 +485,7 @@ export function withHelpPicks(language, picks, items, max = 6) {
 export function withHelpAsks(language, question, items) {
   const all = SIGMUND_HELP[helpLanguage(language)] || SIGMUND_HELP.en;
   // A matched answer comes first even when search already found it lower down (set 7: "bio character limit").
-  const want = HELP_ASKS.filter(([pattern]) => pattern.test(String(question || ""))).map(([, id]) => all.find(item => item.id === id)).filter(Boolean);
+  const want = HELP_ASKS.filter(([pattern]) => pattern.test(String(question || ""))).map(([, id]) => all.find(item => item.id === id)).filter((item, at, list) => item && list.indexOf(item) === at);
   return [...want, ...items.filter(item => !want.some(first => first.id === item.id))];
 }
 
