@@ -371,6 +371,7 @@ jobs:
             '.\browser-checks\ops-sigmund-profile.cjs'
             '.\browser-checks\ops-safety.cjs'
             '.\browser-checks\ops-sigmund.cjs'
+            '.\browser-checks\ops-lockdown.cjs'
             '.\browser-checks\sigmund-outreach.cjs'
           )
       - name: Report the runner's network

@@ -94,6 +94,7 @@ import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
 import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
+import { createLockdown } from "./lockdown.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, SIGMUND_EXTRA_SLOT as OPS_SIGMUND_EXTRA_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
@@ -195,7 +196,15 @@ const mediaCdnInvalidate = (() => {
   };
 }
 // SES us-east-1 has production access (us-west-1 is still in the SES sandbox and can only mail verified addresses).
-const ses = new SESv2Client({ region: "us-east-1" });
+const sesClient = new SESv2Client({ region: "us-east-1" });
+// Every send goes through here, so the owner's lockdown switch (lockdown.mjs, level 2 and up) stops all outgoing mail
+// in one place. Nothing else about a send changes.
+const ses = {
+  async send(command, options) {
+    if (command instanceof SendEmailCommand && await lockdown.mailClosed()) throw Object.assign(new Error("Outgoing mail is closed for now."), { name: "LockdownMailClosed" });
+    return sesClient.send(command, options);
+  }
+};
 const cognito = new CognitoIdentityProviderClient({ region: "us-east-1" });
 const geoPlaces = new GeoPlacesClient({ region: "us-west-2", maxAttempts: 3 });
 const geoRoutes = new GeoRoutesClient({ region: "us-west-2", maxAttempts: 3 });
@@ -1767,6 +1776,65 @@ const opsMemberActions = {
     return lines;
   }
 };
+
+// The owner's lockdown switch (lockdown.mjs): one settings record, a log line for every change, and Sign everyone out.
+const lockdown = createLockdown({
+  async readSetting() {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: "ops#lockdown" } }, ConsistentRead: true }));
+    return found.Item ? { level: Number(found.Item.level?.N || 0), at: found.Item.at?.S || "", by: found.Item.by?.S || "" } : null;
+  },
+  async saveLevel({ level, at, by, requestId, reason, note }) {
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Put: { TableName: tableName, Item: { sessionId: { S: "ops#lockdown" }, type: { S: "ops_lockdown" }, level: { N: String(level) }, at: { S: at }, by: { S: by } } } },
+      opsLogLine({ action: "lockdown_set", accountId: "", reason, note: [`level ${level}`, note].filter(Boolean).join(" · "), by, requestId, at })
+    ] }));
+  },
+  // The lockdown code: only its salted hash, in its own record; changing it writes a log line (never the code).
+  async readCode() {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: "ops#lockdown-code" } }, ConsistentRead: true }));
+    return found.Item ? { hash: found.Item.hash?.S || "", salt: found.Item.salt?.S || "", wrong: Number(found.Item.wrong?.N || 0), waitUntil: Number(found.Item.waitUntil?.N || 0) } : null;
+  },
+  async saveCode({ hash, salt, at, by, requestId, reason, changed }) {
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Put: { TableName: tableName, Item: { sessionId: { S: "ops#lockdown-code" }, type: { S: "ops_lockdown_code" }, hash: { S: hash }, salt: { S: salt }, at: { S: at }, by: { S: by }, wrong: { N: "0" }, waitUntil: { N: "0" } } } },
+      opsLogLine({ action: "lockdown_code", accountId: "", reason, note: changed ? "changed" : "chosen", by, requestId, at })
+    ] }));
+  },
+  async saveWrong({ wrong, waitUntil }) {
+    await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: "ops#lockdown-code" } }, UpdateExpression: "SET #wrong = :w, #wait = :u", ConditionExpression: "attribute_exists(#hash)", ExpressionAttributeNames: { "#wrong": "wrong", "#wait": "waitUntil", "#hash": "hash" }, ExpressionAttributeValues: { ":w": { N: String(wrong) }, ":u": { N: String(waitUntil) } } }));
+  },
+  // Ends every signed-in device except the owners' and the one asking, for up to 20 seconds a run (run again to go on).
+  // The log line is written first and once per tap, so a double tap never runs it twice.
+  async signOutAll({ by, keepSession, requestId, reason, note, at }) {
+    await db.send(new PutItemCommand(opsLogLine({ action: "lockdown_signout", accountId: "", reason, note, by, requestId, at }).Put));
+    // Member by member from Admin's member list, each one's devices read the way "sign out other devices" reads them.
+    const deadline = Date.now() + 20000, members = await opsAdmin().listMembers();
+    let devices = 0, more = false;
+    for (const member of members) {
+      const userId = String(member.userId || "");
+      if (!/^[a-f0-9-]{36}$/.test(userId) || await ops.isOwner(userId)) continue;
+      if (Date.now() > deadline) { more = true; break; }
+      let start;
+      do {
+        const page = await db.send(new QueryCommand({ TableName: sessionDevicesTable, KeyConditionExpression: "userId = :u", ExpressionAttributeValues: { ":u": { S: userId } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
+        for (const item of page.Items || []) {
+          const sessionHash = item.sessionHash?.S || "";
+          if (sessionHash === keepSession) continue;
+          if (/^[a-f0-9]{64}$/.test(sessionHash)) await db.send(new DeleteItemCommand({ TableName: tableName, Key: { sessionId: { S: sessionHash } }, ConditionExpression: "attribute_not_exists(sessionId) OR userId = :u", ExpressionAttributeValues: { ":u": { S: userId } } })).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
+          await db.send(new DeleteItemCommand({ TableName: sessionDevicesTable, Key: { userId: { S: userId }, deviceId: item.deviceId } }));
+          devices += 1;
+        }
+        start = page.LastEvaluatedKey;
+      } while (start);
+    }
+    await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: "ops-log" }, tourId: { S: `action#${requestId}` } }, UpdateExpression: "SET devices = :d", ExpressionAttributeValues: { ":d": { N: String(devices) } } }));
+    return { devices, more };
+  },
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  isOwner: userId => ops.isOwner(userId),
+  corsHeaders, language: event => requestLanguage(event),
+  log: (message, errorName) => console.error(message, { errorName })
+});
 
 const opsReports = {
   async listReports() {
@@ -9106,6 +9174,9 @@ async function routeRequest(event) {
       if (news.length) await newsletter.events(news).catch(error => console.error("Newsletter events not handled", { errorName: error?.name || "Error" }));
       return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: campaign.length + outreach.length + news.length };
     }
+    // The owner's lockdown switch closes sign-ups, uploads and mail (level 2) or every change (level 3); owners pass.
+    const locked = await lockdown.gate(event, method, path);
+    if (locked) return locked;
     // A paused account can't post, message or sell (spec 49 part 2). Only those writes read the pause record.
     if (blockedWhenPaused(method, path, method === "PATCH" ? parseJsonBody(event) : null)) {
       const held = await getAuthenticatedSession(event, { touch: false });
@@ -9195,6 +9266,7 @@ async function routeRequest(event) {
     if (path === "/founding") { const foundingResponse = await foundingGift.handle(event, method, path); if (foundingResponse) return foundingResponse; }
     if (path === "/booked-news" || path === "/booked-news/draft") { const bookedResponse = await bookedNews.handle(event, method, path); if (bookedResponse) return bookedResponse; }
     if (path === "/referral" || path === "/referral/check" || path === "/referral/welcome") { const referralResponse = await referral.handle(event, method, path); if (referralResponse) return referralResponse; }
+    if (path === "/ops/lockdown") { const lockdownResponse = await lockdown.handle(event, method, path); if (lockdownResponse) return lockdownResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);
