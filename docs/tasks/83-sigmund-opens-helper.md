@@ -1,0 +1,21 @@
+# 83 · Ask Sigmund opens his browser extension
+
+**Owner, 27 Dec 2026:** "can sigmund open the ext if its installed", then "Build the button". How it works is Claude's design.
+
+## Built (extension 2.3.0)
+
+- Typed to Ask Sigmund: "open the ext", "open your browser helper". He shows one button, **Open my browser helper**, and a tap opens the extension's side panel beside the page.
+- "Schedule my posts on Facebook" shows the same button, and so does "fill in this form" with the form's link. For a form, the page opens in the same tab after the member taps Start and allows the site in Chrome. He still never presses Submit, and sites on his off list stay off.
+- Without the extension he says it has to be installed. On a phone or another browser he says it works in Chrome on a computer. Planning posts and form links then stay ordinary questions.
+
+**Never by itself.** Chrome opens the panel only for a real tap, and refuses once anything has been waited for (tried in Chromium 159). So `background.js` opens it first, and the panel asks for the agreement, the EPK and the site.
+
+A small new script, `opener.js`, runs on all of DanzStak's own pages. It says the extension is there and passes on that one tap; it reads nothing. No new permission.
+
+## Before members have it
+
+- The words, in four languages, need the owner's OK.
+- The owner uploads 2.3.0 to the Chrome Web Store with the listing in `extensions/sigmund/store/LISTING.md`. There is no store link yet, so he can't give one; add it to his words once there is.
+- Part of the Artist Manager account from the day that goes on sale (spec 73).
+
+Checks: `test-sigmund-helper.cjs`, `browser-checks/sigmund-opens-helper.cjs` (the store zip, run locally like `sigmund-extension.cjs`).
