@@ -1,18 +1,22 @@
 # Chrome Web Store listing: Sigmund by DanzStak
 
-Written 25 Dec 2026, updated 27 Dec for version 2.3.0 (a button in Ask Sigmund on DanzStak opens the side panel; 2.2.0 added the same posts on the member's own Instagram; 2.1.0 added posts for the member's own Facebook Page, written and scheduled in the side panel; 2.0.0 added a whole job in the side panel, for the paid version; 1.9.0 added the form for the member's Facebook Page, filled in from the popup; 1.8.0 added the member's Facebook Page, one box at a time; 1.7.0 added social messages, one person at a time, Send always the user's; 1.6.0 added the royalty sheet, for SoundExchange and The MLC forms; 1.5.0 added Save this gig, Fill my EPK from this page and Save an article about my act). Nothing here has been uploaded or submitted. The owner does that in the developer dashboard.
-Google's pages read the same day: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy). The dashboard itself is behind the owner's sign-in, so its exact wording wasn't seen.
+Written for version **2.4.0**, 27 Dec 2026 (owner: "i need a final version to upload"). Nothing has been uploaded or submitted: the owner does that in the developer dashboard, which is behind their sign-in, so its exact wording wasn't seen.
+Google's pages read 27 Dec: [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), [test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions), [register](https://developer.chrome.com/docs/webstore/register). Read 25 Dec: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).
+
+## Two copies from the same files
+
+`node scripts/build-sigmund-extension.cjs --store` makes **`dist/sigmund-chrome-store-2.4.0.zip`, the one to upload**. Without `--store` it makes the full copy for DanzStak's own accounts.
+
+The store's copy leaves out the whole job, the posts beside a Facebook Page, Answer a post and the button from Ask Sigmund, with the permissions only they use (`sidePanel`, any site, the script on all of DanzStak). A new member, and Google's reviewer, would be told "that isn't on sale yet", and Connect Facebook works only for Meta's testers. They come back in an update on the day the Artist Manager account goes on sale: the agreement has its own number here, so everyone is asked again then.
 
 ## Store listing tab
 
 - **Name:** Sigmund by DanzStak
-- **Short description** (comes from the manifest, 132 characters at most): Fills in club, festival and press forms from your DanzStak EPK, and saves gigs to your list. You check it all and press Submit.
+- **Short description** (from the manifest): Fills in club, festival and press forms from your DanzStak EPK, and saves gigs to your list. You check it all and press Submit.
 - **Category:** Workflow & Planning
-- **Language:** English. The extension's own screens also read in Italian, French and Spanish.
-- **Publisher:** DanzStak
+- **Language:** English
 - **Website:** https://danzstak.com
 - **Support:** support@danzstak.com
-- **Privacy policy:** https://danzstak.com/privacy.html
 
 **Full description** (paste as it is):
 
@@ -20,7 +24,7 @@ Google's pages read the same day: [program policies](https://developer.chrome.co
 >
 > You know the forms: festival applications, club bookings, press release sites. Every one asks for the same name, bio, links and contact again.
 >
-> How it works
+> HOW IT WORKS
 > 1. On DanzStak, open your press kit (EPK) or one of your news stories and tap "Send to the Sigmund extension".
 > 2. Open the page with the form. On DanzStak's open calls, "Apply with Sigmund" does both: it shows the closing date and any fee, then the link to the organiser's form.
 > 3. Tap Sigmund, then Fill.
@@ -29,77 +33,92 @@ Google's pages read the same day: [program policies](https://developer.chrome.co
 >
 > Long forms: tap Next page and he goes on with you. He picks a choice only when it says what your EPK says, like your genre. Bring up to 3 photos from your EPK and tap the one to add.
 >
-> Save a gig: on a club, festival or open call page, tap Read this gig. Sigmund picks out the name, place, dates, apply-by date, fee and link, in the page's own words. What the page doesn't say reads "Not stated". Check it on DanzStak and save it to your own list.
+> SAVE A GIG
+> On a club, festival or open call page, tap Read this gig. Sigmund picks out the name, place, dates, apply-by date, fee and link, in the page's own words. What the page doesn't say reads "Not stated". Check it on DanzStak and save it to your own list.
 >
-> Start your EPK from your website: on your act's own page, tap Read this page. Sigmund picks out the bio, the links and the release titles. On DanzStak you see each beside what your EPK has now, and tick what to keep. Links only, never music files.
+> START YOUR EPK FROM YOUR WEBSITE
+> On your act's own page, tap Read this page. Sigmund picks out the bio, the links and the release titles. On DanzStak you see each beside what your EPK has now, and tick what to keep. Links only, never music files.
 >
-> Keep your press: on an article about your act, tap Read this article. Sigmund picks out the headline, the outlet, the date and the link, never the article itself. Check it on DanzStak and add it to your EPK.
+> KEEP YOUR PRESS
+> On an article about your act, tap Read this article. Sigmund picks out the headline, the outlet, the date and the link, never the article itself. Check it on DanzStak and add it to your EPK.
 >
-> What he never does
-> - Press Submit, or agree to terms for you
+> ROYALTIES AND TRACK LISTS
+> Fill in your names, song titles and codes from the royalty sheet you keep on DanzStak. Copy a set list into your royalty society's form one title, artist or writer at a time. Shares, ID, tax and bank details stay with you.
+>
+> YOUR FACEBOOK PAGE AND YOUR MESSAGES
+> Write new words for your own Facebook Page on DanzStak, tap the box they belong in, and Sigmund puts them there. You press Save. Write a message on DanzStak, open one person's chat, and he puts it in the message box. You press Send. One person at a time, 20 a day at most.
+>
+> WHAT HE NEVER DOES
+> - Press Submit, Save, Post or Send, or agree to terms for you
 > - Guess an answer or shorten your words
-> - Write over something you typed
+> - Write over something you typed in a form
 > - Fill in passwords, payment details, signatures, ID or tax numbers
 >
-> Some sites don't allow filling, or don't say clearly that they do. There you get copy buttons instead. The same goes for your set lists: copy each title, artist and writer into your royalty society's form.
+> Some sites don't allow filling, or don't say clearly that they do. There you get copy buttons instead.
 >
-> Your details
-> Sigmund asks for your agreement before he handles anything. Your details stay in your browser until you close it or tap Forget. A gig or a page he read goes to your own DanzStak page when you open it, and is saved only after you check it. When you give him a whole job, the words of the pages he works on and your EPK, without your contact details, go to DanzStak's AI to choose the next step, and aren't kept. The extension sends nothing else. What he fills in goes only into the page you chose, and that site can read it as soon as it is typed.
+> YOUR DETAILS
+> Sigmund asks for your agreement before he handles anything. Your details stay in your browser until you close it or tap Forget. What he read from a page goes to your own DanzStak page when you open it, and is saved only after you check it. The extension sends nothing else. What he fills in goes only into the page you chose, and that site can read it as soon as it is typed.
 >
-> You need a DanzStak account with a saved EPK, a story in The Signal, a royalty sheet or a track list. Works in Chrome on a computer.
+> You need a DanzStak account. Works in Chrome on a computer, in English, Italian, French and Spanish.
 
 ## Privacy practices tab
 
-**Single purpose:** Sigmund helps music artists with their gig and press applications, on the page they have open. It puts the act's own details, saved on DanzStak, into the page's form, and on a tap picks out a gig's name, place, dates, closing date and fee for the act's own list. The user starts each step with a tap, checks the result, and submits or saves it.
+**Single purpose** (Google: "narrow and easy to understand"). If the reviewer objects, the first to take out are the track list, then the messages.
 
-Checked 25 Dec 2026 against Google's [single purpose rule](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines) and [its FAQ](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines-faq): the purpose must be "narrow and easy to understand", and a narrow subject may "offer various functions related to that focus area". The owner's sentence, "Sigmund helps music artists with the pages they already use", says where he helps but not with what, so the field names the work: gigs and press. By that rule:
-
-- **Belongs:** filling forms, saving a gig, filling the EPK from the act's own page, saving an article about the act (press the act shows when it applies).
-- **Leave out of the extension:** reading contracts (B5) and the royalty check (B7). The owner already put both on DanzStak.
-- **Furthest from it today:** copying a track list for a royalty form. It stays, and is the first to take out if the reviewer objects.
+> Sigmund carries a music artist's own details between their DanzStak account and the page they have open. He puts them into that page's form or text box (club, festival, press and royalty forms, their own Facebook Page, a message they wrote). The other way, he picks out a gig, the act's own bio and links, or an article about the act, for the artist to check and save on DanzStak. The user starts each step with a tap, checks the result, and submits, sends or saves it.
 
 **Permission justifications**
 
-| Permission | Paste this | Used at |
-| --- | --- | --- |
-| `storage` | Keeps the EPK, story, royalty sheet or track list the user handed over in session storage, so it is there when they open a form. It is cleared when the browser closes. Up to 3 photos the user ticked and the last gig and the last act page the user read are kept the same way. Local storage holds only a number that records that the user agreed to the data disclosure, and a count of the messages prepared that day. | `background.js`, `agreed.js`, `popup-form.js`, `popup.js` |
-| `activeTab` | When the user opens the extension on a page, it checks that page's address against a list of sites where it must not fill, and reaches that one page to fill its form or, on a tap, press its Next button or read the gig or the act's own details on it. On Facebook, a tap on Take a picture of this Page captures what the user sees in that tab, for the user's own Facebook Page tool on DanzStak. It has no access to other tabs. | `popup-form.js` |
-| `scripting` | When the user taps Fill, runs the extension's own packaged files (match.js and form.js) in the open page to find the form's labels and type into its empty boxes, pick a choice that matches the user's EPK, add a photo the user taps, go to the form's next page when the user taps Next page, and undo what was filled in. When the user taps Read this gig, runs gig.js there to find the gig's details in the page's words. When the user taps Read this page, runs mypage.js there to find the act's bio, links and release titles. When the user taps Read this article, runs press.js there to find the headline, outlet, date and link. When the user taps Use the words I marked, reads the text the user selected. | `popup-form.js`, `popup-pagebox.js` |
-| `sidePanel` | When the user taps Do the whole job for me, shows Sigmund beside the page: each step he takes, a Stop button, and the boxes left for the user. When the user taps Plan and schedule posts on Facebook, shows the posts for their own Page there, to read, change and say yes to. | `popup-form.js`, `panel.js`, `popup-pagebox.js`, `posts.js` |
-| Optional host access: `https://*/*` | Festivals, clubs and press sites each have their own address, so the list can't be known in advance. No site is allowed at install. When the user starts a job, Chrome asks for that one site; another site is asked for only if the form is there. Used to look at the page and fill in its form until the job is done. | `panel.js`, `works.js` |
-| Host access: `https://danzstak.com/` (setlists.html, epk.html, booking.html, royalties.html, social.html, facebook-page.html, sigmund-works.html, signal.html, signal) | A small script on DanzStak's own EPK, news, open calls, royalties and track list pages receives the one item the user taps to send to the extension. On the open calls page it also passes back the gig the user read, on the Facebook Page tool what the user filled in for it, and on the EPK page the act's page the user read, for the user to check and save. A second one, on all of DanzStak's own pages, only passes on the user's tap on "Open my browser helper" so the side panel opens; it reads nothing. Neither runs on any other site. | `manifest.json` (content_scripts), `handoff.js`, `opener.js` |
+| Permission | Paste this |
+| --- | --- |
+| storage | Keeps what the user handed over on DanzStak (their EPK with up to 3 photos they ticked, a news story, royalty sheet, track list, a message they wrote or words for their Facebook Page) in session storage, so it is there when they open a form. What the user read from a page (a gig, their act's page, an article) and their Facebook Page notes wait there the same way. It is cleared when the browser closes. Local storage holds only a number that records that the user agreed to the data disclosure, and a count of the messages prepared that day. |
+| activeTab | When the user opens the extension on a page, it checks that page's address against a list of sites where it must not fill, and reaches that one page to do what the user taps: fill the form, press its Next button, put words in the box they tapped, or read the gig, article or act details on it. On Facebook, a tap on "Take a picture of this Page" captures what the user sees in that tab, for their own Facebook Page tool on DanzStak. It has no access to other tabs. |
+| scripting | Runs the extension's own packaged files in the open page, only after a tap: match.js and form.js for Fill, Next page, a photo and Undo; gig.js for Read this gig; mypage.js for Read this page; press.js for Read this article; chat.js to put the user's message in the open chat's box; pagebox.js to put their words in the Facebook box they tapped and take them back. "Use the words I marked" reads the text the user selected. It never presses Submit, Send, Save or Post. |
+| Host permission (danzstak.com) | A small script on nine addresses of DanzStak's own site (EPK, news, open calls, royalties, track lists, social messages and Facebook Page tool) receives the one item the user taps to send to the extension. It also passes back what the user read from a page, for them to check and save there. It runs on no other site. |
 
-**Remote code:** No, I am not using remote code. Every script is in the package.
+**Remote code:** No. Every script is in the package.
 
-**What user data do you collect?** Google counts data that is only handled on the user's own computer, so answer with what the extension handles:
+**Privacy policy:** https://danzstak.com/privacy.html#sigmund-extension (also covers the full copy's jobs and posts)
+
+**What user data do you collect?** Google counts data that is only handled on the user's own computer:
 
 | Type | Answer | Why |
 | --- | --- | --- |
-| Personally identifiable information | **Yes** | Act name, line-up names, booking name, email and phone, photos the user ticks, and from the royalty sheet the legal name, society (IPI) numbers and co-writers' names |
-| Website content | **Yes** | The form's labels, hints, choices and button words, whether its boxes are filled in, the page's text when the user taps Read this gig or Read this page, an article's headline, outlet, date and link when the user taps Read this article, and the text the user hands over from DanzStak |
-| Health, financial and payment, authentication, personal communications | No | Never read. Boxes that ask for them are left to the user |
-| Location | No | A hometown the user wrote in their EPK, never where the device is |
-| Web history | No | Only the address of the open page, checked when the user opens the extension and not kept. **If the dashboard's own wording counts that, tick it.** |
-| User activity | No | No clicks, typing or scrolling are followed |
+| Personally identifiable information | **Yes** | Act and line-up names, booking name, email and phone, photos the user ticks, and from the royalty sheet the legal name, society (IPI) numbers and co-writers' names |
+| Personal communications | **Yes** | Only the message the user wrote on DanzStak, put in the chat they opened. The chat itself is never read |
+| Website content | **Yes** | A form's labels, hints and choices; the page's words when the user taps Read this gig, page or article; a picture of their Facebook Page on a tap; the text they hand over |
+| Health information | **No** | Never read |
+| Financial and payment information | **No** | Those boxes are left to the user |
+| Authentication information | **No** | Passwords and codes are left to the user |
+| Location | **No** | A hometown the user typed in their EPK, never where the device is |
+| Web history | **No** | Only the address of the open page, checked and not kept. If the dashboard's own wording counts that, tick it |
+| User activity | **No** | No clicks, typing or scrolling are followed |
 
-**Certify all three:** no sale or transfer to third parties outside the approved uses; no use unrelated to the single purpose; no use for creditworthiness or lending. The code bears out all three.
+**Certify all three:** no sale or transfer outside the approved uses; no use unrelated to the single purpose; no use for creditworthiness or lending. The code bears out all three.
 
-## For the reviewer (test instructions)
+## Test instructions tab
 
-> The extension needs data from a DanzStak account. After installing, a page explains what is handled and asks for agreement. Then sign in at danzstak.com, open My EPK, save an EPK with an act name, and tap "Send to the Sigmund extension". Open any https page with a form and click the extension.
+The owner makes a test account and types its sign-in in the dashboard, never in this file or a chat.
 
-The owner adds a test account's sign-in in the dashboard, never in this file.
+> 1. After installing, a page explains what Sigmund handles. Press "I agree".
+> 2. Sign in at https://danzstak.com with the test account above. Its press kit (EPK) is already filled in.
+> 3. Open https://danzstak.com/epk.html and press "Send to the Sigmund extension".
+> 4. Open any https page with a form, for example https://httpbin.org/forms/post, and click the Sigmund icon.
+> 5. Press "Fill with" and the act's name. On that page he fills in the telephone and email, and marks the boxes he doesn't know. "Undo all" takes it back. Nothing is submitted.
+> 6. On the same or any page, press "Read this gig" to see what he picks out of the page.
+> 7. "What Sigmund handles" at the bottom shows the disclosure again, with "Take back my yes and forget everything".
+> Some sites get copy buttons instead of Fill, because their terms don't allow it. That is intended.
 
-## Images (redo with 1.8.0's popup before uploading it)
+## Images
 
-| Image | Google asks for | State |
+`scripts/sigmund-store-pictures.cjs` takes the pictures from the exact store zip in Chromium, with a made-up act and made-up sites.
+
+| Image | Size | File |
 | --- | --- | --- |
-| Store icon | 128x128 PNG in the zip, about 96px of art with clear space around it; required | Ready: `../icons/128.png`, clear on white and dark |
-| Toolbar icons | 16, 32, 48 | Ready: `../icons/` |
-| Screenshots | 1 to 5, 1280x800 or 640x400; at least one required | 3 ready, 1280x800: `1-festival-form.png`, `2-press-release.png`, `3-asks-first.png`. The real extension in Chromium, with a made-up act and made-up sites |
-| Small promo tile | 440x280, optional. Google shows extensions without one after those that have one | **Missing** |
-| Marquee | 1400x560, optional, needed only to be featured | **Missing** |
-| Video | YouTube link, optional | **Missing** |
+| Store icon | 128x128 | `../icons/128.png` (in the zip) |
+| Screenshots | 1280x800 | `1-festival-form.png`, `2-press-release.png`, `3-save-a-gig.png`, `4-asks-first.png` |
+| Small promo tile, optional | 440x280 | `small-tile.png` |
+| Marquee (1400x560) and video, optional | | None |
 
 ## What the code does with data
 
@@ -113,13 +132,13 @@ The owner adds a test account's sign-in in the dashboard, never in this file.
 | An article's headline, outlet, date and link | The open page, on Read this article (`press.js`); never the article's text | The popup, then the user's own EPK builder on DanzStak, where the user checks and adds it | In session storage until added, cancelled, forgotten or the browser closes | `popup-press.js`, `background.js`, `handoff.js` |
 | The act's bio, links and release titles | The act's own page, on Read this page (`mypage.js`) | The popup, then the user's own EPK builder on DanzStak, where only what the user ticks goes in | In session storage until used, cancelled, forgotten or the browser closes | `popup-page.js`, `background.js`, `handoff.js` |
 | One copied text | The popup | The device's clipboard | Until the next copy | `popup-form.js`, `popup.js` |
-| The agreement | The user's tap | Local storage, as the number 5 | Until taken back or the extension is removed | `agreed.js` |
+| The agreement | The user's tap | Local storage, as a number | Until taken back or the extension is removed | `agreed.js` |
 
 - **Servers the extension calls:** none. No fetch, no AI, no search provider, no analytics, no logs. The test reads every file for it, and the browser check watches the extension's own requests.
 - **DanzStak's page, not the extension,** asks DanzStak for the member's saved EPK (`GET https://api.danzstak.com/epk`, `assets/sigmund-extension.js`), as the EPK page always does.
 - **Policy check:** Manifest V3; no remote code; no eval; code is readable, not obfuscated; no keys or secrets in the package; consent inside the product before any data is handled.
-- **Left out of the package:** `fill.js` (filling a society's form, switched off), `README.md`, this folder.
+- **Left out of the package:** the whole job and the posts beside a Facebook Page (see the top), `fill.js` (filling a society's form, switched off), `README.md`, this folder.
 
-## Build
+## Checks
 
-`node scripts/build-sigmund-extension.cjs` writes `dist/sigmund-extension-1.8.0.zip` and prints its fingerprint. The same files always give the same zip. `node browser-checks/sigmund-extension.cjs` builds it, unpacks it and tests that build.
+`STORE=1 node browser-checks/sigmund-extension.cjs` builds the store zip, unpacks it and tests that very build; without `STORE` it tests the full copy. The same files always give the same zip.
