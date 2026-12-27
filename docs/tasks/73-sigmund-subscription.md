@@ -43,6 +43,7 @@ The rest is Claude's proposal.
 - **The savings, shown on the account's page** (owner, 26 Dec). At today's prices with fees: 10 clubs' contacts $8.95 and 10 booking emails $27.50 are $36.45, so $30 saves $6.45 a month. With the 2 press releases ($31.74 each, $63.48) it is $99.93, so it saves $69.93.
   - The page works the sum out from the live prices, never from typed numbers. It counts only what is on sale that day: the press releases join once The Signal's distribution opens.
   - The owner, 26 Dec: "its 1/3 the normal cost". $30 of $99.93 is 30%, so "less than a third of the price" is true for the pitches and press releases together. Use it only while the live prices keep it true and press releases are on sale; without them it is $30 against $36.45.
+  - Words the owner OK'd ("yes do that", in the teacher chat): "Everything Sigmund can do, for less than a third of the price. $1 a day." Italian, French and Spanish still need an OK.
   - Everything else is listed as included, with no made-up value. The words need the owner's OK.
 - **What it costs DanzStak (estimate):** about 3 cents a question, from 835 answers in the 14 days to 26 Dec (about 12,200 tokens in, 450 out, at the prices in `sigmund.mjs`, plus a search). 300 is about $10; 20 a day would have been about $20. Stripe's fee and the emails are on top.
 - **Paying members get their own allowance.** Today everyone shares one $15 a day; a busy day must never stop someone who pays.
