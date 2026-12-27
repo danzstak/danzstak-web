@@ -1,0 +1,21 @@
+"use strict";
+// Owner 27 Dec 2026: "sonnet 5.6". Sigmund's answers are written by it, with room to think; sorting stays; slow or failed, the model before it answers.
+const assert = require("node:assert/strict"), fs = require("node:fs");
+(async () => {
+  const { ANSWER_MODEL, THINKING_ROOM, answerBrain } = await import("./infrastructure/auth-api/sigmund-answer-model.mjs"), { anthropicLlm } = await import("./infrastructure/auth-api/ai-epk.mjs"), index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+  assert.deepEqual([ANSWER_MODEL.writeModel, ANSWER_MODEL.writeEffort], ["claude-sonnet-5-6", "medium"]); assert.ok(ANSWER_MODEL.timeoutMs <= 15000, "time is left for the model before it");
+  const asked = [], logs = [], model = (name, fail) => ({ complete: async request => { asked.push([name, request.purpose, request.maxTokens]); if (fail) throw fail; return { json: { answer: name }, model: name }; } });
+  let brain = answerBrain({ before: model("before"), next: model("next") }); assert.equal((await brain.complete({ purpose: "write", maxTokens: 1600 })).model, "next"); assert.equal((await brain.complete({ purpose: "extract", maxTokens: 300 })).model, "before"); assert.deepEqual(asked, [["next", "write", 1600 + THINKING_ROOM], ["before", "extract", 300]]);
+  brain = answerBrain({ before: model("before"), next: model("next", Object.assign(new Error("secret words"), { name: "AbortError" })), log: (...line) => logs.push(line) }); assert.equal((await brain.complete({ purpose: "write", maxTokens: 1600 })).model, "before"); assert.deepEqual(logs, [["sigmund answered with the model before", { reason: "slow" }]]); assert.deepEqual(asked.at(-1), ["before", "write", 1600]);
+  const alone = model("before"); assert.equal(answerBrain({ before: alone, next: null }), alone);
+  // What goes out: the model, its effort, and it gives up in time.
+  let sent; const llm = anthropicLlm({ apiKey: "k", ...ANSWER_MODEL, fetcher: async (url, options) => { sent = JSON.parse(options.body); return { ok: true, json: async () => ({ model: "claude-sonnet-5-6", stop_reason: "end_turn", content: [{ type: "thinking", thinking: "" }, { type: "text", text: "{\"answer\":\"Yes.\"}" }], usage: { input_tokens: 1, output_tokens: 1 } }) }; } });
+  assert.equal((await llm.complete({ purpose: "write", system: "s", user: "u", schema: {}, maxTokens: 10 })).json.answer, "Yes."); assert.deepEqual([sent.model, sent.output_config.effort], ["claude-sonnet-5-6", "medium"]);
+  assert.match(index, /answerLlm: async \(\) => \{ await aiEpkHandler\(\); return aiLlmClient && answerBrain\(/);
+  // End to end: a member's answer comes from it, the sorting doesn't.
+  const S = await import("./infrastructure/auth-api/sigmund.mjs"), used = []; class Command { constructor(input) { this.input = input; } }
+  const maker = name => ({ complete: async request => { used.push([name, request.purpose]); return request.purpose === "write" ? { json: { answer: "Yes.", confidence: "guess", sources: [] }, usage: {} } : { json: { music: true, search: "", help: [], notes: [], now: false, site: { kind: "none", query: "", place: "" }, courses: [] }, usage: {} }; } });
+  const handle = S.createSigmund({ enabled: true, log: () => {}, tableName: "t", commands: { GetItemCommand: Command, UpdateItemCommand: Command }, db: { send: async () => ({}) }, authenticate: async () => ({ userId: "u" }), corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), allowedOrigins: new Set(), clock: () => Date.parse("2026-12-27T07:00:00Z"), llm: maker("before"), answerLlm: async () => answerBrain({ before: maker("before"), next: maker("next") }) });
+  assert.equal((await handle({ rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ question: "how do i press vinyl", language: "en" }) })).statusCode, 200); assert.deepEqual(used.filter(([, purpose]) => purpose === "write"), [["next", "write"]]); assert.ok(used.some(([name, purpose]) => name === "before" && purpose !== "write"));
+  console.log("PASS Sigmund's answers: Sonnet 5.6, room to think, and the model before it when it is slow or fails");
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -590,7 +590,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -895,7 +895,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
     const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
     if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null } };
-    const say = words(language), ai = brain || await resolve(llm);
+    const say = words(language), ai = brain || await resolve(answerLlm || llm);
     if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
     let spent = 0;

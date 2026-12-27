@@ -35,6 +35,6 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   const seen = [], brain = name => ({ complete: async ({ purpose }) => { seen.push(`${name} ${purpose}`); throw new Error("stop"); } });
   const sigmund = S.createSigmund({ enabled: true, llm: async () => brain("own"), db: { send: async () => ({}) }, commands: new Proxy({}, { get: () => class {} }), tableName: "t", corsHeaders: () => ({}), authenticate: async () => null, log: () => {} });
   await sigmund.answer({ question: "How do I get a gig in Berlin?", brain: brain("test"), charge: async () => {} }).catch(() => {}); await sigmund.answer({ question: "How do I get a gig in Berlin?", brain: brain("test") }).catch(() => {}); assert.deepEqual([seen[0], seen.at(-1)], ["test extract", "own extract"]);
-  const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"); assert.equal(index.match(/aiLlmFor\?\.\(/g).length, 1, "the model test alone"); assert.match(index, /isModelTestInvoke\(event\) \? await modelTest\(\)\(event\)/);
+  const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"); assert.deepEqual(index.match(/aiLlmFor\?\.\(\w+\)/g).sort(), ["aiLlmFor?.(ANSWER_MODEL)", "aiLlmFor?.(setup)"], "the model test, and his answers on the owner's yes (27 Dec 2026)"); assert.match(index, /isModelTestInvoke\(event\) \? await modelTest\(\)\(event\)/);
   console.log("PASS Sigmund's model test: one search, the same request to every setup, its own stop, never from the site, never for members");
 })().catch(error => { console.error(error); process.exit(1); });
