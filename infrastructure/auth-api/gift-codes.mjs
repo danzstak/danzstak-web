@@ -12,7 +12,8 @@ export const GIFT_KINDS = Object.freeze({
   aiEpk: { product: "aiEpk", quantity: 1 },
   aiShop: { product: "aiShop", quantity: 1 },
   translation: { product: "translationMinutes", quantity: 30 },
-  aiProfile: { product: "aiProfile", quantity: 1 }
+  aiProfile: { product: "aiProfile", quantity: 1 },
+  sigmund: { product: "sigmundQuestions", quantity: 20 }
 });
 export const MAX_BATCH = 25;
 export const DEFAULT_DAYS = 60;

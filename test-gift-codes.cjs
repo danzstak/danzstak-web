@@ -88,7 +88,7 @@ const crypto = require("node:crypto");
   assert.equal(data.unused, 12);
   for (const item of firstBatch) assert.ok(!response.body.includes(item.code.replace(/-/g, "")) && !response.body.includes(item.code), "the list never shows a whole code");
   assert.ok(data.codes.every(item => item.tail.length === 4));
-  assert.deepEqual(data.kinds, ["aiEpk", "aiShop", "translation", "aiProfile"]);
+  assert.deepEqual(data.kinds, ["aiEpk", "aiShop", "translation", "aiProfile", "sigmund"]);
 
   // Cancel an unused code; a used one can't be.
   const cancelId = hmac(firstBatch[0].code.replace(/-/g, ""));

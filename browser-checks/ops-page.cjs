@@ -635,8 +635,8 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, "#opsTabCodes");
         await page.waitForSelector("#opsCodeList .ops-code", { timeout: 5000 });
         assert.ok(await page.locator("#opsWaitlist").isHidden(), "the Waitlist hides while Codes shows");
-        assert.equal(await page.locator('input[name="opsCodeKind"]').count(), 4, "four products");
-        assert.match(await page.locator("#opsCodeKinds").innerText(), italian ? /EPK con AI[\s\S]*Traduzione SYNC, 30 minuti/ : /AI EPK[\s\S]*SYNC Translation, 30 minutes/);
+        assert.equal(await page.locator('input[name="opsCodeKind"]').count(), 5, "five products");
+        assert.match(await page.locator("#opsCodeKinds").innerText(), italian ? /EPK con AI[\s\S]*Traduzione SYNC, 30 minuti[\s\S]*Sigmund, 20 domande/ : /AI EPK[\s\S]*SYNC Translation, 30 minutes[\s\S]*Sigmund, 20 questions/);
         await centreTap(page, "#opsCodeKinds .ops-product:nth-child(3)");
         await centreTap(page, "#opsCodeMinus");
         assert.equal(await page.locator("#opsCodeCount").inputValue(), "9");

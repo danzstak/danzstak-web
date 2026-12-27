@@ -17,6 +17,7 @@ const path = require("path");
     if (command instanceof GetItemCommand) return { Item: records.get(k) };
     const values = input.ExpressionAttributeValues;
     if (values[":c"]) { records.set(k, { ...item, cents: { N: String(Number(item.cents?.N || 0) + Number(values[":c"].N)) } }); return {}; }
+    if (/used < gifted/.test(input.ConditionExpression || "")) throw Object.assign(new Error("no gift"), { name: "ConditionalCheckFailedException" });
     const asks = Number(item.asks?.N || 0);
     if (input.ConditionExpression && asks >= Number(values[":cap"].N)) throw Object.assign(new Error("no"), { name: "ConditionalCheckFailedException" });
     records.set(k, { ...item, asks: { N: String(asks + Number((values[":one"] || values[":n"]).N)) } }); return {};

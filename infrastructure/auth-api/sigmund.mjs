@@ -47,10 +47,14 @@ import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from 
 // question (POST /sigmund/upload signs them; /sigmund/chat reads them with the question).
 
 export const SIGMUND_DAILY_ASKS = 30;
+// A free account's questions (owner 27 Dec 2026: "fee account give users 20 questions a month"). Off until the day the Artist Manager account
+// goes on sale (spec 73): until then there is nothing to move up to, so everyone keeps the daily number.
+export const SIGMUND_FREE_MONTH = Object.freeze({ asks: 20, on: false });
 export const SIGMUND_DAILY_CENTS = 1500; // everyone together, members and visitors to his open page (owner 2026-12-23: "keep it $15", "until danzstak get users"); past it Sigmund rests until tomorrow
 export const SIGMUND_QUESTION_MAX = 1000;
 export const SIGMUND_HISTORY_TURNS = 8;
-export const SIGMUND_KEYS = Object.freeze({ usage: day => `SIGMUND#USAGE#${day}`, globalUser: "sigmund-global", cost: day => `SIGMUND#COST#${day}`, gaps: day => `SIGMUND#GAPS#${day}` });
+// extra: the questions a gift adds (owner 27 Dec 2026: "and also give me 20 question to send in gifts"). They don't run out by date.
+export const SIGMUND_KEYS = Object.freeze({ extra: "SIGMUND#EXTRA", usage: day => `SIGMUND#USAGE#${day}`, globalUser: "sigmund-global", cost: day => `SIGMUND#COST#${day}`, gaps: day => `SIGMUND#GAPS#${day}` });
 // What he couldn't answer, counted by topic for his teacher (docs/tasks/80-sigmund-manager.md, part 3; the owner OK'd the privacy line 26 Dec
 // 2026). Only these words are ever kept, with a number: never the question, and never who asked.
 export const GAP_TOPICS = Object.freeze(["visas", "royalties", "contracts", "booking", "festivals", "press", "radio", "streaming", "social media", "money and tax", "merch", "touring", "live production", "recording", "releases", "books", "film", "art and crafts", "a place or person", "using DanzStak", "other"]);
@@ -244,10 +248,10 @@ export function smallTalk(question, { talking = false } = {}) {
   return null;
 }
 const WORDS = {
-  en: { off: "Sigmund is coming soon.", ask: "Ask Sigmund a question about music, art, crafts, books, film or live shows.", busy: "Sigmund is resting for today. Ask again tomorrow.", limit: n => `That's ${n} questions today. Ask again tomorrow.`, failed: "Sigmund couldn't answer just now. It wasn't counted. Try again." },
-  it: { off: "Sigmund arriva presto.", ask: "Fai a Sigmund una domanda su musica, arte, artigianato, libri, film o spettacoli dal vivo.", busy: "Sigmund oggi riposa. Chiedi di nuovo domani.", limit: n => `Sono ${n} domande oggi. Chiedi di nuovo domani.`, failed: "Sigmund non è riuscito a rispondere. Non è stata contata. Riprova." },
-  fr: { off: "Sigmund arrive bientôt.", ask: "Pose à Sigmund une question sur la musique, l'art, l'artisanat, les livres, le cinéma ou la scène.", busy: "Sigmund se repose pour aujourd'hui. Redemande demain.", limit: n => `Ça fait ${n} questions aujourd'hui. Redemande demain.`, failed: "Sigmund n'a pas pu répondre. Ce n'est pas compté. Réessaie." },
-  es: { off: "Sigmund llega pronto.", ask: "Hazle a Sigmund una pregunta sobre música, arte, artesanía, libros, cine o espectáculos en vivo.", busy: "Sigmund descansa por hoy. Vuelve a preguntar mañana.", limit: n => `Son ${n} preguntas hoy. Vuelve a preguntar mañana.`, failed: "Sigmund no pudo responder. No se ha contado. Inténtalo de nuevo." }
+  en: { off: "Sigmund is coming soon.", ask: "Ask Sigmund a question about music, art, crafts, books, film or live shows.", busy: "Sigmund is resting for today. Ask again tomorrow.", limit: n => `That's ${n} questions today. Ask again tomorrow.`, month: n => `That's all ${n} of your free questions this month. You get ${n} more on the 1st.`, failed: "Sigmund couldn't answer just now. It wasn't counted. Try again." },
+  it: { off: "Sigmund arriva presto.", ask: "Fai a Sigmund una domanda su musica, arte, artigianato, libri, film o spettacoli dal vivo.", busy: "Sigmund oggi riposa. Chiedi di nuovo domani.", limit: n => `Sono ${n} domande oggi. Chiedi di nuovo domani.`, month: n => `Hai usato tutte le ${n} domande gratis di questo mese. Il 1° del mese ne avrai altre ${n}.`, failed: "Sigmund non è riuscito a rispondere. Non è stata contata. Riprova." },
+  fr: { off: "Sigmund arrive bientôt.", ask: "Pose à Sigmund une question sur la musique, l'art, l'artisanat, les livres, le cinéma ou la scène.", busy: "Sigmund se repose pour aujourd'hui. Redemande demain.", limit: n => `Ça fait ${n} questions aujourd'hui. Redemande demain.`, month: n => `Tu as utilisé tes ${n} questions gratuites du mois. Tu en auras ${n} de plus le 1er.`, failed: "Sigmund n'a pas pu répondre. Ce n'est pas compté. Réessaie." },
+  es: { off: "Sigmund llega pronto.", ask: "Hazle a Sigmund una pregunta sobre música, arte, artesanía, libros, cine o espectáculos en vivo.", busy: "Sigmund descansa por hoy. Vuelve a preguntar mañana.", limit: n => `Son ${n} preguntas hoy. Vuelve a preguntar mañana.`, month: n => `Has usado tus ${n} preguntas gratis de este mes. El día 1 tendrás ${n} más.`, failed: "Sigmund no pudo responder. No se ha contado. Inténtalo de nuevo." }
 };
 
 // Where and when he is (owner 16 Dec: "sigmund knows where he is at"): the member's own time zone, as the phone
@@ -592,7 +596,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -600,9 +604,25 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   const day = () => new Date(clock()).toISOString().slice(0, 10);
   const ttl = () => ({ N: String(Math.floor(clock() / 1000) + 3 * 86400) });
   const resolve = async value => (typeof value === "function" ? value() : value);
-  const asksUsed = async userId => Number((await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), ConsistentRead: true }))).Item?.asks?.N || 0);
+  // Whose count: a free account's month, once that is on; the day for the accounts that pay or are never charged. If the plan can't be read, the day.
+  async function allowance(userId) {
+    const monthly = freeMonth?.on === true && !await Promise.resolve(onPlan(userId)).catch(() => true), at = day();
+    return monthly ? { cap: freeMonth.asks, monthly, used: SIGMUND_KEYS.usage(at.slice(0, 7)), ttl: { N: String(Math.floor(clock() / 1000) + 40 * 86400) } } : { cap: dailyAsks, monthly, used: SIGMUND_KEYS.usage(at), ttl: ttl() };
+  }
+  const row = async (userId, slot) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, slot), ConsistentRead: true }))).Item || {};
+  const giftLeft = item => Math.max(0, Number(item.gifted?.N || 0) - Number(item.used?.N || 0));
+  async function counts(userId) {
+    const mine = await allowance(userId), [now, extra] = await Promise.all([row(userId, mine.used), row(userId, SIGMUND_KEYS.extra)]);
+    return { mine, own: Math.max(0, mine.cap - Number(now.asks?.N || 0)), gift: giftLeft(extra), giftUsed: Number(extra.used?.N || 0) };
+  }
+  const asksLeft = async userId => { const { own, gift } = await counts(userId); return own + gift; };
+  const limitWords = async (userId, say) => { const mine = await allowance(userId); return mine.monthly ? say.month(mine.cap) : say.limit(mine.cap); };
   const spentToday = async () => Number((await db.send(new GetItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.cost(day())) }))).Item?.cents?.N || 0);
-  const addAsk = (userId, delta) => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), UpdateExpression: "ADD asks :n", ExpressionAttributeValues: { ":n": { N: String(delta) } } }));
+  // A question given back. The free ones are always used first, so with none of them left the last one came out of the gift.
+  async function addAsk(userId, delta) {
+    const { mine, own, giftUsed } = await counts(userId), gift = delta < 0 && own === 0 && giftUsed > 0;
+    return db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, gift ? SIGMUND_KEYS.extra : mine.used), UpdateExpression: gift ? "ADD used :n" : "ADD asks :n", ExpressionAttributeValues: { ":n": { N: String(delta) } } }));
+  }
   const addGap = topic => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.gaps(day())), UpdateExpression: "ADD #topic :one SET expiresAt = :ttl", ExpressionAttributeNames: { "#topic": `topic_${topic.replace(/ /g, "_")}` }, ExpressionAttributeValues: { ":one": { N: "1" }, ":ttl": { N: String(Math.floor(clock() / 1000) + 400 * 86400) } } }));
   const addCost = cents => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.cost(day())), UpdateExpression: "ADD cents :c SET expiresAt = :ttl", ExpressionAttributeValues: { ":c": { N: String(Math.ceil(cents * 100) / 100) }, ":ttl": ttl() } }));
 
@@ -619,7 +639,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     // Download my data asks for every saved chat's words; a failed read fails the download's part, never drops a chat quietly.
     const saved = list && wanted === "all" ? await Promise.all(list.map(async chat => ({ ...chat, turns: await memory.savedChat(userId, chat.id) || [] }))) : list;
     const files = docs && await docs.onFor(userId) ? { ...docs.limits, leftToday: Math.max(0, docs.limits.perDay - await docs.usedToday(userId)) } : null;
-    return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)), ...(memory ? { memory: true, history, notes, saved } : {}), ...(files ? { files } : {}), ...(userId && docs && await docs.paid?.(userId) ? { flyers: true } : {}) });
+    return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, ...((await allowance(userId)).monthly ? { asksPeriod: "month" } : {}), ...(giftLeft(await row(userId, SIGMUND_KEYS.extra)) ? { asksGift: true } : {}), asksLeftToday: await asksLeft(userId), ...(memory ? { memory: true, history, notes, saved } : {}), ...(files ? { files } : {}), ...(userId && docs && await docs.paid?.(userId) ? { flyers: true } : {}) });
   }
 
   // The member clears one note, one saved chat, the chat alone, or every chat and note.
@@ -635,8 +655,14 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // One of the member's daily questions, taken before the model is asked; false when none is left.
   async function takeAsk(userId) {
+    const mine = await allowance(userId);
     try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), UpdateExpression: "ADD asks :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(asks) OR asks < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(dailyAsks) }, ":ttl": ttl() } }));
+      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, mine.used), UpdateExpression: "ADD asks :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(asks) OR asks < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(mine.cap) }, ":ttl": mine.ttl } }));
+      return true;
+    } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
+    // The free ones are gone: one from a gift, if there is one.
+    try {
+      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.extra), UpdateExpression: "ADD used :one", ConditionExpression: "attribute_exists(gifted) AND (attribute_not_exists(used) OR used < gifted)", ExpressionAttributeValues: { ":one": { N: "1" } } }));
       return true;
     } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; return false; }
   }
@@ -648,12 +674,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     const run = await booking.plan(userId, body.book);
     if (run.error) return reply(event, run.status || 400, { error: run.error, unplaced: run.unplaced || [] });
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try {
       const result = await ai.complete({ purpose: "write", system: bookSystem(language), user: bookUser(run, fence), schema: BOOK_SCHEMA, maxTokens: 3000 });
       await addCost(costCents(result)).catch(() => {});
       const stops = writeRun(result.json, run, language); if (!stops) throw new Error("no pitch");
-      return reply(event, 200, { stops, unplaced: run.unplaced, totals: run.totals, language, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+      return reply(event, 200, { stops, unplaced: run.unplaced, totals: run.totals, language, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
       log("sigmund run not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
       return reply(event, 502, { error: say.failed || say.off });
@@ -675,7 +701,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const loaded = await docs.load(userId, keys, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error });
       files = loaded.files; if (files.some(file => !file.type.startsWith("image/"))) return reply(event, 415, { error: "Up to 3 pictures, JPG, PNG or WebP, 4.5 MB each." });
     }
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
     try {
       const voice = goal === "gigs" ? "" : cleanVoice(ask.voice), about = goal === "move" ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || []) : "";
@@ -683,7 +709,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: PAGE_SCHEMA, maxTokens: 2500 });
       await addCost(costCents(result)).catch(() => {});
       const page = checkPage(result.json, `${now}\n${kit}\n${about}\n${want}`); if (!page) throw new Error("no page words");
-      return reply(event, 200, { ...page, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+      return reply(event, 200, { ...page, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
       log("sigmund page not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
       return reply(event, 502, { error: say.failed || say.off });
@@ -697,14 +723,14 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     // DanzStak's own Page speaks for DanzStak, so no act's EPK. A member's Page: their published EPK, or else their first.
     const kit = ask.house === true ? "" : await ownKit(userId); let files = [];
     if (keys.length) { if (!docs) return reply(event, 403, { error: docWords(language).off }); const loaded = await docs.load(userId, keys, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; if (files.some(file => !file.type.startsWith("image/"))) return reply(event, 415, { error: "Up to 3 pictures, JPG, PNG or WebP, 4.5 MB each." }); }
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
     try {
       const about = ask.house === true ? `${/^[\p{L}\p{N}]{2,20}$/u.test(ask.word || "") ? `${wordOffer(ask.word)}\n\n` : ""}${HOUSE_SUBJECTS}\n\n${gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || [])}` : "", moment = clock(), voice = ask.house === true ? "" : cleanVoice(ask.voice);
       const words = `<when>\n${calendar(moment, ask.zone)}\n</when>\n<page-now>\n${fence(now) || "(nothing yet)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}${voice ? `\n<voice>\n${fence(voice)}\n</voice>` : ""}\n<ask>\n${fence(want)}\n</ask>`;
       const result = await ai.complete({ purpose: "write", system: postsSystem(language, ask.house === true, files.length, ask.instagram === true), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: POSTS_SCHEMA, maxTokens: 3500 });
       await addCost(costCents(result)).catch(() => {}); const found = checkPosts(result.json, `${now}\n${kit}\n${about}\n${want}`, { now: moment, zone: ask.zone, pictures: files.length }); if (!found) throw new Error("no posts");
-      if (voice || ask.house === true) found.voice = ""; return reply(event, 200, { ...found, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+      if (voice || ask.house === true) found.voice = ""; return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
       log("sigmund posts not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
       return reply(event, 502, { error: say.failed || say.off });
@@ -714,12 +740,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // A reply and a message for one person's post (sigmund-answer.mjs). Only facebook-connect.mjs sends it here, for DanzStak's owners; nothing of it is kept.
   async function answerPost(event, userId, body, language, say, ai) {
     const post = cleanNow(body.answer.post); if (post.length < 5) return reply(event, 400, { error: "Mark their words or type them first." }); if (post.length > POST_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
-    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true }); if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true }); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try {
       const calls = (await siteNow?.openCallsFor?.(post, language).catch(() => null))?.facts || "", about = answerFacts(calls);
       const result = await ai.complete({ purpose: "write", system: answerSystem(language), user: `<danzstak>\n${fence(about)}\n</danzstak>\n<post>\n${fence(post)}\n</post>`, schema: PERSON_SCHEMA, maxTokens: 1200 });
       await addCost(costCents(result)).catch(() => {}); const found = checkAnswer(result.json, `${about}\n${post}`); if (!found) throw new Error("no answer");
-      return reply(event, 200, { ...found, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+      return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) });
     } catch (error) { log("sigmund answer not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
   }
 
@@ -728,12 +754,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!docs || !await docs.onFor(userId)) return reply(event, 403, { error: docWords(language).off, paid: true });
     const ask = cleanWork(body.work); if (!ask) return reply(event, 400, { error: say.ask });
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try {
       const result = await ai.complete({ purpose: "write", system: workSystem(language, day()), user: workWords(ask, fence), schema: WORK_SCHEMA, maxTokens: 3000 });
       await addCost(costCents(result)).catch(() => {});
       const next = checkWork(result.json, ask); if (!next) throw new Error("no next step");
-      return reply(event, 200, { ...next, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+      return reply(event, 200, { ...next, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
       log("sigmund job step not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
       return reply(event, 502, { error: say.failed || say.off });
@@ -747,8 +773,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (body.gig.op !== "read") { const { status, ...out } = await gigs.act(userId, body.gig); return reply(event, status, out); }
     const said = String(body.gig.words || "").normalize("NFC").trim(); if (said.length < 10) return reply(event, 400, { error: "Tell Sigmund a bit more about the gig." });
     if (said.length > 2000) return reply(event, 400, { error: "That's too long. Keep it to the main point." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
-    try { const result = await ai.complete({ purpose: "extract", system: readSystem(day()), user: `<words>\n${fence(said)}\n</words>`, schema: READ_SCHEMA, maxTokens: 800 }); await addCost(costCents(result)).catch(() => {}); if (!result.json || typeof result.json.title !== "string") throw new Error("no gig"); return reply(event, 200, { gig: result.json, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) }); }
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    try { const result = await ai.complete({ purpose: "extract", system: readSystem(day()), user: `<words>\n${fence(said)}\n</words>`, schema: READ_SCHEMA, maxTokens: 800 }); await addCost(costCents(result)).catch(() => {}); if (!result.json || typeof result.json.title !== "string") throw new Error("no gig"); return reply(event, 200, { gig: result.json, asksLeftToday: await asksLeft(userId) }); }
     catch (error) { log("sigmund gig not read", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
   }
 
@@ -759,12 +785,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (about.length > ABOUT_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     const kit = body.message.epk && epks ? String((await epks.words(userId, String(body.message.epk)))?.text || "").slice(0, 12000) : "";
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try {
       const result = await ai.complete({ purpose: "write", system: messageSystem(who, language), user: `<about>\n${fence(about)}\n</about>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}`, schema: MESSAGE_SCHEMA, maxTokens: 1000 });
       await addCost(costCents(result)).catch(() => {});
       const text = checkMessage(result.json, `${about}\n${kit}`); if (!text) throw new Error("no message");
-      return reply(event, 200, { text, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+      return reply(event, 200, { text, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
       log("sigmund message not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {});
       return reply(event, 502, { error: say.failed || say.off });
@@ -778,14 +804,14 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     const kit = await epks.words(userId, String(body.roast));
     if (!kit?.text) return reply(event, 404, { error: "EPK not found." });
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     const out = await draft({ task: "epk_roast", pageText: kit.text, language, timeZone: body.timeZone });
     if (out.status !== 200) { await addAsk(userId, -1).catch(() => {}); return reply(event, out.status, out.data); }
     const asked = cleanQuestion(body.question) || `Roast my EPK: ${kit.name}`;
     // "Make these fixes" shows only to a member with a paid AI EPK.
     const canFix = (await epks.redesigns.status(userId).catch(() => null))?.owned === true, epk = { id: String(body.roast), name: kit.name, ...(canFix ? { canFix } : {}) };
     if (memory) await memory.save(userId, asked, { answer: out.data.text, epk }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
-    return reply(event, 200, { answer: out.data.text, epk, sources: [], cards: [], asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    return reply(event, 200, { answer: out.data.text, epk, sources: [], cards: [], asksLeftToday: await asksLeft(userId) });
   }
 
   // "It should know what epk to fix ... and do the fixes it suggests" (owner 2026-12-23). The words come from the builder's own
@@ -814,8 +840,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!allowed.owned) return reply(event, 402, { error: job.needsPayment, needsPayment: true, totalCents: allowed.totalCents });
     const ask = cleanQuestion(body.question), said = job.said;
     const chat = cleanHistory(memory ? await memory.history(userId).catch(() => []) : body.history);
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
-    const left = async () => Math.max(0, dailyAsks - await asksUsed(userId));
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    const left = async () => await asksLeft(userId);
     let use = null; const free = async () => { if (use?.ok) await job.uses.giveBack(userId, use.usedAt); };
     try {
       use = await job.uses.take(userId);
@@ -865,7 +891,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const small = Array.isArray(body.files) && body.files.length ? null : smallTalk(question, { talking: history.length > 0 });
     if (small) {
       if (memory) await memory.save(userId, question, small.answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
-      return reply(event, 200, { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+      return reply(event, 200, { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
     }
     const notes = memory ? await memory.notes(userId).catch(() => []) : [];
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
@@ -878,7 +904,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error });
       files = loaded.files;
     }
-    if (!await takeAsk(userId)) return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
+    if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (files.length) {
       const room = await docs.take(userId, files.length, language);
       if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
@@ -896,7 +922,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null }) {
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
     const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
-    if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null } };
+    if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? await asksLeft(userId) : null } };
     const say = words(language), ai = brain || await resolve(answerLlm || llm);
     if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
@@ -906,7 +932,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const attached = files.length ? `<attached>The member attached ${files.length} file${files.length === 1 ? "" : "s"} (a document, statement, contract or photo of a page) to this question.</attached>\n` : "";
       const classify = await ai.complete({ purpose: "extract", system: CLASSIFY_SYSTEM, user: `${conversation ? `<conversation>\n${conversation}\n</conversation>\n` : ""}${attached}<now>\n${nowLine(clock(), memberTimeZone(timeZone))}\n</now>\n<question>\n${fence(question)}\n</question>`, schema: CLASSIFY_SCHEMA, maxTokens: 300 });
       spent += costCents(classify);
-      const left = async () => userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null;
+      const left = async () => userId ? await asksLeft(userId) : null;
       const helpItems = withHelpAsks(language, question, withPlatforms(language, question, withNotOpenYet(language, question, withHelpPairs(language, withContactUnlock(language, question, searchHelp(language, `${question} ${history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""}`))))));
       // The asks matched by rule stay first; the sorter's picks by meaning come next (only for an on-topic question).
       const asked = withHelpAsks(language, question, []);
