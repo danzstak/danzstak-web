@@ -335,6 +335,11 @@
     "status": "301"
   },
   {
+    "source": "/sigmund-posts.html/",
+    "target": "/sigmund-posts.html",
+    "status": "301"
+  },
+  {
     "source": "/shows.html/",
     "target": "/shows.html",
     "status": "301"
