@@ -17,3 +17,4 @@
 .ds-onboard .ds-row--stack{flex-direction:column-reverse;align-items:stretch}
 .ds-onboard .ds-steps li{display:flex;align-items:center;gap:12px;color:#ededea;font-weight:700;line-height:1.3;counter-increment:ds-step}
 .ds-onboard .ds-steps li::before{content:counter(ds-step);display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#ff5a1f;color:#0b0b0c;font-weight:900}
+.ds-onboard--store img{display:block;width:48px;height:48px;margin:0 0 12px;object-fit:contain}

@@ -570,6 +570,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
   onPlan: async userId => isHouseAccount(userId),
+  accountCreatedAt: async userId => { const made = (await opsUserBy(`sub = "${userId}"`))?.UserCreateDate; return made ? new Date(made).toISOString() : ""; },
   booking: { plan: sigmundRun },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.

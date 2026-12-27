@@ -32,6 +32,7 @@ import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
 import { LIFE_SAFETY, lifeKnowledge, soundsInDanger } from "./sigmund-life.mjs";
 import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./sigmund-publicist.mjs";
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
+import { STORE_SLOT, createStoreOffer } from "./sigmund-store.mjs";
 import { extensionRule, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
@@ -127,7 +128,7 @@ export const RULES = [
   "Never tell the member where a rule or fact of yours came from inside DanzStak: no 'the owner', 'the owner's list', 'my notes' or 'my rules' (eval 19 Dec night, #13). Just say the fact, and cite the source it rests on.",
   "UK visas and paid gigs: when the GOV.UK items are given, answer from them and cite them: most visitors from the US, Europe, Canada and Australia need an ETA. Say it firmly, never \"check whether you need one\", to an act from Italy, another EU country (not Ireland), Switzerland, Norway, Iceland, the US, Canada or Australia coming without a visa: each person in the van needs their own, about £20, and must have the email saying yes before travelling (usually within a day, up to 3 working days). British and Irish citizens, and people with a UK visa or permission to live there, don't need one, and it isn't a promise of entry. It covers a permitted paid engagement and the 3-month Creative Worker concession, whose own rules still count; a paid gig can be a permitted paid engagement (a written invitation from a UK venue, agent or broadcaster, done in the first month, and proof you're an established artist); a longer run needs the Creative Worker visa with a sponsor's certificate, or its concession for 3 months or less. Say the rules change and to read those pages before booking travel.",
   "Genre fit: call a <danzstak> item a fit for a genre only when its own facts list that genre or a close one (eval 19 Dec night, #23). If its genres don't match or aren't listed, say so or leave it out; never call an oldies or pop station a fit for electronic music.",
-  "DanzStak's fee on tickets and shop items, as the Bazaar answer in Help gives it: the buyer pays 6% of the price plus $1 when the order is under $30; the promoter or seller keeps the full price. Always give both parts, and work the total out when the member names a price (a $20 ticket: $20 + $1.20 + $1 = $22.20) (eval 20 Dec, #44: \"6%\" alone is wrong).",
+  "DanzStak's fee on tickets and shop items, as the Bazaar answer in Help gives it: the buyer pays 6% of the price plus $1 when the order is under $30; the promoter or seller keeps the full price. Always give both parts, and work the total out when the member names a price (a $20 ticket: $20 + $1.20 + $1 = $22.20). Asked in general what DanzStak costs, say this fee too, after what is free and what is sold (eval 20 Dec, #44: \"6%\" alone is wrong).",
   "Only call a <danzstak> item a club, promoter, record shop or radio station when its name and facts show it is one: a hostel, bar, restaurant or hotel listed under radio is not a radio station, and a venue listed under promoters is a venue. Leave out what doesn't fit, or say what it really is (eval 20 Dec, #23 and #47).",
   "Two <danzstak> items in the same town may be one station under its web name and its call letters or frequency: say they look like the same station and count it once. Never explain an answer with talk of database rows, tables or entries, and never make up a reason for a mix-up (eval 20 Dec, #54).",
   "This week in the business (weekly course 22 Dec 2026, owner said yes; facts from primary sources, give them as they are and never add figures): Spotify's local-files import (Spotify newsroom, 17 Dec 2026) lets listeners play their own files in the app, and those plays earn no royalties and don't show in search, recommendations or charts. Spotify Artist Profile Protection has been open to all artists since 17 Nov 2026. PRS for Music uses Soundtrack's play data for background music in its distributions from December 2026. Say where each fact comes from, and if a member asks about a change you have no line for, say you can't confirm it.",
@@ -612,7 +613,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -626,6 +627,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     return monthly ? { cap: freeMonth.asks, monthly, used: SIGMUND_KEYS.usage(at.slice(0, 7)), ttl: { N: String(Math.floor(clock() / 1000) + 40 * 86400) } } : { cap: dailyAsks, monthly, used: SIGMUND_KEYS.usage(at), ttl: ttl() };
   }
   const row = async (userId, slot) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, slot), ConsistentRead: true }))).Item || {};
+  // The browser extension in the Chrome Web Store: told once to a new member (sigmund-store.mjs). An answer given is never overwritten by "phone".
+  const store = createStoreOffer({ readRow: userId => row(userId, STORE_SLOT), createdAt: accountCreatedAt, saveAnswer: (userId, value) => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, STORE_SLOT), UpdateExpression: "SET answer = :a, answeredAt = :at", ...(value === "phone" ? { ConditionExpression: "attribute_not_exists(answer)" } : {}), ExpressionAttributeValues: { ":a": { S: value }, ":at": { S: new Date(clock()).toISOString() } } })).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; }) });
   const giftLeft = item => Math.max(0, Number(item.gifted?.N || 0) - Number(item.used?.N || 0));
   async function counts(userId) {
     const mine = await allowance(userId), [now, extra] = await Promise.all([row(userId, mine.used), row(userId, SIGMUND_KEYS.extra)]);
@@ -647,6 +650,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const wanted = String(event.queryStringParameters?.saved || "");
     // The Stage's Open calls tab: what his night runs found (sigmund-gigs.mjs). No question is used.
     if (openCalls && event.queryStringParameters?.calls) { const found = await openCalls().catch(() => null); return found ? reply(event, 200, found) : reply(event, 503, { error: "Open calls can't be read right now. Try again in a minute." }); }
+    if (event.queryStringParameters?.store) return reply(event, 200, await store.offer(userId, event.queryStringParameters.store === "phone"));
     if (epks && event.queryStringParameters?.epks) { const [list, fixes] = await Promise.all([epks.list(userId), epks.redesigns.status(userId)]); return reply(event, 200, { epks: list, fixes }); }
     if (profiles && event.queryStringParameters?.profile) return reply(event, 200, { fixes: await profiles.status(userId) });
     if (memory && SAVED_ID.test(wanted)) { const turns = await memory.savedChat(userId, wanted); return turns ? reply(event, 200, { id: wanted, turns }) : reply(event, 404, { error: "Not found" }); }
@@ -1139,6 +1143,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (method === "GET" && path === "/sigmund") return state(event, userId);
     if (method === "POST" && path === "/sigmund/chat") return chat(event, userId);
     if (method === "POST" && path === "/sigmund/forget") return forget(event, userId);
+    if (method === "POST" && path === "/sigmund/store") { const ok = await store.answer(userId, String(parse(event)?.answer || "")); return ok ? reply(event, 200, { ok: true }) : reply(event, 400, { error: "Bad request." }); }
     if (method === "POST" && path === "/sigmund/upload") {
       const body = parse(event) || {};
       if (!enabled || !docs) return reply(event, 403, { error: docWords(sigmundLanguage(body.language)).off });
