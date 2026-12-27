@@ -2,14 +2,27 @@
 "use strict";
 // Builds the Chrome Web Store zip of Sigmund's extension: only the files it runs, manifest.json at the top.
 //   node scripts/build-sigmund-extension.cjs            -> dist/sigmund-extension-<version>.zip
+//   node scripts/build-sigmund-extension.cjs --store    -> dist/sigmund-chrome-store-<version>.zip, the one to upload: without the whole job and the
+//     posts beside a Facebook Page, which only DanzStak's own accounts have until the paid version is on sale, and without the permissions for them.
 // The same files always give the same zip. Nothing is uploaded: the owner does that in the store's dashboard.
 const crypto = require("node:crypto"), fs = require("node:fs"), path = require("node:path");
 const FILES = ["manifest.json", "agreed.js", "background.js", "list.js", "facts.js", "handoff.js", "opener.js", "consent.js", "welcome.html", "popup.html", "popup.css", "popup.js", "popup-form.js", "popup-gig.js", "popup-page.js", "popup-press.js", "popup-message.js", "popup-pagebox.js", "pagebox.js", "readpost.js", "chat.js", "gig.js", "mypage.js", "press.js", "adapters.js", "sites.js", "match.js", "form.js", "works.js", "desk.js", "panel.html", "panel.js", "posts.html", "posts.js", "icons/logo.png", "icons/16.png", "icons/32.png", "icons/48.png", "icons/128.png"];
-function build() {
+const NOT_IN_STORE = ["opener.js", "readpost.js", "works.js", "desk.js", "panel.html", "panel.js", "posts.html", "posts.js", "icons/logo.png"], STORE_FILES = FILES.filter(file => !NOT_IN_STORE.includes(file));
+function forStore(file, bytes) {
+  if (file === "manifest.json") {
+    const manifest = JSON.parse(bytes.toString("utf8")); delete manifest.optional_host_permissions; manifest.permissions = manifest.permissions.filter(name => name !== "sidePanel");
+    manifest.content_scripts = manifest.content_scripts.filter(script => !script.js.includes("opener.js")).map(script => ({ ...script, matches: script.matches.filter(at => !at.includes("sigmund-works.html")) }));
+    return Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
+  }
+  // Its own number: the store's text is shorter, so members are asked again on the day the jobs come to it.
+  if (file === "agreed.js") { const text = bytes.toString("utf8"), changed = text.replace(/VERSION = (\d+)/, "VERSION = 1$1"); if (changed === text) throw new Error("agreed.js has no VERSION"); return Buffer.from(changed); }
+  return bytes;
+}
+function build({ store = false } = {}) {
   const { zipSync } = require("../assets/vendor/fflate-0.8.3.js"), folder = path.join(__dirname, "..", "extensions", "sigmund"), { version } = JSON.parse(fs.readFileSync(path.join(folder, "manifest.json"), "utf8"));
-  const zip = Buffer.from(zipSync(Object.fromEntries(FILES.map(file => [file, new Uint8Array(fs.readFileSync(path.join(folder, file)))])), { level: 9, mtime: new Date(2026, 0, 1) }));
-  const out = path.join(__dirname, "..", "dist", `sigmund-extension-${version}.zip`); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, zip);
+  const zip = Buffer.from(zipSync(Object.fromEntries((store ? STORE_FILES : FILES).map(file => { const bytes = fs.readFileSync(path.join(folder, file)); return [file, new Uint8Array(store ? forStore(file, bytes) : bytes)]; })), { level: 9, mtime: new Date(2026, 0, 1) }));
+  const out = path.join(__dirname, "..", "dist", `sigmund-${store ? "chrome-store" : "extension"}-${version}.zip`); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, zip);
   return { out, bytes: zip.length, sha256: crypto.createHash("sha256").update(zip).digest("hex") };
 }
-module.exports = { FILES, build };
-if (require.main === module) { const { out, bytes, sha256 } = build(); console.log(`${out}\n${FILES.length} files, ${bytes} bytes, sha256 ${sha256}`); }
+module.exports = { FILES, STORE_FILES, build };
+if (require.main === module) { const { out, bytes, sha256 } = build({ store: process.argv.includes("--store") }); console.log(`${out}\n${(process.argv.includes("--store") ? STORE_FILES : FILES).length} files, ${bytes} bytes, sha256 ${sha256}`); }

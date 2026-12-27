@@ -60,7 +60,7 @@ const sigmundFormReady = (async () => {
       } catch { draw({ ok: false }); } finally { pressed.disabled = false; }
     };
     if (act || release) main.append(el("p", "", t("Sigmund fills in what he knows from your EPK. You check it and press Submit.")));
-    if (act) main.append(el("p", "small", t("Sigmund opens beside the page, finds the form, goes through it and stops before Submit. You watch, and can stop him.")), button("quiet", t("Do the whole job for me"), () => {
+    if (act && chrome.sidePanel) main.append(el("p", "small", t("Sigmund opens beside the page, finds the form, goes through it and stops before Submit. You watch, and can stop him.")), button("quiet", t("Do the whole job for me"), () => {
       // Chrome opens its side panel only straight from the tap, so nothing is waited for first.
       void chrome.sidePanel.setOptions({ tabId: tab.id, path: `panel.html?tab=${tab.id}`, enabled: true }); void chrome.sidePanel.open({ tabId: tab.id }).then(() => close(), () => { say.textContent = t(WHY.page); });
     }));
