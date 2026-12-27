@@ -11,7 +11,7 @@
   function act(kit, epkUrl) {
     if (!kit || typeof kit !== "object" || Array.isArray(kit) || !line(kit.artistName, 120)) return null;
     return {
-      artistName: line(kit.artistName, 120), actType: ["band", "dj", "electronic", "solo"].includes(kit.actType) ? kit.actType : "", hometown: line(kit.hometown, 160), genres: lines(kit.genres, 8, item => line(item, 60)),
+      artistName: line(kit.artistName, 120), actType: ["band", "dj", "electronic", "solo", "hybrid"].includes(kit.actType) ? kit.actType : "", hometown: line(kit.hometown, 160), genres: lines(kit.genres, 8, item => line(item, 60)),
       shortPitch: block(kit.shortPitch, 300), shortBio: block(kit.shortBio, 1000), bio: block(kit.bio, 5000),
       lineup: lines(kit.lineup, 16, item => line(item, 160)), releases: lines(kit.releases, 20, item => line(item, 300)), notableShows: lines(kit.notableShows, 20, item => line(item, 240)),
       achievements: lines(kit.achievements, 20, item => line(item, 300)), fansOf: lines(kit.fansOf, 8, item => line(item, 60)),

@@ -7213,7 +7213,7 @@ function cleanEpk(data, ownerPrefix = "") {
   });
   if (media.length !== rawMedia.length) return null;
   const look = new Set(["techno", "punk", "metal", "house", "holiday", "christmas", "newyear", "carnival", "valentine", "winter", "spring", "summer", "halloween", "autumn"]).has(data.look) ? data.look : "techno";
-  const actType = new Set(["band", "dj", "electronic", "solo"]).has(data.actType) ? data.actType : "band";
+  const actType = new Set(["band", "dj", "electronic", "solo", "hybrid"]).has(data.actType) ? data.actType : "band";
   // Task 15-B: hometown skin. "auto" follows the hometown field (old kits without it behave as auto), "city" another town,
   // "off" shows the genre look alone. Owner 2026-12-01 ("the hometown theme should come from the users home town"): the look
   // made from that town (POST /hometown-look) is kept with the kit so the public EPK wears it without asking again. An old

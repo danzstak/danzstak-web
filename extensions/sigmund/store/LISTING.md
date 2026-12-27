@@ -49,7 +49,7 @@ The store's copy leaves out the whole job, the posts beside a Facebook Page, Ans
 > Write new words for your own Facebook Page on DanzStak, tap the box they belong in, and Sigmund puts them there. You press Save. Write a message on DanzStak, open one person's chat, and he puts it in the message box. You press Send. One person at a time, 20 a day at most.
 >
 > QUESTIONS ABOUT A FORM
-> Tap Ask Sigmund. His chat on DanzStak opens in a small window beside the form, so you can ask what a question means.
+> Tap Ask Sigmund. His chat on DanzStak opens in a small window beside the form, so you can ask what a question means. Under a longer box, tap Write it with Sigmund: its question goes into the chat, you press Send, and copy what he writes.
 >
 > WHAT HE NEVER DOES
 > - Press Submit, Save, Post or Send, or agree to terms for you
@@ -60,7 +60,7 @@ The store's copy leaves out the whole job, the posts beside a Facebook Page, Ans
 > Some sites don't allow filling, or don't say clearly that they do. There you get copy buttons instead.
 >
 > YOUR DETAILS
-> Sigmund asks for your agreement before he handles anything. Your details stay in your browser until you close it or tap Forget. What he read from a page goes to your own DanzStak page when you open it, and is saved only after you check it. The extension sends nothing else. What he fills in goes only into the page you chose, and that site can read it as soon as it is typed.
+> Sigmund asks for your agreement before he handles anything. Your details stay in your browser until you close it or tap Forget. What he read from a page goes to your own DanzStak page when you open it, and is saved only after you check it. The question of a box you ask him to write goes to his chat on DanzStak. The extension sends nothing else. What he fills in goes only into the page you chose, and that site can read it as soon as it is typed.
 >
 > You need a DanzStak account. Works in Chrome on a computer, in English, Italian, French and Spanish.
 

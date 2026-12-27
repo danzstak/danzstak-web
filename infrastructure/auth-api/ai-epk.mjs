@@ -116,7 +116,7 @@ function linkLabel(url) {
 // ---------- artist input ----------
 export function cleanInput(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const actType = ["band", "dj", "electronic", "solo"].includes(raw.actType) ? raw.actType : "band";
+  const actType = ["band", "dj", "electronic", "solo", "hybrid"].includes(raw.actType) ? raw.actType : "band";
   const links = [...new Set((Array.isArray(raw.links) ? raw.links : []).slice(0, 12).map(normalUrl).filter(Boolean))];
   const input = { artistName: text(raw.artistName, 120), city: text(raw.city, 120), genre: text(raw.genre, 80), actType, links };
   if (!input.artistName) return null;
