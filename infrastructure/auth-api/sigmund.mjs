@@ -11,7 +11,7 @@
 // Part 1 does no site actions (they come with approval cards later): he says where in DanzStak to do it.
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
-import { asksForCalls, asksForNumbers, asksWhatsNew } from "./sigmund-now.mjs";
+import { asksAboutHimself, asksForCalls, asksForNumbers, asksHisServer, asksWhatsNew } from "./sigmund-now.mjs";
 import { limitMessage } from "./ai-limits.mjs";
 import { checkFixes, cleanKit, fixPlan, fixRequest } from "./sigmund-epk-fix.mjs";
 import { SIGMUND_HELP } from "./sigmund-help.mjs";
@@ -991,8 +991,9 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       // Their shows, pitches and follow-ups (sigmund-manager.mjs), the same way: only the signed-in member's own.
       const today = localDay(clock(), memberTimeZone(timeZone)), wantsDesk = classify.json?.desk === true || asksForWeek(question);
       const desk = ownDesk && userId && wantsDesk ? await ownDesk(userId, today).catch(() => null) : null;
-      const office = siteNow && userId && (happening || asksForNumbers(question)) ? await siteNow.office(userId).catch(() => null) : null;
-      if (!happening && !office && !mine && !wantsDesk && !callList && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
+      const office = siteNow && userId && (happening || asksForNumbers(question) || asksAboutHimself(question) || asksHisServer(question)) ? await siteNow.office(userId).catch(() => null) : null;
+      const himself = siteNow?.himself && !happening && asksAboutHimself(question) ? await siteNow.himself().catch(() => null) : null;
+      if (!happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
         await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
         return { status: 200, data: { answer: OFF_TOPIC[helpLanguage(language)], sources: [], offTopic: true, asksLeftToday: await left() } };
@@ -1001,7 +1002,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       // Sigmund surfs the web (owner 2026-12-08): a question that isn't a DanzStak how-to is searched even when the
       // sorter left the query empty, and the top pages are opened and read, not only their snippets.
       const query = happening || office || mine || callList ? "" : musicQuery(question, clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : ""));
-      const searcher = query ? await resolve(search) : null;
+      const searcher = query && !himself ? await resolve(search) : null;
       if (searcher) {
         try {
           const known = memory ? await memory.cachedSearch(query) : null;
@@ -1037,6 +1038,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         const news = happening ? await siteNow.news(userId ? { userId } : null).catch(() => []) : [];
         siteItems = [...(office ? [office] : []), ...news, ...siteItems.filter(item => !news.some(found => found.url === item.url))].slice(0, 20);
       }
+      if (himself) siteItems = [himself, ...siteItems.filter(item => item.url !== himself.url)].slice(0, 20);
       if (callList) siteItems = [callList, ...siteItems.filter(item => item.kind !== "call")].slice(0, 20);
       if (mine) siteItems = [mine, ...siteItems].slice(0, 20);
       if (desk) siteItems = [desk, ...siteItems].slice(0, 20);

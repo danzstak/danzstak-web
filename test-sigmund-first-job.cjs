@@ -31,6 +31,8 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
   assert.equal((await handler("ana").answer({ question: "now what", language: "en" })).data.first, undefined, "the connector knows nobody's account");
   // Words that mean it, and words that don't.
   for (const text of ["i signed up and now im just looking at it, what do i do", "i got 5 minutes", "i play drums in a punk band in tucson, why would i even join", "ok i made my epk, now what", "mi sono iscritto ma non so da dove iniziare, sono un dj di torino", "je viens de m’inscrire", "¿por dónde empiezo?", "where do i start?"]) assert.ok(F.asksToStart(text), text);
+  // Asked live on 27 Dec 2026, "ok i made my epk, now what" got five jobs in one answer. One, and an offer to do it.
+  assert.match(F.startKnowledge({ job: "" }), /single next job and offer to do it, and stop there/); assert.match(fs.readFileSync("infrastructure/auth-api/sigmund-manager.mjs", "utf8"), /asks 'now what' gets the single next job and your offer to do it, no bold move on top/);
   for (const text of ["200 people signed up for my newsletter", "where do i start selling merch in germany", "our set is 45 minutes", "the bus leaves in 5 minutes"]) assert.ok(!F.asksToStart(text), text);
   // The store is named once a chat: the second time the rule itself says stop.
   assert.match(X.extensionRule(false), /you may say once in the chat/); assert.match(X.extensionRule(false, true), /don't bring it up again unless they ask/); assert.doesNotMatch(X.extensionRule(false, true), /you may say once/); assert.match(read("infrastructure/auth-api/sigmund.mjs"), /history\.some\(turn => turn\.role === "sigmund" && \/Chrome Web Store\/i\.test/);

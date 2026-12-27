@@ -12,6 +12,10 @@ const gifts = [
   { type: "gift", product: "translationMinutes", quantity: 30, name: "DanzStak", memberId: "", picture: "", preview: "", createdAt: new Date(Date.now() - 3600e3).toISOString(), unread: true },
   { type: "gift", product: "aiEpk", quantity: 1, name: "DanzStak", memberId: "", picture: "", preview: "", createdAt: new Date(Date.now() - 7200e3).toISOString(), unread: true }
 ];
+// Sigmund's own to-dos and news for an owner (sigmund-surroundings.mjs): his face, the server's words, and the tap opens the thing itself.
+const RUN = "https://github.com/danzstak/danzstak-web/actions/runs/52172567151", SHOP = "https://chromewebstore.google.com/detail/sigmund-by-danzstak/ceoclppblknajicldpimkajbgdodogon";
+const his = [["sigmund_todo", "Update #298 waits for your Approve in GitHub.", RUN, RUN], ["sigmund_news", "I'm in the Chrome store now: version 2.7.0.", SHOP, SHOP], ["sigmund_todo", "Members' reports waiting for you: 2.", "ops.html#reports", "ops.html#reports"], ["sigmund_todo", "<b>x</b>", "https://evil.test/", "ops.html"]];
+gifts.push(...his.map(([type, title, place]) => ({ type, title, place, name: "Sigmund", memberId: "", picture: "", preview: "", createdAt: new Date(Date.now() - 9000e3).toISOString(), unread: true })));
 const want = {
   "en-US": ["Gift from DanzStak: 30 min of live translation", "Gift from DanzStak: AI EPK × 1"],
   "it-IT": ["Regalo da DanzStak: 30 min di traduzione dal vivo", "Regalo da DanzStak: AI EPK × 1"]
@@ -50,6 +54,9 @@ const want = {
         if (row.right > width + 0.5) failures.push(`${label}: gift row runs past the screen (${row.right}px)`);
         if (!/danzstak-logo/.test(row.img)) failures.push(`${label}: the gift row's picture is "${row.img}", not the DanzStak logo`);
       }
+      const own = await page.$$eval('.notification-row[data-kind^="sigmund_"]', nodes => nodes.map(node => ({ text: node.querySelector(".ds-row__text")?.textContent.trim(), href: node.querySelector(".ds-row__target")?.getAttribute("href") || "", img: node.querySelector("img")?.getAttribute("src") || "", height: node.getBoundingClientRect().height, right: node.getBoundingClientRect().right })));
+      if (own.length !== his.length) failures.push(`${label}: ${own.length} rows from Sigmund, expected ${his.length}`);
+      for (const [, title, , opens] of his) { const row = own.find(item => item.text === `Sigmund: ${title}`); if (!row) failures.push(`${label}: no row "Sigmund: ${title}"`); else if (row.href !== opens || !/sigmund-face/.test(row.img) || row.height < 44 || row.right > width + 0.5) failures.push(`${label}: Sigmund's row is ${JSON.stringify(row)}`); }
       if (width === 390 && locale === "en-US") {
         await page.screenshot({ path: "docs/screenshots/notifications-gift-390.png" }).catch(() => {});
         // Centre tap on the first row's text goes to SYNC.
