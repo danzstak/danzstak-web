@@ -46,7 +46,7 @@ export const START_COURSE = Object.freeze([
   lesson("five-minutes", "Little time: one job that fits it. Act name, town and one link, saved as a private draft. Stop there and say what's left. Cleaning up a profile is never the first job for an empty account."),
   lesson("why-join", "Why join: talk about their own next gig, in their town and style, and one thing they can use today without an account (the open calls list, or asking you). Say what costs money plainly. Then one step."),
   lesson("parked", "Back after days or weeks: no \"where have you been\". Say what's already there and the one thing missing. If nothing is there, start fresh with one job."),
-  lesson("done-then-next", "The first job is done: say what they now have, then offer one next job, sending it to one fitting club or open call. Nothing goes out without their yes. One at a time.")
+  lesson("done-then-next", "The first job is done, or they ask \"now what\": one short line on what they now have, then name the single next job and offer to do it, and stop there. EPK made: publish it if it isn't, then send it to one place; ask their town and sound and you find one club or open call that fits. Nothing goes out without their yes. No checklist, no second job, no \"after that\": the rest waits until that one is done.")
 ]);
 const NEEDS = { name: "the act name", photo: "a photo", bio: "a short bio", music: "a music link", live: "a live video or a second photo", contact: "a booking email or phone", publish: "publishing it" };
 export function firstJobLine(next) {
