@@ -23,6 +23,7 @@
   <script src="assets/ops-publicity.js?v=1" defer></script>
   <script src="assets/ops-sigmund-profile.js?v=1" defer></script>
   <script src="assets/ops-safety.js?v=1" defer></script>
+  <script src="assets/ops-lockdown.js?v=1" defer></script>
   <script src="assets/ops-sigmund-art.js?v=6" defer></script>
   <script src="assets/ops-sigmund.js?v=29" defer></script>
   <script src="assets/ops-press.js?v=5" defer></script>
@@ -432,6 +433,25 @@
           <ul id="opsListRows" class="ops-list__rows"></ul>
         </div>
       </div>
+      <!-- The owner's lockdown switch, first on Watch (owner 27 Dec 2026). Filled by assets/ops-lockdown.js from
+           GET /ops/lockdown; stays hidden for anyone the server doesn't answer as an owner. -->
+      <section id="opsLockdown" class="ops-codes__make ops-lockdown" aria-labelledby="opsLockTitle" hidden>
+        <h2 id="opsLockTitle" class="ops-section__title">Lockdown</h2>
+        <p id="opsLockNow" class="ops-sig__line"></p>
+        <label id="opsLockCodeRow" class="ops-give__field" hidden><span id="opsLockCodeLabel" class="ops-give__label">Lockdown code</span><input id="opsLockCode" type="password" autocomplete="off" spellcheck="false" maxlength="64"></label>
+        <label id="opsLockReasonRow" class="ops-give__field"><span id="opsLockReasonLabel" class="ops-give__label">Why</span><select id="opsLockReason"></select></label>
+        <div id="opsLockButtons" class="ops-lockdown__buttons"></div>
+        <p id="opsLockStatus" class="ops-give__status" aria-live="polite"></p>
+        <p id="opsLockNote" class="ops-product__note"></p>
+        <details id="opsLockSetup" class="ops-lockdown__setup">
+          <summary id="opsLockSetupTitle">Choose your lockdown code</summary>
+          <label id="opsLockOldRow" class="ops-give__field" hidden><span id="opsLockOldLabel" class="ops-give__label">Lockdown code</span><input id="opsLockOld" type="password" autocomplete="off" spellcheck="false" maxlength="64"></label>
+          <label class="ops-give__field"><span id="opsLockNewLabel" class="ops-give__label">New code</span><input id="opsLockNew" type="password" autocomplete="new-password" spellcheck="false" maxlength="64"></label>
+          <label class="ops-give__field"><span id="opsLockAgainLabel" class="ops-give__label">Type it again</span><input id="opsLockAgain" type="password" autocomplete="new-password" spellcheck="false" maxlength="64"></label>
+          <button type="button" id="opsLockSave" class="ds-btn ds-btn--go ops-lockdown__btn">Save the code</button>
+          <p id="opsLockCodeNote" class="ops-product__note"></p>
+        </details>
+      </section>
       <div id="opsBody"><div class="ops-skeleton" aria-hidden="true"></div><div class="ops-skeleton" aria-hidden="true"></div><div class="ops-skeleton" aria-hidden="true"></div></div>
       <p id="opsUpdated" class="ops-updated" aria-live="polite"></p>
     </main>
