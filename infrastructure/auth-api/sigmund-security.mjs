@@ -328,6 +328,8 @@ export async function runSecurityCheck({ io, on, baseline = {}, answers = {}, cl
   await add("app", "refusals", "aws-audit", () => refusalLine(io.aws, since), "aws");
   await add("app", "owner-group", "aws-audit", () => ownerGroupLine(io.aws, next), "aws");
   await add("app", "admin-log", "aws-audit", async () => adminLogLine(io.aws, since, await io.aws.ownerIds()), "aws");
+  // The site still locked in the morning: a reminder, so it is never forgotten (sigmund-lockdown.mjs). He can't open it.
+  await add("app", "lockdown", "aws-audit", async () => { const level = await io.aws.lockdown(); return level ? line("app", "lockdown", "amber", { note: "LOCKED" }) : line("app", "lockdown", "green"); }, "aws");
   await add("mail", "records", "dns", () => mailLines(io.dns, next));
   await add("mail", "ses", "aws-audit", () => sesLines(io.aws, next), "aws");
   await add("stripe", "stripe", "stripe-read", () => stripeLines(io.stripe, now, next), "stripe");

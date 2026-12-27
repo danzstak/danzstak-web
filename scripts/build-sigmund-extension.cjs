@@ -6,12 +6,12 @@
 //     posts beside a Facebook Page, which only DanzStak's own accounts have until the paid version is on sale, and without the permissions for them.
 // The same files always give the same zip. Nothing is uploaded: the owner does that in the store's dashboard.
 const crypto = require("node:crypto"), fs = require("node:fs"), path = require("node:path");
-const FILES = ["manifest.json", "agreed.js", "background.js", "list.js", "facts.js", "handoff.js", "opener.js", "consent.js", "welcome.html", "popup.html", "popup.css", "popup.js", "ask.js", "popup-form.js", "popup-gig.js", "popup-page.js", "popup-press.js", "popup-message.js", "popup-pagebox.js", "pagebox.js", "readpost.js", "chat.js", "gig.js", "mypage.js", "press.js", "adapters.js", "sites.js", "match.js", "form.js", "works.js", "hands.js", "desk.js", "panel.html", "panel.js", "posts.html", "posts.js", "icons/logo.png", "icons/16.png", "icons/32.png", "icons/48.png", "icons/128.png"];
-const NOT_IN_STORE = ["opener.js", "readpost.js", "works.js", "hands.js", "desk.js", "panel.html", "panel.js", "posts.html", "posts.js", "icons/logo.png"], STORE_FILES = FILES.filter(file => !NOT_IN_STORE.includes(file));
+const FILES = ["manifest.json", "agreed.js", "background.js", "list.js", "facts.js", "handoff.js", "opener.js", "consent.js", "welcome.html", "popup.html", "popup.css", "popup.js", "ask.js", "talk.js", "popup-form.js", "popup-gig.js", "popup-page.js", "popup-press.js", "popup-message.js", "popup-pagebox.js", "pagebox.js", "readpost.js", "chat.js", "gig.js", "mypage.js", "press.js", "adapters.js", "sites.js", "match.js", "form.js", "works.js", "hands.js", "desk.js", "panel.html", "panel.js", "posts.html", "posts.js", "icons/logo.png", "icons/16.png", "icons/32.png", "icons/48.png", "icons/128.png"];
+const NOT_IN_STORE = ["opener.js", "readpost.js", "works.js", "hands.js", "panel.html", "panel.js", "posts.html", "posts.js", "icons/logo.png"], STORE_FILES = FILES.filter(file => !NOT_IN_STORE.includes(file));
 function forStore(file, bytes) {
   if (file === "manifest.json") {
     const manifest = JSON.parse(bytes.toString("utf8")); delete manifest.optional_host_permissions; manifest.permissions = manifest.permissions.filter(name => !["sidePanel", "debugger"].includes(name));
-    manifest.content_scripts = manifest.content_scripts.filter(script => !script.js.includes("opener.js")).map(script => ({ ...script, matches: script.matches.filter(at => !at.includes("sigmund-works.html")) }));
+    manifest.content_scripts = manifest.content_scripts.filter(script => !script.js.includes("opener.js"));
     return Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
   }
   // Its own number: the store's text is shorter, so members are asked again on the day the jobs come to it.

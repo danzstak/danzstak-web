@@ -9,6 +9,7 @@
 //     by the finder's own role only while their switch is on. A key is never logged or kept.
 //   - dns and DanzStak's own hosts (ports, pages, cookies): public, his user agent.
 // The run log is counts only; the findings go to the private report and Admin → Sigmund, nowhere else.
+import { levelFromLog } from "./sigmund-lockdown.mjs";
 import { nightLines, parseNight } from "./sigmund-night.mjs";
 import { connect } from "node:net";
 import { resolveMx, resolveTxt } from "node:dns/promises";
@@ -123,6 +124,8 @@ export async function auditAws(env) {
     },
     ownerGroup: async () => (await ownerMembers()).map(member => member.name),
     ownerIds: async () => (await ownerMembers()).flatMap(member => [member.name, member.sub]).filter(Boolean),
+    // The site's lockdown level, from the admin log's own lines for it, whenever they were written.
+    lockdown: async () => levelFromLog(await pages(params => client(dynamo.DynamoDBClient, home).send(new dynamo.QueryCommand(params)), start => ({ TableName: env.TOURS_TABLE || "DANZSTAK-Tours", KeyConditionExpression: "userId = :p", FilterExpression: "#a = :set", ExpressionAttributeValues: { ":p": S(OPS_LOG_PK), ":set": S("lockdown_set") }, ProjectionExpression: "note, createdAt", ExpressionAttributeNames: { "#a": "action" }, ...(start ? { ExclusiveStartKey: start } : {}) }), page => page.LastEvaluatedKey, page => (page.Items || []).map(item => ({ note: item.note?.S || "", at: item.createdAt?.S || "" })))),
     adminLog: async ({ since }) => pages(params => client(dynamo.DynamoDBClient, home).send(new dynamo.QueryCommand(params)), start => ({ TableName: env.TOURS_TABLE || "DANZSTAK-Tours", KeyConditionExpression: "userId = :p", FilterExpression: "createdAt >= :since", ExpressionAttributeValues: { ":p": S(OPS_LOG_PK), ":since": S(new Date(since).toISOString()) }, ProjectionExpression: "#a, #b, accountId", ExpressionAttributeNames: { "#a": "action", "#b": "by" }, ...(start ? { ExclusiveStartKey: start } : {}) }), page => page.LastEvaluatedKey, page => (page.Items || []).map(item => ({ action: item.action?.S || "", by: item.by?.S || "", accountId: item.accountId?.S || "" }))),
     sesIdentities: async region => {
       const sesClient = client(ses.SESv2Client, region);

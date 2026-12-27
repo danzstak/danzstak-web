@@ -1,0 +1,35 @@
+"use strict";
+// Sigmund opens to his chat, with the exact zip loaded in Chromium: greeting, one question through a DanzStak tab, the answer kept after he is closed,
+// his tools under it, four languages, 320 to 430px. STORE=1 takes the store's zip. SHOTS=<folder, optional>. Needs Playwright's own Chromium.
+const assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { chromium } = require("playwright");
+const { unzipSync } = require("../assets/vendor/fflate-0.8.3.js"), { build } = require("../scripts/build-sigmund-extension.cjs"), root = path.join(__dirname, ".."), shots = process.env.SHOTS || "", TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
+async function run(lang, more) {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "sigmund-")), folder = path.join(temp, "extension"); for (const [name, bytes] of Object.entries(unzipSync(new Uint8Array(fs.readFileSync(build({ store: process.env.STORE === "1" }).out))))) { const file = path.join(folder, name); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, bytes); }
+  const context = await chromium.launchPersistentContext(path.join(temp, "profile"), { headless: true, locale: lang, ...(process.env.DANZSTAK_CHROMIUM ? { executablePath: process.env.DANZSTAK_CHROMIUM } : { channel: "chromium" }), args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`, `--lang=${lang}`] }); context.setDefaultTimeout(12000);
+  const asked = [], errors = []; let status = 200; const headers = { "access-control-allow-origin": "https://danzstak.com", "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST" };
+  try {
+    const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker"), id = new URL(worker.url()).host; context.on("page", page => page.on("pageerror", error => { if (page.url().startsWith("chrome-extension://")) errors.push(error.message); }));
+    await context.route(/^https:/, route => { const url = new URL(route.request().url()); if (url.hostname === "api.danzstak.com") { if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers }); if (url.pathname !== "/sigmund/chat") return route.fulfill({ status, headers, json: {} }); asked.push(route.request().postDataJSON()); return route.fulfill({ status, headers, json: status === 200 ? { answer: "Start close to home. Harbour Fest takes acts until 1 March.\n\nOpen the form and I'll fill it in with you.", sources: [{ title: "Harbour Fest: apply", url: "https://harbour.example/apply" }], form: "https://harbour.example/apply", asksLeftToday: 4 } : {} }); }
+      const file = path.join(root, url.pathname); return url.hostname === "danzstak.com" && fs.existsSync(file) && fs.statSync(file).isFile() ? route.fulfill({ contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: "" }); });
+    // A new tab's first request goes out before Playwright holds the tab: opened empty, then sent on.
+    await worker.evaluate(() => { const create = chrome.tabs.create.bind(chrome.tabs); chrome.tabs.create = async ({ url, active }) => { const tab = await create({ url: "about:blank", active }); await new Promise(done => setTimeout(done, 300)); await chrome.tabs.update(tab.id, { url }); return tab; }; });
+    let popup = await context.newPage(); await popup.setViewportSize({ width: 400, height: 600 }); const open = () => popup.goto(`chrome-extension://${id}/popup.html`);
+    await open(); await popup.getByRole("button").first().waitFor(); assert.equal(await popup.locator("#talk h1").count(), 0, "no chat before the agreement"); assert.ok(await popup.locator("#form button").first().isVisible(), "his question is in view");
+    await popup.locator("#form .go").first().click(); await popup.locator("#talk h1").waitFor(); if (shots) await popup.waitForTimeout(300), await popup.screenshot({ path: path.join(shots, `talk-${lang}.png`) });
+    const said = await popup.locator("#talk h1").innerText(); assert.ok(await popup.locator("#talk textarea").isVisible()); assert.equal(await popup.locator("details.tools").evaluate(node => node.open), false, "the chat first, the tools under it");
+    for (const width of [320, 360, 390, 430]) { await popup.setViewportSize({ width, height: 600 }); assert.deepEqual(await popup.evaluate(() => [document.documentElement.scrollWidth <= Math.max(innerWidth, 360), [...document.querySelectorAll("button,summary,textarea,a.go")].filter(node => node.checkVisibility() && node.getBoundingClientRect().height < 44).length]), [true, 0], `${lang} ${width}`); }
+    if (more) {
+      const type = async text => { await popup.locator("#talk textarea").fill(text); await popup.keyboard.press("Enter"); };
+      await type("Find me a gig in <b>Seattle</b>"); await popup.locator(".log .me").waitFor(); await popup.close(); popup = await context.newPage(); await popup.setViewportSize({ width: 400, height: 600 }); await open(); // closed while he thinks
+      await popup.getByText("Start close to home.").waitFor(); assert.equal(asked.length, 1); assert.equal(asked[0].question, "Find me a gig in <b>Seattle</b>"); assert.equal(await popup.locator(".log b").count(), 0); assert.equal(await popup.locator(".log a.go").getAttribute("href"), "https://harbour.example/apply"); if (shots) await popup.screenshot({ path: path.join(shots, "talk-answer.png") });
+      for (let tries = 0; tries < 30 && context.pages().some(page => page.url().includes("sigmund-works")); tries += 1) await popup.waitForTimeout(100); assert.ok(!context.pages().some(page => page.url().includes("sigmund-works")), "his tab is closed");
+      await type("fill in this form"); await popup.getByText("Here you go.").waitFor(); assert.equal(asked.length, 1, "no question used"); assert.ok(await popup.locator("#form").isVisible()); await popup.reload(); await popup.getByText("Here you go.").waitFor();
+      status = 401; await type("And you?"); await popup.getByText("Log in to DanzStak, then ask me again.").waitFor(); await popup.getByRole("button", { name: "Forget this chat" }).click(); await popup.getByRole("button", { name: "Find me a gig" }).waitFor(); assert.equal(await popup.locator(".log li").count(), 0);
+    }
+    assert.deepEqual(errors, []); return said;
+  } finally { await context.close(); fs.rmSync(temp, { recursive: true, force: true }); }
+}
+(async () => {
+  assert.equal(await run("en", true), "What we doing today?"); assert.deepEqual([...new Set(await Promise.all(["it", "fr", "es"].map(lang => run(lang, false))))].length, 3);
+  console.log(`PASS Sigmund opens to his chat${process.env.STORE === "1" ? " (store copy)" : ""}: answers kept, tools under it, four languages`);
+})().catch(error => { console.error(error); process.exitCode = 1; });

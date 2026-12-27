@@ -1,11 +1,11 @@
 # Chrome Web Store listing: Sigmund by DanzStak
 
-Written for version **2.6.0**, 27 Dec 2026 (2.4.2 is with Google since 26 Dec; 2.6.0 is the update after it and has not been uploaded). The owner does that in the developer dashboard, which is behind their sign-in, so its exact wording wasn't seen.
+Written for version **2.7.0**, 27 Dec 2026 (2.4.2 is public in the store since 27 Dec; 2.7.0 is the update after it and has not been uploaded). The owner does that in the developer dashboard, which is behind their sign-in, so its exact wording wasn't seen.
 Google's pages read 27 Dec: [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), [test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions), [register](https://developer.chrome.com/docs/webstore/register). Read 25 Dec: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).
 
 ## Two copies from the same files
 
-`node scripts/build-sigmund-extension.cjs --store` makes **`dist/sigmund-chrome-store-2.6.0.zip`, the one to upload**. Without `--store` it makes the full copy for DanzStak's own accounts.
+`node scripts/build-sigmund-extension.cjs --store` makes **`dist/sigmund-chrome-store-2.7.0.zip`, the one to upload**. Without `--store` it makes the full copy for DanzStak's own accounts.
 
 The store's copy leaves out the whole job, the posts beside a Facebook Page, Answer a post and the button from Ask Sigmund, with the permissions only they use (`sidePanel`, any site, the script on all of DanzStak). A new member, and Google's reviewer, would be told "that isn't on sale yet", and Connect Facebook works only for Meta's testers. They come back in an update on the day the Artist Manager account goes on sale: the agreement has its own number here, so everyone is asked again then.
 
@@ -48,8 +48,8 @@ The store's copy leaves out the whole job, the posts beside a Facebook Page, Ans
 > YOUR FACEBOOK PAGE AND YOUR MESSAGES
 > Write new words for your own Facebook Page on DanzStak, tap the box they belong in, and Sigmund puts them there. You press Save. Write a message on DanzStak, open one person's chat, and he puts it in the message box. You press Send. One person at a time, 20 a day at most.
 >
-> QUESTIONS ABOUT A FORM
-> Tap Ask Sigmund. His chat on DanzStak opens in a small window beside the form, so you can ask what a question means. Under a longer box, tap Write it with Sigmund: its question goes into the chat, you press Send, and copy what he writes.
+> ASK HIM ANYTHING ABOUT THE MUSIC BUSINESS
+> Sigmund opens to a chat. Ask what a question on a form means, where to play next or what to do today. You are logged in to DanzStak, and his answers use your free questions there. "Open the full chat" opens it in a small window beside the page. Under a longer box, tap Write it with Sigmund: its question goes into the chat, you press Send, and copy what he writes.
 >
 > WHAT HE NEVER DOES
 > - Press Submit, Save, Post or Send, or agree to terms for you
@@ -60,7 +60,7 @@ The store's copy leaves out the whole job, the posts beside a Facebook Page, Ans
 > Some sites don't allow filling, or don't say clearly that they do. There you get copy buttons instead.
 >
 > YOUR DETAILS
-> Sigmund asks for your agreement before he handles anything. Your details stay in your browser until you close it or tap Forget. What he read from a page goes to your own DanzStak page when you open it, and is saved only after you check it. The question of a box you ask him to write goes to his chat on DanzStak. The extension sends nothing else. What he fills in goes only into the page you chose, and that site can read it as soon as it is typed.
+> Sigmund asks for your agreement before he handles anything. Your details stay in your browser until you close it or tap Forget. What he read from a page goes to your own DanzStak page when you open it, and is saved only after you check it. What you type to him in the chat, and the question of a box you ask him to write, go to his chat on DanzStak and its AI service. The extension sends nothing else. What he fills in goes only into the page you chose, and that site can read it as soon as it is typed.
 >
 > You need a DanzStak account. Works in Chrome on a computer, in English, Italian, French and Spanish.
 
@@ -74,10 +74,10 @@ The store's copy leaves out the whole job, the posts beside a Facebook Page, Ans
 
 | Permission | Paste this |
 | --- | --- |
-| storage | Keeps what the user handed over on DanzStak (their EPK with up to 3 photos they ticked, a news story, royalty sheet, track list, a message they wrote or words for their Facebook Page) in session storage, so it is there when they open a form. What the user read from a page (a gig, their act's page, an article) and their Facebook Page notes wait there the same way. It is cleared when the browser closes. Local storage holds only a number that records that the user agreed to the data disclosure, and a count of the messages prepared that day. |
+| storage | Keeps what the user handed over on DanzStak (their EPK with up to 3 photos they ticked, a news story, royalty sheet, track list, a message they wrote or words for their Facebook Page) in session storage, so it is there when they open a form. The chat with Sigmund is kept there too, until the browser closes or the user taps Forget this chat. What the user read from a page (a gig, their act's page, an article) and their Facebook Page notes wait there the same way. It is cleared when the browser closes. Local storage holds only a number that records that the user agreed to the data disclosure, and a count of the messages prepared that day. |
 | activeTab | When the user opens the extension on a page, it checks that page's address against a list of sites where it must not fill, and reaches that one page to do what the user taps: fill the form, press its Next button, put words in the box they tapped, or read the gig, article or act details on it. On Facebook, a tap on "Take a picture of this Page" captures what the user sees in that tab, for their own Facebook Page tool on DanzStak. It has no access to other tabs. |
 | scripting | Runs the extension's own packaged files in the open page, only after a tap: match.js and form.js for Fill, Next page, a photo and Undo; gig.js for Read this gig; mypage.js for Read this page; press.js for Read this article; chat.js to put the user's message in the open chat's box; pagebox.js to put their words in the Facebook box they tapped and take them back. "Use the words I marked" reads the text the user selected. It never presses Submit, Send, Save or Post. |
-| Host permission (danzstak.com) | A small script on nine addresses of DanzStak's own site (EPK, news, open calls, royalties, track lists, social messages and Facebook Page tool) receives the one item the user taps to send to the extension. It also passes back what the user read from a page, for them to check and save there. It runs on no other site. |
+| Host permission (danzstak.com) | A small script on ten addresses of DanzStak's own site (EPK, news, open calls, royalties, track lists, social messages and Facebook Page tool) receives the one item the user taps to send to the extension. It also passes back what the user read from a page, for them to check and save there, and carries the question the user types to Sigmund and his answer. It runs on no other site. |
 
 **Remote code:** No. Every script is in the package.
 
@@ -88,7 +88,7 @@ The store's copy leaves out the whole job, the posts beside a Facebook Page, Ans
 | Type | Answer | Why |
 | --- | --- | --- |
 | Personally identifiable information | **Yes** | Act and line-up names, booking name, email and phone, photos the user ticks, and from the royalty sheet the legal name, society (IPI) numbers and co-writers' names |
-| Personal communications | **Yes** | Only the message the user wrote on DanzStak, put in the chat they opened. The chat itself is never read |
+| Personal communications | **Yes** | What the user types to Sigmund in his chat, and the message the user wrote on DanzStak, put in the chat they opened. The chat itself is never read |
 | Website content | **Yes** | A form's labels, hints and choices; the page's words when the user taps Read this gig, page or article; a picture of their Facebook Page on a tap; the text they hand over |
 | Health information | **No** | Never read |
 | Financial and payment information | **No** | Those boxes are left to the user |
@@ -137,6 +137,7 @@ The owner makes a test account and types its sign-in in the dashboard, never in 
 | One copied text | The popup | The device's clipboard | Until the next copy | `popup-form.js`, `popup.js` |
 | The agreement | The user's tap | Local storage, as a number | Until taken back or the extension is removed | `agreed.js` |
 
+- **The chat:** what the user types goes through a DanzStak tab of their own (`talk.js`, `background.js`, `desk.js`, `handoff.js`) to DanzStak's Sigmund, and the answer comes back the same way; both stay in session storage. The open page never goes along.
 - **Servers the extension calls:** none. No fetch, no AI, no search provider, no analytics, no logs. The test reads every file for it, and the browser check watches the extension's own requests.
 - **DanzStak's page, not the extension,** asks DanzStak for the member's saved EPK (`GET https://api.danzstak.com/epk`, `assets/sigmund-extension.js`), as the EPK page always does.
 - **Policy check:** Manifest V3; no remote code; no eval; code is readable, not obfuscated; no keys or secrets in the package; consent inside the product before any data is handled.

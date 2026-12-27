@@ -127,7 +127,7 @@ export function unsubscribePage(lang, state, action = "") {
   return `<!DOCTYPE html><html lang="${langOf(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${words.title}</title><style>body{font:18px/1.5 system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;color:#111}button{font:inherit;min-height:44px;min-width:44px;padding:0 1.25rem;border-radius:22px;border:0;background:#111;color:#fff}</style></head><body><h1>${words.title}</h1>${body}</body></html>`;
 }
 
-export function createSigmundOutreach({ db, commands, memoryTable = MEMORY_TABLE, toursTable, authenticate, isOwner, corsHeaders, allowedOrigins, sendMail, clock = Date.now, randomHex = bytes => randomBytes(bytes).toString("hex"), log = () => {} }) {
+export function createSigmundOutreach({ db, commands, memoryTable = MEMORY_TABLE, toursTable, authenticate, isOwner, corsHeaders, allowedOrigins, sendMail, closed = async () => "", clock = Date.now, randomHex = bytes => randomBytes(bytes).toString("hex"), log = () => {} }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const S = value => ({ S: String(value) });
   const N = value => ({ N: String(value) });
@@ -306,6 +306,7 @@ export function createSigmundOutreach({ db, commands, memoryTable = MEMORY_TABLE
         return made.error ? reply(409, { rule: made.error, words: RULE_WORDS[made.error] || "Bad request." }) : reply(200, { id: made.id });
       }
       if (draft.status !== "draft") return reply(409, { error: "Already decided." });
+      const shut = await closed(); if (shut) return reply(503, { error: shut, code: "LOCKDOWN" }); // the owner's lockdown switch: the draft stays a draft
       const stop = !on ? "off" : braked(await totals()) ? "braked" : draftProblem(draft, { suppressed: await suppressed(draft.to) });
       if (stop) { await refuse(draft, stop, requestId, session.userId); return reply(409, { rule: stop, words: RULE_WORDS[stop] }); }
       const result = await send(draft, requestId, session.userId);

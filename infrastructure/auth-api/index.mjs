@@ -94,7 +94,8 @@ import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
 import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
-import { createLockdown } from "./lockdown.mjs";
+import { createLockdown, lockdownWords } from "./lockdown.mjs";
+import { OUT_CLOSED, WORK_CLOSED, unlessLocked } from "./sigmund-lockdown.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, SIGMUND_EXTRA_SLOT as OPS_SIGMUND_EXTRA_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
@@ -570,7 +571,19 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
   onPlan: async userId => isHouseAccount(userId),
+  lockdownLevel: () => lockdown.lockdownLevel(),
   accountCreatedAt: async userId => { const made = (await opsUserBy(`sub = "${userId}"`))?.UserCreateDate; return made ? new Date(made).toISOString() : ""; },
+  // Open the box: what this member has, for the one next job (sigmund-first-job.mjs).
+  firstJob: {
+    house: userId => isHouseAccount(userId),
+    kits: async userId => (await connectorEpks(userId, true)).map(({ id, artistName, published, missing, updatedAt }) => ({ id, name: artistName, published, missing, updatedAt })),
+    build: async userId => {
+      const read = async slot => (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: slot } }, ConsistentRead: true }))).Item;
+      const [credits, active] = await Promise.all([read(AI_EPK_KEYS.credits), read(AI_EPK_KEYS.active)]), jobId = active?.jobId?.S || "";
+      let status = ""; if (jobId) { try { status = JSON.parse((await read(AI_EPK_KEYS.job(jobId)))?.data?.S || "{}").status || ""; } catch { status = ""; } }
+      return { credits: Number(credits?.builds?.N || 0), status };
+    }
+  },
   booking: { plan: sigmundRun },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
@@ -615,21 +628,23 @@ const sigmundEval = () => sigmundEvalInstance ||= createSigmundEval({
   log: (message, details) => console.log(message, details)
 });
 // His nightly self-test: one question per event from its own timer (rule DANZSTAK-Sigmund-SelfTest, made only on the owner's yes).
+// A job of Sigmund's that waits while the owner's lockdown switch closes it (sigmund-lockdown.mjs).
+const whenOpen = (closedAt, run) => (...given) => unlessLocked(() => lockdown.lockdownLevel(), closedAt, () => run(...given));
 let selfTestInstance = null;
-const selfTest = () => selfTestInstance ||= createSelfTest({
+const selfTest = () => selfTestInstance ||= whenOpen(WORK_CLOSED, createSelfTest({
   answer: request => sigmundHandler().answer(request), complete: request => sigmundHandler().complete(request), costCents: result => sigmundHandler().costOf(result),
   putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
   getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
   log: (message, details) => console.log(message, details)
-});
+}));
 // His exam on another model (sigmund-model-test.mjs): only by a direct call to this function, never from the site.
 let modelTestInstance = null;
-const modelTest = () => modelTestInstance ||= createModelTest({
+const modelTest = () => modelTestInstance ||= whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
   putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
   getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
   log: (message, details) => console.log(message, details)
-});
+}));
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
@@ -665,17 +680,17 @@ const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
 });
 // my_epk (part B): each of the member's EPKs as My EPKs shows it, with what epkGate says is still missing. The public
 // link only for a published EPK that isn't held for review; never the kit's booking email or phone themselves.
-async function connectorEpks(userId) {
+async function connectorEpks(userId, withId = false) {
   const [main, others] = await Promise.all([
     db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: EPK_WORKSPACE_KEY } }, ConsistentRead: true })).then(result => result.Item || null),
     queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :user AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":user": { S: userId }, ":prefix": { S: epkRecordPrefix } }, ConsistentRead: true }, 50)
   ]);
   const rows = [...(main ? [["main", main]] : []), ...others.map(item => [item.tourId.S.slice(epkRecordPrefix.length), item]).filter(([id]) => epkIdPattern.test(id))];
   const keyOf = new Map(EPK_REQUIREMENTS.map(([key, label]) => [label, key]));
-  return rows.map(([, item]) => {
+  return rows.map(([id, item]) => {
     const gate = epkGate(item), publicId = validEpkId(item.publicId?.S) ? item.publicId.S : "";
     const shown = gate.published && publicId && item.impersonationHold?.BOOL !== true;
-    return { label: item.label?.S || "", artistName: item.artistName?.S || epkKitOf(item)?.artistName || "", published: gate.published, link: shown ? epkShareLink(publicId) : "", missing: gate.missing.map(label => keyOf.get(label)).filter(Boolean), updatedAt: item.updatedAt?.S || "" };
+    return { ...(withId ? { id } : {}), label: item.label?.S || "", artistName: item.artistName?.S || epkKitOf(item)?.artistName || "", published: gate.published, link: shown ? epkShareLink(publicId) : "", missing: gate.missing.map(label => keyOf.get(label)).filter(Boolean), updatedAt: item.updatedAt?.S || "" };
   });
 }
 // my_pitches (part B): the member's first pitches (not follow-ups) that went out, newest first, with whether the EPK
@@ -973,6 +988,7 @@ async function metaKey() {
 }
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
+  closed: async language => await lockdown.mailClosed() ? lockdownWords(language) : "",
   secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
   store: {
     get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
@@ -2756,6 +2772,7 @@ const eventArt = createEventArt({
 // email per owner's Yes, through this SES sender, tagged DanzStakOutreach so its bounces and complaints come back to it.
 const sigmundBuilds = createSigmundBuilds({ db, commands: { GetItemCommand }, enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false", authenticate: getAuthenticatedUser, corsHeaders, bump: counts => ops.bump(counts), log: (message, details) => console.warn(message, details) });
 const sigmundOutreach = createSigmundOutreach({
+  closed: async () => await lockdown.mailClosed() ? lockdownWords("en") : "",
   db, commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand }, toursTable,
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins,
@@ -8958,7 +8975,7 @@ const isEraserSchedule = event => event?.source === "aws.events" && event?.["det
 // SIGNAL-OFFICIAL (official-publicity.mjs): Sigmund publishes DanzStak's weekly update and sends DanzStak News as the
 // official account. Two IAM-only invokes; Admin → Sigmund → Publicity reads and stops through /ops/sigmund.
 const publicityKey = kind => ({ userId: { S: PUBLICITY_PARTITION }, tourId: { S: kind } });
-const publicity = createPublicity({
+const officialPublicity = createPublicity({
   officialAccount: danzstakNewsAccount,
   paused: async userId => Boolean(await accountRestriction(userId)),
   signal: { publishOfficial: (...given) => signalService().publishOfficial(...given), officialState: () => signalService().officialState(), removeOfficial: id => signalService().removeOfficial(id) },
@@ -8975,6 +8992,7 @@ const publicity = createPublicity({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, log: (message, name) => console.error(message, { errorName: name })
 });
+const publicity = { ...officialPublicity, invoke: whenOpen(OUT_CLOSED, officialPublicity.invoke) };
 // SIGMUND-OWN-PROFILE (sigmund-profile.mjs): his own account's posts and friend requests, from the hourly run. Admin →
 // Sigmund → Sigmund's profile says which account is his, through /ops/sigmund.
 const sigmundProfileKey = { userId: { S: PROFILE_PARTITION }, tourId: { S: "state" } };
@@ -9113,9 +9131,11 @@ async function hourly() {
     try { signups = await signupTimeout.run({ deadline: start + 23000 }); }
     catch (error) { console.error("Sign-up timeout failed", { errorName: error?.name || "Error" }); }
   }
+  // Read only (sigmund-lockdown.mjs): what Sigmund writes by himself each hour waits until the owner opens the site again.
+  const held = await lockdown.lockdownLevel() >= WORK_CLOSED;
   // Sigmund's own profile: his next post, then friend requests (sigmund-profile.mjs).
   let sigmund = null;
-  if (Date.now() < start + 21000) {
+  if (!held && Date.now() < start + 21000) {
     try { sigmund = await sigmundProfile.run({ deadline: Math.min(start + 23000, Date.now() + 8000) }); }
     catch (error) { console.error("Sigmund's profile failed", { errorName: error?.name || "Error" }); }
   }
@@ -9126,30 +9146,30 @@ async function hourly() {
   }
   // Track list reminders the day after a gig (set-lists.mjs).
   let trackLists = null;
-  if (Date.now() < start + 25000) {
+  if (!held && Date.now() < start + 25000) {
     try { trackLists = await setLists.remind({ deadline: start + 26000 }); }
     catch (error) { console.error("Track list reminders failed", { errorName: error?.name || "Error" }); }
   }
   // One bell notice when a release clearly sells more than usual (my-watch.mjs), once a day from 17:00 UTC.
   let salesWatch = null;
-  if (Date.now() < start + 25500) {
+  if (!held && Date.now() < start + 25500) {
     try { salesWatch = await myWatch.daily({ deadline: start + 26500 }); }
     catch (error) { console.error("Sales watch failed", { errorName: error?.name || "Error" }); }
   }
   // The week's chart, on Fridays from 17:00 UTC (signal-chart.mjs).
   let chart = null;
-  if (Date.now() < start + 26000) {
+  if (!held && Date.now() < start + 26000) {
     try { chart = await signalChart.publish({ deadline: start + 26500 }); }
     catch (error) { console.error("Weekly chart failed", { errorName: error?.name || "Error" }); }
   }
   // A member's new release (release-watch.mjs): a few members each hour, everyone once a day.
   let releases = null;
-  if (Date.now() < start + 24000) {
+  if (!held && Date.now() < start + 24000) {
     try { releases = await releaseWatch.run({ deadline: Math.min(start + 25000, Date.now() + 3000) }); }
     catch (error) { console.error("Release watch failed", { errorName: error?.name || "Error" }); }
   }
   let pickup = null;
-  try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
+  if (!held) try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
   return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup };
 }
@@ -9163,7 +9183,7 @@ const OPENAI_APPS_CHALLENGE_TOKEN = "duXdasngdOvf2JpbBa_shUV3b7v-75LiYVhhSE8Nee4
 const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body: OPENAI_APPS_CHALLENGE_TOKEN });
 
 // The five-minute timer: Instagram posts that are due, then messages to people who asked under a post. One failing never stops the other.
-const fiveMinutes = async () => { const deadline = Date.now() + 24000, instagram = await facebook.instagram({ deadline }).catch(error => { console.error("instagram run failed", { reason: error?.name || "Error" }); return null; }); return { instagram, comments: await facebook.comments({ deadline }) }; };
+const fiveMinutes = whenOpen(OUT_CLOSED, async () => { const deadline = Date.now() + 24000, instagram = await facebook.instagram({ deadline }).catch(error => { console.error("instagram run failed", { reason: error?.name || "Error" }); return null; }); return { instagram, comments: await facebook.comments({ deadline }) }; });
 export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isSelfTestInvoke(event) ? await selfTest()() : isModelTestInvoke(event) ? await modelTest()(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {

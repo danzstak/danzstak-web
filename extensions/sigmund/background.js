@@ -1,7 +1,7 @@
 "use strict";
 // Keeps the last track list, act and release in the browser's session memory: gone when the browser closes, never sent
 // anywhere, and never kept before the member agreed (welcome.html).
-importScripts("agreed.js", "list.js", "facts.js");
+importScripts("agreed.js", "list.js", "facts.js", "desk.js");
 const FROM = { "track-list": /^https:\/\/danzstak\.com\/setlists\.html([?#]|$)/, act: /^https:\/\/danzstak\.com\/(epk|booking)\.html([?#]|$)/, release: /^https:\/\/danzstak\.com\/signal(\.html)?([?#]|$)/, royalty: /^https:\/\/danzstak\.com\/royalties\.html([?#]|$)/, message: /^https:\/\/danzstak\.com\/social\.html([?#]|$)/, makeover: /^https:\/\/danzstak\.com\/facebook-page\.html([?#]|$)/ };
 const welcome = () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === "install") void welcome(); });
@@ -33,10 +33,25 @@ function openBeside(message, sender) {
   const path = message.job === "form" ? `panel.html?tab=${tabId}&to=${encodeURIComponent(String(message.to || "").slice(0, 1000))}` : message.job === "do" ? `panel.html?tab=${tabId}&job=${encodeURIComponent(String(message.ask || "").slice(0, 300))}` : "posts.html";
   void chrome.sidePanel.setOptions({ tabId, path, enabled: true }); return chrome.sidePanel.open({ tabId }).then(() => ({ ok: true }));
 }
+// What the member typed to him in the popup (talk.js). It goes through a DanzStak tab of the member's own, opened for it and closed after. The answer
+// waits in session memory: the popup may be closed by then. The words of the page they have open never go along.
+async function talk({ question, language }) {
+  const said = async (turn, more = {}) => { const { talk } = await chrome.storage.session.get("talk"); await chrome.storage.session.set({ talk: [...(Array.isArray(talk) ? talk : []), turn].slice(-30), ...more }); };
+  const text = String(question || "").trim().slice(0, 1000), { talking } = await chrome.storage.session.get("talking"); if (!text || !await sigmundAgreed.has() || Date.now() - (Number(talking) || 0) < 75000) return;
+  const before = (await chrome.storage.session.get("talk")).talk || [], mark = Date.now(); await said({ role: "member", text }, { talking: mark });
+  const alive = setInterval(() => void chrome.storage.session.get("talking"), 20000); let answer = null; // Chrome stops an idle worker after 30 seconds
+  try { await sigmundDesk.open(); answer = await sigmundDesk.ask({ talk: text, history: before.filter(turn => !turn.known).slice(-8).map(turn => ({ role: turn.role, text: turn.text })), language }); } catch { /* offline, or the tab was closed */ } finally { clearInterval(alive); sigmundDesk.close(); }
+  if ((await chrome.storage.session.get("talking")).talking !== mark) return; // forgotten meanwhile
+  const data = answer?.data || {}, https = address => typeof address === "string" && /^https:\/\//.test(address), known = words => ({ role: "sigmund", text: words, known: true });
+  await said(answer?.status === 200 && data.answer ? { role: "sigmund", text: String(data.answer).slice(0, 8000), sources: (Array.isArray(data.sources) ? data.sources : []).filter(source => https(source?.url)).slice(0, 8).map(source => ({ url: source.url, title: String(source.title || new URL(source.url).hostname).slice(0, 160) })), form: https(data.form) ? data.form : "" }
+    : answer?.status === 401 ? { ...known("Log in to DanzStak, then ask me again."), login: true } : data.error ? { role: "sigmund", text: String(data.error).slice(0, 400) } : known("I couldn't get through. Try again."), { talking: 0 });
+}
 // The small chat window (ask.js) was closed: its number goes too.
 chrome.windows.onRemoved.addListener(async closed => { if ((await chrome.storage.session.get("chat")).chat?.window === closed) await chrome.storage.session.remove("chat"); });
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (sender.id !== chrome.runtime.id) return false;
+  if (message?.type === "works-ready") return false; // for desk.js
+  if (message?.type === "talk") { if ((sender.url || "").split(/[?#]/)[0] === chrome.runtime.getURL("popup.html")) talk(message).then(() => answer({ ok: true }), () => answer({ ok: false })); return true; }
   if (message?.type === "open") { openBeside(message, sender).then(answer, () => answer({ ok: false })); return true; }
   (/^(gig|page|press|pageask)-(ask|done)$/.test(message?.type) ? waiting : take)(message, sender.url || "").then(answer, () => answer({ ok: false, reason: "failed" }));
   return true; // the answer comes later
