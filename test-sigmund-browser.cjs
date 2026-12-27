@@ -60,7 +60,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
 // Nothing is taken before the member's yes (Chrome Web Store User Data Policy), and taking it back forgets everything.
 (async () => {
   const local = {}, session = {}, opened = [], hear = {}, area = kept => ({ get: async key => key in kept ? { [key]: kept[key] } : {}, set: async values => { Object.assign(kept, values); }, remove: async key => { delete kept[key]; }, clear: async () => { for (const key of Object.keys(kept)) delete kept[key]; } });
-  const box = vm.createContext({ URL, chrome: { runtime: { id: "x", getURL: file => `chrome-extension://x/${file}`, onInstalled: { addListener: run => { hear.installed = run; } }, onMessage: { addListener: run => { hear.message = run; } } }, storage: { local: area(local), session: area(session) }, tabs: { create: async ({ url }) => { opened.push(url); } } } });
+  const box = vm.createContext({ URL, chrome: { windows: { onRemoved: { addListener() {} } }, runtime: { id: "x", getURL: file => `chrome-extension://x/${file}`, onInstalled: { addListener: run => { hear.installed = run; } }, onMessage: { addListener: run => { hear.message = run; } } }, storage: { local: area(local), session: area(session) }, tabs: { create: async ({ url }) => { opened.push(url); } } } });
   box.self = box; box.importScripts = (...files) => files.forEach(file => vm.runInContext(read(`extensions/sigmund/${file}`), box)); vm.runInContext(code("background"), box);
   const say = (message, url, id = "x") => new Promise(done => { if (hear.message(message, { id, url }, value => done({ ...value })) === false) done("ignored"); });
   const EPK = "https://danzstak.com/epk.html", sent = { type: "act", kit, epkUrl: "" };
