@@ -10,11 +10,11 @@ async function waiting(kind, step) {
 }
 // Fill it in here, tapped in the popup while the Facebook Page form is already open.
 chrome.runtime.onMessage.addListener((message, sender, answer) => { if (sender.id !== chrome.runtime.id || message?.type !== "pageask-fill") return false; waiting("pageask", "ask").then(ok => answer({ ok })); return true; });
-// A job in the side panel asks its next step here: this page is signed in, the extension never is (sigmund-works.html).
+// A job in the side panel asks its next step here, and the chat in the popup its answer: this page is signed in, the extension never is (sigmund-works.html).
 if (location.pathname === "/sigmund-works.html") {
   const open = new Map(); let count = 0;
   window.addEventListener("message", event => { if (event.source !== window || event.origin !== location.origin) return; if (event.data?.type === "danzstak:works-ready") void chrome.runtime.sendMessage({ type: "works-ready" }).catch(() => {}); if (event.data?.type === "danzstak:works-answer") { open.get(event.data.id)?.({ status: Number(event.data.status) || 0, data: event.data.data || {} }); open.delete(event.data.id); } });
-  chrome.runtime.onMessage.addListener((message, sender, answer) => { if (sender.id !== chrome.runtime.id || message?.type !== "works-ask") return false; void sigmundAgreed.has().then(yes => { if (!yes) { answer({ status: 0, data: {} }); return; } const id = count += 1; open.set(id, answer); window.postMessage({ type: "danzstak:works-ask", id, ask: message.ask, kit: message.kit === true, facebook: message.facebook, pictures: message.pictures, language: message.language }, location.origin); }); return true; });
+  chrome.runtime.onMessage.addListener((message, sender, answer) => { if (sender.id !== chrome.runtime.id || message?.type !== "works-ask") return false; void sigmundAgreed.has().then(yes => { if (!yes) { answer({ status: 0, data: {} }); return; } const id = count += 1; open.set(id, answer); window.postMessage({ type: "danzstak:works-ask", id, ask: message.ask, talk: message.talk, history: message.history, kit: message.kit === true, facebook: message.facebook, pictures: message.pictures, language: message.language }, location.origin); }); return true; });
 }
 window.addEventListener("message", async event => {
   if (event.source !== window || event.origin !== location.origin) return;

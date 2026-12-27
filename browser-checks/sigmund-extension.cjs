@@ -48,7 +48,7 @@ const GIG = `<!doctype html><title>Apply | Harbour</title><main><h1>Harbour Fest
     const lists = await context.newPage(); await lists.goto("https://danzstak.com/setlists.html"); await lists.locator(".set-open", { hasText: "Paradiso" }).click(); const sendList = lists.getByRole("button", { name: "Send to the Sigmund extension" });
     await sendList.click(); await lists.getByText("Sigmund asks you first.").waitFor(); assert.deepEqual(await held(), { session: {}, local: {} });
     welcome = await found(); await welcome.getByRole("button", { name: "No thanks" }).click(); await welcome.getByText("Sigmund does nothing and keeps nothing").waitFor(); assert.deepEqual(await held(), { session: {}, local: {} });
-    await welcome.reload(); await welcome.getByRole("button", { name: "I agree" }).click(); await welcome.getByRole("heading", { name: "Sigmund is ready" }).waitFor(); assert.deepEqual(await held(), { session: {}, local: { agreed: store ? 115 : 15 } }); await welcome.close();
+    await welcome.reload(); await welcome.getByRole("button", { name: "I agree" }).click(); await welcome.getByRole("heading", { name: "Sigmund is ready" }).waitFor(); assert.deepEqual(await held(), { session: {}, local: { agreed: store ? 116 : 16 } }); await welcome.close();
 
     // The toolbar button, pressed on a tab. Playwright doesn't take Chrome's popup for a page, so it is driven over the
     // debugging protocol: the same popup, in the same place, with the access that Chrome gave it for this one tab.
@@ -67,6 +67,8 @@ const GIG = `<!doctype html><title>Apply | Harbour</title><main><h1>Harbour Fest
       const tap = async text => { await see(text); assert.ok(await run(text => { const node = [...document.querySelectorAll("button,summary,a")].find(node => node.checkVisibility() && node.innerText.trim().startsWith(text)); node?.click(); return Boolean(node); }, text), `no button "${text}"`); };
       const picture = async file => { if (shots) fs.writeFileSync(path.join(shots, file), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64")); };
       const close = async () => { await browser.send("Target.closeTarget", { targetId: target.targetId }).catch(() => {}); for (let tries = 0; tries < 50 && (await targets("page")).some(found => found.targetId === target.targetId); tries += 1) await new Promise(done => setTimeout(done, 100)); };
+      // He opens to his chat; his tools for this page are one tap under it.
+      await see("What we doing today?"); await run(() => { const tools = document.querySelector("details.tools"); if (tools) tools.open = true; });
       return { run, see, tap, picture, close };
     }
 
@@ -94,10 +96,10 @@ const GIG = `<!doctype html><title>Apply | Harbour</title><main><h1>Harbour Fest
     assert.deepEqual(await values(), ["Night Shift", "Ana Diaz", "book@nightshift.example", "my own number", "Seattle, WA", "", "Night Shift play house."]); assert.equal(await form.evaluate(() => window.sent), undefined, "never submitted");
     await popup.picture("popup-filled.png"); if (shots) await form.screenshot({ path: path.join(shots, "form-filled.png") });
     // Ask Sigmund: DanzStak's own chat in a small window beside the form. Nothing of the form goes with it, what he filled in stays, and a second tap brings back the same window.
-    const chats = () => context.pages().filter(page => page.url().startsWith("https://danzstak.com/support.html")), before = await values(); await popup.tap("Ask Sigmund");
+    const chats = () => context.pages().filter(page => page.url().startsWith("https://danzstak.com/support.html")), before = await values(); await popup.tap("Open the full chat");
     for (let tries = 0; tries < 80 && !chats().length; tries += 1) await new Promise(done => setTimeout(done, 100)); const talk = chats()[0]; assert.ok(talk, "the chat opened"); assert.equal(talk.url(), "https://danzstak.com/support.html#ask-sigmund"); await talk.locator("dialog[open] textarea").first().waitFor();
     const room = await worker.evaluate(async () => (await chrome.windows.getAll({ windowTypes: ["popup"] })).map(one => [one.type, one.width])); assert.deepEqual(room, [["popup", 420]]); assert.ok(await talk.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "it fits the small window"); if (shots) await talk.waitForTimeout(900), await talk.screenshot({ path: path.join(shots, "talk.png") }); assert.deepEqual(await values(), before);
-    popup = await press(form); await popup.see("Filled in (5)"); await popup.tap("Ask Sigmund"); await new Promise(done => setTimeout(done, 800)); assert.equal(chats().length, 1, "one chat window");
+    popup = await press(form); await popup.see("Filled in (5)"); await popup.tap("Open the full chat"); await new Promise(done => setTimeout(done, 800)); assert.equal(chats().length, 1, "one chat window");
     // Write it with Sigmund: that box's question, typed in the same chat for the member to send, and his words to copy. Nothing is asked before they press Send.
     const asked = []; await context.route("https://api.danzstak.com/sigmund**", route => { const post = route.request().method() === "POST"; if (post) asked.push(route.request().postDataJSON()); return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "https://danzstak.com", "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" }, body: JSON.stringify(post ? { answer: "We started fully live and now mix in controllers.", sources: [], confidence: "likely", asksLeftToday: 29 } : { enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30 }) }); });
     await talk.reload(); await talk.locator("dialog[open] textarea:enabled").waitFor(); popup = await press(form); await popup.tap("Write it with Sigmund"); const words = talk.locator("dialog[open] textarea");

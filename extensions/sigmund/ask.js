@@ -13,9 +13,9 @@ const sigmundAsk = (() => {
       await chrome.storage.session.set({ chat: { window: opened.id, tab: opened.tabs?.[0]?.id } });
     } catch { await chrome.tabs.create({ url }); }
   }
-  // His agreement comes first, alone on the page.
+  // His agreement comes first, alone on the page. The popup has its own chat (talk.js), with a button to this one.
   void sigmundAgreed.has().then(yes => {
-    if (!yes) return; const bar = document.createElement("div"), ask = document.createElement("button"); bar.className = "askbar"; ask.className = "quiet"; ask.type = "button"; ask.id = "ask"; ask.textContent = WORDS[String(navigator.language || "en").slice(0, 2)] || WORDS.en;
+    if (!yes || document.getElementById("talk")) return; const bar = document.createElement("div"), ask = document.createElement("button"); bar.className = "askbar"; ask.className = "quiet"; ask.type = "button"; ask.id = "ask"; ask.textContent = WORDS[String(navigator.language || "en").slice(0, 2)] || WORDS.en;
     ask.addEventListener("click", () => { ask.disabled = true; void open().finally(() => { ask.disabled = false; }); }); bar.append(ask); document.body.prepend(bar);
   });
   return open;
