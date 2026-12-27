@@ -176,10 +176,10 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       }
     }
     assert.ok(fs.readFileSync("feed.html", "utf8").includes('href="newsletters.html" id="menuNewsLink"'), "Menu row");
-    // Owner 9 Dec: "Newsletters should go in the music hq": the row sits in the Menu's Music HQ section, and the HQ
-    // dashboard lists it with the other tools.
-    { const feed = fs.readFileSync("feed.html", "utf8"), hq = feed.indexOf("Music HQ · for musicians"), events = feed.indexOf("Events · for promoters"), row = feed.indexOf('id="menuNewsLink"');
-      assert.ok(hq > 0 && row > hq && row < events, "Newsletters is in the Music HQ section of the Menu");
+    // Owner 27 Dec 2026: "The signal and newsletters should go together and name it press": the Menu row sits under
+    // Press, with The Signal. The HQ dashboard still lists it with the other tools (owner 9 Dec).
+    { const feed = fs.readFileSync("feed.html", "utf8"), press = feed.indexOf("Press · for everybody"), account = feed.indexOf(">Account<"), row = feed.indexOf('id="menuNewsLink"');
+      assert.ok(press > 0 && row > press && row < account, "Newsletters is in the Press section of the Menu");
       assert.ok(fs.readFileSync("assets/artist-hq.js", "utf8").includes('["Newsletters", "newsletters.html"]'), "Newsletters is a Music HQ tool"); }
     console.log("Newsletters page passed at 320/360/390/430 in English and Italian.");
   } finally { await browser.close(); }
