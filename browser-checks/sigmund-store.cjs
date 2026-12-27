@@ -22,6 +22,8 @@ async function open(browser, { width, language = "en", offer = true, over = fals
   });
   await page.goto(`${base}/feed.html`, { waitUntil: "domcontentloaded" }); return { context, page, said, errors };
 }
+// The answer reaches the account a moment after the tap: wait for it, up to 10 seconds, then compare.
+const until = async (said, expected) => { for (let n = 0; n < 100 && said.length < expected.length; n += 1) await new Promise(next => setTimeout(next, 100)); assert.deepEqual(said, expected); };
 const BOX = ".ds-onboard--store";
 (async () => {
   fs.mkdirSync(shots, { recursive: true }); const browser = await chromium.launch({ headless: true, ...(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? {} : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge" }) });
@@ -30,9 +32,9 @@ const BOX = ".ds-onboard--store";
       const { context, page, said, errors } = await open(browser, { width, language }), box = page.locator(BOX); await box.waitFor({ timeout: 20000 });
       const fit = await box.evaluate(node => ({ out: node.getBoundingClientRect().left < 0 || node.getBoundingClientRect().right > innerWidth || node.scrollWidth > node.clientWidth, small: [...node.querySelectorAll("button")].filter(one => one.getBoundingClientRect().height < 44).length, logo: node.querySelector("img").complete && node.querySelector("img").naturalWidth > 0, buttons: node.querySelectorAll("button").length }));
       assert.deepEqual(fit, { out: false, small: 0, logo: true, buttons: width < 900 ? 1 : 2 }, `${width} ${language}`); await box.screenshot({ path: path.join(shots, `${width}-${language}.png`) });
-      if (width < 900) { await box.locator("button").tap(); await box.waitFor({ state: "detached" }); await page.waitForTimeout(200); assert.deepEqual(said, ["phone", { answer: "phone" }]); }
-      else if (language === "en") { const [tab] = await Promise.all([context.waitForEvent("page"), box.locator(".ds-go").click()]); assert.match(tab.url(), /^https:\/\/chromewebstore\.google\.com\/detail\/sigmund-by-danzstak\/ceoclppblknajicldpimkajbgdodogon$/); await page.waitForTimeout(200); assert.deepEqual(said, ["computer", { answer: "added" }]); await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(2500); assert.equal(await box.count(), 0, "once"); assert.equal(said.length, 2); }
-      else { await page.keyboard.press("Escape"); await box.waitFor({ state: "detached" }); await page.waitForTimeout(200); assert.deepEqual(said, ["computer", { answer: "no" }]); }
+      if (width < 900) { await box.locator("button").tap(); await box.waitFor({ state: "detached" }); await until(said, ["phone", { answer: "phone" }]); }
+      else if (language === "en") { const [tab] = await Promise.all([context.waitForEvent("page"), box.locator(".ds-go").click()]); await tab.waitForURL(/^https:\/\/chromewebstore\.google\.com\/detail\/sigmund-by-danzstak\/ceoclppblknajicldpimkajbgdodogon$/, { timeout: 20000 }); /* a new tab starts empty */ await until(said, ["computer", { answer: "added" }]); await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(2500); assert.equal(await box.count(), 0, "once"); assert.equal(said.length, 2); }
+      else { await page.keyboard.press("Escape"); await box.waitFor({ state: "detached" }); await until(said, ["computer", { answer: "no" }]); }
       assert.deepEqual(errors, []); await context.close();
     }));
     const quiet = await open(browser, { width: 1280, offer: false }); await quiet.page.waitForTimeout(3000); assert.equal(await quiet.page.locator(BOX).count(), 0); assert.deepEqual(quiet.said, ["computer"]); await quiet.context.close();
