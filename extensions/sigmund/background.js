@@ -29,7 +29,7 @@ async function waiting(message, from) {
 // The button in Ask Sigmund. Straight from the tap: Chrome refuses the side panel once anything is waited for, so the panel itself asks for the
 // agreement, the EPK and the site. A form's page opens in that same tab, only after Start (panel.js).
 function openBeside(message, sender) {
-  const tabId = sender.tab?.id; if (sender.frameId !== 0 || !Number.isInteger(tabId) || !/^https:\/\/danzstak\.com\//.test(sender.url || "")) return Promise.resolve({ ok: false });
+  const tabId = sender.tab?.id; if (!chrome.sidePanel || sender.frameId !== 0 || !Number.isInteger(tabId) || !/^https:\/\/danzstak\.com\//.test(sender.url || "")) return Promise.resolve({ ok: false });
   const path = message.job === "form" ? `panel.html?tab=${tabId}&to=${encodeURIComponent(String(message.to || "").slice(0, 1000))}` : "posts.html";
   void chrome.sidePanel.setOptions({ tabId, path, enabled: true }); return chrome.sidePanel.open({ tabId }).then(() => ({ ok: true }));
 }

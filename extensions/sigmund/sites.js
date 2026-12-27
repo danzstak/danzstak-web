@@ -12,6 +12,10 @@
     ...terms("2026-12-25", "tunecore.com"), // "any robot, spider, scraper, or other automated means"
     ...terms("2026-12-25", "cdbaby.com"), // "a robot, spider or other device or process to monitor the activity on or copy pages"
     ...terms("2026-12-25", "spotify.com"), // "any automated means (including bots, scrapers, and spiders), to view, access or collect information"
+    // Trademarks: the terms, the user roles page and the account agreement (February 2024) were read 27 Dec 2026. Nothing against software, but the
+    // account is for the member's sole use, signatures can't be given to anyone, and "non-attorney trademark preparation or filing entities are not
+    // authorized to prepare and file trademark submissions on behalf of others". The owner's call (26 Dec): a self-help tool. Copy buttons until filling is built, tried and OK'd.
+    ...unread("uspto.gov"),
     // Royalty sign-ups (docs/tasks/69-royalties-page.md). ASCAP refused the reader. Songtrust: "any robot, spider, or other automatic device".
     ...terms("2026-12-26", "harryfox.com", "songtrust.com"), // HFA: "any data mining, robots or intelligent agents"
     ...unread("ascap.com"),

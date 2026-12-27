@@ -94,6 +94,19 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
   for (const size of [16, 32, 48, 128]) { const png = fs.readFileSync(`${__dirname}/extensions/sigmund/icons/${size}.png`); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]); }
 }
 
+// The Chrome Web Store's copy: only what a new member can use, no permission for the rest, and its listing for that version.
+{
+  const { build, STORE_FILES } = require("./scripts/build-sigmund-extension.cjs"), { unzipSync } = require("./assets/vendor/fflate-0.8.3.js"), zip = unzipSync(new Uint8Array(fs.readFileSync(build({ store: true }).out))), text = name => Buffer.from(zip[name]).toString("utf8"), slim = JSON.parse(text("manifest.json"));
+  assert.deepEqual(Object.keys(zip).sort(), [...STORE_FILES].sort()); assert.deepEqual([slim.version, slim.permissions, slim.optional_host_permissions, slim.host_permissions, slim.content_scripts.length], [manifest.version, ["storage", "activeTab", "scripting"], undefined, undefined, 1]);
+  for (const name of [slim.background.service_worker, slim.action.default_popup, ...slim.content_scripts[0].js]) assert.ok(zip[name], name); for (const page of ["popup.html", "welcome.html"]) for (const [, name] of text(page).matchAll(/(?:src|href)="([^"]+)"/g)) assert.ok(zip[name], name);
+  for (const name of Object.keys(zip).filter(name => /\.js$/.test(name))) for (const [, file] of text(name).matchAll(/files: \["([\w.-]+)"/g)) assert.ok(zip[file], `${name} runs ${file}`);
+  assert.notEqual(/VERSION = (\d+)/.exec(text("agreed.js"))[1], /VERSION = (\d+)/.exec(code("agreed"))[1], "asked again when the jobs come to the store");
+  // The lines it leaves out are counted by sentence: the same count in every language.
+  const words = JSON.parse(code("consent").match(/WORDS = (\{.*\});/)[1]), count = line => line.split(/(?<=\.) /).length; let long = 0; for (const key of Object.keys(words.it)) if (key.length > 150) { long += 1; for (const language of ["it", "fr", "es"]) assert.equal(count(words[language][key]), count(key), key.slice(0, 40)); } assert.equal(long, 4);
+  assert.match(text("sites.js"), /unread\("uspto\.gov"\)/, "the trademark office stays copy-only in the store too");
+  const listing = read("extensions/sigmund/store/LISTING.md"); assert.ok(listing.includes(`version **${manifest.version}**`)); for (const name of slim.permissions) assert.ok(listing.includes(`| ${name} | `), name); assert.doesNotMatch(listing.slice(listing.indexOf("## Store listing tab"), listing.indexOf("## Images")), /whole job for me|sidePanel|side panel|coming soon/i);
+}
+
 // Every word in the popup and on the page, in Italian, French and Spanish.
 for (const file of ["extensions/sigmund/popup-form.js", "extensions/sigmund/popup.js", "extensions/sigmund/consent.js", "assets/sigmund-extension.js"]) {
   const source = read(file), words = JSON.parse(source.match(/WORDS = (\{.*\});/)[1]), used = new Set([...source.matchAll(/\bt\("((?:[^"\\]|\\.)+)"/g)].map(hit => hit[1]));

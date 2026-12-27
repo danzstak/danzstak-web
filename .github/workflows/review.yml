@@ -348,6 +348,7 @@ jobs:
             '.\browser-checks\landing-signup.cjs'
             '.\browser-checks\flyer.cjs'
             '.\browser-checks\show-pack.cjs'
+            '.\browser-checks\trademark.cjs'
             '.\browser-checks\sigmund-fixes-epk.cjs'
             '.\browser-checks\sigmund-fixes-profile.cjs'
             '.\browser-checks\profile-check.cjs'
