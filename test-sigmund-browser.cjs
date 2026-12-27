@@ -103,6 +103,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
   assert.notEqual(/VERSION = (\d+)/.exec(text("agreed.js"))[1], /VERSION = (\d+)/.exec(code("agreed"))[1], "asked again when the jobs come to the store");
   // The lines it leaves out are counted by sentence: the same count in every language.
   const words = JSON.parse(code("consent").match(/WORDS = (\{.*\});/)[1]), count = line => line.split(/(?<=\.) /).length; let long = 0; for (const key of Object.keys(words.it)) if (key.length > 150) { long += 1; for (const language of ["it", "fr", "es"]) assert.equal(count(words[language][key]), count(key), key.slice(0, 40)); } assert.equal(long, 4);
+  assert.match(text("sites.js"), /unread\("uspto\.gov"\)/, "the trademark office stays copy-only in the store too");
   const listing = read("extensions/sigmund/store/LISTING.md"); assert.ok(listing.includes(`version **${manifest.version}**`)); for (const name of slim.permissions) assert.ok(listing.includes(`| ${name} | `), name); assert.doesNotMatch(listing.slice(listing.indexOf("## Store listing tab"), listing.indexOf("## Images")), /whole job for me|sidePanel|side panel|coming soon/i);
 }
 
