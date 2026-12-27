@@ -88,6 +88,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
 import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
@@ -595,6 +596,14 @@ let sigmundEvalInstance = null;
 const sigmundEval = () => sigmundEvalInstance ||= createSigmundEval({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigins,
   answer: request => sigmundHandler().answer(request),
+  putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
+  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
+  log: (message, details) => console.log(message, details)
+});
+// His nightly self-test: one question per event from its own timer (rule DANZSTAK-Sigmund-SelfTest, made only on the owner's yes).
+let selfTestInstance = null;
+const selfTest = () => selfTestInstance ||= createSelfTest({
+  answer: request => sigmundHandler().answer(request), complete: request => sigmundHandler().complete(request), costCents: result => sigmundHandler().costOf(result),
   putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
   getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
   log: (message, details) => console.log(message, details)
@@ -9056,7 +9065,7 @@ const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type":
 
 // The five-minute timer: Instagram posts that are due, then messages to people who asked under a post. One failing never stops the other.
 const fiveMinutes = async () => { const deadline = Date.now() + 24000, instagram = await facebook.instagram({ deadline }).catch(error => { console.error("instagram run failed", { reason: error?.name || "Error" }); return null; }); return { instagram, comments: await facebook.comments({ deadline }) }; };
-export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isSelfTestInvoke(event) ? await selfTest()() : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;

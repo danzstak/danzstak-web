@@ -839,7 +839,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
-  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId) }) {
+  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost }) {
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
     const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
     if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null } };
@@ -880,7 +880,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const desk = ownDesk && userId && wantsDesk ? await ownDesk(userId, today).catch(() => null) : null;
       const office = siteNow && userId && (happening || asksForNumbers(question)) ? await siteNow.office(userId).catch(() => null) : null;
       if (!happening && !office && !mine && !wantsDesk && !callList && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !helpItems.length && !picked.length && !courses) {
-        await addCost(spent).catch(() => {});
+        await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
         return { status: 200, data: { answer: OFF_TOPIC[helpLanguage(language)], sources: [], offTopic: true, asksLeftToday: await left() } };
       }
@@ -976,7 +976,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       out.answer = dropInventedPlaces(dropInsideNames(out.answer), siteItems, question);
       if (!out.answer) throw new Error("The answer was empty.");
       if (files.length) out.answer = withNotLegal(out.answer, result.json?.deal === true, language);
-      await addCost(spent).catch(() => {});
+      await charge(spent).catch(() => {});
       log("sigmund answer", { files: files.length, inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpList.length, pagesRead: webItems.filter(item => item.page).length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
       // Cards: every DanzStak listing he cited, after the pages he cited.
       const cited = out.sources.map(n => sources[n - 1]);
@@ -995,7 +995,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       return { status: 200, data: { ...answer, ...(form ? { form } : {}), asksLeftToday: await left(), ...(remembered?.length || dropped ? { notes: remembered } : {}) } };
     } catch (error) {
       log("sigmund failed", { reason: error?.message || "error" });
-      if (spent) await addCost(spent).catch(() => {});
+      if (spent) await charge(spent).catch(() => {});
       return { status: 502, data: { error: say.failed } };
     }
   }
@@ -1003,14 +1003,15 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // The Sigmund connector's ask_sigmund (sigmund-mcp.mjs): signed out, so no memory and no member count.
   // signedIn: the owner's listing test (sigmund-eval.mjs) answers as a signed-in member would, counts included.
-  async function answer({ question: raw, language: lang, timeZone, signedIn = false } = {}) {
+  async function answer({ question: raw, language: lang, timeZone, signedIn = false, charge = null } = {}) {
     const language = sigmundLanguage(lang), say = words(language);
     if (!enabled) return { status: 503, data: { error: say.off } };
     if (!await resolve(llm)) return { status: 503, data: { error: say.off } };
     const question = cleanQuestion(raw);
     if (!question) return { status: 400, data: { error: say.ask } };
-    if (await spentToday() >= dailyCents) return { status: 503, data: { error: say.busy, resting: true } };
-    return respond({ userId: null, question, language, timeZone, signedIn: signedIn === true });
+    // The nightly self-test (sigmund-self-test.mjs) counts its own cost and has its own stop, apart from the members' day.
+    if (!charge && await spentToday() >= dailyCents) return { status: 503, data: { error: say.busy, resting: true } };
+    return respond({ userId: null, question, language, timeZone, signedIn: signedIn === true, ...(charge ? { charge } : {}) });
   }
 
   const handler = async function handler(event) {
@@ -1068,6 +1069,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
   handler.answer = answer;
+  handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
   handler.draft = draft;
   handler.spend = result => addCost(costCents(result)).catch(() => {});
   return handler;
