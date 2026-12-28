@@ -11,7 +11,7 @@ import { INTRO_MOST } from "./sigmund-page.mjs";
 import { createInstagram } from "./instagram-posts.mjs";
 import { MESSAGE_SCOPE, createCommentMessages } from "./comment-messages.mjs";
 import { createHousePage } from "./house-page.mjs";
-import { HELD, HOLDERS, OUT, createPostsHeld } from "./posts-held.mjs";
+import { HELD, HOLDERS, createPostsHeld } from "./posts-held.mjs";
 import { createPostWeek } from "./post-week.mjs";
 import { GIG_CARD, POSTS_KEY, POST_ACTIONS, createPosts, houseName } from "./facebook-posts.mjs";
 
@@ -192,7 +192,7 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
       if (ask.action === "status") return reply(event, 200, await status(userId, app));
       if (ask.action === "pick") { const kept = await store.get(userId, PAGE_KEY), page = kept?.until > clock() && kept.choices?.find(item => item.id === ask.id); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, page); return reply(event, 200, await status(userId, app)); }
       // Clears what was ticked at Facebook and asks again. Asked for on the page itself, never by a link from somewhere else, and not while posts wait on the Page.
-      if (ask.action === "fresh") { const kept = await store.get(userId, PAGE_KEY); if ((await store.list(userId, OUT)).some(({ value }) => Number(value?.at) > clock())) return reply(event, 409, { error: "Posts are still planned on this Page. Press Stop on the Sigmund Server page first, so I take them off. Then try again." }); return reply(event, 200, { url: await dialog(userId, app, { fresh: true, instagram: Boolean(kept?.instagram || kept?.wanted), messages: Boolean(kept?.messages) }) }); }
+      if (ask.action === "fresh") { const kept = await store.get(userId, PAGE_KEY); if (await held.planned(userId)) return reply(event, 409, { error: "Posts are still planned on this Page. Press Stop on the Sigmund Server page first, so I take them off. Then try again." }); return reply(event, 200, { url: await dialog(userId, app, { fresh: true, instagram: Boolean(kept?.instagram || kept?.wanted), messages: Boolean(kept?.messages) }) }); }
       if (ask.action === "sure") { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, { ...kept, sure: true }); return reply(event, 200, await status(userId, app)); }
       // Stopped: nothing new goes out. Planning, writing and taking back go on.
       if ((["apply", "schedule", "move"].includes(ask.action) || ask.action === "held" && ask.do === "back" || ask.action === "week" && ask.do === "yes") && await stopped(userId)) return reply(event, 423, { error: "I'm stopped, so I post nothing. Start me again on the Sigmund Server page.", code: "STOPPED" });
@@ -209,7 +209,7 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
       if (ask.action === "week") { if (!await planning(userId)) return reply(event, 403, { error: "The post plan isn't open yet." }); const page = await pageOf(userId, app); if (!page || page.house) return reply(event, 409, { error: page ? "Sigmund runs DanzStak's own Page from Admin." : "Connect your Facebook Page first.", ...(page ? {} : { reconnect: true }) }); return await week.handle(event, userId, app, page, (path, options = {}) => graph(path, { app, token: page.token, ...options }), ask, body.language); }
       if (POST_ACTIONS.includes(ask.action)) { const page = await pageOf(userId, app); return page ? await posts(event, userId, app, page, ask, body.language) : reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); }
       return reply(event, 400, { error: "Unknown action." });
-    } catch (error) { log("facebook failed", { action: ["week", "answer", "commenters", "look", "apply", "undo", "pick", "sure", "held", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
+    } catch (error) { log("facebook failed", { action: ["week", "answer", "commenters", "look", "apply", "undo", "pick", "sure", "fresh", "held", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
   }
   return { handle, hold: held.hold, holdAll: held.all, waiting: held.waiting, putBack: (event, userId, language) => held.putBack(event, userId, language), leave: held.leave, instagram: instagram.run, comments: comments.run, ...(week ? { reminders: async options => await closed("en") ? 0 : week.run(options) } : {}), ...(ownPage ? { ownPage: ownPage.run, ownPageDesk: ownPage.handle } : {}) };
 }

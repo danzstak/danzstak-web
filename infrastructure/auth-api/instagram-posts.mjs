@@ -48,6 +48,7 @@ export function createInstagram({ store, queue, graph, pageOf, pictures, stopped
   }
   // Stopped (posts-held.mjs): off the queue, with everything kept. One that is on its way this moment is tried again.
   const rest = ({ container, picture, due, ...row }, ask = true) => ({ ...row, state: "held", ask }), off = async (userId, row, ask) => { if (row.picture) await store.take(IG_PICTURES, row.picture); await keep(userId, rest(row, ask)); };
+  const planned = async userId => (await rowsOf(userId)).filter(row => row.state !== "held" && !stuck(row)).length;
   async function hold(userId) { let all = true; for (const row of await rowsOf(userId)) if (row.state !== "held" && !stuck(row)) { if (await queue.take(row.due)) await off(userId, row); else all = false; } return all; }
   const held = async userId => (await rowsOf(userId)).filter(row => row.state === "held").map(row => ({ id: `ig_${row.id}`, place: "instagram", text: row.text, at: row.at, photo: Boolean(row.file), late: Date.parse(row.at) < clock(), ask: row.ask === true }));
   async function putBack(userId, id = "") {
@@ -89,5 +90,5 @@ export function createInstagram({ store, queue, graph, pageOf, pictures, stopped
     const token = /^([a-z0-9-]{32,80})\.jpg$/i.exec(name || "")?.[1], kept = token && await store.get(IG_PICTURES, token); if (!kept || kept.until < clock()) return null;
     const loaded = await pictures(kept.userId, [kept.file], "en"); return loaded.files?.[0]?.type === "image/jpeg" ? loaded.files[0].bytes : null;
   }
-  return { coming, schedule, change, forget, run, picture, hold, held, putBack, leave, drop: take };
+  return { planned, coming, schedule, change, forget, run, picture, hold, held, putBack, leave, drop: take };
 }
