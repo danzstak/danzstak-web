@@ -18,19 +18,33 @@
   }
   const displayUrl = href => { try { const u = new URL(href); const path = (u.pathname + u.search).replace(/\/$/, ""); return u.hostname.replace(/^www\./, "") + (path.length > 40 ? path.slice(0, 39) + "…" : path); } catch { return href; } };
 
+  // A picture on every card (owner 27 Dec 2026, "no preview or placeholder"): a DanzStak page that sets no preview image
+  // shows the house share card; any other site that shares none, or whose image fails, shows the DanzStak logo panel.
+  const HOUSE_CARD = "/assets/danzstak-share-card.jpg";
+  const ownSite = host => /^(www\.)?danzstak\.com$/i.test(String(host || ""));
+  function fallbackFrame(frame, host) {
+    frame.replaceChildren(); frame.classList.remove("link-preview-skeleton");
+    if (ownSite(host)) {
+      const img = document.createElement("img"); img.src = HOUSE_CARD; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      img.addEventListener("error", () => { img.remove(); frame.classList.add("link-preview-fallback"); }, { once: true });
+      frame.append(img);
+    } else frame.classList.add("link-preview-fallback");
+  }
+
   // Card = the source's preview image, with the clean link under it. No scraped text.
   function card(preview) {
     const href = cleanUrl(preview.url);
     const link = document.createElement("a");
-    link.className = "link-preview-card" + (preview.video ? " is-video" : "") + (preview.image ? "" : " no-image");
+    link.className = "link-preview-card" + (preview.video ? " is-video" : "") + (preview.image ? "" : " is-fallback");
     link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer nofollow ugc";
     link.setAttribute("aria-label", (preview.title || preview.host) + " — opens on " + preview.host);
+    const frame = document.createElement("span"); frame.className = "link-preview-image";
     if (preview.image) {
-      const frame = document.createElement("span"); frame.className = "link-preview-image";
       const img = document.createElement("img"); img.src = preview.image; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
-      img.addEventListener("error", () => { frame.remove(); link.classList.add("no-image"); }, { once: true });
-      frame.append(img); link.append(frame);
-    }
+      img.addEventListener("error", () => { link.classList.add("is-fallback"); fallbackFrame(frame, preview.host); }, { once: true });
+      frame.append(img);
+    } else fallbackFrame(frame, preview.host);
+    link.append(frame);
     // Under the image: the source's own title (e.g. "NoonSesh 14 by Eroticon"), then the clean source link.
     const meta = document.createElement("span"); meta.className = "link-preview-meta";
     const cleanTitle = String(preview.title || "").trim();
@@ -63,15 +77,16 @@
     // the source's preview fills it when it arrives, or a clean link card stays if the source shares no preview.
     let host = ""; try { host = new URL(href).hostname.replace(/^www\./, ""); } catch {}
     const placeholder = card({ url: href, host, image: "", title: "​" }); // an invisible title keeps the title line reserved
-    const frame = document.createElement("span"); frame.className = "link-preview-image link-preview-skeleton"; frame.setAttribute("aria-hidden", "true");
-    placeholder.prepend(frame); placeholder.classList.remove("no-image"); placeholder.classList.add("is-loading");
+    const frame = placeholder.querySelector(".link-preview-image"); frame.replaceChildren(); frame.classList.remove("link-preview-fallback");
+    frame.classList.add("link-preview-skeleton"); frame.setAttribute("aria-hidden", "true");
+    placeholder.classList.remove("is-fallback"); placeholder.classList.add("is-loading");
     text.after(placeholder);
     hideRawLink(text, anchor);
     // Asked for near the screen only (assets/when-near.js): a profile full of links used to ask for every one at once.
     const near = window.danzstakWhenNear;
     const preview = await (near ? new Promise(done => near(placeholder, () => fetchPreview(href).then(done))) : fetchPreview(href));
     if (!placeholder.isConnected) return;
-    if (!preview) { frame.remove(); placeholder.classList.remove("is-loading"); placeholder.classList.add("no-image"); return; }
+    if (!preview) { fallbackFrame(frame, host); frame.removeAttribute("aria-hidden"); placeholder.classList.remove("is-loading"); placeholder.classList.add("is-fallback"); return; }
     // The server never sees a link's #fragment, so its preview comes back without it. A private EPK review link keeps its
     // #token that way (owner 2026-11-23): the card opens the link exactly as it was posted.
     const same = (() => { try { const posted = new URL(href); posted.hash = ""; return posted.href === new URL(preview.url).href; } catch { return false; } })();
