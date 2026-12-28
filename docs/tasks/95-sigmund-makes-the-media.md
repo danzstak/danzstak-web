@@ -30,6 +30,14 @@ Owner, 28 Dec 2026: "The band should use their machine to make flyers", "So ever
 - The laptop off or asleep: he says so and keeps the ask until it is back. He never draws a plain one on the phone instead.
 - `sigmund-server-flyer.js` reads the words, asks for what is missing and waits for the Yes. It isn't loaded on any page until the laptop draws.
 
+### 2c. The calendar asks, not the band
+Owner, 28 Dec 2026: "Sigmund should see the date on the calendar and make the flyer and show the band. Want this flyer yes/no".
+- "Dates go on the calendar before the flyer" (owner, same day): a flyer always belongs to a gig on the calendar. Asked in the chat for a gig that isn't there, he puts it on the calendar first and says so, then makes the flyer. If it can't be saved, there is no flyer yet.
+- A confirmed gig in the coming four weeks gets a flyer without anybody asking, the soonest first, one at a time. Never an offer or a hold, and never the fee, the contact or a note on it.
+- The laptop asks what is due, draws it and hands it over. The phone shows it with the post's words: "Want this flyer?" Yes / No. Yes puts exactly that flyer and those words up; No leaves that gig alone.
+- The gig changes (day, place, doors, tickets): the old flyer is dropped and drawn again. A gig already answered isn't asked about twice.
+- Built: the server side (`sigmund-flyers.mjs`). To build: the laptop's drawing, the question on the phone, the notice to the phone.
+
 ## 3. "Post a video of my tour"
 - He finds the tour by its name in the band's booked shows on DanzStak and shows cities and dates in the chat. More than one match: he asks which. None: he says so and asks for the dates; he never fills one in.
 - "Right?" first, then he makes the video: an upright one of about 15 seconds, each city and date in turn, over the band's own photos from the folder.

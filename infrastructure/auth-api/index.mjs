@@ -107,6 +107,7 @@ import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDL
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
 import { createSigmundBench } from "./sigmund-bench.mjs";
+import { createSigmundFlyers } from "./sigmund-flyers.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
 import { NOTE_ROW, NOTE_TOKENS, noteTokenHash } from "./sigmund-note-core.mjs";
 import { NOTE_THANKS } from "./sigmund-setup.mjs";
@@ -1035,12 +1036,17 @@ const sigmundMachine = createSigmundMachine({
   // The band answered the note. The owner is told, and "this isn't the band" is answered to the address the note went to, never to whoever wrote.
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
   posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
-  work: (userId, body) => sigmundBench(userId, body),
+  work: (userId, body, here) => sigmundBench(userId, body, here),
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)
 });
+const sigmundFlyers = createSigmundFlyers({
+  store: machineStore, plan: async userId => { const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }))).Item, saved = JSON.parse(item?.plan?.S || "{}"); return saved.artist?.name ? saved : { ...saved, artist: { name: await sigmundMachine.act(userId).then(({ band }) => band) } }; },
+  picture: async (userId, file, language) => { const got = file ? (await sigmundDocs().load(userId, [file], language)).files?.[0] : null; return got?.type?.startsWith("image/") && got.bytes.length < 4e6 ? got : null; }
+});
 const sigmundBench = createSigmundBench({
+  flyers: sigmundFlyers,
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });
