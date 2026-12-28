@@ -26,6 +26,7 @@
 .dk-none { padding: 8px 18px; color: var(--mut); }
 .dk-rail .srv-warn { padding: 0 18px; font-size: 14px; }
 .dk-rail .srv-warn + .srv-btn { margin: 0 18px; min-height: 44px; padding: 8px 12px; }
+.dk-notes .srv-dot { padding: 0 18px; }
 .srv .dk-more { justify-content: flex-start; min-height: 44px; margin: 4px 0 8px; padding: 0 18px; border: 0; color: var(--mut); font-size: 15px; font-weight: 700; }
 .srv .dk-stop { min-height: 52px; margin: 10px 18px 0; padding: 8px; border: 0; border-radius: 26px; background: #dc2626; color: #fff; font-size: 18px; }
 .dk-stage { position: relative; min-width: 0; min-height: 0; overflow: auto; }
@@ -83,3 +84,34 @@
 .dk-go svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.5; }
 .dk-ai { padding-top: 8px; font-size: 13px; line-height: 1.3; color: var(--mut); }
 @media (max-width: 1080px) { .dk { grid-template-columns: 208px minmax(0, 1fr) 292px; } .dk-post > p { font-size: 18px; } .srv .dk h1 { font-size: 28px; } .dk-empty, .dk-drop { padding: 26px; } }
+/* The same window on the band's phone, one column: how he is and Stop, the post, the talk, then the week and More. */
+@media (max-width: 899px) {
+  .srv.is-desk { height: auto; min-height: 100dvh; overflow: visible; }
+  .srv.is-desk .srv-bar { display: flex; }
+  .srv.is-desk #srvLook { display: none; }
+  .dk { grid-template: "note stop" auto "stage stage" auto "talk talk" auto "title title" auto "week week" auto "more more" auto / minmax(0, 1fr) auto; height: auto; }
+  .dk-rail { display: contents; }
+  .dk-me { display: none; }
+  .dk-notes { grid-area: note; align-self: center; min-width: 0; padding: 10px 0 10px 16px; }
+  .dk-notes .srv-dot { padding: 0; }
+  .srv .dk-stop { grid-area: stop; align-self: start; min-height: 44px; margin: 8px 16px; padding: 0 22px; border-radius: 22px; font-size: 17px; }
+  .dk-stage { grid-area: stage; overflow: visible; }
+  .dk-talk { grid-area: talk; padding: 14px 16px; }
+  .dk-lines { flex: none; max-height: 30vh; }
+  .srv .dk .dk-rail > h2 { grid-area: title; padding: 20px 16px 6px; }
+  .dk-week { grid-area: week; min-height: 0; overflow: visible; }
+  .dk-day { padding: 10px 16px; }
+  .srv .dk-more { grid-area: more; margin: 4px 0 16px; padding: 0 16px; }
+  .dk-photo { position: relative; inset: auto; height: 62vw; max-height: 46vh; }
+  .dk-photo + .dk-post { position: relative; right: auto; bottom: auto; left: auto; max-height: none; margin: -14px 16px 16px; }
+  .dk-alone, .dk-empty, .dk-drop { min-height: 0; }
+  .dk-alone { padding: 16px; }
+  .dk-alone .dk-post > p, .dk-post > p { font-size: 18px; }
+  .dk-empty { padding: 24px 16px; }
+  .dk-drop { gap: 6px; margin: 4px 16px 12px; padding: 14px 16px 4px; border-width: 2px; }
+  .srv .dk h1 { font-size: 26px; }
+  /* The talk is right under it here: it asks, and it has the buttons. */
+  .dk-empty.is-asked, .dk-drop > p, .dk-drop > .dk-btn--go { display: none; }
+  .dk-tag { top: 10px; right: 10px; left: 10px; max-width: calc(100% - 20px); }
+  .dk-more-page { padding: 20px 16px 28px; }
+}

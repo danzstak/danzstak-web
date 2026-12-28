@@ -1,5 +1,5 @@
 "use strict";
-// The laptop's window. It shows what the app says and passes on what the band says: a code, Stop, Start, "start me with Windows", the answers while he is set up, and his work (desk.js). The key never comes here.
+// The laptop's window. It shows what the app says and passes on what the band says: a code, Stop, Start, "start me with Windows", the answers while he is set up, and his work (sigmund-server-desk.js). The key never comes here.
 (() => {
   const { t, el, button, time, list, look, lang, setup } = window.sigmundServer, invoke = window.__TAURI__.core.invoke, main = document.getElementById("main"), moon = document.getElementById("look");
   document.documentElement.lang = lang; look(); moon.setAttribute("aria-label", t("light")); moon.addEventListener("click", () => look(true));
@@ -31,7 +31,7 @@
     if (!now.starts) { const note = el("p", "srv-warn", t("startOff")); note.setAttribute("role", "status"); box.append(note, press("startOn", "srv-btn--quiet", "startup")); }
     const plan = el("section", "srv-plan"); if (now.setup?.done) plan.append(el("h2", "", t("plan")), setup.planList(now.setup.plan)); main.replaceChildren(box, plan, el("h2", "", t("did")), list(now.list));
   }
-  // Set up, on and open: his work takes the window (desk.js). Anything else is said plainly on the page above.
+  // Set up, on and open: his work takes the window (sigmund-server-desk.js). Anything else is said plainly on the page above.
   const startNote = now => { if (now.starts) return null; const box = el("div"), text = el("p", "srv-warn", t("startOff")); text.setAttribute("role", "status"); box.append(text, button(t("startOn"), "srv-btn--quiet", async node => { node.disabled = true; try { draw(await invoke("startup")); } catch { node.disabled = false; } })); return box; };
   const more = () => { const page = el("div", "dk-more-page"); page.append(el("h1", "", t("w_more")), el("h2", "", t("did")), list(last.list), el("h2", "", t("plan")), setup.planList(last.setup.plan)); return page; };
   function atWork(now) {

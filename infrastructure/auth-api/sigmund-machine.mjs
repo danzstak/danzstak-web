@@ -5,7 +5,7 @@
 //   laptop, its token: POST /machine/pair { code, name, version }   POST /machine/beat { version, boot, stop | start }
 //   the held posts:    POST /machine { action: posts-back | posts-leave } (posts-held.mjs, spec 90)
 //   both, step 3:     POST /machine { action: setup, do, step, turn, value }   POST /machine/setup { do, step, turn, value } (sigmund-setup.mjs, spec 89)
-//   the laptop's work: POST /machine/work { do, ... } (sigmund-bench.mjs, spec 92)
+//   his work:         POST /machine/work { do, ... } from the laptop, POST /machine { action: work, job } from the phone (sigmund-bench.mjs, spec 92)
 //   DanzStak only:     GET /ops/sigmund?view=machines   POST /ops/sigmund { action: act-hold | act-lift, act }
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { DOES, LOOKS, WORK } from "./sigmund-bench.mjs";
@@ -155,7 +155,12 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
 
   // A job from the window: only on, set up and open. Looking works while he is stopped. What he did goes on the list.
   async function laptopWork(event, body) {
-    const known = await laptopOf(event); if (!known) return [401, { code: "REMOVED" }]; const { userId, before } = known; if (!bench || !WORK.includes(body.do)) return [400, { code: "BAD" }];
+    const known = await laptopOf(event); return known ? job(known.userId, known.before, body) : [401, { code: "REMOVED" }];
+  }
+  // The same window on the band's phone: signed in there, and only once a laptop is linked.
+  const phoneWork = async (userId, body) => { const before = await load(userId); return before.laptop ? job(userId, before, body) : [409, { code: "NONE" }]; };
+  async function job(userId, before, body) {
+    if (!bench || !WORK.includes(body.do)) return [400, { code: "BAD" }];
     if (before.held) return [423, { code: "HELD" }]; if (!before.setup?.doneAt) return [409, { code: "SETUP" }];
     if (!LOOKS.includes(body.do)) { if (!before.on?.on) return [409, { code: "STOPPED" }]; if (await lockdownLevel() >= 2) return [503, { code: "LOCKDOWN" }]; }
     const { status, data } = await bench(userId, body), card = data.cards?.find(one => one.id === body.id); if (status === 200 && DOES[body.do] && !data.stuck && (body.do !== "yes" || card?.state === "up")) await did(userId, DOES[body.do]); return [status, data];
@@ -163,6 +168,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
 
   const bodyOf = event => { try { const body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); return body && typeof body === "object" ? body : {}; } catch { return {}; } };
   const answer = (event, statusCode, data) => ({ statusCode, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store" }, body: JSON.stringify(statusCode < 400 ? data : { error: "Not possible.", ...data }) });
+  const plain = (event, statusCode, data) => ({ statusCode, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store" }, body: JSON.stringify(data) }); // his work's own words, as they are
   const FAILS = { HELD: 423, LOCKDOWN: 503, CHANGED: 409, NONE: 409, STOPPED: 409, ENOUGH: 429 };
   async function handle(event, method, path) {
     if (path !== "/machine" && !path?.startsWith("/machine/")) return null;
@@ -171,12 +177,13 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
       // The laptop: no cookie and no browser, only its own code or key.
       if (["/machine/beat", "/machine/pair", "/machine/setup", "/machine/work"].includes(path)) {
         if (method !== "POST") return reply(405, { code: "METHOD" }); if (path === "/machine/beat") return reply(...await beat(event, body));
-        if (path === "/machine/setup") return reply(...await laptopSetup(event, body)); if (path === "/machine/work") { const [status, data] = await laptopWork(event, body); return { statusCode: status, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store" }, body: JSON.stringify(data) }; } if (await lockdownLevel() >= 3) return reply(503, { code: "LOCKDOWN" }); const made = await pair(body); return made ? reply(200, made) : reply(404, { code: "CODE" });
+        if (path === "/machine/setup") return reply(...await laptopSetup(event, body)); if (path === "/machine/work") return plain(event, ...await laptopWork(event, body)); if (await lockdownLevel() >= 3) return reply(503, { code: "LOCKDOWN" }); const made = await pair(body); return made ? reply(200, made) : reply(404, { code: "CODE" });
       }
       if (path !== "/machine" || !["GET", "POST"].includes(method)) return reply(404, { code: "NONE" });
       const userId = await authenticate(event); if (!userId) return reply(401, { code: "SIGN_IN" });
       if (!isOpen(userId)) return reply(403, { code: "NOT_OPEN" }); if (method === "GET") return reply(200, await view(userId));
       if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(403, { code: "NOT_OPEN" });
+      if (body.action === "work") return plain(event, ...await phoneWork(userId, body.job && typeof body.job === "object" ? body.job : {}));
       if (body.action === "stop") { await stop(userId, "phone"); return reply(200, await view(userId)); }
       if (body.action === "remove") { await remove(userId); return reply(200, await view(userId)); }
       if (body.action === "start") { const problem = await start(userId, "phone", body.rev), now = await view(userId); return problem ? reply(FAILS[problem], { code: problem, now }) : reply(200, now); }

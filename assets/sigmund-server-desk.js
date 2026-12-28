@@ -9,8 +9,9 @@
   // "Can you make it shorter?" is a change, "When do clubs answer?" is a question: he works it out. Only a word or two with a question mark ("shorter?") makes him ask.
   const WISH = /\b(?:can|could|would|will) (?:you|we) (?:please )?(?:make|change|take|cut|drop|remove|add|put|write|rewrite|shorten|swap|fix|use|say)\b|\b(?:puoi|potresti|riesci a) (?:far|cambi|togli|taglia|aggiung|mett|scriv|riscriv|accorci|usa)|\b(?:peux-tu|tu peux|pouvez-vous|vous pouvez|pourriez-vous) (?:la |le |l')?(?:faire|rendre|chang|enlev|retir|coup|ajout|mett|écri|réécri|raccourci|utilis)|(?:^|[\s¿])(?:puedes|podrías|puede) (?:hacer|cambi|quit|sac|cort|añad|pon|escrib|reescrib|acort|usa)/i;
   // work(job) → { status, data }; more(): what sits behind More; stop(): the red button.
-  function mount({ work, open, stop, more }) {
-    const root = el("div", "dk"), rail = el("aside", "dk-rail"), stage = el("section", "dk-stage"), talk = el("section", "dk-talk"), rows = el("div", "dk-week"), notes = el("div"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), name = el("small");
+  // phone: the page on DanzStak itself, with its own face, a line to type in without "drop", and what is opened brought into view.
+  function mount({ work, open, stop, more, phone = false, face: photoOfHim = "sigmund.png" }) {
+    const root = el("div", "dk"), rail = el("aside", "dk-rail"), stage = el("section", "dk-stage"), talk = el("section", "dk-talk"), rows = el("div", "dk-week"), notes = el("div", "dk-notes"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), name = el("small");
     const pictures = new Map(), drafts = new Map(), wanted = new Set(); let week = null, page = null, trouble = "", at = "", busy = false, showing = false, plan = "", pending = null, gone = false, first = true;
     const draft = id => { if (!drafts.has(id)) drafts.set(id, {}); return drafts.get(id); }, cards = () => week?.cards || [], card = () => cards().find(one => one.id === at) || null, his = one => one.who === "sigmund", waiting = one => ["open", "ready"].includes(one.state) && (!one.past || one.state === "ready");
 
@@ -39,7 +40,8 @@
       pick(next.id);
     }
     const planNext = async () => { if (await ask({ do: "next" }, t("w_planning"))) begin(); };
-    function pick(id) { if (busy) return; at = id; showing = false; pending = null; draw(); prompt(true); }
+    const up = () => { if (phone) root.scrollIntoView({ block: "start" }); };
+    function pick(id) { if (busy) return; const back = showing; at = id; showing = false; pending = null; if (back) other.textContent = t("w_more"); draw(); prompt(true); }
     // The one question that belongs to the card on the stage.
     function prompt(fresh) {
       const one = card(); offer(); if (!one || busy) return; const mine = draft(one.id);
@@ -90,7 +92,7 @@
 
     function drawWeek() {
       const focus = rows.contains(document.activeElement) ? document.activeElement.dataset.id : ""; rows.replaceChildren(...cards().map(one => {
-        const row = button("", "dk-day", () => { drafts.get(one.id) || draft(one.id); pick(one.id); }), slot = el("span", "dk-slot"), text = el("span"), shot = drafts.get(one.id)?.shot; row.dataset.id = one.id; row.setAttribute("aria-pressed", String(one.id === at && !showing));
+        const row = button("", "dk-day", () => { drafts.get(one.id) || draft(one.id); pick(one.id); up(); }), slot = el("span", "dk-slot"), text = el("span"), shot = drafts.get(one.id)?.shot; row.dataset.id = one.id; row.setAttribute("aria-pressed", String(one.id === at && !showing));
         if (shot) { const small = el("canvas"), side = Math.min(shot.canvas.width, shot.canvas.height); small.width = small.height = 96; small.getContext("2d").drawImage(shot.canvas, (shot.canvas.width - side) / 2, (shot.canvas.height - side) / 2, side, side, 0, 0, 96, 96); slot.append(small); } else if (pictures.has(one.id)) slot.append(image(pictures.get(one.id), "")); else { slot.classList.add("is-empty"); slot.textContent = one.state === "open" && his(one) ? "+" : ""; }
         text.append(el("b", "", one.topic), el("small", "", `${short(one.at)} · ${state(one)}`)); row.append(slot, text); return row;
       })); if (!cards().length) rows.append(el("p", "dk-none", t("w_none"))); if (focus) rows.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus();
@@ -111,7 +113,7 @@
     function draw() {
       drawWeek(); if (showing) { stage.replaceChildren(more()); return; } const one = card(), mine = one && draft(one.id); stage.dataset.look = "";
       if (trouble === "net") return empty(t("w_fail"), t("noNet"), big("w_again", () => look())); if (trouble === "else") return empty(page?.name || "", t("w_else")); if (trouble) return empty(trouble === "page" ? "Facebook" : page?.name || "Facebook", t(trouble === "page" ? "w_page" : "w_right", { page: page?.name || "" }), big("w_open", open), plain("w_again", () => { first = true; void look(); }));
-      if (!week) return empty(t("w_look")); if (!week.plan) return empty(t("w_many")); if (!one) return empty(t("w_over"), "", big("w_plan", planNext));
+      if (!week) return empty(t("w_look")); if (!week.plan) { empty(t("w_many")); stage.firstChild.classList.add("is-asked"); return; } if (!one) return empty(t("w_over"), "", big("w_plan", planNext));
       if (!his(one)) return empty(one.topic, when(one.at), ...(one.state === "made" || one.past ? [el("p", "", state(one))] : [big("w_made", () => simple({ do: "made", id: one.id })), plain("w_you", () => simple({ do: "who", id: one.id }))]));
       if (mine.shot) {
         const did = mine.shot.did.map(key => t(NAMES[key])).join(", "), tag = did || mine.shot.plain ? el("div", "dk-tag", did ? t("w_did", { list: did }) : t("w_photo")) : null; if (tag && !busy) tag.append(button(t(mine.shot.plain ? "w_fixed" : "w_was"), "dk-turn", () => { if (busy) return; mine.shot.plain = !mine.shot.plain; Object.assign(mine.shot, mine.shot.look.paint({ fix: !mine.shot.plain })); mine.file = ""; draw(); })); return onPhoto(mine.shot.canvas, t("w_photo"), tag);
@@ -120,13 +122,13 @@
       if (one.photo && pictures.has(one.id)) onPhoto(image(pictures.get(one.id), t("w_photo")), "", null, post(one)); else { const alone = el("div", "dk-alone"); alone.append(post(one)); stage.replaceChildren(alone); } void fetchPictures();
     }
 
-    const me = el("div", "dk-me"), face = image("sigmund.png", ""), who = el("div"), title = el("h2", "", t("w_week")); who.append(el("b", "", "Sigmund"), name); me.append(face, who); const other = button(t("w_more"), "dk-more", () => { showing = !showing; other.textContent = t(showing ? "back" : "w_more"); draw(); }), halt = button(t("stop"), "dk-stop", node => { node.disabled = true; stop().finally(() => { node.disabled = false; }); }); rail.append(me, title, rows, other, notes, halt);
-    talk.setAttribute("aria-label", t("w_talk")); lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); Object.assign(box, { type: "text", maxLength: 500, placeholder: t("w_box"), autocomplete: "off" }); box.setAttribute("aria-label", t("w_box")); Object.assign(files, { type: "file", accept: "image/*", hidden: true }); files.addEventListener("change", () => { const [file] = files.files; files.value = ""; void photo(file); });
+    const me = el("div", "dk-me"), face = image(photoOfHim, ""), who = el("div"), title = el("h2", "", t("w_week")); who.append(el("b", "", "Sigmund"), name); me.append(face, who); const other = button(t("w_more"), "dk-more", () => { showing = !showing; other.textContent = t(showing ? "back" : "w_more"); draw(); up(); }), halt = button(t("stop"), "dk-stop", node => { node.disabled = true; stop().finally(() => { node.disabled = false; }); }); rail.append(me, title, rows, other, notes, halt);
+    talk.setAttribute("aria-label", t("w_talk")); lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); Object.assign(box, { type: "text", maxLength: 500, placeholder: t(phone ? "w_tell" : "w_box"), autocomplete: "off" }); box.setAttribute("aria-label", t(phone ? "w_tell" : "w_box")); Object.assign(files, { type: "file", accept: "image/*", hidden: true }); files.addEventListener("change", () => { const [file] = files.files; files.value = ""; void photo(file); });
     const add = button("+", "dk-add", () => files.click()), go = el("button", "dk-go"); add.setAttribute("aria-label", t("w_choose")); go.type = "submit"; go.setAttribute("aria-label", t("w_send")); const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path"); mark.setAttribute("viewBox", "0 0 20 20"); mark.setAttribute("aria-hidden", "true"); path.setAttribute("d", "M10 17V4M4 10l6-6 6 6"); mark.append(path); go.append(mark); form.append(add, box, go, files);
     form.addEventListener("submit", event => { event.preventDefault(); const text = box.value.trim(); if (busy || !text) return; box.value = ""; void heard(text).finally?.(() => box.focus()); }); talk.append(lines, chips, form, el("p", "dk-ai", t("w_ai")));
     root.addEventListener("dragover", event => { event.preventDefault(); root.classList.add("is-over"); }); root.addEventListener("dragleave", event => { if (!root.contains(event.relatedTarget)) root.classList.remove("is-over"); }); root.addEventListener("drop", event => { event.preventDefault(); root.classList.remove("is-over"); void photo(event.dataTransfer.files[0]); });
     new ResizeObserver(() => { lines.scrollTop = lines.scrollHeight; }).observe(lines); root.append(rail, stage, talk); draw(); void look(); const timer = setInterval(() => { if (!busy && !document.hidden && !stage.contains(document.activeElement)) void look(true); }, 60000);
-    return { root, tell: ({ band, note }) => { name.textContent = band ? t("w_for", { band }) : ""; notes.replaceChildren(...(note ? [note] : [])); }, away: () => { gone = true; clearInterval(timer); for (const mine of drafts.values()) mine.shot?.look.close(); root.remove(); } };
+    return { root, tell: ({ band, note }) => { name.textContent = band ? t("w_for", { band }) : ""; notes.replaceChildren(...(note ? [note] : [])); }, again: () => { if (showing) draw(); }, away: () => { gone = true; clearInterval(timer); for (const mine of drafts.values()) mine.shot?.look.close(); root.remove(); } };
   }
   window.sigmundDesk = { mount };
 })();

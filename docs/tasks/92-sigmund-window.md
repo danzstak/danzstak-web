@@ -9,7 +9,7 @@ He says one next thing. The band drops a photo; it is straightened and lit right
 Stopped, no signal, closed, or "this isn't the band": the plain page as before. Setting him up: the same nine screens.
 
 ## How it works
-- `ui/desk.js` and `ui/desk.css`: the window. It never calls the web; it asks the app (`invoke("work")`).
+- `assets/sigmund-server-desk.js` and `.css`: the window, shared by the laptop and the phone page. It never calls the web itself: on the laptop it asks the app (`invoke("work")`), on the phone the page (`POST /machine { action: work, job }`).
 - `Link::work` (Rust) keeps the key, passes a short list of fields on, and does nothing without a fresh yes to work. Looking is allowed while he is stopped.
 - `POST /machine/work` (`sigmund-machine.mjs`): the laptop's key; on, set up, not held, not locked down. `sigmund-bench.mjs` passes on the week of posts (`post-week.mjs`), one photo, and a question. No other Facebook action can be reached from a laptop.
 - The band is passed on inside the server with a symbol no request can carry. DanzStak's own account can't ask its office questions from a laptop.

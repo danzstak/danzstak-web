@@ -3,7 +3,7 @@
 // server decides everything; this page shows its answer and asks again every few seconds while it is looked at.
 (() => {
   const API = "https://api.danzstak.com", { t, el, button, time, list, look, lang, setup } = window.sigmundServer, main = document.getElementById("srvMain"), moon = document.getElementById("srvLook");
-  const nine = el("section"); let now = null, code = null, drawn = "", busy = false, turn = 0, armed = false, redo = false, going = false, reading = false;
+  const nine = el("section"); let now = null, code = null, drawn = "", busy = false, turn = 0, armed = false, redo = false, going = false, reading = false, desk = null;
   document.documentElement.lang = lang; look(); moon.setAttribute("aria-label", t("light")); moon.addEventListener("click", () => look(true)); document.getElementById("srvBack").setAttribute("aria-label", t("back"));
   const call = (body, stop = AbortSignal.timeout(15000)) => fetch(`${API}/machine`, { method: body ? "POST" : "GET", credentials: "include", cache: "no-store", signal: stop, ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}) })
     .then(async response => ({ status: response.status, data: await response.json().catch(() => ({})) }), () => ({ status: 0, data: {} }));
@@ -43,10 +43,24 @@
     box.append(el("h2", "", t("plan")), setup.planList(plan), el("h2", "", t("how")), el("p", "srv-line", t(`m_${mode}`)), el("p", "srv-small", t(`m_${mode}p`)), ...(runOpen || mode === "run" ? [press2("change", { name: t(`m_${other}`) }, tell("mode", other))] : []));
     box.append(button(t(redo ? "redoAgain" : "redo"), "srv-btn--quiet", node => { if (!redo) { redo = true; node.textContent = t("redoAgain"); return; } going = true; send(tell("again"), node); })); return box;
   }
+  // Set up and on: his work is the page, the same window as on the laptop (sigmund-server-desk.js; owner 28 Dec 2026 on a page with nothing but Stop: "This is ridiculous").
+  // The week of posts lives on DanzStak, so it works from here with the laptop off too. What he did, the plan and the rest sit behind More.
+  const works = data => data.on && !data.closed && data.setup?.done && data.setup.seen && ["on", "checking", "offline"].includes(data.state);
+  const away = () => { if (!desk) return; desk.away(); desk = null; document.body.classList.remove("is-desk"); };
+  function more() { const page = el("div", "dk-more-page"); page.append(el("h1", "", t("w_more")), el("h2", "", t("did")), list(now.list), settled(now.setup), ...(phone && !fromIcon ? [homeScreen()] : []), unlink()); return page; }
+  function atWork(data, problem) {
+    if (!desk) { desk = window.sigmundDesk.mount({ phone: true, face: "assets/sigmund-face.jpg", more, open: () => { location.href = "/facebook-page.html"; }, stop: () => send({ action: "stop" }), work: job => call({ action: "work", job }, AbortSignal.timeout(35000)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
+    const note = el("div"); note.append(data.state === "on" ? line(t("onSince", { time: time(data.at) }), "srv-dot--on") : line(data.seenAt ? t("lastSeen", { time: time(data.seenAt) }) : t("notYet"), data.state === "offline" ? "srv-dot--no" : ""), ...(problem ? [warn(problem)] : []), ...(data.posts?.held ? [askPosts()] : [])); desk.tell({ band: data.band, note });
+  }
+  function unlink() {
+    const foot = el("section", "srv-foot"), off = button(t(armed ? "removeAgain" : "remove"), "srv-btn--quiet", node => { if (!armed) { armed = true; node.textContent = t("removeAgain"); return; } send({ action: "remove" }, node); });
+    if (now.laptop) foot.append(el("p", "srv-mono", now.laptop)); foot.append(off, el("p", "srv-small", t("removeLine"))); return foot;
+  }
   function draw(data, problem = "", force = false) {
-    if (!data) { main.replaceChildren(warn(problem || t("failed")), press0()); return; } now = data; if (data.state !== "none") code = null;
+    if (!data) { away(); main.replaceChildren(warn(problem || t("failed")), press0()); return; } now = data; if (data.state !== "none") code = null;
     const seen = JSON.stringify([data, problem, Boolean(code && code.until > Date.now())]); if (!force && seen === drawn) return; drawn = seen;
     document.getElementById("srvBand").textContent = data.band ? t("for", { band: data.band }) : "DanzStak";
+    if (works(data)) { going = false; atWork(data, problem); if (force) desk.again(); return; } away();
     if (setting(data) && (going || data.setup.step === 1)) {
       going = true; if (!nine.isConnected) main.replaceChildren(nine); setup.show(nine, data.setup, { phone: true, problem: force ? problem : undefined, send: answer => send({ action: "setup", ...answer }), stop: () => send({ action: "stop" }) });
       if (data.setup.step === 3 && !data.setup.ready) void readOn(); return;
@@ -55,10 +69,7 @@
     if (data.setup?.done && data.state !== "none") parts.push(settled(data.setup));
     if (data.state !== "none" || data.list.length) parts.push(el("h2", "", t("did")), list(data.list));
     if (phone && !fromIcon && data.state !== "none" && data.state !== "held") parts.push(homeScreen());
-    if (data.laptop || data.state !== "none" && data.state !== "held") {
-      const foot = el("section", "srv-foot"), off = button(t(armed ? "removeAgain" : "remove"), "srv-btn--quiet", node => { if (!armed) { armed = true; node.textContent = t("removeAgain"); return; } send({ action: "remove" }, node); });
-      if (data.laptop) foot.append(el("p", "srv-mono", data.laptop)); foot.append(off, el("p", "srv-small", t("removeLine"))); parts.push(foot);
-    }
+    if (data.laptop || data.state !== "none" && data.state !== "held") parts.push(unlink());
     main.replaceChildren(...parts); if (focus) ([...main.querySelectorAll("button")].find(node => node.textContent === focus) || main).focus({ preventScroll: true });
   }
   const half = () => [now.state === "on" ? line(t("onSince", { time: time(now.at) }), "srv-dot--on") : line(now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), now.state === "offline" ? "srv-dot--no" : ""), el("h1", "srv-long", t("nextMore", { n: now.setup.step - 1 })), button(t("carry"), "srv-btn--go", () => { going = true; draw(now, "", true); }), press("stop", "srv-btn--stop", { action: "stop" })], press2 = (word, values, body) => button(t(word, values), "srv-btn--quiet", node => send(body, node));
@@ -74,9 +85,9 @@
   async function load(first) {
     const mine = turn, { status, data } = await call(); if (mine !== turn || busy) return; // something was pressed meanwhile: its answer is newer
     if (status === 200) return draw(data);
-    if (status === 401) { const link = el("a", "srv-btn srv-btn--go", t("logIn")); link.href = `${API}/auth/login?next=${encodeURIComponent("/sigmund-server.html")}`; now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("signIn")), link); return; }
+    if (status === 401) { const link = el("a", "srv-btn srv-btn--go", t("logIn")); link.href = `${API}/auth/login?next=${encodeURIComponent("/sigmund-server.html")}`; away(); now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("signIn")), link); return; }
     if (status === 403 && fromIcon) { location.replace("/feed.html#ask-sigmund"); return; } // his icon, on a phone with no laptop to run: his chat
-    if (status === 403) { now = null; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("notOpen"))); return; }
+    if (status === 403) { away(); now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("notOpen"))); return; }
     if (first || !now) draw(null);
   }
   (async function look2() { if (!document.hidden && !busy) await load(!now && !main.children.length); setTimeout(look2, 4000); })();

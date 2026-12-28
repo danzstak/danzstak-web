@@ -9,7 +9,7 @@ fn main() {
         fs::copy(from.join(name), to.join(name)).expect("DanzStak's fonts");
         println!("cargo:rerun-if-changed=../../../assets/fonts/{name}");
     }
-    for name in ["sigmund-server.css", "sigmund-server-words.js", "sigmund-server-setup.js", "photo-fix.js"] {
+    for name in ["sigmund-server.css", "sigmund-server-words.js", "sigmund-server-setup.js", "sigmund-server-desk.js", "sigmund-server-desk.css", "photo-fix.js"] {
         fs::copy(Path::new("../../../assets").join(name), Path::new("../ui").join(name)).expect("the shared look and words");
         println!("cargo:rerun-if-changed=../../../assets/{name}");
     }
