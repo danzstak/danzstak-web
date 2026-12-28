@@ -10,6 +10,7 @@ import { VOICE_KEY, cleanVoice } from "./sigmund-voice.mjs";
 import { INTRO_MOST } from "./sigmund-page.mjs";
 import { createInstagram } from "./instagram-posts.mjs";
 import { MESSAGE_SCOPE, createCommentMessages } from "./comment-messages.mjs";
+import { createHousePage } from "./house-page.mjs";
 import { GIG_CARD, POSTS_KEY, POST_ACTIONS, createPosts, houseName } from "./facebook-posts.mjs";
 
 export const GRAPH = "https://graph.facebook.com/v27.0", DIALOG = "https://www.facebook.com/v27.0/dialog/oauth", CALLBACK = "https://api.danzstak.com/facebook/callback", HOME = "https://danzstak.com/facebook-page.html";
@@ -37,7 +38,7 @@ export function doublesOf(posts, pageId) {
 }
 
 // store: get(userId, key) → object | null; put(userId, key, value); take(userId, key) → the value, removed in the same step, or null.
-export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, isHouse = () => false, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, closed = async () => "", pictures, randomId, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
+export function createFacebook({ secret, store, queue, wait, authenticate, isOwner, isHouse = () => false, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, closed = async () => "", pictures, randomId, house = null, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) }), go = location => ({ statusCode: 302, headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" }, body: "" });
   async function keys(userId) { const found = await secret().catch(() => null); if (!found?.appId || !found.appSecret || !/^[a-f0-9]{64}$/.test(found.tokenKey || "")) return null; return found.open === true || isHouse(userId) || await isOwner(userId) ? found : null; }
   // While the owner's lockdown switch closes what leaves DanzStak (sigmund-lockdown.mjs) nothing is written to Meta; reading and taking a post back still work.
@@ -57,6 +58,8 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
   }
   const instagram = createInstagram({ store, queue, graph, pictures, randomId, clock, log, wait, pageOf: async userId => { const app = await keys(userId), page = app && await pageOf(userId, app); return page ? { ...page, app } : null; } });
   const comments = createCommentMessages({ store, graph, clock, log, pageOf: async userId => { const app = await keys(userId), page = app && await pageOf(userId, app); return page ? { ...page, app } : null; } });
+  // DanzStak's own Page, run by Sigmund himself once an owner switches it on in Admin (house-page.mjs).
+  const ownPage = house && createHousePage({ ...house, store, graph, clock, log, authenticate, isOwner, corsHeaders, allowedOrigin, closed: async () => Boolean(await closed("en")), pageOf: async userId => { const app = await keys(userId), page = app && await pageOf(userId, app); return page ? { ...page, app } : null; }, commenters: async (userId, page) => { const now = await comments.show(userId, page); return now.on && now.ready ? now.word : ""; } });
   const posts = createPosts({ instagram, offered: async (userId, page) => { const now = page.house && await comments.show(userId, page); return now && now.on && now.ready ? now.word : ""; }, store, graph, photo, pictures, write, reply, randomId, clock, log });
   const pageOf = async (userId, app) => { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return null; try { return { id: kept.id, name: kept.name, house: houseName(kept.name) && await isOwner(userId), token: unseal(kept.token, app.tokenKey, userId), ...(kept.instagram ? { instagram: kept.instagram } : {}), ...(kept.messages ? { messages: true } : {}) }; } catch { return null; } };
 
@@ -133,7 +136,7 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
     if (method !== "POST" || path !== "/sigmund/chat") return null;
     let body; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } const ask = body?.facebook; if (!ask || typeof ask !== "object") return null;
     if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
-    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
+    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); await ownPage?.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
     const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
     // Asked before anything is started, so a list of posts never stops halfway.
     const shut = ["apply", "undo", "schedule", "move"].includes(ask.action) || ask.action === "commenters" && ask.on === true ? await closed(body.language) : ""; if (shut) return reply(event, 503, { error: shut, code: "LOCKDOWN" });
@@ -151,5 +154,5 @@ export function createFacebook({ secret, store, queue, wait, authenticate, isOwn
       return reply(event, 400, { error: "Unknown action." });
     } catch (error) { log("facebook failed", { action: ["answer", "commenters", "look", "apply", "undo", "pick", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
   }
-  return { handle, instagram: instagram.run, comments: comments.run };
+  return { handle, instagram: instagram.run, comments: comments.run, ...(ownPage ? { ownPage: ownPage.run, ownPageDesk: ownPage.handle } : {}) };
 }

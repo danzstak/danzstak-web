@@ -22,13 +22,14 @@
   <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
   <script src="assets/ops-publicity.js?v=1" defer></script>
   <script src="assets/ops-sigmund-profile.js?v=1" defer></script>
+  <script src="assets/ops-sigmund-page.js?v=1" defer></script>
   <script src="assets/ops-safety.js?v=1" defer></script>
   <script src="assets/ops-lockdown.js?v=1" defer></script>
   <script src="assets/ops-sigmund-art.js?v=6" defer></script>
-  <script src="assets/ops-sigmund.js?v=32" defer></script>
+  <script src="assets/ops-sigmund.js?v=33" defer></script>
   <script src="assets/ops-press.js?v=5" defer></script>
   <script src="assets/ops-campaigns.js?v=2" defer></script>
-  <script src="assets/ops.js?v=38" defer></script>
+  <script src="assets/ops.js?v=39" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=5">
 <script src="assets/ds-looks.js?v=1"></script>
 <script src="assets/rampify-conversions.js?v=1" defer></script>
@@ -313,6 +314,13 @@
         <!-- Sigmund's profile (SIGMUND-OWN-PROFILE, owner 24 Dec 2026: "Let him post himself"): which account is his, his
              last and next post, friend requests sent, Pause and Remove. assets/ops-sigmund-profile.js fills it;
              infrastructure/auth-api/sigmund-profile.mjs is the server. -->
+        <div id="opsSigPage" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigPageToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigPageBody"><span class="ops-sig__fold-text"><span id="opsSigPageTitle" class="ops-sig__fold-name">DanzStak's Facebook Page</span><span id="opsSigPageSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigPageBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigPageNote" class="ops-sig__note">Sigmund puts up one post a day at most and answers comments, without asking you each time. Only on DanzStak's own Page. Messages, deleting comments and the Page's details stay with you.</p>
+            <div id="opsSigPageBox" class="ops-sig__out-item"></div>
+          </div>
+        </div>
         <div id="opsSigOwn" class="ops-codes__make ops-sig__connectors" hidden>
           <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigOwnToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigOwnBody"><span class="ops-sig__fold-text"><span id="opsSigOwnTitle" class="ops-sig__fold-name">Sigmund's profile</span><span id="opsSigOwnSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
           <div id="opsSigOwnBody" class="ops-sig__fold-body" hidden>
