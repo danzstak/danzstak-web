@@ -36,3 +36,6 @@ Owner, 28 Dec 2026: "Start the Windows app". The plan he approved the day before
 - **Signing** ($9.99 a month, not bought): until then Windows shows a blue warning before it installs.
 - **Updating himself:** only with signing, when he is idle, with a way back to the version before. Stop keeps working.
 - "This isn't the band" from a reply by email: built with step 3 ([89](89-sigmund-server-setup.md)). A person can still press it in Admin.
+
+## On the phone's home screen (28 Dec 2026)
+The owner, through the teacher: "how do i install server.html on my decive or a one button go". On an Android phone that has DanzStak, a link to the remote opens inside DanzStak (no ⋮ menu), and Chrome takes no second app from a site whose app is already there. So Sigmund is a shortcut in `manifest.webmanifest`: hold the DanzStak icon, drag him out. An installed app can take a day or so to pick up a new shortcut. Every member sees him in that list, so without a laptop to run he opens his chat. An iPhone, or a phone without DanzStak, gets the remote as its own app from `sigmund-server.webmanifest`.
