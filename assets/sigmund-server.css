@@ -81,6 +81,9 @@
 .srv-modes { display: grid; gap: 12px; max-width: 900px; margin-bottom: 18px; }
 .srv-mode { display: flex; flex-direction: column; justify-content: flex-start; padding: 16px; border: 2px solid var(--hl); background: var(--sf); color: var(--ink); font: 400 16px/1.45 Archivo, "Segoe UI", system-ui, sans-serif; text-align: left; cursor: pointer; }
 .srv-mode strong { display: block; margin-bottom: 4px; font-size: 20px; }
+.srv-list li > span:only-child { grid-column: 1 / -1; }
+.srv-mode:disabled { border-style: dashed; cursor: default; }
+.srv-soon { display: block; margin-top: 8px; font-weight: 700; }
 .srv-mode[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 2px var(--acc); }
 @media (max-width: 420px) { .srv-setup .srv-asks li { grid-template-columns: 1fr; gap: 8px; } .srv-card .srv-list li { grid-template-columns: 1fr; gap: 0; } }
 @media (min-width: 700px) { .srv-modes { grid-template-columns: 1fr 1fr; } }

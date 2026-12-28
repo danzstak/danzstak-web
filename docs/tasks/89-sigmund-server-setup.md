@@ -5,7 +5,7 @@ Owner, 28 Dec 2026: "Yes to both" (start building the setup while he tests step 
 **What it does:** the moment a laptop is linked, both ends show the first question. Nine screens, one question each, answered on the laptop or the phone; the other end follows. When it ends he has the band's facts, a private press kit is started, a plan for the month is made, and one short note goes to the band's own public email. **He still has no daily jobs** (steps 4 to 7), and the last screen says so.
 
 ## The nine screens
-1. The band's name. 2. "Is this you?", one music page at a time; none right: paste a link. 3. He reads public pages, one part at a time. 4. The press kit: use one on DanzStak, or start one. 5. Social pages, yes or no to each. 6. What he found, with where each fact came from; the band corrects it. 7. Connect accounts on the platform's own page, on the phone, or skip. 8. "Ask me first" (already picked) or "Run it for me". 9. The plan, the note, done.
+1. The band's name. 2. "Is this you?", one music page at a time; none right: paste a link. 3. He reads public pages, one part at a time. 4. The press kit: use one on DanzStak, or start one. 5. Social pages, yes or no to each. 6. What he found, with where each fact came from; the band corrects it. 7. Connect accounts on the platform's own page, on the phone, or skip. 8. "Ask me first" (already picked) or "Run it for me", which is shown but stays shut until step 7 of the plan. 9. The plan, the note, done.
 
 ## The parts
 | Part | Where |

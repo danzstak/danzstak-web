@@ -34,9 +34,9 @@
     return [line(t("onSince", { time: at }), "srv-dot--on"), el("h1", "", t("onTitle")), el("p", "srv-line", t(now.closed ? "closedLine" : now.setup?.done ? "setLine" : "onLine")), stop()];
   }
   // Once he is set up: the plan, how he works (one tap changes it), and starting the setup over, which takes two taps.
-  function settled({ step, turn: at, mode, plan }) {
+  function settled({ step, turn: at, mode, plan, runOpen }) {
     const box = el("section", "srv-plan"), other = mode === "run" ? "ask" : "run", tell = (what, value) => ({ action: "setup", do: what, step, turn: at, ...(value ? { value } : {}) });
-    box.append(el("h2", "", t("plan")), setup.planList(plan), el("h2", "", t("how")), el("p", "srv-line", t(`m_${mode}`)), el("p", "srv-small", t(`m_${mode}p`)), press2("change", { name: t(`m_${other}`) }, tell("mode", other)));
+    box.append(el("h2", "", t("plan")), setup.planList(plan), el("h2", "", t("how")), el("p", "srv-line", t(`m_${mode}`)), el("p", "srv-small", t(`m_${mode}p`)), ...(runOpen || mode === "run" ? [press2("change", { name: t(`m_${other}`) }, tell("mode", other))] : []));
     box.append(button(t(redo ? "redoAgain" : "redo"), "srv-btn--quiet", node => { if (!redo) { redo = true; node.textContent = t("redoAgain"); return; } going = true; send(tell("again"), node); })); return box;
   }
   function draw(data, problem = "", force = false) {

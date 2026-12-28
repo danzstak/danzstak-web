@@ -14,7 +14,7 @@ const line = (value, max) => String(value ?? "").normalize("NFC").replace(/[\u00
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i, web = value => { try { const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`); url.protocol = "https:"; return url.hostname.includes(".") && !url.username && url.href.length <= 400 ? url.href : ""; } catch { return ""; } };
 const links = value => [...new Set(lines(value, 5000).split("\n").map(web).filter(Boolean))].slice(0, 20), host = value => { try { return new URL(value).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
-export const noteWords = band => ({ subject: `Sigmund is set up for ${band}`, text: [`Hi ${band},`, "I'm Sigmund, an AI manager from DanzStak. Someone set me up today to work for your band: posts, press and writing to clubs.", "If that was you, there's nothing to do.", "If it wasn't, reply \"this isn't the band\". I stop all work at once, and a person at DanzStak looks into it.", "Want me to stop for any other reason? Reply \"stop\".", "Sigmund, AI manager, DanzStak"].join("\n\n") });
+export const noteWords = band => ({ subject: `Sigmund is set up for ${band}`, text: [`Hi ${band},`, "I'm Sigmund, an AI manager from DanzStak. Someone set me up to work for your band: posts, press and writing to clubs.", "If that was you, there's nothing to do.", "If it wasn't, reply \"this isn't the band\". I stop all work at once, and a person at DanzStak looks into it.", "Want me to stop for any other reason? Reply \"stop\".", "Sigmund, AI manager, DanzStak"].join("\n\n") });
 export const NOTE_THANKS = "Thanks for telling me. I've stopped all work for this band. A person at DanzStak will look into it.";
 
 // The next month, only from real things: records that came out, shows a page named, pages that are connected. A quiet month gets no press release.
@@ -27,7 +27,10 @@ export function planOf({ records = [], shows = [], town = "", connected = {}, ep
   return [...out.sort((a, b) => a.at.localeCompare(b.at)), { at: end, kind: "report" }];
 }
 
-export function createSigmundSetup({ store, key, find, epks, startEpk, connected, sendNote, did = async () => {}, clock = Date.now, log = () => {} }) {
+// "Run it for me" opens with step 7 of the plan. Until then it is shown but can't be picked, and he asks first.
+export const RUN_OPEN = false;
+
+export function createSigmundSetup({ store, key, find, epks, startEpk, connected, sendNote, did = async () => {}, runOpen = RUN_OPEN, clock = Date.now, log = () => {} }) {
   const iso = () => new Date(clock()).toISOString(), get = async userId => (await store.list(userId, key)).find(row => row.key === key) || null, blank = () => ({ step: 1, turn: 0, days: {} });
   const strip = ({ key: _key, rev: _rev, ...data }) => data, save = async (userId, row, change) => { const data = { ...strip(row), ...change }; return await store.swap(userId, key, data, row.rev || 0) ? { ...data, key, rev: (row.rev || 0) + 1 } : null; };
   // Changes made by him, not by a press: put on top of whatever is there now, unless the band has gone back to another name meanwhile.
@@ -45,7 +48,7 @@ export function createSigmundSetup({ store, key, find, epks, startEpk, connected
     if (step === 5) out.socials = (now.socials || []).map(({ site, handle, mine }) => ({ site, handle, mine: mine ?? null }));
     if (step === 6) Object.assign(out, { facts: now.facts || {}, from: Object.fromEntries(Object.entries(now.from || {}).map(([field, url]) => [field, host(url)])) });
     if (step === 7) out.connected = await connected(userId).catch(() => ({}));
-    if (step >= 8) out.mode = now.mode || "ask";
+    if (step >= 8) Object.assign(out, { mode: runOpen && now.mode === "run" ? "run" : "ask", runOpen });
     if (step === 9) Object.assign(out, { at: now.doneAt, plan: now.plan || [], epk: now.epk?.made ? "made" : now.epk?.failed ? "failed" : "", note: { state: now.note?.state === "sending" && clock() - Date.parse(now.doneAt) > 60000 ? "failed" : now.note?.state || "none", ...(now.note?.state === "sent" ? { to: now.note.to, ...noteWords(now.note.band) } : {}) } });
     return out;
   }
@@ -112,7 +115,7 @@ export function createSigmundSetup({ store, key, find, epks, startEpk, connected
     }
     if (ask === "open") return await save(userId, row, { seen: true }) ? "" : "CHANGED";
     if (ask === "next") return go({ step: 8 });
-    if (ask === "mode") { const mode = body.value === "run" ? "run" : body.value === "ask" ? "ask" : ""; if (!mode) return "BAD"; return row.step === 9 ? await save(userId, row, { mode }) ? "" : "CHANGED" : finish(userId, row, mode); }
+    if (ask === "mode") { const mode = body.value === "run" && runOpen ? "run" : body.value === "ask" ? "ask" : ""; if (!mode) return "BAD"; return row.step === 9 ? await save(userId, row, { mode }) ? "" : "CHANGED" : finish(userId, row, mode); }
     return "BAD";
   }
   // A note that couldn't go out is tried again, a few times and no more. One that may have gone out is left alone: nobody gets it twice.

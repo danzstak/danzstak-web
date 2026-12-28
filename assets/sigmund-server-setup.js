@@ -6,7 +6,7 @@
   const date = iso => { const at = new Date(`${iso}T12:00:00`); return Number.isFinite(at.getTime()) ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short" }).format(at) : ""; }, month = iso => { const at = new Date(`${iso}T12:00:00`); return Number.isFinite(at.getTime()) ? new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(at) : ""; };
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } }, out = (url, text) => { const link = el("a", "srv-link", text); Object.assign(link, { href: url, target: "_blank", rel: "noopener noreferrer" }); return link; };
   const row = (name, value, state = "") => { const box = el("li"); box.append(el("span", "", name), el("span", `srv-mono ${state}`.trim(), value)); return box; };
-  const planList = plan => { const box = el("ul", "srv-list"); for (const one of plan || []) { const words = t(`p_${one.kind}`, { name: one.name || "" }); if (!words) continue; const line = el("li"); line.append(el("time", "srv-mono", date(one.at)), el("span", "", words)); box.append(line); } return box; };
+  const planList = plan => { const box = el("ul", "srv-list"); for (const one of plan || []) { const words = t(`p_${one.kind}`, { name: one.name || "" }); if (!words) continue; const line = el("li"); if (one.kind === "show") line.append(el("time", "srv-mono", date(one.at))); line.append(el("span", "", words)); box.append(line); } return box; };
 
   // Each screen: what it says and its buttons. `send` hands the answer over; the next screen comes from the server.
   const SCREENS = {
@@ -44,8 +44,8 @@
       return [el("h1", "srv-long", t("s7h")), el("p", "srv-line", t("s7p")), rows, el("h2", "", t("s7tap")), el("p", "srv-small", t("s7tapp")), el("p", "srv-small", t("s7later")), button(t(some ? "next" : "s7skip"), "srv-btn--go", () => send("next")), back(send)];
     },
     8: (now, { send }) => {
-      let mode = now.mode || "ask"; const box = el("div", "srv-modes"), both = ["ask", "run"].map(one => { const node = el("button", "srv-mode"); node.type = "button"; node.append(el("strong", "", t(`m_${one}`)), el("span", "", t(`m_${one}p`))); node.setAttribute("aria-pressed", String(mode === one)); node.addEventListener("click", () => { mode = one; both.forEach((other, n) => other.setAttribute("aria-pressed", String(["ask", "run"][n] === mode))); }); return node; }); box.setAttribute("role", "group"); box.append(...both);
-      return [el("h1", "srv-long", t("s8h")), el("p", "srv-line", t("s8p")), box, el("p", "srv-line", t("s8always")), button(t("next"), "srv-btn--go", () => send("mode", mode)), back(send)];
+      let mode = now.mode || "ask"; const box = el("div", "srv-modes"), both = ["ask", "run"].map(one => { const node = el("button", "srv-mode"); node.type = "button"; node.append(el("strong", "", t(`m_${one}`)), el("span", "", t(`m_${one}p`))); if (one === "run" && !now.runOpen) { node.disabled = true; node.append(el("span", "srv-soon", t("m_soon"))); } node.setAttribute("aria-pressed", String(mode === one)); node.addEventListener("click", () => { mode = one; both.forEach((other, n) => other.setAttribute("aria-pressed", String(["ask", "run"][n] === mode))); }); return node; }); box.setAttribute("role", "group"); box.append(...both);
+      return [el("h1", "srv-long", t("s8h")), ...(now.runOpen ? [el("p", "srv-line", t("s8p"))] : []), box, el("p", "srv-line", t("s8always")), button(t("next"), "srv-btn--go", () => send("mode", mode)), back(send)];
     },
     9: (now, { send, phone }) => {
       const { note } = now, letter = el("div", "srv-card"), plan = el("section"); letter.hidden = true; plan.append(planList(now.plan)); const parts = [el("h1", "srv-long", t("s9h")), el("p", "srv-line", t("s9p")), plan, letter];
