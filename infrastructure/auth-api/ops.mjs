@@ -165,7 +165,7 @@ export function sourcesOf(days, records) {
 
 // The owner's own list stays out of every answer: it is only used to say yes or no.
 export function createOps({
-  authenticate, ownerSubs, corsHeaders, allowedOrigins,
+  authenticate, ownerSubs, corsHeaders, allowedOrigins, hasServer = () => false,
   getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
   foundingBackfill = async () => { throw new Error("not wired"); }, broughtBy = async () => new Map(),
@@ -272,7 +272,7 @@ export function createOps({
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
     const owner = await isOwner(session.userId);
-    if (path === "/ops/me") return reply(200, { owner });
+    if (path === "/ops/me") return reply(200, { owner, ...(hasServer(session.userId) ? { server: true } : {}) }); // server: this account runs a Sigmund Server, so the app shows its tab
     if (!owner) return reply(403, { error: "Not found" });
     if (path === "/ops/summary") return reply(200, await summary());
 

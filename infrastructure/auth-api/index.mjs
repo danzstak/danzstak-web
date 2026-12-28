@@ -2695,7 +2695,7 @@ const safetyDesk = createSafetyDesk({
 });
 
 const ops = createOps({
-  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), hasServer: userId => isHouseAccount(userId),
   pressResults,
   campaignResults,
   makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,

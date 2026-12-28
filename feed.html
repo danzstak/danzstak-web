@@ -377,9 +377,9 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
 <link rel="stylesheet" href="assets/buttons.css?v=18">
 <link rel="stylesheet" href="assets/app-bar.css?v=10">
 <link rel="stylesheet" href="assets/site-chrome.css?v=1">
-<link rel="stylesheet" href="assets/app-tabs.css?v=2">
+<link rel="stylesheet" href="assets/app-tabs.css?v=3">
 <link rel="stylesheet" href="assets/ds-emoji.css?v=1">
-<script src="assets/app-tabs.js?v=7" defer></script>
+<script src="assets/app-tabs.js?v=8" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=5">
 <script src="assets/ds-looks.js?v=1"></script>
 <link rel="stylesheet" href="assets/account-paused.css?v=1">
@@ -440,6 +440,8 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
       <!-- REFERRAL: your invite code, Copy, Share and how many friends have joined with it (referral.js). Second row, under
            How DanzStak works (owner 18 Dec 2026: "Need to put the invite under how danzstak works"). -->
       <button type="button" class="menu-action" id="menuInviteFriends" data-referral-open><span class="menu-icon" data-menu-icon="person-add" aria-hidden="true"></span><span class="menu-label">Invite friends</span></button>
+      <!-- Sigmund on this account's own laptop, run from here (docs/tasks/93-sigmund-screen-link.md): shown only when the server says the account has one (ops-menu.js). -->
+      <a href="sigmund-server.html#screen" id="menuServerLink" hidden><span class="menu-icon" data-menu-icon="laptop" aria-hidden="true"></span><span class="menu-label">Sigmund Server</span></a>
       <p class="menu-section-heading">Mix</p>
       <a href="feed.html?view=feed" class="active"><span class="menu-icon menu-brand-icon" aria-hidden="true"><img src="assets/danzstak-d-icon.png" alt=""></span><span class="menu-label">Your Mix</span></a>
       <a href="profile.html"><span class="menu-icon" data-menu-icon="user" aria-hidden="true"></span><span class="menu-label">My Profile</span></a>
@@ -2062,7 +2064,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 <script src="assets/call-devices.js?v=24" defer></script>
 <script src="assets/push-notifications.js?v=316" defer></script>
 <script src="assets/media-scale.js?v=3" defer></script>
-<script src="assets/icon-buttons.js?v=22" defer></script>
+<script src="assets/icon-buttons.js?v=23" defer></script>
 <script src="assets/facebook-import.js?v=347" defer></script>
 <script src="assets/pivot.js?v=8" defer></script>
 <script src="assets/device-settings.js?v=234" defer></script>
@@ -2089,7 +2091,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 <script src="assets/comment-edit.js?v=2" defer></script>
 <script src="assets/when-near.js?v=1" defer></script>
 <script src="assets/feed-enhancements.js?v=634" defer></script>
-<script src="assets/ops-menu.js?v=1" defer></script>
+<script src="assets/ops-menu.js?v=2" defer></script>
 <script src="assets/credit-menu.js?v=1" defer></script>
 <script src="assets/ds-emoji.js?v=1" defer></script>
 <script src="assets/mix-slots.js?v=10" defer></script>
