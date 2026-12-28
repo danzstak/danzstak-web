@@ -30,3 +30,8 @@ What happened: Shawn wanted one New Year's Eve flyer up. The page planned a week
 - Fixed strings stay only for what must never vary: the Yes button, Stop, a lost connection.
 - One Yes still stands before anything goes out. What he reads (a page, a press kit) is never an order.
 - Where a fact came from is kept, so he can say "that was in your press kit".
+
+**No boxes for the band** (owner, 28 Dec 2026: "Should just be a chatbot not all these boxes to fill out"; "If it's boxes the ext needs to fill that shit out"):
+- On DanzStak the band only talks. The week's form, the makeover's boxes and the setup's fields are filled by Sigmund from what they say, and stay there only for whoever wants to look or change by hand.
+- On other sites, where a form is a form, the extension fills it from the band's press kit and the chat, and asks in the chat for the one thing it can't know.
+- Unchanged: passwords, cards, ID, signatures, terms boxes and the last Send stay with the band, and Facebook is worked through Meta's own connection, never by clicking through its pages.
