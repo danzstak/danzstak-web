@@ -28,11 +28,11 @@ impl Net for Api {
         if let Some(key) = key {
             request = request.header("authorization", format!("Bearer {key}"));
         }
-        // Reading up on the band takes DanzStak up to half a minute; everything else answers at once.
-        let wait = if path == "/machine/setup" { 35 } else { 15 };
+        // Reading up on the band and writing a post take DanzStak up to half a minute; everything else answers at once.
+        let wait = if matches!(path, "/machine/setup" | "/machine/work") { 35 } else { 15 };
         let mut answer = request.config().timeout_global(Some(Duration::from_secs(wait))).build().send_json(body).ok()?;
         let status = answer.status().as_u16();
-        Some((status, answer.body_mut().with_config().limit(256 * 1024).read_json().unwrap_or(Value::Null)))
+        Some((status, answer.body_mut().with_config().limit(6 * 1024 * 1024).read_json().unwrap_or(Value::Null)))
     }
 }
 
@@ -99,6 +99,17 @@ impl Disk for File {
         let Some(at) = &self.0 else { return false };
         let next = at.with_extension("new");
         at.parent().is_some_and(|dir| fs::create_dir_all(dir).is_ok()) && serde_json::to_vec(kept).is_ok_and(|bytes| fs::write(&next, bytes).is_ok()) && fs::rename(&next, at).is_ok()
+    }
+}
+
+/// DanzStak in the person's own browser, on the one page where they connect their Facebook Page. No other address can be opened from here.
+pub fn open_danzstak() {
+    #[cfg(windows)]
+    {
+        let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (open, page) = (wide("open"), wide("https://danzstak.com/facebook-page.html"));
+        // Both texts end in a zero and outlive the call.
+        unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), page.as_ptr(), std::ptr::null(), std::ptr::null(), windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
     }
 }
 

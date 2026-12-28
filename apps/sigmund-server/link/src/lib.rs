@@ -180,6 +180,22 @@ impl Link {
         Some(Ask { n: self.asked, path: "/machine/setup", key, body, stop: false })
     }
 
+    /// One job from the window: the week of posts, a photo, a word to him (spec 92). Only these words go along. Looking works while he is stopped; anything else needs the one yes.
+    pub fn work(&mut self, job: &Value, now: Instant) -> Option<Ask> {
+        let key = self.key.clone()?;
+        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture"));
+        if !looks && !self.may_work(now) {
+            return None;
+        }
+        let mut body = json!({});
+        for word in ["do", "id", "text", "at", "facts", "credit", "file", "keep", "wordsOnly", "change", "said", "who", "point", "zone", "language", "data", "question"] {
+            if let Some(value) = job.get(word) {
+                body[word] = value.clone();
+            }
+        }
+        Some(Ask { n: 0, path: "/machine/work", key, body, stop: false })
+    }
+
     /// Takes the answer in. Returns how many seconds to wait before the next question.
     pub fn take(&mut self, ask: &Ask, got: Option<(u16, Value)>, now: Instant) -> u64 {
         if self.key.as_deref() != Some(ask.key.as_str()) {
@@ -406,6 +422,21 @@ mod tests {
         // A late answer to the old key changes nothing.
         l.take(&ask, says(true, 9), now);
         assert!(!l.may_work(now));
+    }
+
+    #[test]
+    fn a_job_needs_the_yes_and_looking_does_not() {
+        let (b, now) = (Box1::default(), Instant::now());
+        assert!(link(&b).work(&json!({ "do": "show" }), now).is_none(), "not linked");
+        let mut l = on(&b, now);
+        let ask = l.work(&json!({ "do": "yes", "id": "a", "stop": true, "facebook": {}, "messages": [] }), now).unwrap();
+        assert_eq!((ask.path, &ask.body), ("/machine/work", &json!({ "do": "yes", "id": "a" })));
+        assert!(l.work(&json!({ "do": "yes" }), now + GOOD_FOR).is_none(), "no word from DanzStak, no work");
+        l.stop();
+        for job in ["set", "write", "yes", "photo", "say", "back", "shown", ""] {
+            assert!(l.work(&json!({ "do": job }), now).is_none(), "{job} while stopped");
+        }
+        assert!(l.work(&json!({}), now).is_none() && l.work(&json!({ "do": "show" }), now).is_some());
     }
 
     #[test]

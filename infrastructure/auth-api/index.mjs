@@ -106,6 +106,7 @@ import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./offic
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
+import { createSigmundBench } from "./sigmund-bench.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
 import { NOTE_ROW, NOTE_TOKENS, noteTokenHash } from "./sigmund-note-core.mjs";
 import { NOTE_THANKS } from "./sigmund-setup.mjs";
@@ -561,8 +562,11 @@ const sigmundNow = () => createSigmundNow({
     .map(item => ({ day: item.tourId.S.slice(6), uses: Object.fromEntries(Object.entries(item).filter(([name, value]) => /^(?!outcome)[a-z_]+__[a-z]+$/.test(name) && value.N).map(([name, value]) => [name, Number(value.N)])) })),
   log: (message, details) => console.warn(message, details)
 });
+// A request this server makes itself for the band whose laptop just showed its key (sigmund-bench.mjs). A mark no request from outside can carry: it isn't text.
+const LAPTOP = Symbol("laptop"), asLaptop = userId => ({ [LAPTOP]: userId, headers: { origin: "https://danzstak.com" }, rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } } });
+const bandOrMember = async event => event[LAPTOP] || getAuthenticatedUser(event);
 const sigmundHandler = () => sigmund ||= createSigmund({
-  db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
+  db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   answerLlm: async () => { await aiEpkHandler(); return aiLlmClient && answerBrain({ before: aiLlmClient, next: aiLlmFor?.(ANSWER_MODEL), log: (message, details) => console.warn(message, details) }); },
@@ -1008,6 +1012,8 @@ const machineSetup = {
     email: site => findEmail(site, { fetchPage: safeFetchPage(), fetchHtml: fetchPublicPage })
   },
   epks: async userId => (await connectorEpks(userId, true)).map(kit => ({ id: kit.id, name: kit.artistName, label: kit.label, published: kit.published })),
+  // The band's own press kit, whole, for facts it already says. Only their own rows are looked at.
+  kit: async (userId, id) => { const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(id) } }, ConsistentRead: true }))).Item; return item ? epkKitOf(item) : null; },
   // Always a private draft of the band's own; nothing is published here, and an account that is full keeps what it has.
   startEpk: async (userId, data) => {
     const kit = cleanEpk(data); if (!kit || epkCapError(await epkSummaries(userId), kit.artistName)) return ""; const id = randomBytes(5).toString("hex"), at = new Date().toISOString();
@@ -1028,14 +1034,20 @@ const sigmundMachine = createSigmundMachine({
   quiet: (userId, seenAt) => surroundings().todo("laptop_quiet", `${userId}#${seenAt}`, "ops.html#sigmund"),
   // The band answered the note. The owner is told, and "this isn't the band" is answered to the address the note went to, never to whoever wrote.
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
+  posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
+  work: (userId, body) => sigmundBench(userId, body),
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)
 });
+const sigmundBench = createSigmundBench({
+  facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
+  put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
+});
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
   closed: async language => await lockdown.mailClosed() ? lockdownWords(language) : "",
-  secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
+  secret: metaKey, authenticate: bandOrMember, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
   store: {
     get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
     put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),
@@ -1058,11 +1070,14 @@ const facebook = createFacebook({
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
   house: {
     think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
-    resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.actHeld(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
+    resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.stopped(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
     tell: (n, key) => surroundings().todo("page_comments", key, "ops.html#sigmund", { n }),
     audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); }
   },
   write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) }),
+  // The act picked when Sigmund was set up counts alone; before that, any of the member's press kits.
+  acts: async userId => { const [kits, set] = await Promise.all([connectorEpks(userId, true), sigmundMachine.act(userId)]), picked = kits.find(kit => kit.id === set.kit); return (set.kit && (picked || set.band) ? [set.band, picked?.artistName] : set.band ? [set.band] : kits.map(kit => kit.artistName)).filter(Boolean); },
+  stopped: userId => sigmundMachine.stopped(userId),
   // For the Page's About: the published EPK's own address, the booking email only when the EPK shows it to everyone, and the act's links, DanzStak's first.
   contact: async (userId, id) => {
     const epkId = epkIdOf(id); if (!epkId) return null;
@@ -1863,6 +1878,8 @@ const lockdown = createLockdown({
       { Put: { TableName: tableName, Item: { sessionId: { S: "ops#lockdown" }, type: { S: "ops_lockdown" }, level: { N: String(level) }, at: { S: at }, by: { S: by } } } },
       opsLogLine({ action: "lockdown_set", accountId: "", reason, note: [`level ${level}`, note].filter(Boolean).join(" · "), by, requestId, at })
     ] }));
+    // Locked first, then what waits at Facebook comes off (posts-held.mjs). It never holds the lock up; the hourly job goes on with what is left.
+    if (level >= OUT_CLOSED) await Promise.race([facebook.holdAll({ deadline: Date.now() + 6000 }), new Promise(done => setTimeout(done, 8000))]).catch(error => console.error("Posts not held in the lockdown", { reason: error?.name || "Error" }));
   },
   // The lockdown code: only its salted hash, in its own record; changing it writes a log line (never the code).
   async readCode() {
@@ -2678,7 +2695,7 @@ const safetyDesk = createSafetyDesk({
 });
 
 const ops = createOps({
-  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), hasServer: userId => isHouseAccount(userId),
   pressResults,
   campaignResults,
   makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,
@@ -9196,6 +9213,7 @@ async function hourly() {
   // wait until the site is opened again, then carry on where they left off. Nothing is lost; each run picks up what is due.
   let lockLevel = 0;
   try { lockLevel = await lockdown.lockdownLevel(); } catch { lockLevel = 0; }
+  if (lockLevel >= OUT_CLOSED) await facebook.holdAll({ deadline: Date.now() + 8000 }).then(({ failed }) => { if (failed) console.error("Posts still to hold", { failed }); }).catch(error => console.error("Posts not held", { errorName: error?.name || "Error" }));
   const paused = lockLevel >= 3 ? { paused: "lockdown" } : null;
   const erase = paused || await accountEraser.eraseDue({ deadline: start + 12000 });
   let payouts = paused;

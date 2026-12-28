@@ -16,6 +16,9 @@
     { id: "sync", label: "SYNC", href: "messages.html", feed: "#messagesNav", paths: ["M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"] },
     { id: "menu", label: "Menu", href: "feed.html?view=feed&menu=1", feed: ".mobile-menu-control", paths: ["M4 6h16", "M4 12h16", "M4 18h16"] }
   ];
+  // The seventh tab, only for an account that runs a Sigmund Server (ops-menu.js asks the server and keeps the answer): one tap to the band's own laptop.
+  const SERVER = { id: "server", label: "Sigmund Server", href: "sigmund-server.html", paths: ["M5 5h14v10H5Z", "M2 19h20"] };
+  const hasServer = () => { try { return localStorage.getItem("danzstak_has_server") === "1"; } catch { return false; } };
   // The one page -> tab map. Music HQ holds the musician tools; the Menu holds you, your people and your settings.
   const PAGE_TABS = {
     "feed.html": "mix", "": "mix",
@@ -62,14 +65,23 @@
   function render(nav) {
     nav.classList.add("ds-mobile-nav");
     nav.setAttribute("aria-label", t("DanzStak mobile navigation"));
-    nav.replaceChildren(...TABS.map(tab => {
-      const link = document.createElement("a");
-      link.href = tab.href; link.dataset.tab = tab.id; link.innerHTML = icon(tab.paths);
-      link.setAttribute("aria-label", t(tab.label)); link.title = t(tab.label);
-      return link;
-    }));
+    nav.replaceChildren(...TABS.map(linkFor));
+    server(hasServer(), nav);
     light(nav);
     return nav;
+  }
+  function linkFor(tab) {
+    const link = document.createElement("a");
+    link.href = tab.href; link.dataset.tab = tab.id; link.innerHTML = icon(tab.paths);
+    link.setAttribute("aria-label", t(tab.label)); link.title = t(tab.label);
+    return link;
+  }
+  function server(yes, nav = document.querySelector("nav.ds-mobile-nav[data-app-tabs]")) {
+    if (!nav) return;
+    const link = nav.querySelector('a[data-tab="server"]');
+    if (yes && !link) nav.querySelector('a[data-tab="menu"]').before(linkFor(SERVER));
+    if (!yes) link?.remove();
+    nav.classList.toggle("has-server", yes);
   }
 
   // On Mix the tabs open Mix's own screens (menu drawer, SYNC, Music HQ, Events) instead of reloading the page.
@@ -173,7 +185,7 @@
   }
   guardBack();
 
-  window.danzstakAppTabs = { TABS, PAGE_TABS, FEED_SCREENS, tabFor };
+  window.danzstakAppTabs = { server, TABS, PAGE_TABS, FEED_SCREENS, tabFor };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => void mount(), { once: true });
   else void mount();
 })();

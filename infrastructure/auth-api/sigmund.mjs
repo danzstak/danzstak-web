@@ -22,7 +22,8 @@ import { ownerKnowledge } from "./sigmund-owner-lessons.mjs";
 import { checkProfileFixes, cleanProfile, profileFixPlan, profileFixRequest } from "./sigmund-profile-fix.mjs";
 import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { DESK_RULE, LATER_RULE, LATER_SCHEMA, MANAGER_RULES, asksForWeek, cleanLater, laterDue, laterOld, localDay, withAsked } from "./sigmund-manager.mjs";
-import { CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
+import { BANTER_SCHEMA, BANTER_SYSTEM, banterSaid } from "./sigmund-banter.mjs";
+import { TALK_RULE, CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
 import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
 import { COMICS, asksAboutComics } from "./sigmund-comics.mjs";
@@ -38,7 +39,7 @@ import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmu
 import { extensionRule, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
-import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
+import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, checkPage, cleanNow, pageSchema, pageSystem } from "./sigmund-page.mjs";
 import { A_DAY, WEEK_SCHEMA, checkWeek, weekSystem } from "./sigmund-week.mjs";
 import { wordOffer, HOUSE_SUBJECTS, POSTS_SCHEMA, calendar, checkPosts, postsSystem, validZone } from "./sigmund-posts.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
@@ -79,6 +80,7 @@ export const RULES = [
   PUBLICIST_RULE,
   ...MANAGER_RULES,
   WRITING_RULE,
+  TALK_RULE,
   "You are Sigmund. Never say you are another AI or name the model or company behind you.",
   "About yourself: you played bass in The Gills, a band from the San Francisco Bay Area, and you host The Fishbowl Report with your sidekick Shredder (episodes on YouTube: https://www.youtube.com/@sfs-token). Say it when asked who you are, what you played or what show you host, and when a source titled 'The Fishbowl Report on YouTube' is given, cite it so they can watch; never add tours, records, members or episodes you weren't told.",
   "Indie creative work only: music, books, film and video, live performance of any kind, visual art, photography, design, fashion, crafts and making of every kind, stage work and crew of every kind (sound, lights, rigging, backline, stage management, production, unions such as IATSE), and the business of making and selling them, or using DanzStak. You are an artist through and through: every kind of art and every maker is yours to help. If the question is about none of these, say so in one friendly line and offer a question about the member's art or creative work instead.",
@@ -215,7 +217,7 @@ export const OFF_TOPIC = Object.freeze({
 // spent. Only a whole message that is one of these, with at most a short lead-in ("ok", "great") or his name; anything
 // more ("thanks, but what about my contract?", "thank you for the music") goes through the normal check.
 export const SMALL_TALK = Object.freeze({
-  thanks: Object.freeze({ en: "You're welcome. Good luck with it. I'm here when you need me.", it: "Prego. In bocca al lupo. Sono qui quando ti serve.", fr: "Avec plaisir. Bonne chance. Je suis là quand tu as besoin de moi.", es: "De nada. Mucha suerte. Aquí estoy cuando me necesites." }),
+  thanks: Object.freeze({ en: "Any time.", it: "Quando vuoi.", fr: "Quand tu veux.", es: "Cuando quieras." }),
   hello: Object.freeze({ en: "Hey! What are you working on?", it: "Ciao! A cosa stai lavorando?", fr: "Salut ! Tu travailles sur quoi ?", es: "¡Hola! ¿En qué estás trabajando?" }),
   bye: Object.freeze({ en: "See you. Good luck out there.", it: "A presto. In bocca al lupo.", fr: "À plus. Bonne chance pour la suite.", es: "Nos vemos. Mucha suerte." })
 });
@@ -617,7 +619,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -733,9 +735,9 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     try {
       const voice = goal === "gigs" ? "" : cleanVoice(ask.voice), about = goal === "move" ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || []) : "";
       const words = `<page-now>\n${fence(now) || "(nothing typed)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}${voice ? `\n<voice>\n${fence(voice)}\n</voice>` : ""}${want ? `\n<ask>\n${fence(want)}\n</ask>` : ""}`;
-      const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: PAGE_SCHEMA, maxTokens: 2500 });
+      const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: pageSchema(goal), maxTokens: 2500 });
       await addCost(costCents(result)).catch(() => {});
-      const page = checkPage(result.json, `${now}\n${kit}\n${about}\n${want}`); if (!page) throw new Error("no page words");
+      const page = checkPage(result.json, `${now}\n${kit}\n${about}\n${want}`, goal === "gigs"); if (!page) throw new Error("no page words");
       return reply(event, 200, { ...page, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
       log("sigmund page not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
@@ -755,7 +757,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     try {
       const about = ask.house === true ? `${/^[\p{L}\p{N}]{2,20}$/u.test(ask.word || "") ? `${wordOffer(ask.word)}\n\n` : ""}${HOUSE_SUBJECTS}\n\n${gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || [])}` : "", moment = clock(), voice = ask.house === true ? "" : cleanVoice(ask.voice);
       const words = `<when>\n${calendar(moment, ask.zone)}\n</when>\n<page-now>\n${fence(now) || "(nothing yet)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}${voice ? `\n<voice>\n${fence(voice)}\n</voice>` : ""}\n<ask>\n${fence(want)}\n</ask>`;
-      const result = await ai.complete({ purpose: "write", system: postsSystem(language, ask.house === true, files.length, ask.instagram === true), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: POSTS_SCHEMA, maxTokens: 3500 });
+      const result = await ai.complete({ purpose: "write", system: postsSystem(language, ask.house === true, files.length, ask.instagram === true, ask.wordsOnly === true), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: POSTS_SCHEMA, maxTokens: 3500 });
       await addCost(costCents(result)).catch(() => {}); const found = checkPosts(result.json, `${now}\n${kit}\n${about}\n${want}`, { now: moment, zone: ask.zone, pictures: files.length }); if (!found) throw new Error("no posts");
       if (voice || ask.house === true) found.voice = ""; return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
@@ -937,9 +939,11 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const history = cleanHistory(stored || body.history);
     // A thanks, hello or goodbye on its own: his short reply, no model and no question spent (owner 21 Dec).
     const small = Array.isArray(body.files) && body.files.length ? null : smallTalk(question, { talking: history.length > 0 });
-    if (small) {
-      if (memory) await memory.save(userId, question, small.answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
-      return reply(event, 200, { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
+    const live = small ? await banter({ question, history, timeZone: body.timeZone }) : null, danger = live?.kind === "danger"; // then it is no small talk: he answers in full
+    if (small && !danger) {
+      const answer = live?.say || small.answer;
+      if (memory) await memory.save(userId, question, answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
+      return reply(event, 200, { answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
     }
     const notes = memory ? await memory.notes(userId).catch(() => []) : [];
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
@@ -957,20 +961,33 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const room = await docs.take(userId, files.length, language);
       if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
     }
-    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files });
+    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger });
     if (out.status !== 200) {
       await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
       if (files.length) await docs.giveBack(userId, files.length);
-    }
+    } else if (out.data.smallTalk) { await addAsk(userId, -1).catch(() => {}); out.data.asksLeftToday = await asksLeft(userId); } // nor is a hello he recognised himself
     return reply(event, out.status, out.data);
+  }
+
+  // His own answer to a hello or to something that isn't his work (sigmund-banter.mjs); null when there is none, and then the fixed line stands. From half
+  // the day's money on, greetings get the fixed line, so they can't use up what real questions need.
+  async function banter({ question, history = [], timeZone, brain = null, charge = addCost, free = true }) {
+    if (!banterOn()) return null; // SIGMUND_BANTER=off puts the fixed lines back at once
+    try {
+      if (free && await spentToday() >= dailyCents / 2) return null; const ai = brain || await resolve(answerLlm || llm); if (!ai) return null;
+      const talk = history.map(turn => `${turn.role === "sigmund" ? "Sigmund" : "Member"}: ${fence(turn.text)}`).join("\n");
+      const got = await ai.complete({ purpose: "write", system: BANTER_SYSTEM, user: `${talk ? `<conversation>\n${talk}\n</conversation>\n` : ""}<now>\n${nowLine(clock(), memberTimeZone(timeZone))}\n</now>\n<said>\n${fence(question)}\n</said>`, schema: BANTER_SCHEMA, maxTokens: 300 });
+      await charge(costCents(got)).catch(() => {}); return banterSaid(got.json);
+    } catch (error) { log("sigmund banter failed", { reason: error?.name || "error" }); return null; }
   }
 
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
-  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null }) {
+  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null, danger = false }) {
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
-    const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
-    if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? await asksLeft(userId) : null } };
+    const small = files.length || danger ? null : smallTalk(question, { talking: history.length > 0 }), greeted = small ? await banter({ question, history, timeZone, brain, charge }) : null;
+    if (greeted?.kind === "danger") danger = true;
+    else if (small) return { status: 200, data: { answer: greeted?.say || small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? await asksLeft(userId) : null } };
     const say = words(language), ai = brain || await resolve(answerLlm || llm);
     if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
@@ -996,7 +1013,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const said = [question, history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""], needs = Array.isArray(classify.json?.courses) ? classify.json.courses : [];
       const writing = needs.includes("writing") || asksToWrite(question);
       const starting = needs.includes("start") || asksToStart(question), nextUp = starting && first && userId ? await first.next(userId).catch(() => null) : null;
-      const courses = [lockdownKnowledge(await lockdownLevel().catch(() => 0)), starting && startKnowledge(nextUp), (needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, (needs.includes("security") || said.some(asksAboutSafety)) && safetyKnowledge(), (needs.includes("life") || said.some(text => BAND_LIFE.test(text) || soundsInDanger(text))) && lifeKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
+      let courses = [lockdownKnowledge(await lockdownLevel().catch(() => 0)), starting && startKnowledge(nextUp), (needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, (needs.includes("security") || said.some(asksAboutSafety)) && safetyKnowledge(), (danger || needs.includes("life") || said.some(text => BAND_LIFE.test(text) || soundsInDanger(text))) && lifeKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
       // What's happening on DanzStak (SIGMUND-NOW): public news for anyone; the owner's numbers only for an owner.
       const happening = Boolean(siteNow) && (asksWhatsNew(question) || classify.json?.now === true);
       // The open calls themselves, for a question about them or the short one after it ("and in Canada?").
@@ -1014,7 +1031,10 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (!happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
         await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
-        return { status: 200, data: { answer: OFF_TOPIC[helpLanguage(language)], sources: [], offTopic: true, asksLeftToday: await left() } };
+        const live = await banter({ question, history, timeZone, brain, charge, free: false });
+        // The sorter can be wrong: when he hears a real question about the work, it gets a real answer below.
+        if (live?.kind === "danger") courses = lifeKnowledge();
+        else if (live?.kind !== "work") return { status: 200, data: { answer: live?.say || OFF_TOPIC[helpLanguage(language)], sources: [], ...(live?.kind === "social" ? { smallTalk: true } : { offTopic: true }), asksLeftToday: await left() } };
       }
       let webItems = [];
       // Sigmund surfs the web (owner 2026-12-08): a question that isn't a DanzStak how-to is searched even when the

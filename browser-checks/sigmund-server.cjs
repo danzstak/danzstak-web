@@ -26,6 +26,7 @@ async function phone(browser, width, lang) {
       if (body.action === "code") return reply({ ...state, code: "K7MP4RWX", until: ago(-600) });
       if (body.action === "stop") state = { ...state, state: "stopping", on: false, by: "phone", at: ago(0), rev: 5 };
       if (body.action === "start") state = { ...state, state: "on", on: true, at: ago(0), rev: 6 };
+      if (["posts-back", "posts-leave"].includes(body.action)) state = { ...state, posts: null };
       if (body.action === "remove") state = { ...NONE, list }; return reply(state);
     }
     return url.origin === base ? serve(route, path.join(process.cwd(), decodeURIComponent(url.pathname))) : route.abort();
@@ -41,9 +42,13 @@ async function phone(browser, width, lang) {
   await next({ ...state, state: "stopped" }, say("stopLine")); await shot("stopped"); await tap(say("start")); await has(say("onLine"));
   await next({ ...ON, state: "checking", seenAt: ago(30) }, say("checkLine")); await shot("checking"); await next({ ...ON, state: "offline", seenAt: ago(900) }, say("offPhone")); await shot("offline"); await next({ ...ON, state: "offline", on: false, seenAt: ago(900) }, say("noAnswer"));
   await next({ ...ON, closed: true }, say("closedLine")); await next({ ...ON, state: "held", by: "himself" }, say("heldLine")); await shot("held"); assert.equal(await page.getByRole("button", { name: say("start"), exact: true }).count(), 0, `${label}: only DanzStak lifts it`);
+  // One Stop: while his posts are still coming off he doesn't say that nothing goes out; what isn't his is said; started again he asks once.
+  const off = { ...ON, state: "stopped", on: false }; await next({ ...off, posts: { held: 0, left: 0, working: true } }, say("postsWait")); assert.equal(await page.locator("#srvMain", { hasText: say("stopLine") }).count(), 0, `${label}: not said before it is true`);
+  await next({ ...off, posts: { held: 2, left: 1, working: false } }, say("postsLeft1")); assert.equal(await page.locator("#srvMain", { hasText: say("stopLine") }).count(), 0, `${label}: one still goes up`); await has(say("postsKeptN", { n: 2 })); await shot("posts-off"); assert.equal(await page.getByRole("button", { name: say("backN"), exact: true }).count(), 0, `${label}: asked only once he is started`);
+  await next({ ...ON, rev: 7, posts: { held: 1, left: 0, working: false } }, say("held1")); await tap(say("leave1")); await page.locator("#srvMain", { hasText: say("held1") }).waitFor({ state: "detached" }); await next({ ...ON, rev: 8, posts: { held: 2, left: 0, working: false } }, say("heldN", { n: 2 })); await shot("posts-ask"); await tap(say("backN")); await page.locator("#srvMain", { hasText: say("heldN", { n: 2 }) }).waitFor({ state: "detached" });
   await next({ ...ON, rev: 9 }, say("onLine")); const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor); await tap(say("light")); assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), before, `${label}: day and night`); await shot("other-light");
   await tap(say("remove")); assert.equal(posts.filter(one => one.action === "remove").length, 0, `${label}: one tap removes nothing`); await tap(say("removeAgain")); await has(say("newTitle"));
-  assert.deepEqual(posts, [{ action: "code" }, { action: "stop" }, { action: "start", rev: 5 }, { action: "remove" }]);
+  assert.deepEqual(posts, [{ action: "code" }, { action: "stop" }, { action: "start", rev: 5 }, { action: "posts-leave" }, { action: "posts-back", language: lang }, { action: "remove" }]);
   // His icon: the phone's own steps, once, and nothing about it when he was opened from his icon.
   assert.equal(await page.getByRole("button", { name: say("home"), exact: true }).count(), 0, `${label}: only on a phone he can sit on`);
   const android = await browser.newContext({ viewport: { width, height: 780 }, hasTouch: true, isMobile: true, serviceWorkers: "block", userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" }); let code = 200; await android.addInitScript(([name, inside]) => { try { localStorage.setItem("danzstak_language", name); } catch {} const real = matchMedia; window.matchMedia = query => /standalone/.test(query) ? { matches: inside, addEventListener() {} } : real.call(window, query); }, [lang, true]);
@@ -65,7 +70,7 @@ async function laptop(browser, width, lang) {
   const shot = name => ["en", "it"].includes(lang) ? page.screenshot({ path: path.join(output, `laptop-${name}-${width}-${lang}.png`) }) : null;
   await has(say("pairTitle")); await fits(page, label); await page.fill("#code", "k7mp-4rwx"); await shot("pair"); await press("pair"); await has(say("wrong")); assert.equal(await page.inputValue("#code"), "k7mp-4rwx", `${label}: what they typed stays`);
   for (const [answer, key] of [["signal", "noNet"], ["vault", "noVault"], ["closed", "closedNow"]]) { await page.evaluate(value => { window.said = value; }, answer); await press("pair"); await has(say(key)); }
-  await be({ state: "on", band: "Demo Band", at: ago(600), list }, "onLine"); await shot("on"); await press("stop"); await has(say("stopLine")); await shot("stopped"); await press("start"); await has(say("onLine"));
+  await be({ state: "on", band: "Demo Band", at: ago(600), list }, "onLine"); await press("stop"); await has(say("stopLaptop")); await shot("stopped"); await press("start"); await has(say("onLine")); await shot("on");
   await be({ starts: false }, "startOff"); await shot("not-at-start"); await press("startOn"); await page.locator("#main", { hasText: say("startOff") }).waitFor({ state: "detached", timeout: 8000 });
   await be({ state: "waiting" }, "waitLine"); await be({ state: "offline" }, "offLaptop"); await shot("offline"); await be({ state: "closed" }, "closedLine"); await be({ state: "held", by: "himself" }, "heldLine"); await shot("held"); assert.equal(await page.locator("#main button").count(), 0, `${label}: only DanzStak lifts it`);
   await be({ state: "pair", band: "", removed: true, list: [] }, "removed"); assert.deepEqual(await page.evaluate(() => window.asked.map(one => one[0])), ["pair", "pair", "pair", "pair", "stop", "start", "startup"]); assert.deepEqual(errors, [], label); await context.close();

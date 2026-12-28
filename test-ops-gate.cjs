@@ -8,8 +8,9 @@ const fs = require("node:fs");
   const O = await import("./infrastructure/auth-api/ops.mjs");
   const origin = "https://danzstak.com";
   let reads = 0, ownerCalls = 0, clock = Date.parse("2026-12-06T12:00:00Z");
-  const sessions = { owner: "11111111-1111-4111-8111-111111111111", member: "22222222-2222-4222-8222-222222222222" };
+  const sessions = { owner: "11111111-1111-4111-8111-111111111111", member: "22222222-2222-4222-8222-222222222222", band: "33333333-3333-4333-8333-333333333333" };
   const ops = O.createOps({
+    hasServer: userId => userId === sessions.band,
     authenticate: async event => event.who ? { userId: sessions[event.who] } : null,
     ownerSubs: async () => { ownerCalls += 1; return [sessions.owner]; },
     corsHeaders: () => ({ "content-type": "application/json" }), allowedOrigins: new Set([origin]),
@@ -39,6 +40,8 @@ const fs = require("node:fs");
   assert.deepEqual([response.statusCode, body(response)], [200, { owner: false }]);
   response = await call("/ops/me", "owner");
   assert.deepEqual([response.statusCode, body(response)], [200, { owner: true }], "the Menu row learns only yes or no");
+  response = await call("/ops/me", "band");
+  assert.deepEqual(body(response), { owner: false, server: true }, "an account with a Sigmund Server learns that, and nothing else");
   assert.ok(!response.body.includes(sessions.owner), "the owner list never leaves");
 
   response = await call("/ops/summary", "owner");

@@ -1,0 +1,22 @@
+# 92. Sigmund's window on the laptop
+
+Owner, 28 Dec 2026: "the server is crap its to html and grade school coding", "You can do better", and, to the drawing: "Build this window".
+Status: built 28 Dec 2026, waiting for the owner's OK of the words, the update and the new app (0.3.0). Not tried yet: a real Page, a real answer, the owner's own laptop.
+
+## What it is
+Left: his face, the band, this week's posts, More, Stop. Middle: the post he is making, big. Right: the talk, and one box: "Tell me, or drop a photo".
+He says one next thing. The band drops a photo; it is straightened and lit right there (`photo-fix.js`) and shown. He asks the card's one question. The answer becomes the post, typed under the photo. "Yes, post it" puts that one post up; "Change it", or a word in the talk, changes it. No photo: "Words only".
+Stopped, no signal, closed, or "this isn't the band": the plain page as before. Setting him up: the same nine screens.
+
+## How it works
+- `assets/sigmund-server-desk.js` and `.css`: the window, shared by the laptop and the phone page. It never calls the web itself: on the laptop it asks the app (`invoke("work")`), on the phone the page (`POST /machine { action: work, job }`).
+- `Link::work` (Rust) keeps the key, passes a short list of fields on, and does nothing without a fresh yes to work. Looking is allowed while he is stopped.
+- `POST /machine/work` (`sigmund-machine.mjs`): the laptop's key; on, set up, not held, not locked down. `sigmund-bench.mjs` passes on the week of posts (`post-week.mjs`), one photo, and a question. No other Facebook action can be reached from a laptop.
+- The band is passed on inside the server with a symbol no request can carry. DanzStak's own account can't ask its office questions from a laptop.
+- "Change it" in the talk is a new field, `change`, in the week's `write`.
+
+## Not in it
+Clips, Instagram, who took the photo, more than one photo in a post. The talk is not kept when the window closes.
+
+## Checks
+`test-sigmund-window.cjs`, `browser-checks/sigmund-window.cjs`, `cargo test -p sigmund-link`, and the real app on real Windows (`apps/sigmund-server/test/on-windows.cjs`).
