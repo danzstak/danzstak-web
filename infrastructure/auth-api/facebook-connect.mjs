@@ -11,7 +11,7 @@ import { INTRO_MOST } from "./sigmund-page.mjs";
 import { createInstagram } from "./instagram-posts.mjs";
 import { MESSAGE_SCOPE, createCommentMessages } from "./comment-messages.mjs";
 import { createHousePage } from "./house-page.mjs";
-import { HELD, HOLDERS, createPostsHeld } from "./posts-held.mjs";
+import { HELD, HOLDERS, OUT, createPostsHeld } from "./posts-held.mjs";
 import { createPostWeek } from "./post-week.mjs";
 import { GIG_CARD, POSTS_KEY, POST_ACTIONS, createPosts, houseName } from "./facebook-posts.mjs";
 
@@ -83,8 +83,12 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
 
   async function connect(event) {
     const userId = await authenticate(event); if (!userId) return go("https://api.danzstak.com/auth/login?next=%2Ffacebook-page.html"); const app = await keys(userId); if (!app) return go(HOME);
-    const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES, ...(event.queryStringParameters?.instagram === "1" ? { instagram: true } : {}) });
-    return go(`${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: [...SCOPES, ...(event.queryStringParameters?.instagram === "1" ? IG_SCOPES : []), ...(event.queryStringParameters?.messages === "1" ? [MESSAGE_SCOPE] : [])].join(","), auth_type: "rerequest" })}`);
+    const asked = event.queryStringParameters || {}; return go(await dialog(userId, app, { instagram: asked.instagram === "1", messages: asked.messages === "1" }));
+  }
+  // Facebook's sign-in, for this member only and for ten minutes. fresh: they said yes to clearing what they ticked before.
+  async function dialog(userId, app, { instagram = false, messages = false, fresh = false } = {}) {
+    const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES, ...(instagram ? { instagram } : {}), ...(messages ? { messages } : {}), ...(fresh ? { fresh } : {}) });
+    return `${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: [...SCOPES, ...(instagram ? IG_SCOPES : []), ...(messages ? [MESSAGE_SCOPE] : [])].join(","), auth_type: "rerequest" })}`;
   }
   // A Page that a business owns can be missing from that list although the member ticked it (Meta since v17, unless the app may manage the whole business, which
   // Sigmund never asks for). The sign-in itself says which Pages were ticked; those are read one by one. What can't be read stays out; only numbers are logged.
@@ -102,6 +106,10 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     try {
       const first = await graph("/oauth/access_token", { params: { client_id: app.appId, redirect_uri: CALLBACK, client_secret: app.appSecret, code: said.code } });
       const long = await graph("/oauth/access_token", { params: { grant_type: "fb_exchange_token", client_id: app.appId, client_secret: app.appSecret, fb_exchange_token: first.access_token } });
+      // Facebook gives back the Pages ticked the first time and doesn't ask about the others (owner 28 Dec 2026: "i should be able to log all the way in and select the
+      // account"). Taking the permission back makes the next sign-in the first one again (Meta's reference, "Permissions", deleting). It ends every connection made with
+      // that Facebook login, so it happens only after the button that says so, and what is kept here goes with it.
+      if (asked.fresh) { await graph("/me/permissions", { method: "DELETE", app, token: long.access_token }); for (const key of [PAGE_KEY, PLAN_KEY, POSTS_KEY]) await store.take(userId, key); return go(await dialog(userId, app, { instagram: asked.instagram, messages: asked.messages })); }
       const { data: listed = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } }), data = [...listed, ...await ticked(app, long.access_token, listed)];
       // Private messages only when Facebook itself says they were allowed.
       const allowed = (await graph("/me/permissions", { app, token: long.access_token }).catch(() => ({}))).data, talks = Array.isArray(allowed) && allowed.some(item => item?.permission === MESSAGE_SCOPE && item.status === "granted");
@@ -183,6 +191,8 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     try {
       if (ask.action === "status") return reply(event, 200, await status(userId, app));
       if (ask.action === "pick") { const kept = await store.get(userId, PAGE_KEY), page = kept?.until > clock() && kept.choices?.find(item => item.id === ask.id); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, page); return reply(event, 200, await status(userId, app)); }
+      // Clears what was ticked at Facebook and asks again. Asked for on the page itself, never by a link from somewhere else, and not while posts wait on the Page.
+      if (ask.action === "fresh") { const kept = await store.get(userId, PAGE_KEY); if ((await store.list(userId, OUT)).some(({ value }) => Number(value?.at) > clock())) return reply(event, 409, { error: "Posts are still planned on this Page. Press Stop on the Sigmund Server page first, so I take them off. Then try again." }); return reply(event, 200, { url: await dialog(userId, app, { fresh: true, instagram: Boolean(kept?.instagram || kept?.wanted), messages: Boolean(kept?.messages) }) }); }
       if (ask.action === "sure") { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, { ...kept, sure: true }); return reply(event, 200, await status(userId, app)); }
       // Stopped: nothing new goes out. Planning, writing and taking back go on.
       if ((["apply", "schedule", "move"].includes(ask.action) || ask.action === "held" && ask.do === "back" || ask.action === "week" && ask.do === "yes") && await stopped(userId)) return reply(event, 423, { error: "I'm stopped, so I post nothing. Start me again on the Sigmund Server page.", code: "STOPPED" });
