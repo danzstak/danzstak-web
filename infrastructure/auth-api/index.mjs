@@ -588,6 +588,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   openCalls: stageOpenCalls, gigs: postedGigs,
   onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId),
   lockdownLevel: () => lockdown.lockdownLevel(),
+  signupOpen: async () => (await signupCap.status()).open === true,
   accountCreatedAt: async userId => { const made = (await opsUserBy(`sub = "${userId}"`))?.UserCreateDate; return made ? new Date(made).toISOString() : ""; },
   // Open the box: what this member has, for the one next job (sigmund-first-job.mjs).
   firstJob: {
