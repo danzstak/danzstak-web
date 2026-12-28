@@ -661,7 +661,7 @@ const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
   ...examObjects, log: (message, details) => console.log(message, details)
 }));
-const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), ...examObjects })); // his teacher's lines for the one door
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), ...examObjects })); // his teacher's lines for the one door
 const modelTest = () => event => (event.turns ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
