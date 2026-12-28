@@ -85,10 +85,10 @@ export function createSigmundSetup({ store, key, find, epks, startEpk, connected
   async function act(userId, body, band = "") {
     const row = await get(userId) || blank(), ask = String(body.do || "");
     if (ask === "read") { await read(userId, row); return ""; }
-    if (ask === "again") { if (body.turn !== row.turn) return "CHANGED"; return await save(userId, { key, rev: row.rev }, { ...blank(), turn: row.turn + 1, days: row.days || {}, sent: row.sent || [], again: true }) ? "" : "CHANGED"; }
+    if (ask === "again") { if (body.turn !== row.turn) return "CHANGED"; return await save(userId, { key, rev: row.rev }, { ...blank(), name: row.name || "", turn: row.turn + 1, days: row.days || {}, sent: row.sent || [], again: true }) ? "" : "CHANGED"; }
     if (body.turn !== row.turn || body.step !== row.step) return "CHANGED"; if (!ASKS[row.step]?.includes(ask)) return "BAD";
     const go = async change => await save(userId, row, { bad: false, ...change, turn: row.turn + 1 }) ? "" : "CHANGED";
-    if (ask === "back") return go({ step: row.step - 1, ...(row.step === 3 ? { lease: 0 } : {}) });
+    if (ask === "back") return go(row.step === 2 && row.at > 0 ? { at: row.at - 1 } : { step: row.step - 1, ...(row.step === 3 ? { lease: 0 } : {}) });
     if (ask === "name") {
       const name = line(body.value, 80); if (squash(name).length < 1) return "EMPTY"; if (row.acts && row.name === name) return go({ step: 2, at: 0 });
       const days = count(row, "looks"); if (!days) return "ENOUGH"; const acts = await find.acts(name).catch(() => []);

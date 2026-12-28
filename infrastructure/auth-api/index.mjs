@@ -9240,7 +9240,7 @@ async function hourly() {
   let pickup = null;
   if (!held) try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  await looked; await heeded; await ownPage;
+  await looked; await ownPage; await heeded;
   return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).

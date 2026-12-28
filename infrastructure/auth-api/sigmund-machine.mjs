@@ -132,7 +132,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
   async function told(userId, now, problem) {
     const level = await lockdownLevel(), held = Boolean(now.held), on = Boolean(now.on?.on) && !held;
     // work: the only word that lets anything leave the laptop, good for one minute. Never before the band has set him up.
-    return { band: bandOf(now), on, held, closed: level >= 2, work: on && level < 2 && Boolean(now.setup?.doneAt), rev: now.on?.rev || 0, by: held ? "himself" : now.on?.by || "", at: now.held?.at || now.on?.at || "", next: BEAT_S, list: await list(userId), setup: await setupOf(userId, now), ...(problem ? { problem } : {}) };
+    return { band: bandOf(now), on, held, closed: level >= 2, work: on && level < 2 && Boolean(now.setup?.doneAt), rev: now.on?.rev || 0, by: held ? "himself" : now.on?.by || "", at: now.held?.at || now.on?.at || "", next: on && flow && !now.setup?.seen ? 3 : BEAT_S, list: await list(userId), setup: await setupOf(userId, now), ...(problem ? { problem } : {}) };
   }
   async function laptopSetup(event, body) { const known = await laptopOf(event); if (!known) return [401, { code: "REMOVED" }]; const problem = await setUp(known.userId, body); return [200, await told(known.userId, await load(known.userId), problem)]; }
 

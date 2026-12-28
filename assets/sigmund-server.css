@@ -40,3 +40,47 @@
 .srv-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--hl); }
 @media (max-width: 420px) { .srv-list li { grid-template-columns: 1fr; gap: 0; } }
 @media (min-width: 900px) { .srv-main { padding-top: 32px; } }
+/* Setting him up, nine screens (docs/tasks/89-sigmund-server-setup.md). */
+.srv-steps { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.srv-steps > .srv-mono { flex: none; }
+.srv-bars { display: flex; flex: 1; gap: 3px; min-width: 0; }
+.srv-bars i { flex: 1; height: 6px; background: var(--hl); }
+.srv-bars i.is-done { background: var(--acc); }
+.srv-bars i.is-now { background: var(--ink); }
+.srv-btn.srv-stop { flex: none; min-height: 44px; padding: 8px 18px; border-color: #dc2626; background: #dc2626; color: #fff; font-size: 16px; }
+.srv-setup[aria-busy] .srv-btn:not(.srv-stop) { opacity: .55; }
+.srv-text input, .srv-text textarea { display: block; width: 100%; min-height: 52px; margin-top: 6px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 0; background: var(--sf); color: var(--ink); font: 500 18px/1.4 Archivo, "Segoe UI", system-ui, sans-serif; letter-spacing: 0; text-transform: none; resize: vertical; }
+.srv-text input::placeholder, .srv-text textarea::placeholder { color: var(--mut); opacity: 1; }
+.srv-text .srv-mono { display: block; margin-top: 4px; font-weight: 400; overflow-wrap: anywhere; }
+.srv-form { max-width: 640px; }
+.srv-form .srv-field { max-width: none; }
+.srv-card { max-width: 640px; margin: 0 0 18px; padding: 16px; border: 2px solid var(--ink); background: var(--sf); overflow-wrap: anywhere; }
+.srv-card p { margin: 0 0 12px; }
+.srv-card p.srv-big { font-weight: 800; font-size: 24px; line-height: 1.2; }
+.srv-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 700; }
+.srv-pair { display: flex; gap: 12px; max-width: 640px; }
+.srv-pair .srv-btn { flex: 1; min-height: 64px; font-size: 20px; }
+.srv-wide { display: flex; width: 100%; max-width: 640px; margin-bottom: 12px; }
+.srv-setup > .srv-btn, .srv-setup > a.srv-btn { display: flex; width: fit-content; min-width: 104px; justify-content: center; }
+.srv-setup > .srv-btn--go { width: 100%; max-width: 420px; }
+.srv-setup > .srv-wide { width: 100%; max-width: 640px; }
+.srv-setup > .srv-back { margin-top: 16px; }
+.srv-plan .srv-btn { display: flex; width: fit-content; margin-top: 12px; }
+.srv-setup > .srv-list { max-width: 640px; margin-bottom: 18px; }
+.srv-setup .srv-list li { grid-template-columns: 1fr auto; }
+.srv-setup time + span, .srv-plan time + span { min-width: 0; }
+.srv-setup section .srv-list li { grid-template-columns: 5.5em 1fr; }
+.srv-card .srv-list li { grid-template-columns: 8.5em 1fr; }
+.srv-good { color: var(--on); }
+.srv-asks li { align-items: center; }
+.srv-asks strong { display: block; }
+.srv-asks span { margin: 0; }
+.srv-pick { display: flex; gap: 8px; }
+.srv-pick .srv-btn { padding: 8px 14px; }
+.srv-pick .srv-btn[aria-pressed="true"] { border: 2px solid var(--ink); background: var(--ink); color: var(--bg); }
+.srv-modes { display: grid; gap: 12px; max-width: 900px; margin-bottom: 18px; }
+.srv-mode { display: flex; flex-direction: column; justify-content: flex-start; padding: 16px; border: 2px solid var(--hl); background: var(--sf); color: var(--ink); font: 400 16px/1.45 Archivo, "Segoe UI", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.srv-mode strong { display: block; margin-bottom: 4px; font-size: 20px; }
+.srv-mode[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 2px var(--acc); }
+@media (max-width: 420px) { .srv-setup .srv-asks li { grid-template-columns: 1fr; gap: 8px; } .srv-card .srv-list li { grid-template-columns: 1fr; gap: 0; } }
+@media (min-width: 700px) { .srv-modes { grid-template-columns: 1fr 1fr; } }

@@ -59,6 +59,8 @@ pub struct Answer {
     pub at: String,
     pub next: u64,
     pub list: Vec<Line>,
+    /// The nine screens of setting him up (spec 89), as DanzStak sent them. The app only passes them to the window.
+    pub setup: Value,
 }
 
 /// What the window shows. `state` is one word; the window has the sentences.
@@ -71,6 +73,7 @@ pub struct Shown {
     pub list: Vec<Line>,
     /// This laptop was taken off from the phone.
     pub removed: bool,
+    pub setup: Value,
 }
 
 #[derive(Debug, PartialEq)]
@@ -84,6 +87,9 @@ pub enum Paired {
 
 /// One question, worked out under the lock and sent without it, so Stop never waits for the network.
 pub struct Ask {
+    /// Which question this is. An answer that comes in after a later one's is old news.
+    n: u64,
+    path: &'static str,
     key: String,
     body: Value,
     stop: bool,
@@ -91,7 +97,7 @@ pub struct Ask {
 
 impl Ask {
     pub fn send(&self, net: &dyn Net) -> Option<(u16, Value)> {
-        net.post("/machine/beat", Some(&self.key), &self.body)
+        net.post(self.path, Some(&self.key), &self.body)
     }
 }
 
@@ -106,12 +112,14 @@ pub struct Link {
     heard: Option<Instant>,
     start: Option<u64>,
     removed: bool,
+    asked: u64,
+    taken: u64,
 }
 
 impl Link {
     pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str) -> Self {
         let (key, kept) = (vault.get(), disk.load());
-        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), answer: None, heard: None, start: None, removed: false }
+        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0 }
     }
 
     pub fn paired(&self) -> bool {
@@ -145,7 +153,7 @@ impl Link {
         }
     }
 
-    pub fn ask(&self) -> Option<Ask> {
+    pub fn ask(&mut self) -> Option<Ask> {
         let key = self.key.clone()?;
         let mut body = json!({ "version": self.version, "boot": self.boot });
         if self.kept.stop {
@@ -153,7 +161,21 @@ impl Link {
         } else if let Some(rev) = self.start {
             body["start"] = json!(rev);
         }
-        Some(Ask { key, body, stop: self.kept.stop })
+        self.asked += 1;
+        Some(Ask { n: self.asked, path: "/machine/beat", key, body, stop: self.kept.stop })
+    }
+
+    /// One answer from the band while he is set up. Only these four words go along, whatever the window sends, and none while he is stopped.
+    pub fn tell(&mut self, answer: &Value) -> Option<Ask> {
+        let key = self.key.clone().filter(|_| !self.kept.stop)?;
+        let mut body = json!({});
+        for word in ["do", "step", "turn", "value"] {
+            if let Some(value) = answer.get(word) {
+                body[word] = value.clone();
+            }
+        }
+        self.asked += 1;
+        Some(Ask { n: self.asked, path: "/machine/setup", key, body, stop: false })
     }
 
     /// Takes the answer in. Returns how many seconds to wait before the next question.
@@ -171,6 +193,10 @@ impl Link {
                 } else if ask.body.get("start").is_some() {
                     self.start = None;
                 }
+                if ask.n < self.taken {
+                    return QUICKEST;
+                }
+                self.taken = ask.n;
                 let wait = answer.next.clamp(QUICKEST, SLOWEST);
                 self.answer = Some(answer);
                 self.heard = Some(now);
@@ -242,7 +268,7 @@ impl Link {
             "on"
         };
         let own = self.kept.stop && !a.held;
-        Shown { state, band: a.band, by: if own { "laptop".into() } else { a.by }, at: if own { String::new() } else { a.at }, list: a.list, removed: self.removed }
+        Shown { state, band: a.band, by: if own { "laptop".into() } else { a.by }, at: if own { String::new() } else { a.at }, list: a.list, removed: self.removed, setup: a.setup }
     }
 }
 
@@ -378,6 +404,25 @@ mod tests {
         // A late answer to the old key changes nothing.
         l.take(&ask, says(true, 9), now);
         assert!(!l.may_work(now));
+    }
+
+    #[test]
+    fn the_bands_answers_go_out_with_the_key_and_old_news_is_dropped() {
+        let (b, now) = (Box1::default(), Instant::now());
+        assert!(link(&b).tell(&json!({ "do": "name" })).is_none(), "not linked");
+        let mut l = on(&b, now);
+        let slow = l.tell(&json!({ "do": "read", "step": 3, "turn": 4, "stop": true, "start": 9 })).unwrap();
+        assert_eq!((slow.path, &slow.body), ("/machine/setup", &json!({ "do": "read", "step": 3, "turn": 4 })));
+        let beat = l.ask().unwrap();
+        l.take(&beat, Some((200, json!({ "on": true, "setup": { "step": 2 } }))), now);
+        l.take(&slow, Some((200, json!({ "on": true, "setup": { "step": 3 } }))), now);
+        assert_eq!(l.shown(now).setup, json!({ "step": 2 }), "the later question's answer stays");
+        // Stop while an answer is on its way: he stays stopped, and says nothing more for the band.
+        let last = l.tell(&json!({ "do": "next" })).unwrap();
+        l.stop();
+        l.take(&last, Some((200, json!({ "on": true, "work": true, "setup": { "step": 4 } }))), now);
+        assert!(!l.may_work(now) && l.shown(now).state == "stopped" && l.tell(&json!({ "do": "next" })).is_none());
+        assert_eq!(l.ask().unwrap().body["stop"], json!(true));
     }
 
     #[test]

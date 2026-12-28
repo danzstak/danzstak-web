@@ -29,4 +29,4 @@ Owner, 28 Dec 2026: "Start the Windows app". The plan he approved the day before
 ## Before anyone outside gets it
 - **Signing** ($9.99 a month, not bought): until then Windows shows a blue warning before it installs.
 - **Updating himself:** only with signing, when he is idle, with a way back to the version before. Stop keeps working.
-- "This isn't the band" from a reply by email comes with his daily work (step 5). Until then a person presses it in Admin.
+- "This isn't the band" from a reply by email: built with step 3 ([89](89-sigmund-server-setup.md)). A person can still press it in Admin.

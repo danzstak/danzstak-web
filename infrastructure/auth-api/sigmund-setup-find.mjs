@@ -9,13 +9,15 @@ const https = value => { try { const url = new URL(String(value || "")); return 
 const kindOf = value => /single/i.test(value) ? "single" : /\bep\b/i.test(value) ? "ep" : "album";
 const newest = records => [...records].sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
+// Apple files some acts under a book or a show ("Fantasy Short Stories"). That says nothing about how they sound.
+const sound = genre => /stor(y|ies)|book|novel|fiction|romance|podcast|spoken|comedy|tv|movie|film|education|^music$/i.test(genre || "") ? "" : String(genre || "").slice(0, 60);
 // Other acts have the same name, so every page that carries exactly this name is a card of its own. Deezer and Apple count as one act when they share a record.
 export async function findActs(name, { fetchJson }) {
   const want = squash(name), quiet = url => fetchJson(url).catch(() => null), term = encodeURIComponent(String(name).slice(0, 80)); if (want.length < 2) return [];
   const [deezer, apple, mixcloud] = await Promise.all([quiet(`https://api.deezer.com/search/artist?q=${term}&limit=25`), quiet(`https://itunes.apple.com/search?term=${term}&entity=musicArtist&limit=25`), quiet(`https://api.mixcloud.com/search/?q=${term}&type=user&limit=20`)]);
   const acts = [...await Promise.all([
     ...list(deezer?.data).filter(item => squash(item?.name) === want && /^\d+$/.test(String(item.id))).slice(0, 4).map(async item => { const records = recordsOf((await quiet(`https://api.deezer.com/artist/${item.id}/albums?limit=50`))?.data); return { site: "Deezer", name: clip(item.name, 80), links: [`https://www.deezer.com/artist/${item.id}`], records, fans: Number(item.nb_fan) || 0 }; }),
-    ...list(apple?.results).filter(item => squash(item?.artistName) === want && Number.isSafeInteger(item.artistId)).slice(0, 4).map(async item => { const records = recordsOf((await quiet(`https://itunes.apple.com/lookup?id=${item.artistId}&entity=album&limit=50`))?.results); return { site: "Apple Music", name: clip(item.artistName, 80), genre: clip(item.primaryGenreName, 40), links: [https(String(item.artistLinkUrl || "").replace(/\?.*$/, "")) || `https://music.apple.com/artist/${item.artistId}`], records, fans: 0 }; })
+    ...list(apple?.results).filter(item => squash(item?.artistName) === want && Number.isSafeInteger(item.artistId)).slice(0, 4).map(async item => { const records = recordsOf((await quiet(`https://itunes.apple.com/lookup?id=${item.artistId}&entity=album&limit=50`))?.results); return { site: "Apple Music", name: clip(item.artistName, 80), genre: sound(item.primaryGenreName), links: [https(String(item.artistLinkUrl || "").replace(/\?.*$/, "")) || `https://music.apple.com/artist/${item.artistId}`], records, fans: 0 }; })
   ]), ...await Promise.all(list(mixcloud?.data).filter(item => (squash(item?.name) === want || squash(item?.username) === want) && /^[\w-]{2,64}$/.test(item?.username || "")).slice(0, 2).map(async item => { const more = await quiet(`https://api.mixcloud.com/${item.username}/`); return { site: "Mixcloud", name: clip(item.name || item.username, 80), place: [more?.city, more?.country].map(part => clip(part, 40)).filter(Boolean).join(", "), links: [`https://www.mixcloud.com/${item.username}/`], records: [], mixes: Number(more?.cloudcast_count) || 0, fans: Number(more?.follower_count) || 0 }; }))];
   const out = [];
   for (const act of acts) {

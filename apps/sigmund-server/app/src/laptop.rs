@@ -28,7 +28,9 @@ impl Net for Api {
         if let Some(key) = key {
             request = request.header("authorization", format!("Bearer {key}"));
         }
-        let mut answer = request.send_json(body).ok()?;
+        // Reading up on the band takes DanzStak up to half a minute; everything else answers at once.
+        let wait = if path == "/machine/setup" { 35 } else { 15 };
+        let mut answer = request.config().timeout_global(Some(Duration::from_secs(wait))).build().send_json(body).ok()?;
         let status = answer.status().as_u16();
         Some((status, answer.body_mut().with_config().limit(256 * 1024).read_json().unwrap_or(Value::Null)))
     }
