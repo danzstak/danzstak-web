@@ -6,7 +6,7 @@
 //   { facebook: { action } }: plan (writes, changes nothing), schedule (after the Yes, once), coming, move, cancel, voice (how the member sounds: theirs to change or empty)
 import { fitsInstagram } from "./instagram-posts.mjs";
 import { VOICE_KEY, VOICE_MOST, cleanVoice } from "./sigmund-voice.mjs";
-import { LATEST, PHOTO_FIRST, POSTS_MOST, POST_WORDS, SOONEST, validZone, wordsOnly } from "./sigmund-posts.mjs";
+import { LATEST, PHOTO_OR_TYPED, POSTS_MOST, POST_WORDS, SOONEST, validZone, wordsOnly } from "./sigmund-posts.mjs";
 
 export const POSTS_KEY = "FACEBOOK#POSTS", GIG_CARD = "https://danzstak.com/gigs.html?src=facebook";
 export const POST_ACTIONS = Object.freeze(["plan", "schedule", "coming", "move", "cancel", "voice"]);
@@ -36,13 +36,13 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
   async function plan(event, userId, page, call, body, language) {
     if (!validZone(body.zone)) return reply(event, 400, { error: "Unknown time zone." }); const keys = Array.isArray(body.files) ? body.files.slice(0, 3).map(String) : [], house = page.house === true, bare = !house && !keys.length;
     // Media first: no photo and no "words only" gets one line back, and no question is spent.
-    if (bare && !wordsOnly(body.want)) return reply(event, 200, { plan: "", say: PHOTO_FIRST[language] || PHOTO_FIRST.en, posts: [], voice: await voiceOf(userId), learned: false });
+    if (bare && !wordsOnly(body.want)) return reply(event, 200, { plan: "", say: PHOTO_OR_TYPED[language] || PHOTO_OR_TYPED.en, posts: [], voice: await voiceOf(userId), learned: false });
     const seen = await seenOf(userId, page, call), voice = house ? "" : await voiceOf(userId);
     const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house, instagram: Boolean(page.instagram), voice, wordsOnly: bare, word: await offered(userId, page) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     if (!house && !bare) found.posts = found.posts.filter(post => post.picture);
     const learned = !house && !voice && cleanVoice(found.voice); if (learned) await store.put(userId, VOICE_KEY, { text: learned }); // kept once, then only the member changes it
     const id = randomId(); if (found.posts.length) await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: found.posts.length, files: keys, until: clock() + HOUR });
-    return reply(event, 200, { plan: id, say: found.say || (found.posts.length || house ? "" : PHOTO_FIRST[language] || PHOTO_FIRST.en), posts: found.posts, ...(house ? {} : { voice: voice || learned || "", learned: Boolean(learned) }), asksLeftToday: found.asksLeftToday });
+    return reply(event, 200, { plan: id, say: found.say || (found.posts.length || house ? "" : PHOTO_OR_TYPED[language] || PHOTO_OR_TYPED.en), posts: found.posts, ...(house ? {} : { voice: voice || learned || "", learned: Boolean(learned) }), asksLeftToday: found.asksLeftToday });
   }
   // After the member's Yes: no more posts than he showed, once. A post Facebook didn't answer about is looked for before it is called not done, so
   // trying again can't put it up twice.

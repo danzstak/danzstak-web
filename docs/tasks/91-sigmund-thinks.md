@@ -5,7 +5,7 @@
 Status: part 1 (media first, quiet beats filler) built 28 Dec 2026, waiting for the owner's OK of the words and the update. Parts 2 to 5 not built.
 
 ## What is wrong today (read in the code, 28 Dec 2026)
-- Hello, thanks, goodbye and off-topic questions get a fixed line, with no thinking (`SMALL_TALK`, `OFF_TOPIC` in `sigmund.mjs`).
+- (Put right 28 Dec, not live) Hello, thanks, goodbye and off-topic questions got a fixed line, with no thinking. The owner's test, "yo mofo wzup", got "I stick to art and creative work of every kind". Now he answers those himself (`sigmund-banter.mjs`); the fixed lines are only for when the model doesn't answer. A greeting still costs no question.
 - Every other answer is written under about 45,000 characters of rules (`RULES`).
 - He sees the last 8 messages of a chat (`SIGMUND_HISTORY_TURNS`), and nothing of what he just did on a Page.
 - (Put right with part 1) The makeover writes up to four posts as plain words and never asks for a photo or a clip (`sigmund-page.mjs`, `apply` in `facebook-connect.mjs`).
@@ -54,3 +54,6 @@ Each part is its own pull request, after the three waiting ones (press kit, righ
 - A week with nothing to go on ends with one question and no post. A test shows it.
 - The teacher's seven real talks, old and new side by side, read without knowing which is which: the new one wins. The older question sets still pass. The cost of an answer is known for both.
 - The owner has seen the words and pictures of each screen.
+
+## Pictures (owner, 28 Dec 2026)
+He remembered an AI drawing, on request, a sexual picture of religious figures: "that picture should have never been drawn". Sigmund has no picture generator. If he gets one: no sexual pictures, nothing that mocks a faith, nobody real shown doing what they didn't do, whoever asks. He says no in a line and moves on.

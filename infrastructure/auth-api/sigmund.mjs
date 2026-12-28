@@ -22,6 +22,7 @@ import { ownerKnowledge } from "./sigmund-owner-lessons.mjs";
 import { checkProfileFixes, cleanProfile, profileFixPlan, profileFixRequest } from "./sigmund-profile-fix.mjs";
 import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { DESK_RULE, LATER_RULE, LATER_SCHEMA, MANAGER_RULES, asksForWeek, cleanLater, laterDue, laterOld, localDay, withAsked } from "./sigmund-manager.mjs";
+import { BANTER_SCHEMA, BANTER_SYSTEM, banterSaid } from "./sigmund-banter.mjs";
 import { TALK_RULE, CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
 import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
@@ -938,9 +939,11 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const history = cleanHistory(stored || body.history);
     // A thanks, hello or goodbye on its own: his short reply, no model and no question spent (owner 21 Dec).
     const small = Array.isArray(body.files) && body.files.length ? null : smallTalk(question, { talking: history.length > 0 });
-    if (small) {
-      if (memory) await memory.save(userId, question, small.answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
-      return reply(event, 200, { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
+    const live = small ? await banter({ question, history, timeZone: body.timeZone }) : null, danger = live?.kind === "danger"; // then it is no small talk: he answers in full
+    if (small && !danger) {
+      const answer = live?.say || small.answer;
+      if (memory) await memory.save(userId, question, answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
+      return reply(event, 200, { answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
     }
     const notes = memory ? await memory.notes(userId).catch(() => []) : [];
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
@@ -958,20 +961,32 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const room = await docs.take(userId, files.length, language);
       if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
     }
-    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files });
+    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger });
     if (out.status !== 200) {
       await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
       if (files.length) await docs.giveBack(userId, files.length);
-    }
+    } else if (out.data.smallTalk) { await addAsk(userId, -1).catch(() => {}); out.data.asksLeftToday = await asksLeft(userId); } // nor is a hello he recognised himself
     return reply(event, out.status, out.data);
+  }
+
+  // His own answer to a hello or to something that isn't his work (sigmund-banter.mjs); null when there is none, and then the fixed line stands. From half
+  // the day's money on, greetings get the fixed line, so they can't use up what real questions need.
+  async function banter({ question, history = [], timeZone, brain = null, charge = addCost, free = true }) {
+    try {
+      if (free && await spentToday() >= dailyCents / 2) return null; const ai = brain || await resolve(answerLlm || llm); if (!ai) return null;
+      const talk = history.map(turn => `${turn.role === "sigmund" ? "Sigmund" : "Member"}: ${fence(turn.text)}`).join("\n");
+      const got = await ai.complete({ purpose: "write", system: BANTER_SYSTEM, user: `${talk ? `<conversation>\n${talk}\n</conversation>\n` : ""}<now>\n${nowLine(clock(), memberTimeZone(timeZone))}\n</now>\n<said>\n${fence(question)}\n</said>`, schema: BANTER_SCHEMA, maxTokens: 300 });
+      await charge(costCents(got)).catch(() => {}); return banterSaid(got.json);
+    } catch (error) { log("sigmund banter failed", { reason: error?.name || "error" }); return null; }
   }
 
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
-  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null }) {
+  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null, danger = false }) {
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
-    const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
-    if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? await asksLeft(userId) : null } };
+    const small = files.length || danger ? null : smallTalk(question, { talking: history.length > 0 }), greeted = small ? await banter({ question, history, timeZone, brain, charge }) : null;
+    if (greeted?.kind === "danger") danger = true;
+    else if (small) return { status: 200, data: { answer: greeted?.say || small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? await asksLeft(userId) : null } };
     const say = words(language), ai = brain || await resolve(answerLlm || llm);
     if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
@@ -997,7 +1012,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const said = [question, history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""], needs = Array.isArray(classify.json?.courses) ? classify.json.courses : [];
       const writing = needs.includes("writing") || asksToWrite(question);
       const starting = needs.includes("start") || asksToStart(question), nextUp = starting && first && userId ? await first.next(userId).catch(() => null) : null;
-      const courses = [lockdownKnowledge(await lockdownLevel().catch(() => 0)), starting && startKnowledge(nextUp), (needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, (needs.includes("security") || said.some(asksAboutSafety)) && safetyKnowledge(), (needs.includes("life") || said.some(text => BAND_LIFE.test(text) || soundsInDanger(text))) && lifeKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
+      let courses = [lockdownKnowledge(await lockdownLevel().catch(() => 0)), starting && startKnowledge(nextUp), (needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, (needs.includes("security") || said.some(asksAboutSafety)) && safetyKnowledge(), (danger || needs.includes("life") || said.some(text => BAND_LIFE.test(text) || soundsInDanger(text))) && lifeKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
       // What's happening on DanzStak (SIGMUND-NOW): public news for anyone; the owner's numbers only for an owner.
       const happening = Boolean(siteNow) && (asksWhatsNew(question) || classify.json?.now === true);
       // The open calls themselves, for a question about them or the short one after it ("and in Canada?").
@@ -1015,7 +1030,10 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (!happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
         await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
-        return { status: 200, data: { answer: OFF_TOPIC[helpLanguage(language)], sources: [], offTopic: true, asksLeftToday: await left() } };
+        const live = await banter({ question, history, timeZone, brain, charge, free: false });
+        // The sorter can be wrong: when he hears a real question about the work, it gets a real answer below.
+        if (live?.kind === "danger") courses = lifeKnowledge();
+        else if (live?.kind !== "work") return { status: 200, data: { answer: live?.say || OFF_TOPIC[helpLanguage(language)], sources: [], ...(live?.kind === "social" ? { smallTalk: true } : { offTopic: true }), asksLeftToday: await left() } };
       }
       let webItems = [];
       // Sigmund surfs the web (owner 2026-12-08): a question that isn't a DanzStak how-to is searched even when the
