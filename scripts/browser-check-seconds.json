@@ -3,7 +3,7 @@
  "measured": "2026-12-13",
  "run": "https://github.com/danzstak/danzstak-web/actions/runs/49147030972",
  "seconds": {
-  "landing-signup.cjs": 12,
+  "server-tab.cjs": 30, "landing-signup.cjs": 12,
   "sigmund-fixes-epk.cjs": 83,
   "sigmund-fixes-profile.cjs": 78,
   "profile-check.cjs": 128,

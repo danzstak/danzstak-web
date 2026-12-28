@@ -440,8 +440,6 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
       <!-- REFERRAL: your invite code, Copy, Share and how many friends have joined with it (referral.js). Second row, under
            How DanzStak works (owner 18 Dec 2026: "Need to put the invite under how danzstak works"). -->
       <button type="button" class="menu-action" id="menuInviteFriends" data-referral-open><span class="menu-icon" data-menu-icon="person-add" aria-hidden="true"></span><span class="menu-label">Invite friends</span></button>
-      <!-- Sigmund on this account's own laptop, run from here (docs/tasks/93-sigmund-screen-link.md): shown only when the server says the account has one (ops-menu.js). -->
-      <a href="sigmund-server.html#screen" id="menuServerLink" hidden><span class="menu-icon" data-menu-icon="laptop" aria-hidden="true"></span><span class="menu-label">Sigmund Server</span></a>
       <p class="menu-section-heading">Mix</p>
       <a href="feed.html?view=feed" class="active"><span class="menu-icon menu-brand-icon" aria-hidden="true"><img src="assets/danzstak-d-icon.png" alt=""></span><span class="menu-label">Your Mix</span></a>
       <a href="profile.html"><span class="menu-icon" data-menu-icon="user" aria-hidden="true"></span><span class="menu-label">My Profile</span></a>
@@ -484,6 +482,8 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
       <!-- Your Control Panel (spec 60): your own numbers and every setting in one place, arranged your way. -->
       <a href="dashboard.html" id="menuDashboardLink"><span class="menu-icon" data-menu-icon="activity" aria-hidden="true"></span><span class="menu-label">Control Panel</span></a>
       <!-- Owner dashboard (spec 49): shown only when the server says this member is in the danzstak-owner group. -->
+      <!-- Sigmund on this account's own laptop, run from here (docs/tasks/93-sigmund-screen-link.md): shown only when the server says the account has one (ops-menu.js). -->
+      <a href="sigmund-server.html" id="menuServerLink" hidden><span class="menu-icon" data-menu-icon="laptop" aria-hidden="true"></span><span class="menu-label">Sigmund Server</span></a>
       <a href="ops.html" id="menuAdminLink" hidden><span class="menu-icon" data-menu-icon="activity" aria-hidden="true"></span><span class="menu-label">Admin</span></a>
       <details class="menu-group">
         <summary class="menu-group-toggle"><span class="menu-icon" data-menu-icon="store" aria-hidden="true"></span><span class="menu-label">Orders &amp; codes</span></summary>

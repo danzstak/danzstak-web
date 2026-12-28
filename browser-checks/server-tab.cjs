@@ -20,7 +20,7 @@ const base = String(process.env.DANZSTAK_BASE_URL || process.env.DANZSTAK_LOCAL_
       // The Menu tab still opens the menu, and the row is in it; the Server tab goes to the laptop.
       const at = async id => { const box = await page.locator(`nav.ds-mobile-nav a[data-tab="${id}"] svg`).boundingBox(); await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); };
       await at("menu"); await page.locator("#menuServerLink").waitFor({ state: "visible" }); assert.ok((await page.locator("#menuServerLink").boundingBox()).height >= 44); await at("menu");
-      await at("server"); await page.waitForURL(url => url.pathname.endsWith("/sigmund-server.html") && url.hash === "#screen", { timeout: 8000 }); assert.deepEqual(errors, []); await context.close();
+      await at("server"); await page.waitForURL(url => url.pathname.endsWith("/sigmund-server.html"), { timeout: 8000 }); assert.deepEqual(errors, []); await context.close();
     }
     // Another page has the tab at once, from what this device was told; an account without a server loses it, tab and row.
     const other = await open(390, true, "bazaar.html", true); await other.page.locator('nav.ds-mobile-nav a[data-tab="server"]').waitFor({ timeout: 15000 }); await other.context.close();

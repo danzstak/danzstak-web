@@ -17,7 +17,7 @@
     { id: "menu", label: "Menu", href: "feed.html?view=feed&menu=1", feed: ".mobile-menu-control", paths: ["M4 6h16", "M4 12h16", "M4 18h16"] }
   ];
   // The seventh tab, only for an account that runs a Sigmund Server (ops-menu.js asks the server and keeps the answer): one tap to the band's own laptop.
-  const SERVER = { id: "server", label: "Sigmund Server", href: "sigmund-server.html#screen", paths: ["M5 5h14v10H5Z", "M2 19h20"] };
+  const SERVER = { id: "server", label: "Sigmund Server", href: "sigmund-server.html", paths: ["M5 5h14v10H5Z", "M2 19h20"] };
   const hasServer = () => { try { return localStorage.getItem("danzstak_has_server") === "1"; } catch { return false; } };
   // The one page -> tab map. Music HQ holds the musician tools; the Menu holds you, your people and your settings.
   const PAGE_TABS = {

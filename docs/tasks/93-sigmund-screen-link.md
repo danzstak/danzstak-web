@@ -45,4 +45,20 @@ Owner, 28 Dec 2026: "sigmund server can install gfx software to use on the machi
 - No open command line: a chat, an email, a page or a file can never make the laptop run something. He picks from set jobs, and the app checks each one.
 - Windows asks at the laptop before a program that needs administrator rights; versions that install without it come first.
 
+### Any environment a job needs
+Owner, 28 Dec 2026: "able to install any enviroment it needs to create the content on that machine".
+- Python, Node, a video or picture toolkit, fonts, a model that writes down speech: he works out what the job needs and sets it up himself, without asking the band each time.
+- Each environment stands on its own in Sigmund's folder, so one job can't break another and the band's own programs stay as they are. He can throw it away and build it again.
+- Where it comes from: the maker's own site or the official package lists (python.org, PyPI, npm, winget), a fixed version with its checksum. This widens the fixed list above: something new is added by DanzStak after a check on a test laptop, and then every Sigmund Server can use it. The band never waits on a setting.
+- He looks at free space and licence first. Not free, not licensed for this use, or too big for the machine: he says so and offers another way.
+- What he installs has no access to the band's sign-ins, and an email, page or file can't make him install anything.
+
 Order: (a) one tool, one job: a flyer from the band's own photo; (b) the screen link, parts 1 to 3; (c) the rest of the list, one job at a time.
+
+## 4. Sigmund takes over the server
+Owner, 28 Dec 2026: "sigmund should take over the server"; earlier: "Sigmund should have full control of that laptop". The server is the band's laptop that runs the Sigmund Server app.
+- He runs that machine by himself: he starts with Windows, picks up the next job, installs the tools it needs, makes the files, keeps Sigmund's folder in order, looks after free space and his own updates, and starts again after a restart. Nobody has to sit at it.
+- The band watches, stops and steps in from the Server tab. When a person takes the pointer, he waits; when they let go, he goes on.
+- When something doesn't work he tries once more, then says what is wrong and what he needs, in one line on the phone.
+- It never changes what stays with the band: posting before the yes, money, contracts, signatures, passwords and codes. Stop, "This isn't the band" and the lockdown end his work at once. He doesn't switch off Windows' own protection or touch files outside his folder.
+- "Run it for me" (step 7 of the plan) stays switched off until the teacher's test has passed. Until then he prepares everything and asks for the yes.
