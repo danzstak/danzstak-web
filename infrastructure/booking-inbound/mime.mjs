@@ -15,6 +15,8 @@ const decodeQuotedPrintable = value => {
   }
   return Buffer.concat(chunks).toString("utf8");
 };
+// "=?UTF-8?B?...?=": how a subject with accents travels.
+export const decodeSubject = value => String(value || "").replace(/\?=\s+=\?/g, "?==?").replace(/=\?([\w-]+)\?([bq])\?([^?]*)\?=/gi, (whole, charset, how, text) => { try { return new TextDecoder(charset).decode(/b/i.test(how) ? Buffer.from(text, "base64") : Buffer.from(text.replace(/_/g, " ").replace(/=([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))), "latin1")); } catch { return whole; } });
 export function decodePart(raw) {
   const split = raw.search(/\r?\n\r?\n/), headers = split >= 0 ? raw.slice(0, split) : "", body = split >= 0 ? raw.slice(split).replace(/^\r?\n\r?\n/, "") : raw;
   const type = headerValue(`${headers}\n\n`, "Content-Type").toLowerCase(), encoding = headerValue(`${headers}\n\n`, "Content-Transfer-Encoding").toLowerCase(), disposition = headerValue(`${headers}\n\n`, "Content-Disposition").toLowerCase();
