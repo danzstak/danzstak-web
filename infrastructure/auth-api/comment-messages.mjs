@@ -20,7 +20,7 @@ export const asks = (comment, word) => { const said = text(comment); return alon
 // The link and the line that says it is automatic are always there, whatever the words are.
 export const fullText = (words, word) => `${words}\n${COMMENT_LINK}\n\nI'm DanzStak's AI. This is one automatic message, sent because you commented ${word}.`;
 
-export function createCommentMessages({ store, graph, pageOf, clock, log }) {
+export function createCommentMessages({ stopped = async () => false, store, graph, pageOf, clock, log }) {
   const today = () => new Date(clock()).toISOString().slice(0, 10);
   // What was sent, as short codes nobody can read back into a person, for 30 days: one message a person, one a comment.
   const doneOf = async userId => (((await store.get(userId, DONE_KEY))?.done) || []).filter(([, at]) => at > clock() - KEEP);
@@ -58,7 +58,7 @@ export function createCommentMessages({ store, graph, pageOf, clock, log }) {
     if (told.sent && kept.problem) { const { problem, ...clear } = kept; await store.put(userId, COMMENT_KEY, clear); } return told;
   }
   async function run({ deadline = clock() + 22000 } = {}) {
-    const all = { sent: 0, refused: 0 }; for (const { key } of await store.list(ON_PART, "U#")) { if (clock() > deadline - 9000) break; try { const told = await one(key.slice(2), deadline); all.sent += told.sent; all.refused += told.refused; } catch (error) { log("comment messages failed", { reason: error?.name || "Error" }); } }
+    const all = { sent: 0, refused: 0 }; for (const { key } of await store.list(ON_PART, "U#")) { if (clock() > deadline - 9000) break; try { if (await stopped(key.slice(2))) continue; const told = await one(key.slice(2), deadline); all.sent += told.sent; all.refused += told.refused; } catch (error) { log("comment messages failed", { reason: error?.name || "Error" }); } }
     if (all.sent || all.refused) log("comment messages run", all); return all;
   }
   return { show, set, forget, run };

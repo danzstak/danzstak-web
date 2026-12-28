@@ -34,6 +34,18 @@ The Meta app needs `instagram_basic` and `instagram_content_publish`, and the ti
 - **Not in part 1:** clips, tidying the band's own words, picking from files the band already gave, Instagram.
 - **Going live:** the owner's OK to the words, then the Auth API and call-signaling (a phone notification opens the week only after the second).
 
+## Stop holds the posts (28 Dec 2026)
+Stop said "Nothing goes out" while a post already at Facebook still went up. Now Stop, "this isn't the band" and a lockdown reach those too (`posts-held.mjs`).
+- He is stopped first; then the posts come off, from whichever end looks next (phone, laptop, the hourly job). What Facebook refuses is tried again after half a minute, and the page says "I'm still taking your planned posts off Facebook" until it is done.
+- The words, the time and the photo are kept: `FACEBOOK#OUT#<post>` while it waits at Facebook, `FACEBOOK#HELD#<post>` once it is off, a mark on the week's own cards and on Instagram's rows. Disconnect and Delete my account take them.
+- Posts on the Page that Sigmund didn't put there aren't touched. He says how many still go up. That counts his own from before this update too.
+- While he is stopped nothing new goes up: no Yes, no move, no makeover, no reminder, no message to a commenter. Planning, writing, taking back and deleting go on.
+- Started again, nothing goes back by itself. He asks once: "I held 2 posts while I was stopped. Put them back?" Each goes back at its own time, once. One whose day has gone by stays off with its words.
+- A lockdown (level 2 and up) does the same for every account in `FACEBOOK#HOLDERS`, after the lock is on, and again each hour.
+- **The gap where a post could go up twice:** when Facebook answers neither the post nor the look at its list, the next Yes looks first. A tap while another is sending does nothing.
+- "Is this the right Page?" compares with the band and press kit picked in Sigmund's setup; any press kit only counts when setup isn't done.
+- The laptop's own window gets its new line with its next app.
+
 ## Not decided
 The words on screen, in the reminders and on the Privacy page need the owner's OK.
 

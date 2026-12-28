@@ -1030,6 +1030,7 @@ const sigmundMachine = createSigmundMachine({
   quiet: (userId, seenAt) => surroundings().todo("laptop_quiet", `${userId}#${seenAt}`, "ops.html#sigmund"),
   // The band answered the note. The owner is told, and "this isn't the band" is answered to the address the note went to, never to whoever wrote.
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
+  posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)
@@ -1060,12 +1061,14 @@ const facebook = createFacebook({
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
   house: {
     think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
-    resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.actHeld(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
+    resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.stopped(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
     tell: (n, key) => surroundings().todo("page_comments", key, "ops.html#sigmund", { n }),
     audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); }
   },
   write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) }),
-  acts: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).filter(Boolean),
+  // The act picked when Sigmund was set up counts alone; before that, any of the member's press kits.
+  acts: async userId => { const [kits, set] = await Promise.all([connectorEpks(userId, true), sigmundMachine.act(userId)]), picked = kits.find(kit => kit.id === set.kit); return (set.kit && (picked || set.band) ? [set.band, picked?.artistName] : set.band ? [set.band] : kits.map(kit => kit.artistName)).filter(Boolean); },
+  stopped: userId => sigmundMachine.stopped(userId),
   // For the Page's About: the published EPK's own address, the booking email only when the EPK shows it to everyone, and the act's links, DanzStak's first.
   contact: async (userId, id) => {
     const epkId = epkIdOf(id); if (!epkId) return null;
@@ -1866,6 +1869,8 @@ const lockdown = createLockdown({
       { Put: { TableName: tableName, Item: { sessionId: { S: "ops#lockdown" }, type: { S: "ops_lockdown" }, level: { N: String(level) }, at: { S: at }, by: { S: by } } } },
       opsLogLine({ action: "lockdown_set", accountId: "", reason, note: [`level ${level}`, note].filter(Boolean).join(" · "), by, requestId, at })
     ] }));
+    // Locked first, then what waits at Facebook comes off (posts-held.mjs). It never holds the lock up; the hourly job goes on with what is left.
+    if (level >= OUT_CLOSED) await Promise.race([facebook.holdAll({ deadline: Date.now() + 6000 }), new Promise(done => setTimeout(done, 8000))]).catch(error => console.error("Posts not held in the lockdown", { reason: error?.name || "Error" }));
   },
   // The lockdown code: only its salted hash, in its own record; changing it writes a log line (never the code).
   async readCode() {
@@ -9199,6 +9204,7 @@ async function hourly() {
   // wait until the site is opened again, then carry on where they left off. Nothing is lost; each run picks up what is due.
   let lockLevel = 0;
   try { lockLevel = await lockdown.lockdownLevel(); } catch { lockLevel = 0; }
+  if (lockLevel >= OUT_CLOSED) await facebook.holdAll({ deadline: Date.now() + 8000 }).then(({ failed }) => { if (failed) console.error("Posts still to hold", { failed }); }).catch(error => console.error("Posts not held", { errorName: error?.name || "Error" }));
   const paused = lockLevel >= 3 ? { paused: "lockdown" } : null;
   const erase = paused || await accountEraser.eraseDue({ deadline: start + 12000 });
   let payouts = paused;

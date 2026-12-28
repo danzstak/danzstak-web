@@ -22,7 +22,7 @@
     const state = now.state, at = time(now.at), line = (kind, text) => el("p", `srv-mono srv-dot ${kind}`.trim(), text), box = el("section", "srv-now"), press = (word, kind, act) => button(t(word), kind, async node => { node.disabled = true; try { draw(await invoke(act)); } catch { node.disabled = false; } });
     const stop = () => press("stop", "srv-btn--stop", "stop"), start = () => press("start", "srv-btn--go", "start"), half = now.setup && !now.setup.done, by = now.by === "phone" ? "byPhone" : now.by === "email" ? "byEmail" : now.by === "himself" ? "byHimself" : at ? "byLaptop" : "byLaptopNow";
     if (state === "held") box.append(line("srv-dot--no", t("byHimself", { time: at })), el("h1", "", t("heldTitle")), el("p", "srv-line", t("heldLine")), el("p", "srv-small", t("write")));
-    else if (state === "stopped") box.append(line("", t(by, { time: at })), el("h1", "", t("stopTitle")), el("p", "srv-line", t(half ? "stopSetup" : "stopLine")), start());
+    else if (state === "stopped") box.append(line("", t(by, { time: at })), el("h1", "", t("stopTitle")), el("p", "srv-line", t(half ? "stopSetup" : "stopLaptop")), start());
     else if (state === "offline") box.append(el("h1", "", t("offTitle")), el("p", "srv-line", t("offLaptop")), stop());
     else if (state === "waiting") box.append(el("h1", "", t("waitTitle")), el("p", "srv-line", t("waitLine")), stop());
     else box.append(line("srv-dot--on", t("onSince", { time: at })), el("h1", "", t("onTitle")), el("p", "srv-line", t(state === "closed" ? "closedLine" : now.setup?.done ? "setLine" : "onLine")), stop());

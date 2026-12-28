@@ -25,13 +25,16 @@
     if (!live) return [el("h1", "srv-long", t("newTitle")), el("p", "srv-line", t("newLine")), ...(code ? [warn(t("codeOld"))] : []), get];
     const shown = el("p", "srv-code", `${code.code.slice(0, 4)}-${code.code.slice(4)}`); shown.setAttribute("aria-label", code.code.split("").join(" ")); return [el("p", "srv-line", t("codeLine")), shown, get];
   }
+  // Stop reaches the posts at Facebook too. While that isn't done he doesn't say that nothing goes out; what isn't his is said with it. Started again, he asks once.
+  const many = (word, n) => t(`${word}${n === 1 ? 1 : "N"}`, { n }), rest = ({ held, left }) => [...(held ? [el("p", "srv-small", many("postsKept", held))] : []), ...(left ? [warn(many("postsLeft", left))] : [])], stoppedLine = word => now.posts?.working ? [el("p", "srv-line", t("postsWait")), ...rest(now.posts)] : [...(now.posts?.left && word !== "heldLine" ? [] : [el("p", "srv-line", t(word))]), ...(now.posts ? rest(now.posts) : [])];
+  const askPosts = () => { const box = el("section", "srv-foot srv-ask"), { held } = now.posts; box.append(el("p", "srv-line", many("held", held)), button(many("back", held), "srv-btn--go", node => send({ action: "posts-back", language: lang }, node)), button(many("leave", held), "srv-btn--quiet", node => send({ action: "posts-leave" }, node))); return box; };
   function working() {
     const at = time(now.at), seen = now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), by = { laptop: "byLaptop", email: "byEmail" }[now.by] || "byPhone", half = now.setup && !now.setup.done;
-    if (now.state === "held") return [line(t("byHimself", { time: at }), "srv-dot--no"), el("h1", "", t("heldTitle")), el("p", "srv-line", t("heldLine")), el("p", "srv-small", t("write"))];
-    if (now.state === "offline") return [line(seen, "srv-dot--no"), el("h1", "", t("offTitle")), el("p", "srv-line", t(now.on ? "offPhone" : "noAnswer")), ...(now.on ? [stop(), el("p", "srv-small", t("offStop"))] : [start()])];
+    if (now.state === "held") return [line(t("byHimself", { time: at }), "srv-dot--no"), el("h1", "", t("heldTitle")), ...stoppedLine("heldLine"), el("p", "srv-small", t("write"))];
+    if (now.state === "offline") return [line(seen, "srv-dot--no"), el("h1", "", t("offTitle")), el("p", "srv-line", t(now.on ? "offPhone" : "noAnswer")), ...(now.posts && !now.on ? stoppedLine("stopLine") : []), ...(now.on ? [stop(), el("p", "srv-small", t("offStop"))] : [start()])];
     if (now.state === "checking") return [line(seen), el("h1", "", t("waitTitle")), el("p", "srv-line", t("checkLine")), stop()];
     if (now.state === "stopping") return [line(t("byPhone", { time: at })), el("h1", "srv-long", t("stoppingLine"))];
-    if (now.state === "stopped") return [line(t(by, { time: at })), el("h1", "", t("stopTitle")), el("p", "srv-line", t(half ? "stopSetup" : "stopLine")), start()];
+    if (now.state === "stopped") return [line(t(by, { time: at })), el("h1", "", t("stopTitle")), ...stoppedLine(half ? "stopSetup" : "stopLine"), start()];
     return [line(t("onSince", { time: at }), "srv-dot--on"), el("h1", "", t("onTitle")), el("p", "srv-line", t(now.closed ? "closedLine" : now.setup?.done ? "setLine" : "onLine")), stop()];
   }
   // Once he is set up: the plan, how he works (one tap changes it), and starting the setup over, which takes two taps.
@@ -48,7 +51,7 @@
       going = true; if (!nine.isConnected) main.replaceChildren(nine); setup.show(nine, data.setup, { phone: true, problem: force ? problem : undefined, send: answer => send({ action: "setup", ...answer }), stop: () => send({ action: "stop" }) });
       if (data.setup.step === 3 && !data.setup.ready) void readOn(); return;
     }
-    const top = el("section", "srv-now"), parts = [], focus = document.activeElement?.closest?.("#srvMain") ? document.activeElement.textContent : ""; top.append(...(data.state === "none" ? pairing() : setting(data) ? half() : working()), ...(problem ? [warn(problem)] : [])); parts.push(top);
+    const top = el("section", "srv-now"), parts = [], focus = document.activeElement?.closest?.("#srvMain") ? document.activeElement.textContent : ""; top.append(...(data.state === "none" ? pairing() : setting(data) ? half() : working()), ...(problem ? [warn(problem)] : [])); parts.push(top); if (data.on && data.posts?.held && !data.closed) parts.push(askPosts());
     if (data.setup?.done && data.state !== "none") parts.push(settled(data.setup));
     if (data.state !== "none" || data.list.length) parts.push(el("h2", "", t("did")), list(data.list));
     if (phone && !fromIcon && data.state !== "none" && data.state !== "held") parts.push(homeScreen());
