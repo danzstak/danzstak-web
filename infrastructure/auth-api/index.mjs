@@ -1008,6 +1008,8 @@ const machineSetup = {
     email: site => findEmail(site, { fetchPage: safeFetchPage(), fetchHtml: fetchPublicPage })
   },
   epks: async userId => (await connectorEpks(userId, true)).map(kit => ({ id: kit.id, name: kit.artistName, label: kit.label, published: kit.published })),
+  // The band's own press kit, whole, for facts it already says. Only their own rows are looked at.
+  kit: async (userId, id) => { const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(id) } }, ConsistentRead: true }))).Item; return item ? epkKitOf(item) : null; },
   // Always a private draft of the band's own; nothing is published here, and an account that is full keeps what it has.
   startEpk: async (userId, data) => {
     const kit = cleanEpk(data); if (!kit || epkCapError(await epkSummaries(userId), kit.artistName)) return ""; const id = randomBytes(5).toString("hex"), at = new Date().toISOString();

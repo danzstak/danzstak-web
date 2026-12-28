@@ -16,6 +16,12 @@ Owner, 28 Dec 2026: "Yes to both" (start building the setup while he tests step 
 | The answer by email | `infrastructure/booking-inbound/note.mjs`, `sigmund-note-core.mjs` (the same file in both folders) |
 | The screens | `assets/sigmund-server-setup.js`, for both ends; the app copies it when it is built (version 0.2.0) |
 
+## The press kit comes first (28 Dec 2026, after the first real setup)
+
+The teacher read Eroticon's setup: the band picked a press kit with a bio, a booking email, a video, three genres and 15 links, and screen 6 showed them as missing. Now the picked kit fills screen 6 first, marked "From your press kit"; what the web found is added. The band's words win over a store's, and what they type on the screen wins over both. A setup that ended before this is filled in within the hour, without asking again. The daily work and the profile makeover (step 4) read the kit itself first too, its list of releases included: the stores know only what was sent to them (Eroticon has vinyl from 1996; the store record starts in 2023).
+
+A newest record older than 120 days isn't called news. The plan then says he asks what's coming up first.
+
 ## Rules in the software
 - **Facts only from a page that says them.** A town, a name, a date or a venue that isn't on the page it points to is dropped, whatever the model says. Another act with the same name stays out.
 - **An answer counts once.** Each carries the step and the turn; an answer to an older screen changes nothing and says so.
@@ -40,4 +46,4 @@ Gmail for sending (hidden until Google's check has passed), YouTube, Threads and
 
 ## Before any outside band gets it (step 8 at the latest)
 
-A note that bounces must be seen. If the band never got it, "this isn't the band" can't protect them. He says so on screen and sends no pitches for that act until a person at DanzStak has looked. Today a bounce reaches only DanzStak's mail system, so the screen says the note was sent.
+A note that bounces must be seen. If the band never got it, "this isn't the band" can't protect them. He says so on screen and sends no pitches for that act until a person at DanzStak has looked. **No public address is the same as a bounce:** no note went out, so nobody outside could say "this isn't the band". No pitches for that act until a person at DanzStak has looked. DanzStak's own accounts are exempt. Today a bounce reaches only DanzStak's mail system, so the screen says the note was sent.
