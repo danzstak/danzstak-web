@@ -11,6 +11,8 @@
 //
 // Nothing here logs an email, a name or a member id: the logs carry a short hash and counts.
 import { ACTS, CODES } from "./sigmund-machine.mjs";
+import { HOLDERS } from "./posts-held.mjs";
+import { LOGINS } from "./facebook-connect.mjs";
 import { NOTE_TOKENS } from "./sigmund-note-core.mjs";
 import { blank, CHART, CHART_IN } from "./signal-chart.mjs";
 import { WATCH_PARTITION } from "./my-watch.mjs";
@@ -197,6 +199,8 @@ export function createAccountEraser(deps) {
       }
       for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`, `medash#${m.userId}`, `streams#${m.userId}`, `sigmund-art#${m.userId}`, `event-art#${m.userId}`]) if (!(await wipe(partition))) return false;
       if (!(await wipe(`mcp-grants#${m.userId}`))) return false; // AI apps connected with Sigmund sign-in
+      await store.del(tours, { userId: S(HOLDERS), tourId: S(`U#${m.userId}`) }); // whose posts a lockdown takes off (posts-held.mjs)
+      await store.del(tours, { userId: S(LOGINS), tourId: S(`U#${m.userId}`) }); // which Facebook login it shared (facebook-connect.mjs)
       // Sigmund's laptop (sigmund-machine.mjs): its own rows went with step 7; here the list of acts and a pairing code nobody used.
       await store.del(tours, { userId: S(ACTS), tourId: S(m.userId) });
       for (const partition of [CODES, NOTE_TOKENS]) for (const row of await store.query(tours, { pk: ["userId", partition] })) if (s(row, "data").includes(`"owner":"${m.userId}"`)) await store.del(tours, { userId: row.userId, tourId: row.tourId });

@@ -24,7 +24,31 @@ Status: part 1 built for Facebook Pages, not live (owner 28 Dec 2026: "yes" to b
 - Bad news that week: the posts pause and he asks. Nothing worth saying: he offers a smaller number, and the band decides.
 
 ## Before Instagram works
-The Meta app needs `instagram_basic` and `instagram_content_publish`, and the timer `DANZSTAK-Instagram-Posts` has to be made, each with the owner's yes. Facebook Pages work without that.
+**Read in Meta's own pages, 28 Dec 2026** (developers.facebook.com: instagram-platform/content-publishing and /app-review, graph-api/overview/access-levels, app-review/submission-guide, development/release/business-verification, permissions).
+
+**This holds for Facebook Pages too, not only Instagram.** "If your app will be used by people who do not have a role on it, the permissions and features that your app requires will need Advanced Access." So no band outside our own accounts can connect anything until Meta says yes. Without it, only people with a role on the DanzStak app can.
+
+**What it takes**
+1. **The business verified** (Business Verification), DanzStak's own business. How long it takes: Meta's page doesn't say.
+2. **App Review.** Meta: "you should receive a decision within a week". Tech Provider "Access Verification" is no longer asked for.
+
+**What Shawn hands in** (we write and film it, Shawn presses Submit)
+- The business's papers for the verification, in Meta's own screens. Never through this chat or the repo.
+- The app's icon (1024 x 1024), category, business email, a contact, and the privacy page's address.
+- For each permission: why we need it, in its own words, and a screen recording in English at 1080 or better without sound. For Instagram posting, Meta wants to see a photo post made and landing on the account.
+- One call with each permission that worked, in the 30 days before.
+- A way in for Meta's tester: a test account on DanzStak and the steps.
+- The questions about how data is handled, and once a year again.
+
+**Permissions:** what Connect Facebook asks for today (`SCOPES`), plus `instagram_basic` and `instagram_content_publish`. What one leans on goes in as well.
+
+**Order**
+1. Eroticon's own Instagram first. Shawn has a role on the app, so by Meta's rule it can work without a review; not tried. It needs Add Instagram opened to our house accounts, both permissions added to the app, and the timer `DANZSTAK-Instagram-Posts`, each with the owner's yes.
+2. That gives the calls that worked and the recordings.
+3. The business verification, then one App Review for Facebook and Instagram together.
+4. Then `"open": true`, and bands connect.
+
+**Until then no page promises Instagram to a band.** The week plan asks about Facebook only (typed "Instagram" still gets "I can't post there yet"). The setup's Instagram row says it isn't open yet.
 
 ## Part 1 as built
 - Your Facebook Page → Your week of posts, for DanzStak's own accounts with a Page connected (not DanzStak's own Page: Sigmund runs that one from Admin).
@@ -33,6 +57,18 @@ The Meta app needs `instagram_basic` and `instagram_content_publish`, and the ti
 - Photos: the right way up, straight (only when the long lines agree, up to 8 degrees), lighter when the whole photo is dark, a slight cast taken off, cut only past 4:5 or 1.91:1. Stage light stays as it is. Too dark or too blurry: he says how to take it again.
 - **Not in part 1:** clips, tidying the band's own words, picking from files the band already gave, Instagram.
 - **Going live:** the owner's OK to the words, then the Auth API and call-signaling (a phone notification opens the week only after the second).
+
+## Stop holds the posts (28 Dec 2026)
+Stop said "Nothing goes out" while a post already at Facebook still went up. Now Stop, "this isn't the band" and a lockdown reach those too (`posts-held.mjs`).
+- He is stopped first; then the posts come off, from whichever end looks next (phone, laptop, the hourly job). What Facebook refuses is tried again after half a minute, and the page says "I'm still taking your planned posts off Facebook" until it is done.
+- The words, the time and the photo are kept: `FACEBOOK#OUT#<post>` while it waits at Facebook, `FACEBOOK#HELD#<post>` once it is off, a mark on the week's own cards and on Instagram's rows. Disconnect and Delete my account take them.
+- Posts on the Page that Sigmund didn't put there aren't touched. He says how many still go up. That counts his own from before this update too.
+- While he is stopped nothing new goes up: no Yes, no move, no makeover, no reminder, no message to a commenter. Planning, writing, taking back and deleting go on.
+- Started again, nothing goes back by itself. He asks once: "I held 2 posts while I was stopped. Put them back?" Each goes back at its own time, once. One whose day has gone by stays off with its words.
+- A lockdown (level 2 and up) does the same for every account in `FACEBOOK#HOLDERS`, after the lock is on, and again each hour.
+- **The gap where a post could go up twice:** when Facebook answers neither the post nor the look at its list, the next Yes looks first. A tap while another is sending does nothing.
+- "Is this the right Page?" compares with the band and press kit picked in Sigmund's setup; any press kit only counts when setup isn't done.
+- The laptop's own window gets its new line with its next app.
 
 ## Not decided
 The words on screen, in the reminders and on the Privacy page need the owner's OK.

@@ -59,7 +59,7 @@
       { id: "facebookPage", q: "Sigmund può sistemare le mie pagine social?", a: [
         { price: "Gratis" },
         "Music HQ → Pagine social (è nel Menu). Scegli cosa deve fare la Pagina per te, poi mostrala a Sigmund: incolla quello che dice, aggiungi screenshot quando è possibile, o usa il tuo EPK. La guarda come un addetto stampa: cosa si vede per primo, cosa tenere e cosa cambiare.",
-        "Scrive la riga sotto il nome, le Informazioni, un post da fissare e altri tre post. Leggili e cambia ciò che vuoi.",
+        "Scrive la riga sotto il nome e le Informazioni. Leggile e cambia ciò che vuoi. Per un post, mandagli prima una foto, in La tua settimana di post.",
         "Con la sua estensione, apri la Pagina in Chrome su un computer, tocca la casella da cambiare, poi tocca Sigmund. Lui mette le parole e può annullare. Salva o Pubblica lo tocchi tu. Senza estensione, copia ogni parte.",
         "Se vedi Collega la tua pagina, puoi premere Consenti una volta. Sigmund guarda la Pagina, ti mostra ogni modifica e le fa dopo il tuo sì. Senza questo non legge la Pagina e non pubblica per te. Ogni volta usa una delle tue domande del giorno." ] },
       { id: "social", q: "Sigmund può scrivere alle persone sui social?", a: [

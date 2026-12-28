@@ -1,0 +1,156 @@
+/* Sigmund's window while he works (docs/tasks/92-sigmund-window.md): always dark, his work big in the middle. After the drawing Shawn said yes to on 28 Dec 2026. */
+.srv.is-desk { --bg: #101012; --sf: #17171a; --ink: #f3f1ec; --mut: #a9a7a1; --hl: #34353a; height: 100vh; overflow: hidden; color-scheme: dark; }
+.srv.is-desk .srv-bar { display: none; }
+.srv.is-desk .srv-main { max-width: none; height: 100%; padding: 0; }
+.dk { display: grid; grid-template-columns: 236px minmax(0, 1fr) 348px; height: 100%; font: 16px/1.4 Archivo, "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+.dk p, .dk h1, .dk h2 { margin: 0; }
+.dk button { font-family: inherit; cursor: pointer; }
+.dk[aria-busy] .dk-btn, .dk[aria-busy] .dk-chip { opacity: .55; }
+.dk-rail { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 0; background: #0a0a0b; }
+.dk-me { display: flex; align-items: center; gap: 12px; padding: 0 18px 20px; }
+.dk-me img { width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 3px #0a0a0b, 0 0 0 5px var(--acc); }
+.dk-me div { min-width: 0; }
+.dk-me b { display: block; font-size: 19px; font-weight: 800; line-height: 1.15; }
+.dk small { display: block; font-size: 14px; color: var(--mut); overflow-wrap: anywhere; }
+.srv .dk h2 { padding: 0 18px 6px; font-size: 15px; font-weight: 700; color: var(--mut); }
+.dk-week { flex: 1; min-height: 60px; overflow-y: auto; }
+.dk-day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; min-height: 64px; padding: 10px 18px; border: 0; background: transparent; color: inherit; text-align: left; }
+.dk-day.srv-btn { font: inherit; }
+.dk-day b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.dk-day[aria-pressed="true"] { background: #1c1c1f; }
+.dk-day[aria-pressed="true"] small { color: #ff8a5c; }
+.dk-day:focus-visible { outline-offset: -3px; }
+.dk-slot { display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 6px; font-size: 22px; color: var(--mut); }
+.dk-slot.is-empty { border: 2px dashed #55534e; }
+.dk-slot img, .dk-slot canvas { width: 100%; height: 100%; object-fit: cover; }
+.dk-none { padding: 8px 18px; color: var(--mut); }
+.dk-rail .srv-warn { padding: 0 18px; font-size: 14px; }
+.dk-rail .srv-warn + .srv-btn { margin: 0 18px; min-height: 44px; padding: 8px 12px; }
+.dk-notes .srv-dot { padding: 0 18px; }
+.srv .dk-more { justify-content: flex-start; min-height: 44px; margin: 4px 0 8px; padding: 0 18px; border: 0; color: var(--mut); font-size: 15px; font-weight: 700; }
+.srv .dk-stop { min-height: 52px; margin: 10px 18px 0; padding: 8px; border: 0; border-radius: 26px; background: #dc2626; color: #fff; font-size: 18px; }
+.dk-stage { position: relative; min-width: 0; min-height: 0; overflow: auto; }
+.dk-photo { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.dk-front, .dk-behind { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dk-front { object-fit: contain; object-position: 50% 0; }
+.dk-behind { object-fit: cover; opacity: .45; filter: blur(30px); transform: scale(1.15); }
+.dk-tag { position: absolute; top: 18px; left: 20px; right: 20px; width: fit-content; max-width: calc(100% - 40px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 4px 8px 4px 18px; border-radius: 24px; background: rgba(10, 10, 11, .86); font-weight: 700; }
+.srv .dk-turn { min-height: 44px; padding: 0 12px; border: 0; color: #ff8a5c; font-size: 15px; }
+.dk-post { position: absolute; right: 20px; bottom: 20px; left: 20px; max-height: calc(100% - 40px); overflow: auto; padding: 18px 20px 16px; border-radius: 14px; background: #fff; color: #141414; box-shadow: 0 18px 50px rgba(0, 0, 0, .65); }
+.dk-post header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-bottom: 8px; font-size: 14px; color: #5f5d58; }
+.dk-post header b { font-size: 16px; color: #141414; }
+.dk-post > p { font-size: 20px; line-height: 1.35; font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; }
+.dk-post textarea, .dk-post input { display: block; width: 100%; padding: 10px 12px; border: 2px solid #141414; border-radius: 8px; background: #fff; color: #141414; font: 500 18px/1.35 Archivo, "Segoe UI", sans-serif; color-scheme: light; }
+.dk-post textarea { resize: vertical; }
+.dk-post label { display: block; margin-top: 10px; font-size: 14px; font-weight: 700; }
+.dk-post input { min-height: 44px; margin-top: 4px; }
+.dk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.dk-in { flex: 1; min-width: 12em; font-weight: 700; color: #15803d; }
+.srv .dk-btn { min-height: 50px; padding: 0 26px; border: 0; border-radius: 25px; background: #2a2a2e; color: var(--ink); font-size: 17px; }
+.srv .dk-post .dk-btn { background: #e9e7e1; color: #141414; }
+.srv .dk .dk-btn--go { background: #15803d; color: #fff; }
+.dk-acts .dk-btn--go { flex: 1; }
+.dk-alone { position: relative; min-height: 100%; display: grid; align-items: center; padding: 20px; }
+.dk-alone .dk-post { position: static; }
+.dk-alone .dk-post > p { font-size: 26px; }
+.dk-empty, .dk-drop { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; min-height: 100%; padding: 40px; font-size: 18px; }
+.srv .dk h1 { max-width: 18em; font-size: 36px; line-height: 1.1; }
+.dk-drop { min-height: calc(100% - 40px); margin: 20px; border: 3px dashed #55534e; border-radius: 18px; }
+.dk-hint { color: var(--mut); }
+.dk-drop .dk-btn:last-child { margin-top: auto; padding: 0; background: transparent; color: var(--mut); font-size: 15px; }
+.dk.is-over .dk-stage { box-shadow: inset 0 0 0 6px var(--acc); }
+.dk-more-page { padding: 28px 40px 40px; }
+.srv .dk .dk-more-page h2 { padding: 0; margin: 24px 0 8px; font-size: 20px; color: var(--ink); }
+.dk-talk { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 18px 14px; background: var(--sf); }
+.dk-lines { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+.dk-lines > :first-child { margin-top: auto; }
+.dk-lines > p { align-self: flex-start; max-width: 90%; padding: 11px 15px; border-radius: 16px 16px 16px 4px; background: #27272b; font-size: 17px; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+.dk-lines > .is-me { align-self: flex-end; border-radius: 16px 16px 4px; background: var(--acc); color: #140a05; font-weight: 600; }
+.dk-lines > .is-pic { padding: 0; overflow: hidden; background: none; flex: none; }
+.dk-lines > p canvas { display: block; }
+.dk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.dk-chips:empty { display: none; }
+.srv .dk-chip { min-height: 44px; padding: 0 16px; border: 2px solid #55534e; border-radius: 22px; font-size: 16px; }
+.srv .dk-chip.is-go { border-color: #15803d; background: #15803d; color: #fff; }
+.dk-box { display: flex; align-items: center; gap: 4px; margin-top: 14px; min-height: 58px; padding: 0 7px; border-radius: 29px; background: var(--ink); }
+.dk-box input[type="text"] { flex: 1; min-width: 0; height: 58px; padding: 0 4px; border: 0; background: transparent; color: #141414; font: 500 17px Archivo, "Segoe UI", sans-serif; }
+.dk-box input::placeholder { color: #5f5d58; opacity: 1; }
+.dk-box input:placeholder-shown { text-overflow: ellipsis; }
+.srv .dk-box input:focus-visible { outline: none; }
+.dk-box:focus-within { box-shadow: 0 0 0 3px var(--acc); }
+.srv .dk-add, .dk-go { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; }
+.srv .dk-add { background: transparent; color: #141414; font-size: 28px; font-weight: 500; }
+.dk-go { background: #141414; }
+.dk-go svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.5; }
+.dk-ai { padding-top: 8px; font-size: 13px; line-height: 1.3; color: var(--mut); }
+@media (max-width: 1080px) { .dk { grid-template-columns: 208px minmax(0, 1fr) 292px; } .dk-post > p { font-size: 18px; } .srv .dk h1 { font-size: 28px; } .dk-empty, .dk-drop { padding: 26px; } }
+.dk-lines > .dk-dots { display: flex; gap: 5px; padding: 16px 15px; }
+.dk-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--mut); animation: dk-dot 1.2s infinite; }
+.dk-dots i:nth-child(2) { animation-delay: .2s; }
+.dk-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes dk-dot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dk-dots i { animation: none; } }
+/* The same window on the band's phone is one chat: how he is, More and Stop on top, the talk with the post in it, the box at the bottom. */
+@media (max-width: 899px) {
+  .srv.is-desk { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
+  .srv.is-desk .srv-bar { display: flex; flex: none; }
+  .srv.is-desk .srv-main { flex: 1; min-height: 0; height: auto; }
+  .srv.is-desk #srvLook { display: none; }
+  .dk { display: flex; flex-direction: column; }
+  .dk-rail { flex: none; flex-direction: row; align-items: center; gap: 8px; padding: 6px 16px; }
+  .dk-me, .dk-rail > h2, .dk-rail > .dk-week { display: none; }
+  .dk-notes { order: -1; flex: 1; min-width: 0; }
+  .dk-notes .srv-dot { padding: 0; }
+  .srv .dk-more { margin: 0; padding: 0 10px; }
+  .srv .dk-stop { min-height: 44px; margin: 0; padding: 0 20px; border-radius: 22px; font-size: 16px; }
+  .dk-talk { flex: 1; padding: 0 16px max(10px, env(safe-area-inset-bottom)); }
+  .dk-lines { padding: 14px 0 4px; }
+  .dk-lines > * { flex: none; }
+  .dk-stage { width: 100%; overflow: visible; }
+  .dk-stage:empty { display: none; }
+  .dk-photo { position: relative; inset: auto; height: 56vw; max-height: 38vh; border-radius: 14px 14px 0 0; }
+  .dk-post, .dk-alone .dk-post { position: static; max-height: none; padding: 14px 16px; box-shadow: none; }
+  .dk-photo + .dk-post { border-radius: 0 0 14px 14px; }
+  .dk-alone, .dk-empty, .dk-drop { min-height: 0; }
+  .dk-alone, .dk-empty { padding: 0; }
+  .dk-alone .dk-post > p, .dk-post > p { font-size: 18px; }
+  .dk-drop { gap: 6px; margin: 0; padding: 14px 16px 4px; border-width: 2px; }
+  .srv .dk h1 { font-size: 24px; }
+  /* He asks in the talk, and the buttons are right under it. */
+  .dk-stage:has(> .is-asked), .dk-drop > p, .dk-drop > .dk-btn--go { display: none; }
+  .dk-tag { top: 10px; right: 10px; left: 10px; max-width: calc(100% - 20px); }
+  .dk-more-page { padding: 0 0 20px; }
+  .dk-title ~ .dk-more-page > h1 { display: none; }
+  .srv .dk .dk-title { padding: 0; font-size: 20px; color: var(--ink); }
+  .dk-stage .dk-week { overflow: visible; }
+  .dk-stage .dk-day { padding: 10px 0; }
+  .dk-chips { margin-top: 8px; }
+  .dk-box { margin-top: 10px; }
+}
+/* The phone's page is one chat at any width (sigmund-server-chat.js): how he is, More and Stop on one line, the talk, the box. */
+.srv.is-desk:has(.dk--chat) { display: flex; flex-direction: column; height: 100dvh; }
+.srv.is-desk:has(.dk--chat) .srv-bar { display: flex; flex: none; }
+.srv.is-desk:has(.dk--chat) #srvLook { display: none; }
+.srv.is-desk:has(.dk--chat) .srv-main { flex: 1; width: 100%; min-height: 0; height: auto; }
+.dk--chat { display: flex; flex-direction: column; width: 100%; max-width: 720px; margin: 0 auto; }
+.dk--chat .dk-rail { flex: none; flex-direction: row; align-items: center; gap: 8px; padding: 6px 16px; background: transparent; }
+.dk--chat .dk-notes { order: 0; flex: 1; min-width: 0; }
+.dk--chat .dk-notes .srv-dot { padding: 0; }
+.srv .dk--chat .dk-more { margin: 0; padding: 0 10px; }
+.srv .dk--chat .dk-stop { min-height: 44px; margin: 0; padding: 0 20px; border-radius: 22px; font-size: 16px; }
+.dk--chat .dk-talk { flex: 1; padding: 0 16px max(10px, env(safe-area-inset-bottom)); background: transparent; }
+.dk--chat [hidden] { display: none; }
+.dk--chat .dk-lines { padding: 14px 0 4px; }
+.dk--chat .dk-lines > * { flex: none; }
+.dk--chat .is-pic img { display: block; width: 180px; height: auto; }
+.dk-behind-more { flex: 1; min-height: 0; overflow-y: auto; }
+.dk--chat .dk-more-page { padding: 0 16px 24px; }
+.dk-card { width: 100%; max-width: 420px; overflow: hidden; border-radius: 14px; background: #fff; color: #141414; }
+.dk-card img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; background: #000; }
+.dk-card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px 16px 0; font-size: 14px; color: #5f5d58; }
+.dk-card header b { font-size: 16px; color: #141414; }
+.dk-card > p { padding: 8px 16px 0; font-size: 18px; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+.dk-card .dk-acts { margin: 0; padding: 14px 16px 16px; }
+.srv .dk-card .dk-btn { padding: 0 18px; background: #e9e7e1; color: #141414; }
+.srv .dk .dk-card .dk-btn--go { background: #15803d; color: #fff; }
+.dk--chat .dk-lines > .is-file { align-self: flex-end; max-width: 90%; padding: 4px 2px; background: none; color: var(--mut); font-size: 14px; text-align: right; }

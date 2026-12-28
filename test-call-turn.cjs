@@ -14,7 +14,8 @@ assert.match(chat, /new RTCPeerConnection\(\{iceServers\}/, "calls must use the 
 assert.doesNotMatch(chat, /iceCandidatePoolSize:\s*[1-9]/, "no candidate pool: Chromium keeps the old ICE credentials on a restart with one, so a dropped call can't reconnect");
 assert.doesNotMatch(chat, /accessKeyId|secretAccessKey|sessionToken/, "the browser must never contain AWS credentials");
 
-assert.match(signaling, /async function getCallIceServers\(event,user\)\{if\(!\(await authenticatedCallingDevice\(event,user\)\)\)/, "TURN credentials must require an OTP-verified calling device");
+assert.match(signaling, /async function getCallIceServers\(event,user\)\{if\(!\(await authenticatedCallingDevice\(event,user\)\)&&!\(await hasSigmundLaptop\(user\)\)\)return json\(403/, "TURN credentials must require an OTP-verified calling device, or the account's own linked Sigmund laptop");
+assert.match(signaling, /hasSigmundLaptop\(user\)\{[^\n]*tourId:\{S:'SIGMUND#MACHINE'\}\},ProjectionExpression:'tourId'/, "only whether the laptop's row is there is read (ds-number-policy.json allows no more)");
 assert.match(signaling, /GetSignalingChannelEndpointCommand/, "the API must resolve the managed Kinesis Video signaling endpoint");
 assert.match(signaling, /GetIceServerConfigCommand/, "the API must issue short-lived managed TURN credentials");
 assert.match(signaling, /RouteKey: GET \/calls\/ice/, "API Gateway must expose the authenticated ICE endpoint");

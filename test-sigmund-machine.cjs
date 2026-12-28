@@ -58,7 +58,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
 
   // "This isn't the band": Admin only, everything stops, neither end can start, and no answer says who said it.
   assert.equal((await desk(null, { who: "" })).status, 401); assert.equal((await desk(null, { who: BAND })).status, 403); assert.equal((await desk({ action: "act-hold", act: BAND }, { origin: "https://evil.example" })).status, 403); assert.equal(await service.desk({ headers: {}, body: '{"action":"page-on"}' }, "POST", "/ops/sigmund"), null);
-  assert.equal((await desk({ action: "act-hold", act: OTHER })).status, 404); assert.equal(await service.actHeld(BAND), false); let acts = (await desk({ action: "act-hold", act: BAND })).acts; assert.deepEqual(acts.map(act => [act.band, act.state]), [["Wrecking Hymn", "held"]]); assert.equal(await service.actHeld(BAND), true);
+  assert.equal((await desk({ action: "act-hold", act: OTHER })).status, 404); assert.equal(await service.stopped(BAND), false); let acts = (await desk({ action: "act-hold", act: BAND })).acts; assert.deepEqual(acts.map(act => [act.band, act.state]), [["Wrecking Hymn", "held"]]); assert.equal(await service.stopped(BAND), true);
   got = await beat({ boot: "boot-0002" }); assert.deepEqual([got.on, got.work, got.held, got.by], [false, false, true, "himself"]); seen = await phone(); assert.deepEqual([seen.state, seen.on], ["held", false]); assert.ok(!JSON.stringify([seen, got]).includes(BOSS));
   assert.equal((await phone({ action: "start", rev: seen.rev })).status, 423); assert.equal((await beat({ start: got.rev })).problem, "HELD"); assert.equal((await phone({ action: "act-lift" })).status, 400); await phone({ action: "stop" });
   // Taking the laptop off and pairing again is no way around it.
@@ -75,7 +75,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
   assert.ok([...rows.values()].every(row => row.userId.S !== M.CODES), "no code left behind");
 
   // Wired in: before the /sigmund catch-all, on the Page too, erased with the account, and the page may be signed in to.
-  const index = read("infrastructure/auth-api/index.mjs"); assert.ok(index.indexOf("sigmundMachine.handle(event") < index.indexOf("sigmundHandler()(event)")); assert.match(index, /isOpen: userId => isHouseAccount\(userId\)/); assert.match(index, /path === "\/sigmund-server\.html"\) return path/); assert.match(index, /actHeld: userId => sigmundMachine\.actHeld/);
+  const index = read("infrastructure/auth-api/index.mjs"); assert.ok(index.indexOf("sigmundMachine.handle(event") < index.indexOf("await sigmundHandler()(event)")); assert.match(index, /isOpen: userId => isHouseAccount\(userId\)/); assert.match(index, /path === "\/sigmund-server\.html"\) return path/); assert.match(index, /actHeld: userId => sigmundMachine\.stopped/);
   assert.match(read("infrastructure/auth-api/house-page.mjs"), /if \(await actHeld\(userId\)\) return problem\("held"\)/); assert.match(read("infrastructure/auth-api/account-eraser.mjs"), /S\(ACTS\), tourId: S\(m\.userId\)/);
   console.log("PASS Sigmund's laptop link: one code for one laptop, Stop always wins, this isn't the band is DanzStak's to lift, and a list that only grows");
 })().catch(error => { console.error(error); process.exitCode = 1; });

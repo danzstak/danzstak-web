@@ -25,7 +25,7 @@ for (const href of ["social.html", "social-pages.html"]) assert.ok(social.includ
 assert.ok(menu.indexOf("Social · for everybody") > menu.indexOf("Music HQ · for musicians"), "Social comes after Music HQ");
 
 // No page lost and none doubled: each of these rows is in the menu exactly once.
-for (const href of ["help.html", "feed.html?view=feed", "friends.html", "messages.html", "#groups", "#hq", "epk.html", "booking.html", "post-gig.html", "booking-selections.html#tourManagerTitle", "numbers.html", "royalties.html", "setlists.html", "record-stores.html", "social.html", "social-pages.html", "newsletters.html", "#events", "bazaar.html", "signal.html", "dashboard.html", "ops.html", "orders.html", "redeem.html", "claim.html", "profile.html?saved=1#videos", "#settings", "support.html", "privacy.html", "terms.html"])
+for (const href of ["help.html", "feed.html?view=feed", "friends.html", "messages.html", "#groups", "#hq", "epk.html", "booking.html", "post-gig.html", "booking-selections.html#tourManagerTitle", "numbers.html", "royalties.html", "setlists.html", "record-stores.html", "social.html", "social-pages.html", "newsletters.html", "#events", "bazaar.html", "signal.html", "dashboard.html", "sigmund-server.html", "ops.html", "orders.html", "redeem.html", "claim.html", "profile.html?saved=1#videos", "#settings", "support.html", "privacy.html", "terms.html"])
   assert.equal((menu.match(new RegExp(`href="${href.replace(/[.?#]/g, c => "\\" + c)}"`, "g")) || []).length, 1, `${href} once`);
 // Groups start closed, so the menu shows one row per group until it is tapped.
 assert.doesNotMatch(menu, /<details class="menu-group" open/, "groups start closed");

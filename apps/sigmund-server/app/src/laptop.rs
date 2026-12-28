@@ -1,8 +1,8 @@
 //! What belongs to this laptop: Windows' credential store, one small file, the way out to DanzStak, and staying awake while he works.
 
 use serde_json::Value;
-use sigmund_link::{Disk, Kept, Net, Vault};
-use std::{fs, path::PathBuf, time::Duration};
+use sigmund_link::{file_name, Coming, Disk, Kept, Net, Vault};
+use std::{fs, io::{Read, Write}, path::PathBuf, time::Duration};
 use ureq::{tls::{RootCerts, TlsConfig, TlsProvider}, Agent};
 
 /// DanzStak's own address. Another one can only be built in, for the test on GitHub; nothing on the laptop can change it.
@@ -28,12 +28,66 @@ impl Net for Api {
         if let Some(key) = key {
             request = request.header("authorization", format!("Bearer {key}"));
         }
-        // Reading up on the band takes DanzStak up to half a minute; everything else answers at once.
-        let wait = if path == "/machine/setup" { 35 } else { 15 };
+        // Reading up on the band and writing a post take DanzStak up to half a minute; everything else answers at once.
+        let wait = if matches!(path, "/machine/setup" | "/machine/work") { 35 } else { 15 };
         let mut answer = request.config().timeout_global(Some(Duration::from_secs(wait))).build().send_json(body).ok()?;
         let status = answer.status().as_u16();
-        Some((status, answer.body_mut().with_config().limit(256 * 1024).read_json().unwrap_or(Value::Null)))
+        Some((status, answer.body_mut().with_config().limit(6 * 1024 * 1024).read_json().unwrap_or(Value::Null)))
     }
+}
+
+impl Api {
+    /// One file from the band's phone into the Sigmund folder on the desktop. It lands whole or not at all, never over a file that is there, and a Stop ends it.
+    /// The laptop's key is not sent along: the address is enough, and it is only ever DanzStak's own store.
+    pub fn fetch(&self, one: &Coming, on: &dyn Fn() -> bool) -> Option<()> {
+        let host = one.url.strip_prefix("https://").and_then(|rest| rest.split('/').next()).unwrap_or_default();
+        if !host.ends_with(".s3.us-west-1.amazonaws.com") && !(API.starts_with("http:") && one.url.starts_with(API)) {
+            return None;
+        }
+        let (name, dir) = (file_name(&one.name)?, sigmund_folder()?);
+        fs::create_dir_all(&dir).ok()?;
+        let part = dir.join(format!("{}.part", one.id.chars().filter(char::is_ascii_alphanumeric).collect::<String>()));
+        let done = self.save(one, &part, on).and_then(|()| {
+            let (stem, kind) = name.rsplit_once('.')?;
+            // A name that is taken gets a number.
+            (1..1000).map(|n| dir.join(if n == 1 { name.clone() } else { format!("{stem} ({n}).{kind}") })).find(|to| !to.exists()).and_then(|to| fs::rename(&part, to).ok())
+        });
+        let _ = fs::remove_file(&part);
+        done
+    }
+
+    fn save(&self, one: &Coming, part: &PathBuf, on: &dyn Fn() -> bool) -> Option<()> {
+        let wait = |seconds| Some(Duration::from_secs(seconds));
+        let mut answer = self.0.get(&one.url).config().timeout_global(None).timeout_connect(wait(20)).timeout_recv_response(wait(30)).timeout_recv_body(wait(6 * 3600)).build().call().ok()?;
+        if answer.status().as_u16() != 200 {
+            return None;
+        }
+        let (mut from, mut to) = (answer.body_mut().with_config().limit(one.size + 1).reader(), fs::File::create(part).ok()?);
+        let (mut bytes, mut had) = (vec![0u8; 256 * 1024], 0u64);
+        loop {
+            if !on() {
+                return None;
+            }
+            match from.read(&mut bytes).ok()? {
+                0 => break,
+                n => {
+                    to.write_all(&bytes[..n]).ok()?;
+                    had += n as u64;
+                }
+            }
+        }
+        to.sync_all().ok()?;
+        (had == one.size).then_some(())
+    }
+}
+
+/// The Sigmund folder on the desktop, wherever Windows keeps this person's desktop.
+fn sigmund_folder() -> Option<PathBuf> {
+    #[cfg(windows)]
+    let desktop = windows_registry::CURRENT_USER.open(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders").and_then(|folders| folders.get_string("Desktop")).ok().map(PathBuf::from);
+    #[cfg(not(windows))]
+    let desktop: Option<PathBuf> = None;
+    desktop.or_else(|| std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join("Desktop"))).map(|at| at.join("Sigmund"))
 }
 
 /// The key, in Windows' credential store of the person who is signed in. Never in a file.
@@ -99,6 +153,17 @@ impl Disk for File {
         let Some(at) = &self.0 else { return false };
         let next = at.with_extension("new");
         at.parent().is_some_and(|dir| fs::create_dir_all(dir).is_ok()) && serde_json::to_vec(kept).is_ok_and(|bytes| fs::write(&next, bytes).is_ok()) && fs::rename(&next, at).is_ok()
+    }
+}
+
+/// DanzStak in the person's own browser, on the one page where they connect their Facebook Page. No other address can be opened from here.
+pub fn open_danzstak() {
+    #[cfg(windows)]
+    {
+        let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (open, page) = (wide("open"), wide("https://danzstak.com/facebook-page.html"));
+        // Both texts end in a zero and outlive the call.
+        unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), page.as_ptr(), std::ptr::null(), std::ptr::null(), windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
     }
 }
 

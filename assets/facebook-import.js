@@ -59,7 +59,7 @@
   // of contents and only the posts and profile JSON are read; a photo or video is read from the zip only when it is
   // previewed or imported. Facebook splits big downloads into several .zip files, so all of them can be picked at once.
   function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.append(s);});}
-  async function libs(){if(!window.fflate)await loadScript('assets/vendor/fflate-0.8.3.js');if(!window.danzstakZipIndex)await loadScript('assets/zip-index.js?v=1');if(!window.DanzStakFacebookImport)await loadScript('assets/facebook-import-core.js?v=4');}
+  async function libs(){if(!window.fflate)await loadScript('assets/vendor/fflate-0.8.3.js');if(!window.danzstakZipIndex)await loadScript('assets/zip-index.js?v=1');if(!window.DanzStakFacebookImport)await loadScript('assets/facebook-import-core.js?v=5');}
   async function mediaBytes(file){if(file.bytes instanceof Uint8Array)return file.bytes;const lazy=file.bytes;const bytes=lazy&&await window.danzstakZipIndex.extract(lazy.file,lazy.entry,window.fflate.inflateSync);if(!bytes)throw Error('A selected media file could not be read from the export. Clear that item and retry.');return bytes;}
   const mediaSize=file=>file.bytes instanceof Uint8Array?file.bytes.byteLength:(file.bytes?.entry?.originalSize||0);
   async function readAll(files){

@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <meta name="theme-color" content="#0b0b0c">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.danzstak.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests">
   <title>Sigmund Server | DanzStak</title>
   <link rel="canonical" href="https://danzstak.com/sigmund-server.html">
   <script src="assets/canonical.js?v=3"></script>
@@ -14,10 +14,13 @@
   <link rel="apple-touch-icon" href="assets/sigmund-touch-icon.png?v=1">
   <meta name="apple-mobile-web-app-title" content="Sigmund">
   <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
-  <link rel="stylesheet" href="assets/sigmund-server.css?v=2">
-  <script src="assets/sigmund-server-words.js?v=6" defer></script>
-  <script src="assets/sigmund-server-setup.js?v=2" defer></script>
-  <script src="assets/sigmund-server.js?v=4" defer></script>
+  <link rel="stylesheet" href="assets/sigmund-server.css?v=3">
+  <link rel="stylesheet" href="assets/sigmund-server-desk.css?v=2">
+  <script src="assets/sigmund-server-words.js?v=12" defer></script>
+  <script src="assets/sigmund-server-setup.js?v=4" defer></script>
+  <script src="assets/photo-fix.js?v=1" defer></script>
+  <script src="assets/sigmund-server-chat.js?v=1" defer></script>
+  <script src="assets/sigmund-server.js?v=7" defer></script>
 </head>
 <body class="srv">
   <!-- The band's phone runs Sigmund on the band's laptop (docs/tasks/88-sigmund-server-link.md): a code, Stop, Start and the list of what he did. -->

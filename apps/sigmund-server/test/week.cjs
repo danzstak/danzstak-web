@@ -1,0 +1,17 @@
+"use strict";
+// A made-up week of posts for the checks of Sigmund's window (docs/tasks/92-sigmund-window.md): the answers DanzStak's own week gives, with no Facebook and no model.
+module.exports = ({ planned = false, page = { name: "Wrecking Hymn", week: true }, words = {}, clock = Date.now } = {}) => {
+  const day = 86400000, asked = [], state = { page, fail: null, plan: null, cards: [] }; let writes = 0;
+  const say = { topic: ["Friday at the Kesselhaus", "Sound check", "The day after"], shot: ["The band on stage, close up", "The desk or the drums, before doors", ""], ask: ["Who's opening, and when are doors?", "What went wrong at sound check?", "How did it go?"], text: "Friday we're back at the Kesselhaus. Rust Choir open, doors at eight.", ...words };
+  const make = who => { state.plan = { facebook: { low: 3, high: 3 }, instagram: null, who, point: "", said: "3", say: "", held: false }; state.cards = say.topic.map((topic, n) => ({ id: `c${n}`, at: new Date(clock() + (n + 2) * day).toISOString(), topic, shot: say.shot[n], ask: say.ask[n], who: who === "each" ? n % 2 ? "band" : "sigmund" : who, state: "open", text: "", said: "", credit: "", facts: "", file: "" })); };
+  if (planned) make("sigmund"); const shown = (more = {}) => ({ status: 200, data: { plan: state.plan, cards: state.cards.map(({ file, ...card }) => ({ ...card, photo: Boolean(file), past: Date.parse(card.at) < clock() })), ...more } });
+  const work = async (_, body) => {
+    asked.push(body); if (state.fail) { const fail = state.fail; state.fail = null; return fail; } if (body.do === "page") return { status: 200, data: { available: true, page: state.page } }; if (body.do === "photo") return { status: 200, data: { file: `kept-${asked.length}` } }; if (body.do === "say") return { status: 200, data: { answer: "Eight of ten clubs answer in a week." } };
+    if (body.do === "show") return shown(); if (body.do === "set") { if (!/\d/.test(body.said)) return { status: 400, data: { error: "How many a week? Write a number, like 3." } }; make(body.who); return shown(); } if (body.do === "next") { make(state.plan.who); return shown(); }
+    const card = state.cards.find(one => one.id === body.id); if (!card) return { status: 409, data: { error: "This card has changed. Open it again." } };
+    if (body.do === "write") { if (!body.file && !body.keep && !body.wordsOnly) return shown({ stuck: { id: card.id, say: "Send me a photo first." } }); writes += 1; Object.assign(card, { state: "ready", text: body.change ? `${say.text} (${writes})` : say.text, facts: body.facts || "", file: body.file || (body.keep ? card.file : "") }); return shown(); }
+    if (body.do === "yes") { Object.assign(card, { state: "up", text: body.text, at: body.at }); return shown(); } if (body.do === "back") { card.state = "ready"; return shown(); } if (body.do === "made") { card.state = "made"; return shown(); } if (body.do === "who") { card.who = card.who === "band" ? "sigmund" : "band"; return shown(); }
+    if (body.do === "skip") { state.cards = state.cards.filter(one => one !== card); return shown(); } return { status: 409, data: { error: "That photo can't be opened. Send it again." } };
+  };
+  return { work, asked, state };
+};

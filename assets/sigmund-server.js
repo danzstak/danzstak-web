@@ -3,7 +3,7 @@
 // server decides everything; this page shows its answer and asks again every few seconds while it is looked at.
 (() => {
   const API = "https://api.danzstak.com", { t, el, button, time, list, look, lang, setup } = window.sigmundServer, main = document.getElementById("srvMain"), moon = document.getElementById("srvLook");
-  const nine = el("section"); let now = null, code = null, drawn = "", busy = false, turn = 0, armed = false, redo = false, going = false, reading = false;
+  const nine = el("section"); let now = null, code = null, drawn = "", busy = false, turn = 0, armed = false, redo = false, going = false, reading = false, desk = null;
   document.documentElement.lang = lang; look(); moon.setAttribute("aria-label", t("light")); moon.addEventListener("click", () => look(true)); document.getElementById("srvBack").setAttribute("aria-label", t("back"));
   const call = (body, stop = AbortSignal.timeout(15000)) => fetch(`${API}/machine`, { method: body ? "POST" : "GET", credentials: "include", cache: "no-store", signal: stop, ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}) })
     .then(async response => ({ status: response.status, data: await response.json().catch(() => ({})) }), () => ({ status: 0, data: {} }));
@@ -25,13 +25,16 @@
     if (!live) return [el("h1", "srv-long", t("newTitle")), el("p", "srv-line", t("newLine")), ...(code ? [warn(t("codeOld"))] : []), get];
     const shown = el("p", "srv-code", `${code.code.slice(0, 4)}-${code.code.slice(4)}`); shown.setAttribute("aria-label", code.code.split("").join(" ")); return [el("p", "srv-line", t("codeLine")), shown, get];
   }
+  // Stop reaches the posts at Facebook too. While that isn't done he doesn't say that nothing goes out; what isn't his is said with it. Started again, he asks once.
+  const many = (word, n) => t(`${word}${n === 1 ? 1 : "N"}`, { n }), rest = ({ held, left }) => [...(held ? [el("p", "srv-small", many("postsKept", held))] : []), ...(left ? [warn(many("postsLeft", left))] : [])], stoppedLine = word => now.posts?.working ? [el("p", "srv-line", t("postsWait")), ...rest(now.posts)] : [...(now.posts?.left && word !== "heldLine" ? [] : [el("p", "srv-line", t(word))]), ...(now.posts ? rest(now.posts) : [])];
+  const askPosts = () => { const box = el("section", "srv-foot srv-ask"), { held } = now.posts; box.append(el("p", "srv-line", many("held", held)), button(many("back", held), "srv-btn--go", node => send({ action: "posts-back", language: lang }, node)), button(many("leave", held), "srv-btn--quiet", node => send({ action: "posts-leave" }, node))); return box; };
   function working() {
     const at = time(now.at), seen = now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), by = { laptop: "byLaptop", email: "byEmail" }[now.by] || "byPhone", half = now.setup && !now.setup.done;
-    if (now.state === "held") return [line(t("byHimself", { time: at }), "srv-dot--no"), el("h1", "", t("heldTitle")), el("p", "srv-line", t("heldLine")), el("p", "srv-small", t("write"))];
-    if (now.state === "offline") return [line(seen, "srv-dot--no"), el("h1", "", t("offTitle")), el("p", "srv-line", t(now.on ? "offPhone" : "noAnswer")), ...(now.on ? [stop(), el("p", "srv-small", t("offStop"))] : [start()])];
+    if (now.state === "held") return [line(t("byHimself", { time: at }), "srv-dot--no"), el("h1", "", t("heldTitle")), ...stoppedLine("heldLine"), el("p", "srv-small", t("write"))];
+    if (now.state === "offline") return [line(seen, "srv-dot--no"), el("h1", "", t("offTitle")), el("p", "srv-line", t(now.on ? "offPhone" : "noAnswer")), ...(now.posts && !now.on ? stoppedLine("stopLine") : []), ...(now.on ? [stop(), el("p", "srv-small", t("offStop"))] : [start()])];
     if (now.state === "checking") return [line(seen), el("h1", "", t("waitTitle")), el("p", "srv-line", t("checkLine")), stop()];
     if (now.state === "stopping") return [line(t("byPhone", { time: at })), el("h1", "srv-long", t("stoppingLine"))];
-    if (now.state === "stopped") return [line(t(by, { time: at })), el("h1", "", t("stopTitle")), el("p", "srv-line", t(half ? "stopSetup" : "stopLine")), start()];
+    if (now.state === "stopped") return [line(t(by, { time: at })), el("h1", "", t("stopTitle")), ...stoppedLine(half ? "stopSetup" : "stopLine"), start()];
     return [line(t("onSince", { time: at }), "srv-dot--on"), el("h1", "", t("onTitle")), el("p", "srv-line", t(now.closed ? "closedLine" : now.setup?.done ? "setLine" : "onLine")), stop()];
   }
   // Once he is set up: the plan, how he works (one tap changes it), and starting the setup over, which takes two taps.
@@ -40,22 +43,39 @@
     box.append(el("h2", "", t("plan")), setup.planList(plan), el("h2", "", t("how")), el("p", "srv-line", t(`m_${mode}`)), el("p", "srv-small", t(`m_${mode}p`)), ...(runOpen || mode === "run" ? [press2("change", { name: t(`m_${other}`) }, tell("mode", other))] : []));
     box.append(button(t(redo ? "redoAgain" : "redo"), "srv-btn--quiet", node => { if (!redo) { redo = true; node.textContent = t("redoAgain"); return; } going = true; send(tell("again"), node); })); return box;
   }
+  // Set up and on: his work is the page, a talk with him (sigmund-server-chat.js; owner 28 Dec 2026 on a page with nothing but Stop: "This is ridiculous").
+  // The week of posts lives on DanzStak, so it works from here with the laptop off too. What he did, the plan and the rest sit behind More.
+  const works = data => data.on && !data.closed && data.setup?.done && data.setup.seen && ["on", "checking", "offline"].includes(data.state);
+  const away = () => { if (!desk) return; desk.away(); desk = null; document.body.classList.remove("is-desk"); };
+  function more() { const page = el("div", "dk-more-page"); page.append(el("h1", "", t("w_more")), el("h2", "", t("did")), list(now.list), settled(now.setup), ...(phone && !fromIcon ? [homeScreen()] : []), unlink()); return page; }
+  function atWork(data, problem) {
+    if (!desk) { desk = window.sigmundChat.mount({ more, open: () => { location.href = "/facebook-page.html"; }, stop: () => send({ action: "stop" }), send: pass, work: job => call({ action: "work", job }, AbortSignal.timeout(35000)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
+    const note = el("div"); note.append(data.state === "on" ? line(t("onSince", { time: time(data.at) }), "srv-dot--on") : line(data.seenAt ? t("lastSeen", { time: time(data.seenAt) }) : t("notYet"), data.state === "offline" ? "srv-dot--no" : ""), ...(problem ? [warn(problem)] : []), ...(data.posts?.held ? [askPosts()] : [])); desk.tell({ band: data.band, note, files: data.files });
+  }
+  // A file for the laptop: DanzStak gives it a private place, the phone puts it there, the laptop fetches it and the place is emptied (sigmund-files.mjs).
+  async function pass(file, step) {
+    const { status, data } = await call({ action: "file", do: "open", name: file.name, size: file.size }); if (status !== 200) return { code: data.code || "" };
+    const put = await new Promise(done => { const way = new XMLHttpRequest(); way.open("PUT", data.url); way.upload.onprogress = event => { if (event.lengthComputable) step(event.loaded / event.total); }; way.onload = () => done(way.status === 200); way.onerror = way.onabort = () => done(false); way.send(new Blob([file])); });
+    if (!put) return { code: "" }; const sent = await call({ action: "file", do: "sent", id: data.id }); if (sent.status !== 200) return { code: sent.data.code || "" }; turn += 1; drawn = ""; return { id: data.id }; // the next look counts, also when it is on the laptop already
+  }
+  function unlink() {
+    const foot = el("section", "srv-foot"), off = button(t(armed ? "removeAgain" : "remove"), "srv-btn--quiet", node => { if (!armed) { armed = true; node.textContent = t("removeAgain"); return; } send({ action: "remove" }, node); });
+    if (now.laptop) foot.append(el("p", "srv-mono", now.laptop)); foot.append(off, el("p", "srv-small", t("removeLine"))); return foot;
+  }
   function draw(data, problem = "", force = false) {
-    if (!data) { main.replaceChildren(warn(problem || t("failed")), press0()); return; } now = data; if (data.state !== "none") code = null;
+    if (!data) { away(); main.replaceChildren(warn(problem || t("failed")), press0()); return; } now = data; if (data.state !== "none") code = null;
     const seen = JSON.stringify([data, problem, Boolean(code && code.until > Date.now())]); if (!force && seen === drawn) return; drawn = seen;
     document.getElementById("srvBand").textContent = data.band ? t("for", { band: data.band }) : "DanzStak";
+    if (works(data)) { going = false; atWork(data, problem); if (force) desk.again(); return; } away();
     if (setting(data) && (going || data.setup.step === 1)) {
       going = true; if (!nine.isConnected) main.replaceChildren(nine); setup.show(nine, data.setup, { phone: true, problem: force ? problem : undefined, send: answer => send({ action: "setup", ...answer }), stop: () => send({ action: "stop" }) });
       if (data.setup.step === 3 && !data.setup.ready) void readOn(); return;
     }
-    const top = el("section", "srv-now"), parts = [], focus = document.activeElement?.closest?.("#srvMain") ? document.activeElement.textContent : ""; top.append(...(data.state === "none" ? pairing() : setting(data) ? half() : working()), ...(problem ? [warn(problem)] : [])); parts.push(top);
+    const top = el("section", "srv-now"), parts = [], focus = document.activeElement?.closest?.("#srvMain") ? document.activeElement.textContent : ""; top.append(...(data.state === "none" ? pairing() : setting(data) ? half() : working()), ...(problem ? [warn(problem)] : [])); parts.push(top); if (data.on && data.posts?.held && !data.closed) parts.push(askPosts());
     if (data.setup?.done && data.state !== "none") parts.push(settled(data.setup));
     if (data.state !== "none" || data.list.length) parts.push(el("h2", "", t("did")), list(data.list));
     if (phone && !fromIcon && data.state !== "none" && data.state !== "held") parts.push(homeScreen());
-    if (data.laptop || data.state !== "none" && data.state !== "held") {
-      const foot = el("section", "srv-foot"), off = button(t(armed ? "removeAgain" : "remove"), "srv-btn--quiet", node => { if (!armed) { armed = true; node.textContent = t("removeAgain"); return; } send({ action: "remove" }, node); });
-      if (data.laptop) foot.append(el("p", "srv-mono", data.laptop)); foot.append(off, el("p", "srv-small", t("removeLine"))); parts.push(foot);
-    }
+    if (data.laptop || data.state !== "none" && data.state !== "held") parts.push(unlink());
     main.replaceChildren(...parts); if (focus) ([...main.querySelectorAll("button")].find(node => node.textContent === focus) || main).focus({ preventScroll: true });
   }
   const half = () => [now.state === "on" ? line(t("onSince", { time: time(now.at) }), "srv-dot--on") : line(now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), now.state === "offline" ? "srv-dot--no" : ""), el("h1", "srv-long", t("nextMore", { n: now.setup.step - 1 })), button(t("carry"), "srv-btn--go", () => { going = true; draw(now, "", true); }), press("stop", "srv-btn--stop", { action: "stop" })], press2 = (word, values, body) => button(t(word, values), "srv-btn--quiet", node => send(body, node));
@@ -71,9 +91,9 @@
   async function load(first) {
     const mine = turn, { status, data } = await call(); if (mine !== turn || busy) return; // something was pressed meanwhile: its answer is newer
     if (status === 200) return draw(data);
-    if (status === 401) { const link = el("a", "srv-btn srv-btn--go", t("logIn")); link.href = `${API}/auth/login?next=${encodeURIComponent("/sigmund-server.html")}`; now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("signIn")), link); return; }
+    if (status === 401) { const link = el("a", "srv-btn srv-btn--go", t("logIn")); link.href = `${API}/auth/login?next=${encodeURIComponent("/sigmund-server.html")}`; away(); now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("signIn")), link); return; }
     if (status === 403 && fromIcon) { location.replace("/feed.html#ask-sigmund"); return; } // his icon, on a phone with no laptop to run: his chat
-    if (status === 403) { now = null; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("notOpen"))); return; }
+    if (status === 403) { away(); now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("notOpen"))); return; }
     if (first || !now) draw(null);
   }
   (async function look2() { if (!document.hidden && !busy) await load(!now && !main.children.length); setTimeout(look2, 4000); })();

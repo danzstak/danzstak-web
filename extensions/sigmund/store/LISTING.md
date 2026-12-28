@@ -1,6 +1,6 @@
 # Chrome Web Store listing: Sigmund by DanzStak
 
-Written for version **2.8.0**, 28 Dec 2026 (2.4.2 is public in the store since 27 Dec; 2.7.0 was submitted on 27 Dec and waits for Google; 2.8.0 is the one after it and has not been uploaded). The owner does that in the developer dashboard, which is behind their sign-in, so its exact wording wasn't seen.
+Written for version **2.8.0**, 28 Dec 2026 (2.4.2 is public in the store since 27 Dec; 2.7.0 is public since 28 Dec; 2.8.0 is next and has not been uploaded. The public text has the part "Ask him anything about the music business" twice: paste the whole description again with 2.8.0). The owner does that in the developer dashboard, which is behind their sign-in, so its exact wording wasn't seen.
 Google's pages read 27 Dec: [images](https://developer.chrome.com/docs/webstore/images), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), [test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions), [register](https://developer.chrome.com/docs/webstore/register). Read 25 Dec: [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq).
 
 ## Two copies from the same files

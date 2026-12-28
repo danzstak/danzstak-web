@@ -38,6 +38,8 @@
 .srv-list { margin: 0; padding: 0; list-style: none; }
 .srv-list li { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--hl); overflow-wrap: anywhere; }
 .srv-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--hl); }
+.srv-ask { margin-top: 8px; border-top: 0; }
+.srv-ask .srv-btn--quiet { margin-top: 12px; }
 @media (max-width: 420px) { .srv-list li { grid-template-columns: 1fr; gap: 0; } }
 @media (min-width: 900px) { .srv-main { padding-top: 32px; } }
 /* Setting him up, nine screens (docs/tasks/89-sigmund-server-setup.md). */

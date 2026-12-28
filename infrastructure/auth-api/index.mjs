@@ -89,6 +89,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { SETTINGS_ID as SIGMUND_SETTINGS_ID, createSigmundTasks, securityAnswers, securitySummary } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { createTurnTest } from "./sigmund-turn-test.mjs";
 import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
 import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
@@ -106,6 +107,9 @@ import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./offic
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
+import { createSigmundBench } from "./sigmund-bench.mjs";
+import { createNotOurs } from "./sigmund-turn.mjs";
+import { createSigmundFlyers } from "./sigmund-flyers.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
 import { NOTE_ROW, NOTE_TOKENS, noteTokenHash } from "./sigmund-note-core.mjs";
 import { NOTE_THANKS } from "./sigmund-setup.mjs";
@@ -165,6 +169,7 @@ import { createDuplicateMarks } from "./duplicate-marks.mjs";
 import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-keep.mjs";
+import { createSigmundFiles } from "./sigmund-files.mjs";
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
@@ -561,8 +566,11 @@ const sigmundNow = () => createSigmundNow({
     .map(item => ({ day: item.tourId.S.slice(6), uses: Object.fromEntries(Object.entries(item).filter(([name, value]) => /^(?!outcome)[a-z_]+__[a-z]+$/.test(name) && value.N).map(([name, value]) => [name, Number(value.N)])) })),
   log: (message, details) => console.warn(message, details)
 });
+// A request this server makes itself for the band whose laptop just showed its key (sigmund-bench.mjs). A mark no request from outside can carry: it isn't text.
+const LAPTOP = Symbol("laptop"), asLaptop = userId => ({ [LAPTOP]: userId, headers: { origin: "https://danzstak.com" }, rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } } });
+const bandOrMember = async event => event[LAPTOP] || getAuthenticatedUser(event);
 const sigmundHandler = () => sigmund ||= createSigmund({
-  db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
+  db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   answerLlm: async () => { await aiEpkHandler(); return aiLlmClient && answerBrain({ before: aiLlmClient, next: aiLlmFor?.(ANSWER_MODEL), log: (message, details) => console.warn(message, details) }); },
@@ -573,6 +581,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
+  notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
   ownDesk: sigmundDesk,
@@ -580,6 +589,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   openCalls: stageOpenCalls, gigs: postedGigs,
   onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId),
   lockdownLevel: () => lockdown.lockdownLevel(),
+  signupOpen: async () => (await signupCap.status()).open === true,
   accountCreatedAt: async userId => { const made = (await opsUserBy(`sub = "${userId}"`))?.UserCreateDate; return made ? new Date(made).toISOString() : ""; },
   // Open the box: what this member has, for the one next job (sigmund-first-job.mjs).
   firstJob: {
@@ -646,13 +656,13 @@ const selfTest = () => selfTestInstance ||= whenOpen(WORK_CLOSED, createSelfTest
   log: (message, details) => console.log(message, details)
 }));
 // His exam on another model (sigmund-model-test.mjs): only by a direct call to this function, never from the site.
-let modelTestInstance = null;
-const modelTest = () => modelTestInstance ||= whenOpen(WORK_CLOSED, createModelTest({
+const examObjects = { putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })), getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString() };
+const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
-  putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
-  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
-  log: (message, details) => console.log(message, details)
+  ...examObjects, log: (message, details) => console.log(message, details)
 }));
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), ...examObjects })); // his teacher's lines for the one door
+const modelTest = () => event => (event.turns ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
@@ -1008,6 +1018,8 @@ const machineSetup = {
     email: site => findEmail(site, { fetchPage: safeFetchPage(), fetchHtml: fetchPublicPage })
   },
   epks: async userId => (await connectorEpks(userId, true)).map(kit => ({ id: kit.id, name: kit.artistName, label: kit.label, published: kit.published })),
+  // The band's own press kit, whole, for facts it already says. Only their own rows are looked at.
+  kit: async (userId, id) => { const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(id) } }, ConsistentRead: true }))).Item; return item ? epkKitOf(item) : null; },
   // Always a private draft of the band's own; nothing is published here, and an account that is full keeps what it has.
   startEpk: async (userId, data) => {
     const kit = cleanEpk(data); if (!kit || epkCapError(await epkSummaries(userId), kit.artistName)) return ""; const id = randomBytes(5).toString("hex"), at = new Date().toISOString();
@@ -1028,14 +1040,31 @@ const sigmundMachine = createSigmundMachine({
   quiet: (userId, seenAt) => surroundings().todo("laptop_quiet", `${userId}#${seenAt}`, "ops.html#sigmund"),
   // The band answered the note. The owner is told, and "this isn't the band" is answered to the address the note went to, never to whoever wrote.
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
+  posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
+  work: (userId, body, here) => sigmundBench(userId, body, here),
+  files: createSigmundFiles({
+    store: machineStore, randomId: () => randomUUID().replace(/-/g, ""), signPut: signedMediaPut, signGet: (key, seconds) => signedMediaUrl(key, seconds, { "response-content-type": "application/octet-stream" }),
+    keyOf: async (userId, id) => `users/${await mediaOwnerPrefixForUser(userId)}/laptop/sigmund/${id}`, drop: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+    head: async key => { try { return { size: Number((await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key }))).ContentLength || 0) }; } catch (error) { if (["NotFound", "NoSuchKey"].includes(error?.name)) return null; throw error; } }
+  }),
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)
 });
+const sigmundFlyers = createSigmundFlyers({
+  store: machineStore, plan: async userId => { const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }))).Item, saved = JSON.parse(item?.plan?.S || "{}"); return saved.artist?.name ? saved : { ...saved, artist: { name: await sigmundMachine.act(userId).then(({ band }) => band) } }; },
+  picture: async (userId, file, language) => { const got = file ? (await sigmundDocs().load(userId, [file], language)).files?.[0] : null; return got?.type?.startsWith("image/") && got.bytes.length < 4e6 ? got : null; }
+});
+const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
+const sigmundBench = createSigmundBench({
+  flyers: sigmundFlyers, notOurs,
+  facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
+  put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
+});
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
   closed: async language => await lockdown.mailClosed() ? lockdownWords(language) : "",
-  secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
+  secret: metaKey, authenticate: bandOrMember, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
   store: {
     get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
     put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),
@@ -1058,11 +1087,14 @@ const facebook = createFacebook({
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
   house: {
     think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
-    resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.actHeld(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
+    resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.stopped(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
     tell: (n, key) => surroundings().todo("page_comments", key, "ops.html#sigmund", { n }),
     audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); }
   },
   write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) }),
+  // The act picked when Sigmund was set up counts alone; before that, any of the member's press kits.
+  acts: async userId => { const [kits, set] = await Promise.all([connectorEpks(userId, true), sigmundMachine.act(userId)]), picked = kits.find(kit => kit.id === set.kit); return (set.kit && (picked || set.band) ? [set.band, picked?.artistName] : set.band ? [set.band] : kits.map(kit => kit.artistName)).filter(Boolean); },
+  stopped: userId => sigmundMachine.stopped(userId),
   // For the Page's About: the published EPK's own address, the booking email only when the EPK shows it to everyone, and the act's links, DanzStak's first.
   contact: async (userId, id) => {
     const epkId = epkIdOf(id); if (!epkId) return null;
@@ -1863,6 +1895,8 @@ const lockdown = createLockdown({
       { Put: { TableName: tableName, Item: { sessionId: { S: "ops#lockdown" }, type: { S: "ops_lockdown" }, level: { N: String(level) }, at: { S: at }, by: { S: by } } } },
       opsLogLine({ action: "lockdown_set", accountId: "", reason, note: [`level ${level}`, note].filter(Boolean).join(" · "), by, requestId, at })
     ] }));
+    // Locked first, then what waits at Facebook comes off (posts-held.mjs). It never holds the lock up; the hourly job goes on with what is left.
+    if (level >= OUT_CLOSED) await Promise.race([facebook.holdAll({ deadline: Date.now() + 6000 }), new Promise(done => setTimeout(done, 8000))]).catch(error => console.error("Posts not held in the lockdown", { reason: error?.name || "Error" }));
   },
   // The lockdown code: only its salted hash, in its own record; changing it writes a log line (never the code).
   async readCode() {
@@ -2678,7 +2712,7 @@ const safetyDesk = createSafetyDesk({
 });
 
 const ops = createOps({
-  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), hasServer: userId => isHouseAccount(userId),
   pressResults,
   campaignResults,
   makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,
@@ -9196,6 +9230,7 @@ async function hourly() {
   // wait until the site is opened again, then carry on where they left off. Nothing is lost; each run picks up what is due.
   let lockLevel = 0;
   try { lockLevel = await lockdown.lockdownLevel(); } catch { lockLevel = 0; }
+  if (lockLevel >= OUT_CLOSED) await facebook.holdAll({ deadline: Date.now() + 8000 }).then(({ failed }) => { if (failed) console.error("Posts still to hold", { failed }); }).catch(error => console.error("Posts not held", { errorName: error?.name || "Error" }));
   const paused = lockLevel >= 3 ? { paused: "lockdown" } : null;
   const erase = paused || await accountEraser.eraseDue({ deadline: start + 12000 });
   let payouts = paused;

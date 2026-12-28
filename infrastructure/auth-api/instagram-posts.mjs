@@ -24,7 +24,7 @@ export const fitsInstagram = file => { const size = file?.type === "image/jpeg" 
 
 // store: get, put, take (facebook-connect.mjs) and list(userId, prefix) → [{ key, value }]. queue: put({ at, userId, id }) → its key, take(key) →
 // true for the one who got it, due(iso) → [{ key, userId, id }]. pageOf(userId) → { id, token, app, instagram: { id } } or null.
-export function createInstagram({ store, queue, graph, pageOf, pictures, randomId, clock, log, wait = ms => new Promise(done => setTimeout(done, ms)) }) {
+export function createInstagram({ store, queue, graph, pageOf, pictures, stopped = async () => false, randomId, clock, log, wait = ms => new Promise(done => setTimeout(done, ms)) }) {
   const keyOf = id => `${IG_POST}${id}`, iso = at => new Date(at).toISOString();
   const rowsOf = async userId => (await store.list(userId, IG_POST)).map(({ key, value }) => ({ id: key.slice(IG_POST.length), ...value }));
   const keep = (userId, { id, ...row }) => store.put(userId, keyOf(id), row);
@@ -33,7 +33,7 @@ export function createInstagram({ store, queue, graph, pageOf, pictures, randomI
   const stuck = row => row.state === "failed" || Date.parse(row.at) < clock() - LOST;
 
   // The list for Coming up. One that didn't go up stays there, said so, until they delete it.
-  const coming = async (userId, page) => (await rowsOf(userId)).filter(row => row.page === page.id).map(row => ({ id: `ig_${row.id}`, place: "instagram", text: row.text, at: row.at, ...(stuck(row) ? { failed: true } : {}) }));
+  const coming = async (userId, page) => (await rowsOf(userId)).filter(row => row.page === page.id && row.state !== "held").map(row => ({ id: `ig_${row.id}`, place: "instagram", text: row.text, at: row.at, ...(stuck(row) ? { failed: true } : {}) }));
   async function schedule(userId, page, { text, at, file, house }) {
     if (!page.instagram?.id || !file && !house || (await rowsOf(userId)).length >= IG_MOST) return false;
     const row = { id: randomId(), page: page.id, ig: page.instagram.id, text, at: iso(Date.parse(at)), state: "waiting", tries: 0, ...(file ? { file } : {}) };
@@ -46,6 +46,17 @@ export function createInstagram({ store, queue, graph, pageOf, pictures, randomI
     if (!mine || stuck(row)) return "sending"; if (row.picture) await store.take(IG_PICTURES, row.picture); const { container, picture, ...fresh } = row;
     await queued(userId, { ...fresh, at: iso(Date.parse(at)), tries: 0 }, Math.max(clock(), Date.parse(at) - EARLY)); return "";
   }
+  // Stopped (posts-held.mjs): off the queue, with everything kept. One that is on its way this moment is tried again.
+  const rest = ({ container, picture, due, ...row }, ask = true) => ({ ...row, state: "held", ask }), off = async (userId, row, ask) => { if (row.picture) await store.take(IG_PICTURES, row.picture); await keep(userId, rest(row, ask)); };
+  const planned = async userId => (await rowsOf(userId)).filter(row => row.state !== "held" && !stuck(row)).length;
+  async function hold(userId) { let all = true; for (const row of await rowsOf(userId)) if (row.state !== "held" && !stuck(row)) { if (await queue.take(row.due)) await off(userId, row); else all = false; } return all; }
+  const held = async userId => (await rowsOf(userId)).filter(row => row.state === "held").map(row => ({ id: `ig_${row.id}`, place: "instagram", text: row.text, at: row.at, photo: Boolean(row.file), late: Date.parse(row.at) < clock(), ask: row.ask === true }));
+  async function putBack(userId, id = "") {
+    const told = { back: 0, late: 0 }; for (const row of await rowsOf(userId)) if (row.state === "held" && (id ? `ig_${row.id}` === id : row.ask)) { if (Date.parse(row.at) < clock()) { told.late += 1; await keep(userId, { ...row, ask: false }); continue; } if (!await store.take(userId, keyOf(row.id))) continue; const { ask, ...fresh } = row; await queued(userId, { ...fresh, state: "waiting", tries: 0 }, Math.max(clock(), Date.parse(row.at) - EARLY)); told.back += 1; }
+    return told;
+  }
+  const leave = async userId => { for (const row of await rowsOf(userId)) if (row.state === "held" && row.ask) await keep(userId, { ...row, ask: false }); };
+  const take = async (userId, id) => { const row = (await rowsOf(userId)).find(item => `ig_${item.id}` === id && item.state === "held"); if (row) await drop(userId, row); return Boolean(row); };
   async function forget(userId) { for (const row of await rowsOf(userId)) { await queue.take(row.due); await drop(userId, row); } }
 
   async function send(userId, row) {
@@ -70,7 +81,7 @@ export function createInstagram({ store, queue, graph, pageOf, pictures, randomI
     const told = { sent: 0, waiting: 0, failed: 0 }; let due = []; due = await queue.due(iso(clock()));
     for (const item of due) {
       if (clock() > deadline - 9000) break; if (!await queue.take(item.key)) continue; const kept = await store.get(item.userId, keyOf(item.id)); if (!kept || kept.state === "failed" || kept.due !== item.key) continue;
-      const row = { id: item.id, ...kept }; try { told[await send(item.userId, row)] += 1; } catch (error) { log("instagram run failed", { reason: error?.name || "Error" }); told.failed += 1; }
+      const row = { id: item.id, ...kept }; if (await stopped(item.userId)) { await off(item.userId, row); continue; } try { told[await send(item.userId, row)] += 1; } catch (error) { log("instagram run failed", { reason: error?.name || "Error" }); told.failed += 1; }
     }
     if (due.length) log("instagram run", told); return told;
   }
@@ -79,5 +90,5 @@ export function createInstagram({ store, queue, graph, pageOf, pictures, randomI
     const token = /^([a-z0-9-]{32,80})\.jpg$/i.exec(name || "")?.[1], kept = token && await store.get(IG_PICTURES, token); if (!kept || kept.until < clock()) return null;
     const loaded = await pictures(kept.userId, [kept.file], "en"); return loaded.files?.[0]?.type === "image/jpeg" ? loaded.files[0].bytes : null;
   }
-  return { coming, schedule, change, forget, run, picture };
+  return { planned, coming, schedule, change, forget, run, picture, hold, held, putBack, leave, drop: take };
 }
