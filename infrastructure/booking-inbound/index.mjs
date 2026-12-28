@@ -5,6 +5,7 @@ import { headerValue, decodePart, cleanReply, receiptIsSafe } from "./mime.mjs";
 import { bookingReplyNotice, bookingNoticeWrites } from "./notice.mjs";
 import { pressTokenKey, senderMatches } from "./press-reply-core.mjs";
 import { acceptPressReply } from "./press.mjs";
+import { acceptNoteAnswer, noteRoute } from "./note.mjs";
 
 const inboundRegion = process.env.AWS_REGION || "us-east-1";
 const appRegion = process.env.APP_REGION || "us-west-1";
@@ -70,8 +71,16 @@ export async function handler(event) {
   }
 }
 
+// Sigmund's setup note (docs/tasks/89-sigmund-server-setup.md): "this isn't the band" and "stop". An answer that can't be read still means a person has to look.
+async function noteReply(messageId, token) {
+  const owner = await noteRoute({ db, commands: { GetItemCommand }, tableName, token }); if (!owner) return { accepted: false };
+  const raw = await rawMail(messageId), automatic = /^(?!no\b).+/i.test(headerValue(raw, "Auto-Submitted")) || /^(bulk|auto_reply|junk)$/i.test(headerValue(raw, "Precedence"));
+  return acceptNoteAnswer({ db, commands: { UpdateItemCommand }, tableName, owner, automatic, content: raw && cleanReply(decodePart(raw)) || "unreadable" });
+}
+
 async function pressReply(record, messageId, token) {
   const route = (await db.send(new GetItemCommand({ TableName: tableName, Key: pressTokenKey(token), ConsistentRead: true }))).Item;
+  if (!route) return await noteReply(messageId, token);
   if (!route?.outletKey?.S) return { accepted: false };
   if (Number(route.expiresAt?.N || 0) <= Math.floor(Date.now() / 1000)) return { accepted: false };
   const raw = await rawMail(messageId);

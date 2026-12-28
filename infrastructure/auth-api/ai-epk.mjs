@@ -88,7 +88,7 @@ function normalUrl(raw) {
     return url.href.replace(/\/$/, "");
   } catch { return ""; }
 }
-const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
+export const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
 export { text as cleanText, stripUrls, normalUrl }; // shared with ai-profile.mjs
 const MUSIC_HOSTS = /(^|\.)(bandcamp\.com|soundcloud\.com|mixcloud\.com|open\.spotify\.com|spotify\.com|music\.apple\.com|deezer\.com|tidal\.com|beatport\.com|discogs\.com|audiomack\.com)$/;
 const VIDEO_HOSTS = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/;
@@ -789,8 +789,8 @@ export function buildDraft({ input, confirmed, facts, writing, videos = [], link
 export const SOCIAL_SOURCE = "https://danzstak.com/your-facebook-download";
 export const SOCIAL_MAX_CHARS = 60000;
 export const IDENTIFY_PER_DAY = 3; // every 24 hours, rolling (ai-limits.mjs)
-const MATCH_SCHEMA = { type: "object", additionalProperties: false, required: ["mine"], properties: { mine: { type: "array", items: { type: "integer" } } } };
-const MATCH_SYSTEM = [
+export const MATCH_SCHEMA = { type: "object", additionalProperties: false, required: ["mine"], properties: { mine: { type: "array", items: { type: "integer" } } } };
+export const MATCH_SYSTEM = [
   "You decide which web pages belong to one music act. You get the act's name, home town, maybe its genre and a short text from its own Facebook download, and a numbered list of pages found by search.",
   "Return in mine the numbers of the pages that are this act's own pages or are clearly about this act (its releases, mixes, videos, shows, press, label pages about it).",
   "Many acts share a name: use the home town, the genre, the members, the labels and the links the act posted itself to tell them apart. A page marked 'posted by the act on Facebook' that is a music or video page is very likely its own, unless it is clearly another artist.",

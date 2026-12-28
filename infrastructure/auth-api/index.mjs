@@ -107,6 +107,9 @@ import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDL
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
+import { NOTE_ROW, NOTE_TOKENS, noteTokenHash } from "./sigmund-note-core.mjs";
+import { NOTE_THANKS } from "./sigmund-setup.mjs";
+import { findActs, findEmail, findFacts, findPages } from "./sigmund-setup-find.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -132,7 +135,7 @@ import { createPersonalPhoneDynamoAdapter } from "./personal-phone-dynamodb.mjs"
 import { publicPhoneStatus } from "./personal-phone-verification.mjs";
 import QRCode from "qrcode";
 import { promoterQueries, promoterLeads } from "./promoter-research.mjs";
-import { enrichPromoter } from "./promoter-contact.mjs";
+import { enrichPromoter, fetchPublicPage } from "./promoter-contact.mjs";
 import { bookingReplyNotice, bookingNoticeWrites } from "./booking-reply-notice.mjs";
 import { unopenedRefunds, unopenedRefundTransaction } from "./unopened-credit.mjs";
 import { isDirectoryEditor, parseTrustedContact, trustedContactItems, trustedContactUpdate, trustedPromotersNear, contactId as trustedContactId } from "./trusted-contacts.mjs";
@@ -990,8 +993,37 @@ async function metaKey() {
   metaKeyCache = { value, at: Date.now() }; return value;
 }
 // Sigmund Server's link to a band's laptop (sigmund-machine.mjs, spec 88): the two house accounts only, until it is on sale.
+const machineStore = createMachineStore({ db, commands: { DeleteItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand }, tableName: toursTable });
+const machineMail = ({ to, subject, text, replyTo = "" }) => ses.send(new SendEmailCommand({ FromEmailAddress: "Sigmund at DanzStak <support@danzstak.com>", Destination: { ToAddresses: [to] }, ...(replyTo ? { ReplyToAddresses: [replyTo] } : {}), Content: { Simple: { Subject: { Data: subject, Charset: "UTF-8" }, Body: { Text: { Data: text, Charset: "UTF-8" } } } } }));
+const setupThink = async request => { if (await sigmundHandler().resting()) throw Object.assign(new Error("resting"), { name: "Resting" }); await aiEpkHandler(); if (!aiLlmClient) throw new Error("no model"); const result = await aiLlmClient.complete({ purpose: "extract", ...request }); await sigmundHandler().spend(result); if (!result.json) throw new Error("no answer"); return result.json; };
+// Setting him up (sigmund-setup.mjs, spec 89): what he reads, the private press kit he starts, and the one note to the band's public email.
+const machineSetup = {
+  find: {
+    acts: name => findActs(name, { fetchJson: safeFetchJson() }),
+    records: (links, name) => findReleases({ fetchJson: safeFetchJson(), fetchPage: safeFetchPage() }, { links, name }).then(found => (found.releases || found || []).map(one => ({ title: one.title, kind: one.kind || "", date: one.date || (one.year ? `${one.year}-01-01` : ""), url: one.url }))),
+    pages: async (name, known) => { await aiEpkHandler(); if (!sigmundSearch) throw new Error("no search"); return findPages(name, known, { search: (query, count) => sigmundSearch.search(query, count), fetchPage: safeFetchPage(), think: setupThink, log: (message, details) => console.warn(message, details) }); },
+    facts: (name, known, urls, today) => findFacts(name, known, urls, { fetchPage: safeFetchPage(), think: setupThink, today }),
+    email: site => findEmail(site, { fetchPage: safeFetchPage(), fetchHtml: fetchPublicPage })
+  },
+  epks: async userId => (await connectorEpks(userId, true)).map(kit => ({ id: kit.id, name: kit.artistName, label: kit.label, published: kit.published })),
+  // Always a private draft of the band's own; nothing is published here, and an account that is full keeps what it has.
+  startEpk: async (userId, data) => {
+    const kit = cleanEpk(data); if (!kit || epkCapError(await epkSummaries(userId), kit.artistName)) return ""; const id = randomBytes(5).toString("hex"), at = new Date().toISOString();
+    await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: userId }, tourId: { S: epkRecordId(id) }, name: { S: `${kit.artistName} EPK` }, plan: { S: JSON.stringify(kit) }, label: { S: "Sigmund" }, artistName: { S: kit.artistName }, published: { BOOL: false }, createdAt: { S: at }, updatedAt: { S: at } }, ConditionExpression: "attribute_not_exists(tourId)" })); return id;
+  },
+  // Names only: the row holds the Page's key, which never leaves the server.
+  connected: async userId => { const page = facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, "FACEBOOK#PAGE"), ConsistentRead: true }))).Item); return { facebook: String(page?.name || ""), instagram: String(page?.instagram?.name || "") }; },
+  sendNote: async ({ userId, to, subject, text, until }) => {
+    if (await lockdown.mailClosed()) return false;
+    const out = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: "TOUR_MANAGER#GLOBAL_SUPPRESSION" }, tourId: { S: sha256(to.trim().toLowerCase()) } }, ConsistentRead: true }))).Item; if (out) return false;
+    const token = randomBytes(32).toString("hex"); await machineStore.put(NOTE_TOKENS, noteTokenHash(token), { owner: userId, until }); await machineStore.put(userId, NOTE_ROW, { to });
+    await machineMail({ to, subject, text, replyTo: `${token}@reply.danzstak.com` }); return true;
+  }
+};
 const sigmundMachine = createSigmundMachine({
-  store: createMachineStore({ db, commands: { DeleteItemCommand, PutItemCommand, QueryCommand }, tableName: toursTable }), authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
+  store: machineStore, setup: machineSetup,
+  // The band answered the note. The owner is told, and "this isn't the band" is answered to the address the note went to, never to whoever wrote.
+  said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)
@@ -9143,6 +9175,8 @@ async function hourly() {
   const start = Date.now();
   // Beside the rest, and in a lockdown too: that is when the owner most needs to hear.
   const looked = surroundings().run().then(found => console.log("Sigmund's surroundings", found)).catch(error => console.error("Sigmund's surroundings failed", { errorName: error?.name || "Error" }));
+  // Bands' answers to Sigmund's setup note, heeded even when nobody opens a page (sigmund-machine.mjs).
+  const heeded = sigmundMachine.look().catch(error => console.error("Sigmund's laptops failed", { errorName: error?.name || "Error" }));
   // DanzStak's Facebook Page (house-page.mjs): the day's post or the comments, beside the rest. It reads the lockdown switch itself.
   const ownPage = facebook.ownPage({ deadline: start + 26500 }).then(done => { if (done) console.log("DanzStak's Page", done); }).catch(error => console.error("DanzStak's Page failed", { errorName: error?.name || "Error" }));
   // Read only on the owner's lockdown switch (owner 27 Dec 2026, "yes pause both"): paying sellers and deleting accounts
@@ -9206,7 +9240,7 @@ async function hourly() {
   let pickup = null;
   if (!held) try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  await looked; await ownPage;
+  await looked; await heeded; await ownPage;
   return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
