@@ -619,7 +619,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -972,6 +972,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // His own answer to a hello or to something that isn't his work (sigmund-banter.mjs); null when there is none, and then the fixed line stands. From half
   // the day's money on, greetings get the fixed line, so they can't use up what real questions need.
   async function banter({ question, history = [], timeZone, brain = null, charge = addCost, free = true }) {
+    if (!banterOn()) return null; // SIGMUND_BANTER=off puts the fixed lines back at once
     try {
       if (free && await spentToday() >= dailyCents / 2) return null; const ai = brain || await resolve(answerLlm || llm); if (!ai) return null;
       const talk = history.map(turn => `${turn.role === "sigmund" ? "Sigmund" : "Member"}: ${fence(turn.text)}`).join("\n");
