@@ -16,10 +16,10 @@
     ${EndIf}
   FunctionEnd
   !define MUI_FINISHPAGE_TEXT "$(startsHimself)"
-  LangString startsHimself 1033 "Sigmund is installed. He starts by himself every time somebody signs in to Windows on this laptop."
-  LangString startsHimself 1040 "Sigmund è installato. Parte da solo ogni volta che qualcuno accede a Windows su questo portatile."
-  LangString startsHimself 1036 "Sigmund est installé. Il démarre tout seul chaque fois que quelqu'un ouvre une session Windows sur cet ordinateur."
-  LangString startsHimself 1034 "Sigmund está instalado. Se inicia solo cada vez que alguien inicia sesión en Windows en este portátil."
+  LangString startsHimself 1033 "Sigmund is installed. He starts by himself every time you sign in to Windows."
+  LangString startsHimself 1040 "Sigmund è installato. Parte da solo ogni volta che accedi a Windows."
+  LangString startsHimself 1036 "Sigmund est installé. Il démarre tout seul à chaque ouverture de votre session Windows."
+  LangString startsHimself 1034 "Sigmund está instalado. Se inicia solo cada vez que inicias sesión en Windows."
 !macroend
 
 ; Installing him sets him to start with Windows, for this person only. The same line as start_with_windows in laptop.rs.
