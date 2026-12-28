@@ -24,7 +24,31 @@ Status: part 1 built for Facebook Pages, not live (owner 28 Dec 2026: "yes" to b
 - Bad news that week: the posts pause and he asks. Nothing worth saying: he offers a smaller number, and the band decides.
 
 ## Before Instagram works
-The Meta app needs `instagram_basic` and `instagram_content_publish`, and the timer `DANZSTAK-Instagram-Posts` has to be made, each with the owner's yes. Facebook Pages work without that.
+**Read in Meta's own pages, 28 Dec 2026** (developers.facebook.com: instagram-platform/content-publishing and /app-review, graph-api/overview/access-levels, app-review/submission-guide, development/release/business-verification, permissions).
+
+**This holds for Facebook Pages too, not only Instagram.** "If your app will be used by people who do not have a role on it, the permissions and features that your app requires will need Advanced Access." So no band outside our own accounts can connect anything until Meta says yes. Without it, only people with a role on the DanzStak app can.
+
+**What it takes**
+1. **The business verified** (Business Verification), DanzStak's own business. How long it takes: Meta's page doesn't say.
+2. **App Review.** Meta: "you should receive a decision within a week". Tech Provider "Access Verification" is no longer asked for.
+
+**What Shawn hands in** (we write and film it, Shawn presses Submit)
+- The business's papers for the verification, in Meta's own screens. Never through this chat or the repo.
+- The app's icon (1024 x 1024), category, business email, a contact, and the privacy page's address.
+- For each permission: why we need it, in its own words, and a screen recording in English at 1080 or better without sound. For Instagram posting, Meta wants to see a photo post made and landing on the account.
+- One call with each permission that worked, in the 30 days before.
+- A way in for Meta's tester: a test account on DanzStak and the steps.
+- The questions about how data is handled, and once a year again.
+
+**Permissions:** what Connect Facebook asks for today (`SCOPES`), plus `instagram_basic` and `instagram_content_publish`. What one leans on goes in as well.
+
+**Order**
+1. Eroticon's own Instagram first. Shawn has a role on the app, so by Meta's rule it can work without a review; not tried. It needs Add Instagram opened to our house accounts, both permissions added to the app, and the timer `DANZSTAK-Instagram-Posts`, each with the owner's yes.
+2. That gives the calls that worked and the recordings.
+3. The business verification, then one App Review for Facebook and Instagram together.
+4. Then `"open": true`, and bands connect.
+
+**Until then no page promises Instagram to a band.** The week plan asks about Facebook only (typed "Instagram" still gets "I can't post there yet"). The setup's Instagram row says it isn't open yet.
 
 ## Part 1 as built
 - Your Facebook Page → Your week of posts, for DanzStak's own accounts with a Page connected (not DanzStak's own Page: Sigmund runs that one from Admin).
