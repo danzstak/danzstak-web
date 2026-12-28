@@ -8,15 +8,22 @@
 
   // "Can you make it shorter?" is a change, "When do clubs answer?" is a question: he works it out. Only a word or two with a question mark ("shorter?") makes him ask.
   const WISH = /\b(?:can|could|would|will) (?:you|we) (?:please )?(?:make|change|take|cut|drop|remove|add|put|write|rewrite|shorten|swap|fix|use|say)\b|\b(?:puoi|potresti|riesci a) (?:far|cambi|togli|taglia|aggiung|mett|scriv|riscriv|accorci|usa)|\b(?:peux-tu|tu peux|pouvez-vous|vous pouvez|pourriez-vous) (?:la |le |l')?(?:faire|rendre|chang|enlev|retir|coup|ajout|mett|écri|réécri|raccourci|utilis)|(?:^|[\s¿])(?:puedes|podrías|puede) (?:hacer|cambi|quit|sac|cort|añad|pon|escrib|reescrib|acort|usa)/i;
+  // He is somebody to talk to (owner 28 Dec 2026: "make it work like a chat bot"). Only an answer to his question about the week counts as a number; a hello or a thanks never touches a post.
+  const NUMBER = /\d|\b(?:one|two|three|four|five|six|seven|uno|una|due|tre|quattro|cinque|sei|sette|une?|deux|trois|quatre|cinq|six|sept|dos|tres|cuatro|cinco|seis|siete)\b/i, WEEK = /post|week|day|settiman|giorn|semaine|jour|semana|d[ií]a|facebook|instagram/i, count = text => NUMBER.test(text) && (text.split(/\s+/).length < 4 || WEEK.test(text));
+  const HELLO = /^\s*(?:yo|hey|hi|hello|sup|wzup|thanks?|thank you|cool|nice|ok(?:ay)?|ciao|ehi|salve|grazie|bello|salut|bonjour|coucou|merci|super|hola|buenas|gracias|vale|genial)\b[^.?]{0,30}[.!?]*\s*$/i;
   // work(job) → { status, data }; more(): what sits behind More; stop(): the red button.
   // phone: the page on DanzStak itself, with its own face, a line to type in without "drop", and what is opened brought into view.
   function mount({ work, open, stop, more, phone = false, face: photoOfHim = "sigmund.png" }) {
     const root = el("div", "dk"), rail = el("aside", "dk-rail"), stage = el("section", "dk-stage"), talk = el("section", "dk-talk"), rows = el("div", "dk-week"), notes = el("div", "dk-notes"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), name = el("small");
     const pictures = new Map(), drafts = new Map(), wanted = new Set(); let week = null, page = null, trouble = "", at = "", busy = false, showing = false, plan = "", pending = null, gone = false, first = true;
+    const small = phone ? matchMedia("(max-width: 899px)") : null, chatty = () => Boolean(small?.matches); let shown = "";
+    // On a phone it is one chat: the post sits in it where he brought it up, and the week is behind More.
+    function place() { const inside = chatty(); if (!inside) { if (stage.parentNode !== root) { talk.before(stage); rail.insertBefore(rows, other); } shown = ""; return; } const one = card(), mine = one && drafts.get(one.id), key = JSON.stringify([trouble, at, showing, one?.state, one?.text, one?.past, Boolean(mine?.shot)]); if (stage.parentNode !== lines || key !== shown) { lines.append(stage); shown = key; } if (!rows.isConnected) rail.append(rows); requestAnimationFrame(end); }
+    const end = () => { if (showing) stage.scrollIntoView({ block: "start" }); else lines.scrollTop = lines.scrollHeight; };
     const draft = id => { if (!drafts.has(id)) drafts.set(id, {}); return drafts.get(id); }, cards = () => week?.cards || [], card = () => cards().find(one => one.id === at) || null, his = one => one.who === "sigmund", waiting = one => ["open", "ready"].includes(one.state) && (!one.past || one.state === "ready");
 
     // The talk. What was said stays while the window is open.
-    function say(text, mine = false) { if (!text) return; const line = el("p", mine ? "is-me" : "", text); lines.append(line); while (lines.children.length > 60) lines.firstChild.remove(); lines.scrollTop = lines.scrollHeight; }
+    function say(text, mine = false) { if (!text) return; const line = el("p", mine ? "is-me" : "", text); lines.append(line); while (lines.children.length > 60) { const old = [...lines.children].find(node => node !== stage); old.remove(); } lines.scrollTop = lines.scrollHeight; }
     const offer = (...list) => chips.replaceChildren(...list.filter(Boolean).map(([word, run, kind = ""]) => { const node = button(t(word), `dk-chip ${kind}`.trim(), () => { if (busy) return; run(); }); return node; }));
     const wrong = ({ status, data }) => { const said = String(data?.error || ""), known = SAID.find(([like]) => like.test(said)); return known ? t(known[1]) : said && status !== 0 ? said : t(status === 0 ? "noNet" : "w_fail"); };
 
@@ -40,7 +47,6 @@
       pick(next.id);
     }
     const planNext = async () => { if (await ask({ do: "next" }, t("w_planning"))) begin(); };
-    const up = () => { if (phone) root.scrollIntoView({ block: "start" }); };
     function pick(id) { if (busy) return; const back = showing; at = id; showing = false; pending = null; if (back) other.textContent = t("w_more"); draw(); prompt(true); }
     // The one question that belongs to the card on the stage.
     function prompt(fresh) {
@@ -76,13 +82,14 @@
 
     // What they typed, by what he just asked.
     async function heard(text) {
-      if (busy || !text) return; const one = card(), mine = one && draft(one.id); say(text, true);
+      if (busy || !text) return; if (showing) { showing = false; other.textContent = t("w_more"); draw(); } const one = card(), mine = one && draft(one.id); say(text, true);
       if (pending) { offer(); pending = null; } if (trouble) return question(text);
-      if (!week?.plan) { if (/\?\s*$/.test(text)) return question(text); if (!/\d|\p{L}/u.test(text)) return say(t("w_many")); plan = text; say(t("w_who")); offer(["w_me", () => start("sigmund"), "is-go"], ["w_us", () => start("band")], ["w_each", () => start("each")]); return; }
-      if (one && his(one) && one.state === "ready" && !mine.shot) { if (!/\?\s*$/.test(text) || WISH.test(text)) return write(one.facts || "", text); if (text.split(/\s+/).length > 3) return question(text); pending = text; say(t("w_ask")); offer(["w_achange", () => { pending = null; void write(one.facts || "", text); }], ["w_aask", () => { pending = null; offer(); void question(text); }]); return; }
-      if (/\?\s*$/.test(text) || !one || !his(one) || one.state !== "open" || one.past) return question(text); mine.facts = text; if (mine.shot || mine.words || one.photo) return write(text); say(t("w_kept")); offer(["w_choose", () => files.click(), "is-go"], ["w_words", wordsOnly]);
+      if (!week?.plan) { if (!count(text)) return question(text); plan = text; say(t("w_who")); offer(["w_me", () => start("sigmund"), "is-go"], ["w_us", () => start("band")], ["w_each", () => start("each")]); return; }
+      if (one && his(one) && one.state === "ready" && !mine.shot) { if (HELLO.test(text)) return question(text); if (!/\?\s*$/.test(text) || WISH.test(text)) return write(one.facts || "", text); if (text.split(/\s+/).length > 3) return question(text); pending = text; say(t("w_ask")); offer(["w_achange", () => { pending = null; void write(one.facts || "", text); }], ["w_aask", () => { pending = null; offer(); void question(text); }]); return; }
+      if (/\?\s*$/.test(text) || !one || !his(one) || one.state !== "open" || one.past) return question(text); if ((mine.shot || mine.words || one.photo) && !HELLO.test(text)) { mine.facts = text; return write(text); }
+      await question(text); if (!busy && card() === one && text.split(/\s+/).length > 3) offer(["w_choose", () => files.click(), "is-go"], ["w_use", () => { mine.words = true; void write(text); }], ["w_words", wordsOnly]);
     }
-    async function question(text) { const kept = [...chips.children]; busy = true; root.setAttribute("aria-busy", "true"); let got; try { got = await work({ do: "say", question: text, language: lang, zone }); } catch { got = { status: 0, data: {} }; } busy = false; root.removeAttribute("aria-busy"); if (gone) return; say(got.status === 200 ? got.data.answer || t("w_fail") : got.data.code === "THERE" ? t("w_there") : wrong(got)); if (kept.length) chips.replaceChildren(...kept); else prompt(); }
+    async function question(text) { const kept = [...chips.children], dots = el("p", "dk-dots"); busy = true; root.setAttribute("aria-busy", "true"); dots.setAttribute("aria-hidden", "true"); dots.append(el("i"), el("i"), el("i")); lines.append(dots); lines.scrollTop = lines.scrollHeight; let got; try { got = await work({ do: "say", question: text, language: lang, zone }); } catch { got = { status: 0, data: {} }; } busy = false; root.removeAttribute("aria-busy"); dots.remove(); if (gone) return; say(got.status === 200 ? got.data.answer || t("w_fail") : got.data.code === "THERE" ? t("w_there") : wrong(got)); if (kept.length) chips.replaceChildren(...kept); else prompt(); }
     async function start(who) { const said = plan; say(t({ sigmund: "w_me", band: "w_us", each: "w_each" }[who]), true); if (!await ask({ do: "set", said, who, point: "" }, t("w_planning"))) return; const next = cards().find(one => his(one) && waiting(one)); if (next) say(t("w_planned", { topic: next.topic })); begin(); }
 
     // The kept photos of the week, one at a time, for the pictures on the left and the big one in the middle.
@@ -92,7 +99,7 @@
 
     function drawWeek() {
       const focus = rows.contains(document.activeElement) ? document.activeElement.dataset.id : ""; rows.replaceChildren(...cards().map(one => {
-        const row = button("", "dk-day", () => { drafts.get(one.id) || draft(one.id); pick(one.id); up(); }), slot = el("span", "dk-slot"), text = el("span"), shot = drafts.get(one.id)?.shot; row.dataset.id = one.id; row.setAttribute("aria-pressed", String(one.id === at && !showing));
+        const row = button("", "dk-day", () => { drafts.get(one.id) || draft(one.id); pick(one.id); }), slot = el("span", "dk-slot"), text = el("span"), shot = drafts.get(one.id)?.shot; row.dataset.id = one.id; row.setAttribute("aria-pressed", String(one.id === at && !showing));
         if (shot) { const small = el("canvas"), side = Math.min(shot.canvas.width, shot.canvas.height); small.width = small.height = 96; small.getContext("2d").drawImage(shot.canvas, (shot.canvas.width - side) / 2, (shot.canvas.height - side) / 2, side, side, 0, 0, 96, 96); slot.append(small); } else if (pictures.has(one.id)) slot.append(image(pictures.get(one.id), "")); else { slot.classList.add("is-empty"); slot.textContent = one.state === "open" && his(one) ? "+" : ""; }
         text.append(el("b", "", one.topic), el("small", "", `${short(one.at)} · ${state(one)}`)); row.append(slot, text); return row;
       })); if (!cards().length) rows.append(el("p", "dk-none", t("w_none"))); if (focus) rows.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus();
@@ -110,8 +117,9 @@
         if (one.state === "ready") acts.append(big("w_yes", () => yes(one)), plain("w_change", () => { mine.edit = true; draw(); stage.querySelector("textarea").focus(); })); else { acts.append(el("span", "dk-in", t(one.past ? "w_inn" : "w_waits")), ...(one.past ? [] : [plain("w_back", () => simple({ do: "back", id: one.id }, t("w_backed")))])); } sheet.append(acts);
       } return sheet;
     }
-    function draw() {
-      drawWeek(); if (showing) { stage.replaceChildren(more()); return; } const one = card(), mine = one && draft(one.id); stage.dataset.look = "";
+    function draw() { paint(); place(); }
+    function paint() {
+      drawWeek(); if (showing) { stage.replaceChildren(...(chatty() ? [el("h2", "dk-title", t("w_week")), rows] : []), more()); return; } const one = card(), mine = one && draft(one.id); stage.dataset.look = "";
       if (trouble === "net") return empty(t("w_fail"), t("noNet"), big("w_again", () => look())); if (trouble === "else") return empty(page?.name || "", t("w_else")); if (trouble) return empty(trouble === "page" ? "Facebook" : page?.name || "Facebook", t(trouble === "page" ? "w_page" : "w_right", { page: page?.name || "" }), big("w_open", open), plain("w_again", () => { first = true; void look(); }));
       if (!week) return empty(t("w_look")); if (!week.plan) { empty(t("w_many")); stage.firstChild.classList.add("is-asked"); return; } if (!one) return empty(t("w_over"), "", big("w_plan", planNext));
       if (!his(one)) return empty(one.topic, when(one.at), ...(one.state === "made" || one.past ? [el("p", "", state(one))] : [big("w_made", () => simple({ do: "made", id: one.id })), plain("w_you", () => simple({ do: "who", id: one.id }))]));
@@ -122,13 +130,13 @@
       if (one.photo && pictures.has(one.id)) onPhoto(image(pictures.get(one.id), t("w_photo")), "", null, post(one)); else { const alone = el("div", "dk-alone"); alone.append(post(one)); stage.replaceChildren(alone); } void fetchPictures();
     }
 
-    const me = el("div", "dk-me"), face = image(photoOfHim, ""), who = el("div"), title = el("h2", "", t("w_week")); who.append(el("b", "", "Sigmund"), name); me.append(face, who); const other = button(t("w_more"), "dk-more", () => { showing = !showing; other.textContent = t(showing ? "back" : "w_more"); draw(); up(); }), halt = button(t("stop"), "dk-stop", node => { node.disabled = true; stop().finally(() => { node.disabled = false; }); }); rail.append(me, title, rows, other, notes, halt);
+    const me = el("div", "dk-me"), face = image(photoOfHim, ""), who = el("div"), title = el("h2", "", t("w_week")); who.append(el("b", "", "Sigmund"), name); me.append(face, who); const other = button(t("w_more"), "dk-more", () => { showing = !showing; other.textContent = t(showing ? "back" : "w_more"); draw(); }), halt = button(t("stop"), "dk-stop", node => { node.disabled = true; stop().finally(() => { node.disabled = false; }); }); rail.append(me, title, rows, other, notes, halt);
     talk.setAttribute("aria-label", t("w_talk")); lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); Object.assign(box, { type: "text", maxLength: 500, placeholder: t(phone ? "w_tell" : "w_box"), autocomplete: "off" }); box.setAttribute("aria-label", t(phone ? "w_tell" : "w_box")); Object.assign(files, { type: "file", accept: "image/*", hidden: true }); files.addEventListener("change", () => { const [file] = files.files; files.value = ""; void photo(file); });
     const add = button("+", "dk-add", () => files.click()), go = el("button", "dk-go"); add.setAttribute("aria-label", t("w_choose")); go.type = "submit"; go.setAttribute("aria-label", t("w_send")); const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path"); mark.setAttribute("viewBox", "0 0 20 20"); mark.setAttribute("aria-hidden", "true"); path.setAttribute("d", "M10 17V4M4 10l6-6 6 6"); mark.append(path); go.append(mark); form.append(add, box, go, files);
     form.addEventListener("submit", event => { event.preventDefault(); const text = box.value.trim(); if (busy || !text) return; box.value = ""; void heard(text).finally?.(() => box.focus()); }); talk.append(lines, chips, form, el("p", "dk-ai", t("w_ai")));
     root.addEventListener("dragover", event => { event.preventDefault(); root.classList.add("is-over"); }); root.addEventListener("dragleave", event => { if (!root.contains(event.relatedTarget)) root.classList.remove("is-over"); }); root.addEventListener("drop", event => { event.preventDefault(); root.classList.remove("is-over"); void photo(event.dataTransfer.files[0]); });
-    new ResizeObserver(() => { lines.scrollTop = lines.scrollHeight; }).observe(lines); root.append(rail, stage, talk); draw(); void look(); const timer = setInterval(() => { if (!busy && !document.hidden && !stage.contains(document.activeElement)) void look(true); }, 60000);
-    return { root, tell: ({ band, note }) => { name.textContent = band ? t("w_for", { band }) : ""; notes.replaceChildren(...(note ? [note] : [])); }, again: () => { if (showing) draw(); }, away: () => { gone = true; clearInterval(timer); for (const mine of drafts.values()) mine.shot?.look.close(); root.remove(); } };
+    new ResizeObserver(() => { lines.scrollTop = lines.scrollHeight; }).observe(lines); root.append(rail, stage, talk); small?.addEventListener("change", draw); draw(); void look(); const timer = setInterval(() => { if (!busy && !document.hidden && !stage.contains(document.activeElement)) void look(true); }, 60000);
+    return { root, tell: ({ band, note }) => { name.textContent = band ? t("w_for", { band }) : ""; notes.replaceChildren(...(note ? [note] : [])); }, again: () => { if (showing) draw(); }, away: () => { gone = true; clearInterval(timer); small?.removeEventListener("change", draw); for (const mine of drafts.values()) mine.shot?.look.close(); root.remove(); } };
   }
   window.sigmundDesk = { mount };
 })();

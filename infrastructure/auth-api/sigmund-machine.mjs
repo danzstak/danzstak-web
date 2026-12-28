@@ -158,12 +158,12 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     const known = await laptopOf(event); return known ? job(known.userId, known.before, body) : [401, { code: "REMOVED" }];
   }
   // The same window on the band's phone: signed in there, and only once a laptop is linked.
-  const phoneWork = async (userId, body) => { const before = await load(userId); return before.laptop ? job(userId, before, body) : [409, { code: "NONE" }]; };
-  async function job(userId, before, body) {
+  const phoneWork = async (userId, body) => { const before = await load(userId); return before.laptop ? job(userId, before, body, true) : [409, { code: "NONE" }]; };
+  async function job(userId, before, body, here = false) {
     if (!bench || !WORK.includes(body.do)) return [400, { code: "BAD" }];
     if (before.held) return [423, { code: "HELD" }]; if (!before.setup?.doneAt) return [409, { code: "SETUP" }];
     if (!LOOKS.includes(body.do)) { if (!before.on?.on) return [409, { code: "STOPPED" }]; if (await lockdownLevel() >= 2) return [503, { code: "LOCKDOWN" }]; }
-    const { status, data } = await bench(userId, body), card = data.cards?.find(one => one.id === body.id); if (status === 200 && DOES[body.do] && !data.stuck && (body.do !== "yes" || card?.state === "up")) await did(userId, DOES[body.do]); return [status, data];
+    const { status, data } = await bench(userId, body, here), card = data.cards?.find(one => one.id === body.id); if (status === 200 && DOES[body.do] && !data.stuck && (body.do !== "yes" || card?.state === "up")) await did(userId, DOES[body.do]); return [status, data];
   }
 
   const bodyOf = event => { try { const body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); return body && typeof body === "object" ? body : {}; } catch { return {}; } };

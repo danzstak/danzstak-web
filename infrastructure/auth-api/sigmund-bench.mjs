@@ -10,7 +10,7 @@ const GIVEN = ["id", "text", "at", "facts", "credit", "file", "keep", "wordsOnly
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
 export function createSigmundBench({ facebook, chat, as, sign, put, isOwner = async () => false, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
-  return async function work(userId, body) {
+  return async function work(userId, body, here = false) { // here: signed in on DanzStak itself, not a laptop's key
     const language = String(body.language || "en").slice(0, 2), ask = data => ({ ...as(userId), body: JSON.stringify({ ...data, language }) });
     if (WEEK_WORK.includes(body.do)) { const given = Object.fromEntries(GIVEN.filter(key => body[key] !== undefined).map(key => [key, body[key]])); return read(await facebook(ask({ facebook: { ...given, action: "week", do: body.do === "picture" ? "photo" : body.do } }))); }
     if (body.do === "page") { const { status, data } = read(await facebook(ask({ facebook: { action: "status" } }))); return { status, data: { available: data.available === true, page: data.page ? { name: String(data.page.name || ""), week: data.page.week === true, ...(data.page.check ? { check: data.page.check } : {}) } : null } }; }
@@ -20,7 +20,7 @@ export function createSigmundBench({ facebook, chat, as, sign, put, isOwner = as
       try { await put(to.url, bytes); } catch (error) { log("a laptop's photo wasn't kept", { reason: error?.name || "Error" }); return { status: 502, data: {} }; } return { status: 200, data: { file: to.key } };
     }
     // The owner's own numbers never go to a laptop: DanzStak's account talks to him on DanzStak.
-    if (body.do === "say") { if (await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat(ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone }))); return { status, data: { answer: String(data.answer || ""), ...(data.error ? { error: data.error } : {}) } }; }
+    if (body.do === "say") { if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat(ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone }))); return { status, data: { answer: String(data.answer || ""), ...(data.error ? { error: data.error } : {}) } }; }
     return { status: 400, data: { code: "BAD" } };
   };
 }
