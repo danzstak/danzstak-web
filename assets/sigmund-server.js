@@ -49,8 +49,14 @@
   const away = () => { if (!desk) return; desk.away(); desk = null; document.body.classList.remove("is-desk"); };
   function more() { const page = el("div", "dk-more-page"); page.append(el("h1", "", t("w_more")), el("h2", "", t("did")), list(now.list), settled(now.setup), ...(phone && !fromIcon ? [homeScreen()] : []), unlink()); return page; }
   function atWork(data, problem) {
-    if (!desk) { desk = window.sigmundChat.mount({ more, open: () => { location.href = "/facebook-page.html"; }, stop: () => send({ action: "stop" }), work: job => call({ action: "work", job }, AbortSignal.timeout(35000)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
-    const note = el("div"); note.append(data.state === "on" ? line(t("onSince", { time: time(data.at) }), "srv-dot--on") : line(data.seenAt ? t("lastSeen", { time: time(data.seenAt) }) : t("notYet"), data.state === "offline" ? "srv-dot--no" : ""), ...(problem ? [warn(problem)] : []), ...(data.posts?.held ? [askPosts()] : [])); desk.tell({ band: data.band, note });
+    if (!desk) { desk = window.sigmundChat.mount({ more, open: () => { location.href = "/facebook-page.html"; }, stop: () => send({ action: "stop" }), send: pass, work: job => call({ action: "work", job }, AbortSignal.timeout(35000)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
+    const note = el("div"); note.append(data.state === "on" ? line(t("onSince", { time: time(data.at) }), "srv-dot--on") : line(data.seenAt ? t("lastSeen", { time: time(data.seenAt) }) : t("notYet"), data.state === "offline" ? "srv-dot--no" : ""), ...(problem ? [warn(problem)] : []), ...(data.posts?.held ? [askPosts()] : [])); desk.tell({ band: data.band, note, files: data.files });
+  }
+  // A file for the laptop: DanzStak gives it a private place, the phone puts it there, the laptop fetches it and the place is emptied (sigmund-files.mjs).
+  async function pass(file, step) {
+    const { status, data } = await call({ action: "file", do: "open", name: file.name, size: file.size }); if (status !== 200) return { code: data.code || "" };
+    const put = await new Promise(done => { const way = new XMLHttpRequest(); way.open("PUT", data.url); way.upload.onprogress = event => { if (event.lengthComputable) step(event.loaded / event.total); }; way.onload = () => done(way.status === 200); way.onerror = way.onabort = () => done(false); way.send(new Blob([file])); });
+    if (!put) return { code: "" }; const sent = await call({ action: "file", do: "sent", id: data.id }); if (sent.status !== 200) return { code: sent.data.code || "" }; turn += 1; drawn = ""; return { id: data.id }; // the next look counts, also when it is on the laptop already
   }
   function unlink() {
     const foot = el("section", "srv-foot"), off = button(t(armed ? "removeAgain" : "remove"), "srv-btn--quiet", node => { if (!armed) { armed = true; node.textContent = t("removeAgain"); return; } send({ action: "remove" }, node); });

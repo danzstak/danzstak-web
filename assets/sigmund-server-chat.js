@@ -6,14 +6,15 @@
   const { t, el, button, lang } = window.sigmundServer, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, KEY = "sigmund_talk", KEEP = 30;
   const when = at => new Intl.DateTimeFormat(lang, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(at)), place = where => t({ instagram: "f_ig", both: "f_both" }[where] || "f_fb");
   // work(job) → { status, data }; more(): the page behind More; stop(): the red button; open(): where a Page is connected.
-  function mount({ work, more, stop, open }) {
+  // send(file, step): a file to the laptop's own Sigmund folder → { id } or { code }.
+  function mount({ work, more, stop, open, send }) {
     const root = el("div", "dk dk--chat"), rail = el("div", "dk-rail"), notes = el("div", "dk-notes"), talk = el("section", "dk-talk"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), behind = el("section", "dk-behind-more");
     let busy = false, gone = false, page = "", shot = null, post = null, card = null, shown = null, talked = [];
     const halt = button(t("stop"), "dk-stop", () => stop()), other = button(t("w_more"), "dk-more", () => side(behind.hidden)); rail.append(notes, other, halt);
     lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); behind.hidden = true;
     const add = button("+", "dk-add", () => files.click()), go = el("button", "dk-go"), icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    add.setAttribute("aria-label", t("w_choose")); go.type = "submit"; go.setAttribute("aria-label", t("w_send")); icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("aria-hidden", "true"); path.setAttribute("d", "M12 20V4M5 11l7-7 7 7"); icon.append(path); go.append(icon);
-    box.type = "text"; box.maxLength = 1500; box.autocomplete = "off"; box.enterKeyHint = "send"; box.placeholder = t("w_tell"); box.setAttribute("aria-label", t("w_tell")); files.type = "file"; files.accept = "image/*"; files.hidden = true;
+    add.setAttribute("aria-label", t("c_files")); go.type = "submit"; go.setAttribute("aria-label", t("w_send")); icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("aria-hidden", "true"); path.setAttribute("d", "M12 20V4M5 11l7-7 7 7"); icon.append(path); go.append(icon);
+    box.type = "text"; box.maxLength = 1500; box.autocomplete = "off"; box.enterKeyHint = "send"; box.placeholder = t("w_tell"); box.setAttribute("aria-label", t("w_tell")); files.type = "file"; files.multiple = true; files.accept = "image/*,video/*,.heic,.pdf,.txt,.csv,.docx,.xlsx,.pptx,.zip"; files.hidden = true;
     form.append(files, add, box, go); talk.append(lines, chips, form, el("p", "dk-ai", t("w_ai"))); root.append(rail, talk, behind);
 
     const down = () => requestAnimationFrame(() => { lines.scrollTop = lines.scrollHeight; }), keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(talked.slice(-KEEP))); } catch {} };
@@ -59,7 +60,14 @@
       const words = box.value.trim(); if (words) { box.value = ""; return heard(words); } say(t("c_pic"));
     }
     form.addEventListener("submit", event => { event.preventDefault(); const text = box.value.trim(); if (busy || !text) return; if (!behind.hidden) side(false); box.value = ""; void heard(text); });
-    files.addEventListener("change", () => { const file = files.files[0]; files.value = ""; void picture(file); });
+    // Anything they send goes to the laptop's Sigmund folder, one after the other, while the talk goes on. One picture is also the one they are talking about.
+    let line = Promise.resolve(), going = new Map(); const near = () => lines.scrollHeight - lines.scrollTop - lines.clientHeight < 120, set = (node, text) => { const at = near(); node.textContent = text; if (at) down(); };
+    async function pass(file) {
+      const name = file.name, node = el("p", "is-file"); node.dir = "auto"; lines.append(node); set(node, t("c_up", { name, n: 0 }));
+      const got = await send(file, n => set(node, t("c_up", { name, n: Math.floor(n * 100) }))).catch(() => ({ code: "" })); if (got.id) { set(node, t("c_wait", { name })); going.set(got.id, { node, name }); return; }
+      set(node, t({ MUSIC: "c_music", KIND: "c_kind", BIG: "c_big", APP: "c_app", MANY: "c_many" }[got.code] || "c_lost", { name }));
+    }
+    files.addEventListener("change", () => { const all = [...files.files]; files.value = ""; if (!behind.hidden) side(false); if (all.length === 1 && /^image\//.test(all[0].type)) void picture(all[0]); for (const file of all) line = line.then(() => gone ? null : pass(file)); });
 
     // Opening: what was said in this visit is still there. A post he had planned is put on the table once, so "that's not mine" has something to land on.
     (async () => {
@@ -68,7 +76,7 @@
       const week = await work({ do: "show", language: lang }).catch(() => null), next = week?.status === 200 && (week.data.cards || []).find(one => one.who === "sigmund" && !one.past && ["open", "ready"].includes(one.state)); if (gone || !next || post || card) return;
       card = next; const line = t("c_had", { topic: next.topic, time: when(next.at) }); if (!talked.some(one => one.text === line)) say(line);
     })();
-    return { root, tell: ({ note }) => { notes.replaceChildren(note); }, again: () => { if (!behind.hidden) behind.replaceChildren(more()); }, away: () => { gone = true; } };
+    return { root, tell: ({ note, files: waits = [] }) => { notes.replaceChildren(note); for (const [id, { node, name }] of going) if (!waits.some(one => one.id === id)) { going.delete(id); set(node, t("c_there", { name })); } }, again: () => { if (!behind.hidden) behind.replaceChildren(more()); }, away: () => { gone = true; } };
   }
   window.sigmundChat = { mount };
 })();

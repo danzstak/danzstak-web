@@ -168,6 +168,7 @@ import { createDuplicateMarks } from "./duplicate-marks.mjs";
 import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-keep.mjs";
+import { createSigmundFiles } from "./sigmund-files.mjs";
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
@@ -1039,6 +1040,11 @@ const sigmundMachine = createSigmundMachine({
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
   posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
   work: (userId, body, here) => sigmundBench(userId, body, here),
+  files: createSigmundFiles({
+    store: machineStore, randomId: () => randomUUID().replace(/-/g, ""), signPut: signedMediaPut, signGet: (key, seconds) => signedMediaUrl(key, seconds, { "response-content-type": "application/octet-stream" }),
+    keyOf: async (userId, id) => `users/${await mediaOwnerPrefixForUser(userId)}/laptop/sigmund/${id}`, drop: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+    head: async key => { try { return { size: Number((await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key }))).ContentLength || 0) }; } catch (error) { if (["NotFound", "NoSuchKey"].includes(error?.name)) return null; throw error; } }
+  }),
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)

@@ -189,6 +189,22 @@ fn main() {
             let _ = tray.build(app);
             // Also when Windows started him: the laptop is his, and nobody should have to guess whether he came back.
             open(app.handle());
+            // Files from the phone have a thread of their own, so a big one never holds up Stop.
+            let files = sigmund.clone();
+            std::thread::spawn(move || loop {
+                let next = files.link().coming(Instant::now());
+                let Some(one) = next else {
+                    std::thread::sleep(Duration::from_secs(2));
+                    continue;
+                };
+                if files.api.fetch(&one, &|| files.link().may_work(Instant::now())).is_some() {
+                    files.link().got(&one.id);
+                    files.hurry();
+                } else {
+                    // Not now: tried again, with the address the next call brings.
+                    std::thread::sleep(Duration::from_secs(20));
+                }
+            });
             std::thread::spawn(move || {
                 let mut was = false;
                 loop {

@@ -47,3 +47,15 @@ What happened: Shawn wanted one New Year's Eve flyer up. The page planned a week
 **Still to build:** the chat screen sends every line to this door, on the phone and in the laptop's window, and the posts page opens the chat instead of its form; the talk's own press-kit reading leaves out what isn't theirs too; the "connect" step for a missing Page or Instagram in one tap.
 
 **The message to pass** (owner, 28 Dec 2026, a flyer and one line: "Post this on Instagram for our nye27 gig secret location in Oakley", then "This is how a band will interact with the client server"). From that alone he must: take the picture as the post's, know it is New Year's Eve going into 2027, keep Oakley and the secret place as they stand, read the phone number off the flyer, put the gig on the calendar if it isn't there, show the post with one Yes, and put it on Instagram. If Instagram isn't joined he says so with the post ready and one button to join it, and the post waits.
+
+## Files to the laptop
+
+Owner, 28 Dec 2026: "Client opens to a chatbot", "With uploads open", "To send files to the server".
+
+- The + in the chat takes several photos, videos, PDFs, documents and ZIPs. Each goes to the Sigmund folder on the laptop's desktop. One picture on its own is also the one they are talking about.
+- The way: the phone puts the file in the member's private folder (a signed address, one hour), the laptop fetches it at its next call (within about ten seconds), says it has it whole, and DanzStak's copy is deleted. Not fetched: gone after 7 days. Laptop off: it waits.
+- 2 GB a file, 20 waiting at most. Music files are refused, as DanzStak hosts none; the band puts those in the folder itself. Programs are refused by the server and again by the app.
+- Stop, "this isn't the band" and a lockdown stop files too. The laptop never opens a file, never writes over one, and a name can't lead out of the folder.
+- Needs the app 0.4.0. An older one is told so in the chat.
+- Later: straight from phone to laptop with nothing in between (the screen link, spec 93), which also lifts the size and carries music; then he looks in the folder and picks (spec 95).
+- Before it goes live: the privacy page says that a file waits at DanzStak for up to 7 days; the owner's OK of the words; a try on the HP.

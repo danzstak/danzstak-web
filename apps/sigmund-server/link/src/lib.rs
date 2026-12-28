@@ -61,6 +61,35 @@ pub struct Answer {
     pub list: Vec<Line>,
     /// The nine screens of setting him up (spec 89), as DanzStak sent them. The app only passes them to the window.
     pub setup: Value,
+    /// Files the band sent from its phone (spec 92, "Files to the laptop"), each at an address that is good for an hour.
+    pub files: Vec<Coming>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Coming {
+    pub id: String,
+    pub name: String,
+    pub size: u64,
+    pub url: String,
+}
+
+/// What a file may be: a picture, a clip, papers or a ZIP. Never a program, whatever DanzStak says.
+const KINDS: [&str; 17] = ["jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "mp4", "mov", "m4v", "webm", "pdf", "txt", "csv", "docx", "xlsx", "pptx"];
+
+/// The name a file gets here: one plain name, no way into another folder and none of Windows' own words. Nothing at all when it isn't a kind he takes.
+pub fn file_name(sent: &str) -> Option<String> {
+    let plain: String = sent.chars().map(|c| if c.is_control() || r#"\/:*?"<>|"#.contains(c) { ' ' } else { c }).collect();
+    let (stem, kind) = plain.trim().rsplit_once('.')?;
+    let kind = kind.trim().to_ascii_lowercase();
+    if !KINDS.contains(&kind.as_str()) && kind != "zip" {
+        return None;
+    }
+    let stem: String = stem.trim_matches([' ', '.']).chars().take(100).collect();
+    let stem = stem.trim_end_matches([' ', '.']);
+    let word = stem.split('.').next().unwrap_or_default().trim().to_ascii_uppercase();
+    let own = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"].contains(&word.as_str()) || (word.chars().count() == 4 && (word.starts_with("COM") || word.starts_with("LPT")));
+    Some(if stem.is_empty() || own { format!("file {stem}.{kind}").replace(" .", ".") } else { format!("{stem}.{kind}") })
 }
 
 /// What the window shows. `state` is one word; the window has the sentences.
@@ -116,12 +145,14 @@ pub struct Link {
     removed: bool,
     asked: u64,
     taken: u64,
+    /// Files that are here and that DanzStak hasn't been told of yet.
+    got: Vec<String>,
 }
 
 impl Link {
     pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str, by_windows: bool) -> Self {
         let (key, kept) = (vault.get(), disk.load());
-        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0 }
+        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new() }
     }
 
     pub fn paired(&self) -> bool {
@@ -163,8 +194,22 @@ impl Link {
         } else if let Some(rev) = self.start {
             body["start"] = json!(rev);
         }
+        if !self.got.is_empty() {
+            body["got"] = json!(self.got);
+        }
         self.asked += 1;
         Some(Ask { n: self.asked, path: "/machine/beat", key, body, stop: self.kept.stop })
+    }
+
+    /// The next file to fetch, while he may work.
+    pub fn coming(&self, now: Instant) -> Option<Coming> {
+        let files = self.answer.as_ref().filter(|_| self.may_work(now))?;
+        files.files.iter().find(|one| !one.id.is_empty() && !self.got.contains(&one.id) && one.url.starts_with("http")).cloned()
+    }
+
+    /// It is here, whole. DanzStak hears it at the next call and deletes its copy.
+    pub fn got(&mut self, id: &str) {
+        self.got.push(id.into());
     }
 
     /// One answer from the band while he is set up. Only these four words go along, whatever the window sends, and none while he is stopped.
@@ -210,6 +255,10 @@ impl Link {
                     self.disk.save(&self.kept);
                 } else if ask.body.get("start").is_some() {
                     self.start = None;
+                }
+                // Said and heard: these are done.
+                if let Some(told) = ask.body.get("got").and_then(Value::as_array) {
+                    self.got.retain(|id| !told.iter().any(|one| one == id.as_str()));
                 }
                 if ask.n < self.taken {
                     return QUICKEST;
@@ -456,6 +505,36 @@ mod tests {
         l.take(&last, Some((200, json!({ "on": true, "work": true, "setup": { "step": 4 } }))), now);
         assert!(!l.may_work(now) && l.shown(now).state == "stopped" && l.tell(&json!({ "do": "next" })).is_none());
         assert_eq!(l.ask().unwrap().body["stop"], json!(true));
+    }
+
+    #[test]
+    fn files_come_only_while_he_may_work_and_only_as_plain_names() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        assert!(l.coming(now).is_none());
+        let with = || Some((200, json!({ "on": true, "work": true, "rev": 1, "next": 10, "files": [{ "id": "a1", "name": "x.mp4", "size": 5, "url": "https://x" }] })));
+        let ask = l.ask().unwrap();
+        l.take(&ask, with(), now);
+        assert_eq!(l.coming(now).unwrap().id, "a1");
+        assert!(l.coming(now + GOOD_FOR).is_none());
+        l.got("a1");
+        assert!(l.coming(now).is_none());
+        // Not heard: said again. Heard: said once.
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["got"], json!(["a1"]));
+        l.take(&ask, None, now);
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["got"], json!(["a1"]));
+        l.take(&ask, says(true, 1), now);
+        assert!(l.ask().unwrap().body.get("got").is_none());
+        l.stop();
+        assert!(l.coming(now).is_none());
+        for (sent, here) in [("Tour clip.MP4", "Tour clip.mp4"), ("..\\..\\Startup\\a.jpg", "Startup a.jpg"), ("C:/x/y.pdf", "C  x y.pdf"), ("con.txt", "file con.txt"), ("LPT1.a.txt", "file LPT1.a.txt"), (".jpg", "file.jpg"), ("Größe ✓.png", "Größe ✓.png"), ("a. .zip", "a.zip")] {
+            assert_eq!(file_name(sent).as_deref(), Some(here), "{sent}");
+        }
+        for never in ["a.exe", "a.jpg.lnk", "a.docm", "a", "a.mp3", "a.jpg:x.exe", "a.jpg ::$DATA", ""] {
+            assert_eq!(file_name(never), None, "{never}");
+        }
     }
 
     #[test]

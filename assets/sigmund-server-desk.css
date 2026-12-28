@@ -153,3 +153,4 @@
 .dk-card .dk-acts { margin: 0; padding: 14px 16px 16px; }
 .srv .dk-card .dk-btn { padding: 0 18px; background: #e9e7e1; color: #141414; }
 .srv .dk .dk-card .dk-btn--go { background: #15803d; color: #fff; }
+.dk--chat .dk-lines > .is-file { align-self: flex-end; max-width: 90%; padding: 4px 2px; background: none; color: var(--mut); font-size: 14px; text-align: right; }
