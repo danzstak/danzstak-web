@@ -1,0 +1,30 @@
+# 90: The post plan
+
+**Owner 2026-12-27, to Sigmund's teacher:** "i user should be able to tell sigmund it wants 3-5 posts a week on facebook and 5 or so posts a week on instagram and so on and sigmund should ask do i make the post or you. if sigmund make s then sigmund asks for the media for that post and then does the words. if the users media is funky sigmund should fix it remember sigmund is studing to be a publists so here is the shot at being 1 or many"
+
+Status: PLAN. The teacher's lesson, with his questions in four languages, is `training/courses/post-plan.json` in the private bucket.
+
+## What the band does
+1. Says how many, in plain words: "3 to 5 on Facebook, 5 on Instagram". A range counts: at least the low number, aiming for the middle.
+2. Answers "Who makes them, you or me?": Sigmund, the band, or some each. It can change any time, and on a single post.
+3. Sigmund makes it: "Friday's post is about {topic}. Send me a photo or a clip for it." He writes the words, one version for each place. Nothing goes out before the band's Yes.
+4. The band makes it: one reminder the day before with one idea, and he offers to tidy the photo or the words.
+
+## Built in two parts
+**Part 1, on DanzStak, phone first.** The plan, the week as cards, the photo from the phone, the words, the Yes, and the picked time, on top of the posting that exists (`sigmund-posts.mjs`, `facebook-posts.mjs`, `instagram-posts.mjs`). Light photo fixes in the member's own browser: straighten, crop to each place's shape, light and colour. Before and after on the card. DanzStak's own accounts first; other members with the $30 account.
+
+**Part 2, on the band's laptop (Sigmund Server step 5).** Clips: the best part, the right way up, even sound, captions, and picking from the band's own files.
+
+## Rules
+- The original is always kept, and he says in one line what he changed.
+- Never a face, a body, the size of a crowd or a place. No music that isn't the band's. A photo that can't be saved: he says so, and how to retake it.
+- He asks where, when and who. He never guesses a name or invents a story.
+- Official connections only. Where a place wants a person to press Post, he gets it ready and says so. Never a promise of reach.
+- The plan is checked against the 200 pieces a month when it's set. 5 and 5 a week is about 43.
+- Bad news that week: the posts pause and he asks. Nothing worth saying: he offers a smaller number, and the band decides.
+
+## Before Instagram works
+The Meta app needs `instagram_basic` and `instagram_content_publish`, and the timer `DANZSTAK-Instagram-Posts` has to be made, each with the owner's yes. Facebook Pages work without that.
+
+## Not decided
+The words on screen need the owner's OK.
