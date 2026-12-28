@@ -13,12 +13,16 @@
   function measure(pixels) {
     const light = grey(pixels), { width, height, data } = pixels, count = new Uint32Array(256); let sum = 0; for (const value of light) { count[Math.round(value)] += 1; sum += value; }
     const part = share => { let seen = 0; for (let value = 0; value < 256; value += 1) { seen += count[value]; if (seen >= light.length * share) return value; } return 255; }, mean = sum / light.length;
-    // Sharpness: the strongest edges in a grid of parts, so a sharp singer in front of a soft crowd counts as sharp.
-    const across = 6, parts = []; for (let row = 0; row < across; row += 1) for (let column = 0; column < across; column += 1) { let total = 0, square = 0, n = 0; for (let y = Math.max(1, Math.floor(row * height / across)); y < Math.min(height - 1, Math.floor((row + 1) * height / across)); y += 1) for (let x = Math.max(1, Math.floor(column * width / across)); x < Math.min(width - 1, Math.floor((column + 1) * width / across)); x += 1) { const at = y * width + x, edge = 4 * light[at] - light[at - 1] - light[at + 1] - light[at - width] - light[at + width]; total += edge; square += edge * edge; n += 1; } if (n) parts.push(square / n - (total / n) ** 2); }
-    parts.sort((a, b) => b - a); const range = Math.max(12, part(0.98) - part(0.02)), sharp = (parts[1] ?? parts[0] ?? 0) / (range * range) * 1e4;
+    // Sharpness: the strongest edges in a grid of parts, so a sharp singer in front of a soft crowd counts as sharp. A dark photo's grain has edges too, all over it:
+    // so the photo is first made small and smooth (grain goes, real edges stay), and what the quieter parts still show is taken off.
+    const times = Math.max(1, Math.round(Math.max(width, height) / 160)), wide = Math.floor(width / times), high = Math.floor(height / times), tiny = new Float32Array(wide * high), calm = new Float32Array(wide * high);
+    for (let y = 0; y < high * times; y += 1) for (let x = 0; x < wide * times; x += 1) tiny[Math.floor(y / times) * wide + Math.floor(x / times)] += light[y * width + x] / (times * times);
+    for (let y = 1; y < high - 1; y += 1) for (let x = 1; x < wide - 1; x += 1) { const at = y * wide + x; calm[at] = (4 * tiny[at] + 2 * (tiny[at - 1] + tiny[at + 1] + tiny[at - wide] + tiny[at + wide]) + tiny[at - wide - 1] + tiny[at - wide + 1] + tiny[at + wide - 1] + tiny[at + wide + 1]) / 16; }
+    const across = 6, parts = []; for (let row = 0; row < across; row += 1) for (let column = 0; column < across; column += 1) { let total = 0, square = 0, n = 0; for (let y = Math.max(2, Math.floor(row * high / across)); y < Math.min(high - 2, Math.floor((row + 1) * high / across)); y += 1) for (let x = Math.max(2, Math.floor(column * wide / across)); x < Math.min(wide - 2, Math.floor((column + 1) * wide / across)); x += 1) { const at = y * wide + x, edge = 4 * calm[at] - calm[at - 1] - calm[at + 1] - calm[at - wide] - calm[at + wide]; total += edge; square += edge * edge; n += 1; } if (n) parts.push(square / n - (total / n) ** 2); }
+    parts.sort((a, b) => b - a); const range = Math.max(12, part(0.98) - part(0.02)), sharp = ((parts[1] ?? parts[0] ?? 0) - (parts[Math.floor(parts.length * 0.67)] ?? 0)) / (range * range) * 1e4;
     // A colour cast only counts on parts that should be grey: neither dark, nor burnt out, nor plainly coloured (stage light stays as it is).
     const tone = [0, 0, 0]; let greys = 0; for (let at = 0; at < light.length; at += 1) { const red = data[at * 4], green = data[at * 4 + 1], blue = data[at * 4 + 2], high = Math.max(red, green, blue), low = Math.min(red, green, blue); if (light[at] > 60 && light[at] < 235 && high - low < high * 0.22) { tone[0] += red; tone[1] += green; tone[2] += blue; greys += 1; } }
-    return { mean, low: part(0.005), high: part(0.995), middle: part(0.5), sharp, cast: greys > light.length * 0.25 ? tone.map(value => value / greys) : null };
+    return { mean, low: part(0.005), high: part(0.995), bright: part(0.98), middle: part(0.5), sharp, cast: greys > light.length * 0.25 ? tone.map(value => value / greys) : null };
   }
   // The tilt of the long straight lines (a stage edge, a wall, a horizon), only when most of them agree. A line is many edge points in one row.
   function tiltOf(pixels) {
@@ -38,7 +42,7 @@
   }
   // One table for each colour: the ends pulled out, the middle lifted when the whole photo is dark (a dark room with bright stage lights stays as it is), a slight cast taken off. All of it held to gentle limits.
   function shades(seen) {
-    const low = Math.min(seen.low, 30), high = Math.max(seen.high, 170), stretch = 255 / (high - low), middle = clamp((seen.middle - low) * stretch / 255, 0.02, 0.98), lift = seen.mean < 40 || seen.mean < 75 && seen.high < 185 ? clamp(Math.log(clamp(middle * 1.9, 0.2, 0.42)) / Math.log(middle), 0.55, 1) : 1, even = seen.cast ? (seen.cast[0] + seen.cast[1] + seen.cast[2]) / 3 : 0, pull = seen.cast ? seen.cast.map(value => clamp(even / value, 0.88, 1.12)) : [1, 1, 1];
+    const dim = seen.mean < 75 && seen.high < 185, low = Math.min(seen.low, 30), high = dim ? Math.max(seen.bright, 48) : Math.max(seen.high, 170), stretch = 255 / (high - low), middle = clamp((seen.middle - low) * stretch / 255, 0.02, 0.98), lift = dim ? clamp(Math.log(clamp(middle * 1.9, 0.32, 0.42)) / Math.log(middle), 0.5, 1) : seen.mean < 40 ? clamp(Math.log(clamp(middle * 1.9, 0.2, 0.42)) / Math.log(middle), 0.55, 1) : 1, even = seen.cast ? (seen.cast[0] + seen.cast[1] + seen.cast[2]) / 3 : 0, pull = seen.cast ? seen.cast.map(value => clamp(even / value, 0.88, 1.12)) : [1, 1, 1];
     const light = low > 22 || high < 205 || lift < 0.95, colour = pull.some(value => Math.abs(value - 1) > 0.03), table = pull.map(part => Uint8ClampedArray.from({ length: 256 }, (_, value) => { const one = light ? 255 * clamp((value - low) * stretch / 255, 0, 1) ** lift : value; return one * (colour ? part : 1); }));
     return { light: light ? lift < 0.95 ? "lighter" : "clearer" : "", colour, table };
   }
@@ -54,7 +58,7 @@
       if (fix && (better.light || better.colour)) { const sheetful = pen.getImageData(0, 0, canvas.width, canvas.height), all = sheetful.data; for (let dot = 0; dot < all.length; dot += 4) { all[dot] = better.table[0][all[dot]]; all[dot + 1] = better.table[1][all[dot + 1]]; all[dot + 2] = better.table[2][all[dot + 2]]; } pen.putImageData(sheetful, 0, 0); }
       return { canvas, cut, did: [...(turn ? ["straight"] : []), ...(cut ? ["cut"] : []), ...(fix && better.light ? [better.light] : []), ...(fix && better.colour ? ["colour"] : [])] };
     }
-    return { width: image.width, height: image.height, dark: seen.high < 32 || seen.mean < 6, blurry: seen.sharp < 9, tilt, seen, paint, close: () => image.close() };
+    return { width: image.width, height: image.height, dark: seen.high < 32 || seen.mean < 6, blurry: seen.sharp < 38, tilt, seen, paint, close: () => image.close() };
   }
   window.danzstakPhotoFix = { look, file: canvas => new Promise(done => canvas.toBlob(blob => done(blob), "image/jpeg", 0.88)) };
 })();

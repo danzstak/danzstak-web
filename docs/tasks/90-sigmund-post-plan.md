@@ -36,3 +36,5 @@ The Meta app needs `instagram_basic` and `instagram_content_publish`, and the ti
 
 ## Not decided
 The words on screen, in the reminders and on the Privacy page need the owner's OK.
+
+**The teacher's try (28 Dec 2026), put right:** a photo both dark and blurry was never caught, because a dark photo's grain counts as sharp edges. `photo-fix.js` now makes the photo small and smooth before it judges, and takes off what the quiet parts still show. Dark photos also come out brighter (middle of the picture about twice as light, brightest parts close to white). Tried on 7 pictures (4 real sample photos, 3 of DanzStak's own printed ones) in 9 versions each: every real photo that was very blurry was caught, dark and grainy or not, and no sharp one was called blurry. Still open: strong printed graphics hide a blur, and real bad phone photos.
