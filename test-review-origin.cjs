@@ -6,13 +6,13 @@ const signaling = fs.readFileSync("infrastructure/call-signaling/template.yaml",
 const productionConfig = fs.readFileSync("aws-configure-production.ps1", "utf8");
 const reviewOrigin = "https://review.danzstak.com";
 
-assert.match(authApi, /const reviewOrigin = "https:\/\/review\.danzstak\.com";[\s\S]*?new Set\(\[allowedOrigin, "https:\/\/www\.danzstak\.com", reviewOrigin\]\)/,
+assert.match(authApi, /const reviewOrigin = "https:\/\/review\.danzstak\.com";[\s\S]*?new Set\(\[allowedOrigin, "https:\/\/www\.danzstak\.com", reviewOrigin, sigmundOrigin\]\)/,
   "the Auth API must allow only the named same-site review origin alongside production");
-assert.match(signaling, /AllowedOrigins: \['https:\/\/danzstak\.com', 'https:\/\/www\.danzstak\.com', 'https:\/\/review\.danzstak\.com'\]/,
+assert.match(signaling, /AllowedOrigins: \['https:\/\/danzstak\.com', 'https:\/\/www\.danzstak\.com', 'https:\/\/review\.danzstak\.com', 'https:\/\/sigmund\.danzstak\.com'\]/,
   "the media bucket must allow the named review origin");
 assert.ok(signaling.split(reviewOrigin).length >= 4,
   "the call API and plan mutation guards must accept the named review origin");
-assert.match(productionConfig, /AllowOrigins=https:\/\/danzstak\.com,https:\/\/www\.danzstak\.com,https:\/\/review\.danzstak\.com/,
+assert.match(productionConfig, /AllowOrigins=https:\/\/danzstak\.com,https:\/\/www\.danzstak\.com,https:\/\/review\.danzstak\.com,https:\/\/sigmund\.danzstak\.com,/,
   "runtime CORS configuration must preserve the review origin");
 assert.match(authApi, /SameSite=Lax/);
 assert.match(signaling, /SameSite=Lax/);

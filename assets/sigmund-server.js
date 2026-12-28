@@ -2,9 +2,11 @@
 // The band's phone runs Sigmund on its laptop (docs/tasks/88-sigmund-server-link.md): a code to pair it once, setting him up (spec 89), what he is doing, Stop, Start, and the list. The
 // server decides everything; this page shows its answer and asks again every few seconds while it is looked at.
 (() => {
+  // He is his own app at his own address (owner, 28 Dec 2026: "The client need to be its own app"): a phone takes no second app from danzstak.com. The page there still works.
+  const OWN = "https://sigmund.danzstak.com", own = location.origin === OWN, HOME = own ? "https://danzstak.com" : "";
   const API = "https://api.danzstak.com", { t, el, button, time, list, look, lang, setup } = window.sigmundServer, main = document.getElementById("srvMain"), moon = document.getElementById("srvLook");
   const nine = el("section"); let now = null, code = null, drawn = "", busy = false, turn = 0, armed = false, redo = false, going = false, reading = false, desk = null;
-  document.documentElement.lang = lang; look(); moon.setAttribute("aria-label", t("light")); moon.addEventListener("click", () => look(true)); document.getElementById("srvBack").setAttribute("aria-label", t("back"));
+  document.documentElement.lang = lang; look(); moon.setAttribute("aria-label", t("light")); moon.addEventListener("click", () => look(true)); if (own) document.getElementById("srvBack").remove(); else document.getElementById("srvBack").setAttribute("aria-label", t("back"));
   const call = (body, stop = AbortSignal.timeout(15000)) => fetch(`${API}/machine`, { method: body ? "POST" : "GET", credentials: "include", cache: "no-store", signal: stop, ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}) })
     .then(async response => ({ status: response.status, data: await response.json().catch(() => ({})) }), () => ({ status: 0, data: {} }));
 
@@ -51,7 +53,7 @@
   const away = () => { if (!desk) return; desk.away(); desk = null; document.body.classList.remove("is-desk"); };
   function more() { const page = el("div", "dk-more-page"); page.append(el("h1", "", t("w_more")), el("h2", "", t("did")), list(now.list), settled(now.setup), ...(phone && !fromIcon ? [homeScreen()] : []), unlink()); return page; }
   function atWork(data, problem) {
-    if (!desk) { desk = window.sigmundChat.mount({ more, open: () => { location.href = "/facebook-page.html"; }, stop: () => send({ action: "stop" }), send: pass, work: job => call({ action: "work", job }, AbortSignal.timeout(35000)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
+    if (!desk) { desk = window.sigmundChat.mount({ more, open: () => { location.href = `${HOME}/facebook-page.html`; }, stop: () => send({ action: "stop" }), send: pass, work: job => call({ action: "work", job }, AbortSignal.timeout(35000)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
     const note = el("div"); note.append(data.state === "on" ? line(t("onSince", { time: time(data.at) }), "srv-dot--on") : line(data.seenAt ? t("lastSeen", { time: time(data.seenAt) }) : t("notYet"), data.state === "offline" ? "srv-dot--no" : ""), ...(problem ? [warn(problem)] : []), ...(data.posts?.held ? [askPosts()] : [])); desk.tell({ band: data.band, note, files: data.files });
   }
   // A file for the laptop: DanzStak gives it a private place, the phone puts it there, the laptop fetches it and the place is emptied (sigmund-files.mjs).
@@ -81,20 +83,21 @@
     main.replaceChildren(...parts); if (focus) ([...main.querySelectorAll("button")].find(node => node.textContent === focus) || main).focus({ preventScroll: true });
   }
   const half = () => [now.state === "on" ? line(t("onSince", { time: time(now.at) }), "srv-dot--on") : line(now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), now.state === "offline" ? "srv-dot--no" : ""), el("h1", "srv-long", t("nextMore", { n: now.setup.step - 1 })), button(t("carry"), "srv-btn--go", () => { going = true; draw(now, "", true); }), press("stop", "srv-btn--stop", { action: "stop" })], press2 = (word, values, body) => button(t(word, values), "srv-btn--quiet", node => send(body, node));
-  // His own icon on the phone. A phone that has DanzStak takes no second app from the same site, so there he is dragged out of DanzStak's icon (the shortcut in
-  // manifest.webmanifest, as SYNC is). Elsewhere the browser's own question, or the phone's own steps. Opened from his icon (?app=1), nothing is said.
-  const phone = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 ? "apple" : /Android/i.test(navigator.userAgent) ? "android" : "", fromIcon = new URLSearchParams(location.search).get("app") === "1", inside = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; let offer = null, told = false;
+  // His own icon on the phone, put there from his own address: the browser's own question, or the phone's own steps. On danzstak.com the button goes there. Opened as the app, nothing is said.
+  const phone = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 ? "apple" : /Android/i.test(navigator.userAgent) ? "android" : "", inside = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, fromIcon = own ? inside : new URLSearchParams(location.search).get("app") === "1"; let offer = null, told = false;
   addEventListener("beforeinstallprompt", event => { event.preventDefault(); offer = event; });
   function homeScreen() {
-    const box = el("section", "srv-foot"), how = () => el("p", "srv-line", t(phone === "apple" ? inside ? "homeSafari" : "homeShare" : inside ? "homeHold" : "homeMenu")); if (told) { box.append(how()); return box; }
+    const box = el("section", "srv-foot"), how = () => el("p", "srv-line", t(phone === "apple" ? "homeShare" : "homeMenu"));
+    if (!own) { const link = el("a", "srv-btn srv-btn--quiet", t("home")); Object.assign(link, { href: `${OWN}/sigmund-server.html`, target: "_blank", rel: "noopener" }); box.append(link); return box; }
+    if (told) { box.append(how()); return box; }
     box.append(button(t("home"), "srv-btn--quiet", async node => { if (offer) { const asked = offer; offer = null; await asked.prompt(); return; } told = true; const line = how(); line.setAttribute("role", "status"); node.replaceWith(line); })); return box;
   }
   const press0 = () => button(t("again"), "srv-btn--quiet", () => load(true));
   async function load(first) {
     const mine = turn, { status, data } = await call(); if (mine !== turn || busy) return; // something was pressed meanwhile: its answer is newer
     if (status === 200) return draw(data);
-    if (status === 401) { const link = el("a", "srv-btn srv-btn--go", t("logIn")); link.href = `${API}/auth/login?next=${encodeURIComponent("/sigmund-server.html")}`; away(); now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("signIn")), link); return; }
-    if (status === 403 && fromIcon) { location.replace("/feed.html#ask-sigmund"); return; } // his icon, on a phone with no laptop to run: his chat
+    if (status === 401) { const link = el("a", "srv-btn srv-btn--go", t("logIn")); link.href = `${API}/auth/login?next=${encodeURIComponent(own ? "/sigmund-app" : "/sigmund-server.html")}`; away(); now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("signIn")), link); return; }
+    if (status === 403 && fromIcon) { location.replace(`${HOME}/feed.html#ask-sigmund`); return; } // his icon, on a phone with no laptop to run: his chat
     if (status === 403) { away(); now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("notOpen"))); return; }
     if (first || !now) draw(null);
   }

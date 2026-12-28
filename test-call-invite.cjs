@@ -202,6 +202,7 @@ const call = async (method, rawPath, { session, body, query } = {}) => {
   assert.equal(safe(`/messages.html?invite=${token}`), `/messages.html?invite=${token}`);
   for (const bad of ["https://evil.example/", "//evil.example", `/messages.html?invite=${token}&x=1`, "/feed.html", `/messages.html?invite=${token}#`, "/messages.html?invite=short"]) assert.equal(safe(bad), "", `${bad} must be refused`);
   assert.match(auth, /startLogin\("signup", acceptanceId, event\.queryStringParameters\?\.next, requestLanguage\(event\), passed \? passCode : "", event\.queryStringParameters\?\.src, event\.queryStringParameters\?\.ref\)/);
+  assert.equal(safe("/sigmund-app"), "/sigmund-app"); assert.match(auth, /if \(returnPath === "\/sigmund-app"\) return redirect\(sigmundOrigin \+ "\/sigmund-server\.html\?app=1", responseCookies\);/, "back in his own app, at that one fixed address");
   assert.match(auth, /siteUrl \+ \(returnPath \|\| "\/"\)/);
 
   // ---- Frontend ----
@@ -216,7 +217,7 @@ const call = async (method, rawPath, { session, body, query } = {}) => {
   assert.match(onboarding, /if \(!\/\[\?&\]\(invite\|invited\)=\/\.test\(location\.search\)\) deviceStep\(\);/, "invitees are not asked twice to register");
   assert.match(messages, /assets\/call-invite\.js\?v=8/); assert.match(messages, /assets\/call-invite\.css\?v=1/);
   for (const asset of ["/answer.html", "/assets/answer.js", "/assets/answer.css", "/assets/call-invite.js", "/assets/call-invite.css"]) assert.ok(worker.includes(`"${asset}"`), `${asset} in the offline shell`);
-  assert.match(worker, /danzstak-shell-v1525/);
+  assert.match(worker, /danzstak-shell-v1526/);
 
   console.log("Call invite checks passed: hashed one-time tokens, 24h ring window, private preview, friendship on redeem, cancel, blocks, limits, safe return path, no storage.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
