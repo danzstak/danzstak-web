@@ -17,7 +17,7 @@
     "shortDescription": "Sigmund on the band's own laptop.",
     "icon": ["icons/icon.png", "icons/icon.ico"],
     "windows": {
-      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "webviewInstallMode": { "type": "embedBootstrapper" },
       "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico", "languages": ["English", "Italian", "French", "Spanish"], "displayLanguageSelector": false, "installerHooks": "./hooks.nsh" }
     }
   }
