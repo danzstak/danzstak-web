@@ -96,6 +96,8 @@ export function createPostWeek({ store, remind, stopped = async () => false, hel
     for (const card of await cardsOf(userId)) if (card.page === page.id && Date.parse(card.at) > clock() && (card.state === "up" || card.unsure)) { if (card.post) ids.push(card.post); if (clock() > deadline) { failed = true; continue; } try { if (card.unsure) { if (!await find(userId, page, call, card)) continue; ids.push(card.post); } card.held = true; await back(userId, page, call, plan, card); } catch (error) { failed = true; log("post not held", { code: Number(error?.code) || 0 }); } }
     return { failed, ids };
   }
+  // This member's cards that wait at Facebook, or may.
+  const planned = async userId => (await cardsOf(userId)).filter(card => Date.parse(card.at) > clock() && (card.state === "up" || card.unsure)).length;
   const marked = async (userId, page) => (await cardsOf(userId)).filter(card => card.page === page.id && card.held && card.state === "ready"), waiting = async (userId, page) => (await marked(userId, page)).length, leave = async (userId, page) => { for (const card of await marked(userId, page)) { delete card.held; await keep(userId, card); } };
   async function putBack(event, userId, page, call, language, app) {
     const told = { back: 0, late: 0, failed: 0 }; for (const card of await marked(userId, page)) { if (!(Date.parse(card.at) > clock() + SOONEST)) { delete card.held; await keep(userId, card); told.late += 1; continue; } if (!await store.take(userId, YES + card.id)) { const fresh = await store.get(userId, CARD + card.id); if (!fresh || fresh.state !== "ready" || going(fresh)) continue; if (await find(userId, page, call, card)) told.back += 1; else told.failed += 1; continue; } const { why } = await send(event, userId, page, call, card, language, app); if (why === "") told.back += 1; else { if (why !== "unsure") { card.held = true; await keep(userId, card); } told.failed += 1; } } return told;
@@ -134,5 +136,5 @@ export function createPostWeek({ store, remind, stopped = async () => false, hel
     }
     return told;
   }
-  return { handle, forget, run, holdUp, waiting, leave, putBack, changed };
+  return { planned, handle, forget, run, holdUp, waiting, leave, putBack, changed };
 }

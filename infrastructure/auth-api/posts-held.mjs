@@ -37,6 +37,8 @@ export function createPostsHeld({ store, posts, week, instagram, reach, stopped,
   }
   // How many the question is about.
   async function waiting(userId) { const at = await reach(userId).catch(() => null), [free, cards, there] = await Promise.all([rows(userId, HELD, at?.page), week && at ? week.waiting(userId, at.page) : 0, instagram.held(userId)]); return free.filter(row => row.ask).length + cards + there.filter(row => row.ask).length; }
+  // How many of the member's own still wait at Facebook, by what is kept here: asked before the Page's key goes, because without it nobody can take them off.
+  const planned = async userId => (await rows(userId, OUT)).filter(row => Date.parse(row.at) > clock()).length + (week ? await week.planned(userId) : 0) + await instagram.planned(userId);
   // What was taken off, with its words, until it is put back or deleted. The week's own cards stay in the week.
   async function list(userId) {
     const at = await reach(userId).catch(() => null), free = []; for (const row of await rows(userId, HELD, at?.page)) if (row.since < clock() - KEEP) await store.take(userId, HELD + row.id); else free.push({ id: row.id, text: row.text, at: row.at, photo: Boolean(row.file), late: soon(row) });
@@ -61,5 +63,5 @@ export function createPostsHeld({ store, posts, week, instagram, reach, stopped,
   async function check(userId) { if (await stopped(userId)) await hold(userId); }
   async function all({ deadline = clock() + 8000 } = {}) { let failed = 0; for (const { key } of await store.list(HOLDERS, "U#")) { if (clock() > deadline) { failed += 1; continue; } const out = await hold(key.slice(2), { deadline }).catch(() => ({ failed: true })); if (out.failed) failed += 1; } return { failed }; }
   async function forget(userId) { for (const prefix of [OUT, HELD]) for (const row of await rows(userId, prefix)) await store.take(userId, prefix + row.id); await store.take(HOLDERS, `U#${userId}`); }
-  return { note, changed, hold, waiting, list, putBack, leave, drop, check, all, forget };
+  return { note, changed, hold, planned, waiting, list, putBack, leave, drop, check, all, forget };
 }

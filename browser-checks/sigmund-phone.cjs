@@ -13,13 +13,13 @@ async function picture(browser) {
 }
 async function run(browser, width, lang, good) {
   const say = (key, values = {}) => WORDS[lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), label = `${width} ${lang}`, touch = width < 900, errors = [], posts = [], week = pretend(), band = lang === "fr" ? "The Very Long Band Name Collective" : "Wrecking Hymn";
-  let state = { state: "on", band, laptop: "BACKSTAGE-LAPTOP-01", at: ago(900), by: "phone", on: true, rev: 4, seenAt: ago(5), closed: false, posts: null, list: [{ kind: "wrote", at: ago(60) }], setup: { step: 9, turn: 9, done: true, seen: true, mode: "ask", runOpen: false, plan: [{ kind: "report", at: "" }] } };
+  let refused = false, state = { state: "on", band, laptop: "BACKSTAGE-LAPTOP-01", at: ago(900), by: "phone", on: true, rev: 4, seenAt: ago(5), closed: false, posts: null, list: [{ kind: "wrote", at: ago(60) }], setup: { step: 9, turn: 9, done: true, seen: true, mode: "ask", runOpen: false, plan: [{ kind: "report", at: "" }] } };
   const context = await browser.newContext({ viewport: { width, height: touch ? 780 : 900 }, hasTouch: touch, isMobile: touch, serviceWorkers: "block", timezoneId: "America/Los_Angeles" }); await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
   await context.route("**/*", async route => {
     const request = route.request(), url = new URL(request.url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" }, reply = (json, status = 200) => route.fulfill({ status, headers, json });
     if (url.hostname === "api.danzstak.com") {
       if (request.method() === "OPTIONS") return reply({}); if (request.method() !== "POST") return reply(state); const body = JSON.parse(request.postData());
-      if (body.action === "work") { const got = await week.work("band", body.job); return reply(got.data, got.status); }
+      if (body.action === "work") { if (refused) return reply({ error: "Not possible." }, 400); const got = await week.work("band", body.job); return reply(got.data, got.status); }
       posts.push(body.action); if (body.action === "stop") state = { ...state, state: "stopped", on: false, by: "phone", rev: 5 }; if (body.action === "start") state = { ...state, state: "on", on: true, rev: 6 }; return reply(state);
     }
     const file = path.join(process.cwd(), decodeURIComponent(url.pathname)); return url.pathname === "/facebook-page.html" ? route.fulfill({ status: 200, contentType: "text/html", body: "Page" }) : url.origin === base && fs.existsSync(file) ? route.fulfill({ status: 200, contentType: types[path.extname(file)], body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: "" });
@@ -44,7 +44,7 @@ async function run(browser, width, lang, good) {
   state = { ...state, state: "offline", seenAt: ago(900) }; await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.locator(".dk-notes .srv-dot--no").waitFor(); await fits("laptop off"); assert.equal(await page.locator(".dk-box").count(), 1); state = { ...state, state: "on" };
   // Stop takes the work off the page. A Page that isn't theirs is said, with the way to put it right.
   await page.evaluate(() => scrollTo(0, 0)); await press("stop"); await has(say("stopTitle")); assert.equal(await page.locator(".dk").count(), 0); week.state.page = { name: "Another Act", week: true, check: { page: "1" } }; await press("start"); await has(say("w_right", { page: "Another Act" }), ".dk-stage"); await fits("not their Page"); await shot("5-wrong-page"); assert.deepEqual(posts, ["stop", "start"]); await press("w_open"); await page.waitForURL(`${base}/facebook-page.html`);
-  assert.deepEqual(errors, [], label); await context.close();
+  assert.deepEqual(errors, [], label); refused = true; await page.goto(`${base}/sigmund-server.html`); await has(say("w_fail"), ".dk-empty"); assert.equal(await page.getByText(say("noNet")).count(), 0, `${label}: a server that says no is not their wifi`); await context.close();
 }
 (async () => {
   fs.mkdirSync(output, { recursive: true }); const browser = await launch();

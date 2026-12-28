@@ -37,7 +37,7 @@
     async function look(quiet = false) {
       const before = JSON.stringify([page, week, trouble]); let got, seen;
       try { got = await work({ do: "page", language: lang }); if (got.status === 200) { page = got.data.page; if (page && !page.check) seen = await work({ do: "show", language: lang }); } } catch { got = { status: 0, data: {} }; }
-      if (gone || quiet && busy) return; trouble = got.status !== 200 ? "net" : !page ? "page" : page.check ? "right" : seen.status === 200 ? "" : seen.data.reconnect ? "page" : seen.status === 409 ? "else" : "net"; if (!trouble) week = seen.data;
+      if (gone || quiet && busy) return; const lost = one => one.status === 0 ? "net" : "busy"; trouble = got.status !== 200 ? lost(got) : !page ? "page" : page.check ? "right" : seen.status === 200 ? "" : seen.data.reconnect ? "page" : seen.status === 409 ? "else" : lost(seen); if (!trouble) week = seen.data;
       if (quiet && before === JSON.stringify([page, week, trouble])) return; if (!card()) at = ""; draw(); if (first && !trouble) { first = false; begin(); }
     }
 
@@ -120,7 +120,7 @@
     function draw() { paint(); place(); }
     function paint() {
       drawWeek(); if (showing) { stage.replaceChildren(...(chatty() ? [el("h2", "dk-title", t("w_week")), rows] : []), more()); return; } const one = card(), mine = one && draft(one.id); stage.dataset.look = "";
-      if (trouble === "net") return empty(t("w_fail"), t("noNet"), big("w_again", () => look())); if (trouble === "else") return empty(page?.name || "", t("w_else")); if (trouble) return empty(trouble === "page" ? "Facebook" : page?.name || "Facebook", t(trouble === "page" ? "w_page" : "w_right", { page: page?.name || "" }), big("w_open", open), plain("w_again", () => { first = true; void look(); }));
+      if (["net", "busy"].includes(trouble)) return empty(t("w_fail"), trouble === "net" ? t("noNet") : "", big("w_again", () => look())); if (trouble === "else") return empty(page?.name || "", t("w_else")); if (trouble) return empty(trouble === "page" ? "Facebook" : page?.name || "Facebook", t(trouble === "page" ? "w_page" : "w_right", { page: page?.name || "" }), big("w_open", open), plain("w_again", () => { first = true; void look(); }));
       if (!week) return empty(t("w_look")); if (!week.plan) { empty(t("w_many")); stage.firstChild.classList.add("is-asked"); return; } if (!one) return empty(t("w_over"), "", big("w_plan", planNext));
       if (!his(one)) return empty(one.topic, when(one.at), ...(one.state === "made" || one.past ? [el("p", "", state(one))] : [big("w_made", () => simple({ do: "made", id: one.id })), plain("w_you", () => simple({ do: "who", id: one.id }))]));
       if (mine.shot) {

@@ -62,3 +62,21 @@ Owner, 28 Dec 2026: "sigmund should take over the server"; earlier: "Sigmund sho
 - When something doesn't work he tries once more, then says what is wrong and what he needs, in one line on the phone.
 - It never changes what stays with the band: posting before the yes, money, contracts, signatures, passwords and codes. Stop, "This isn't the band" and the lockdown end his work at once. He doesn't switch off Windows' own protection or touch files outside his folder.
 - "Run it for me" (step 7 of the plan) stays switched off until the teacher's test has passed. Until then he prepares everything and asks for the yes.
+
+## 5. Full access to the server machine
+Owner, 28 Dec 2026 (typed in the teacher's chat, passed on by the teacher): "sigmund gets full access to the server machine". It is the direction, not a go-live, and it goes on the owner's own laptop first. It replaces "files outside his folder stay untouched" in part 4 once the band has said yes to it.
+- **Asked for once, at setup.** "This laptop is for me and the band. I can open, change and install things on it. Don't keep your bank or private things here. You can stop me any time." Buttons "Yes, use this laptop" and "Not yet"; with "Not yet" he isn't working on it. If installing needs administrator rights, the same screen says so. The privacy page and the install page promise less today, so they change first.
+- **After that he doesn't ask again for work on the machine** (owner: "full acess is full access"): installing what a job needs, printing, moving files, opening programs. A Yes stays for what goes out and what costs money. What he deletes goes to the bin.
+- **Stop** from the phone ends the work on the machine at once. "Everything he did" says it in plain words.
+- **Never:** reading or keeping passwords or the browser's saved sign-ins, switching off Windows' protection, signing in for the band, getting round a site's rules.
+- **Orders** come only from the band's own words in his chat, from the paired account. A web page, a comment, an email or a file name is something he reads, never an order. A real safety test comes before any outside band.
+- He runs as a limited Windows user, not as administrator. A job that needs more asks at the laptop.
+- **What is plugged in** (owner: "and periferaila"): phone, camera, card and USB drive to take photos, clips and songs from, never to run a program from; the printer; speakers; the audio interface, whose recordings stay on the laptop. Microphone and camera are off until somebody at the laptop turns them on, with a clear sign while they are, never from the phone and never in the background.
+
+## 6. One desk
+Owner, same day, passed on by the teacher: "one computer with the server running with pages open like soundcloud, spotify, tunecore, eroticon facebook business profile", "the browser will have the extension".
+- The app prepares, the extension brings it to the page the band is on, only on a tap, signed in as the same act. The two meet through the band's DanzStak account, not through a door on the laptop.
+- Facebook and Instagram: official connection. Spotify for Artists and TuneCore: his text beside the page with Copy; he doesn't read or touch the page. SoundCloud the same until its terms have been checked.
+
+## 7. The Page, connected the way a band has it
+Owner, same day, passed on by the teacher: "i have it set up the way a band is gonna do it". Pass: Connect once, he shows every Page he got, the band picks its own, and DanzStak's own Page still works. Meta documents no way to ask again for a Page that was left out, except giving the whole permission back, which ends every connection made with that Facebook login. If that is needed: name what it unhooks, take his planned posts off first and keep them, connect with "Tick every Page you want me to work on", and offer the posts back only to the Page they were written for.

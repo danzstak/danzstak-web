@@ -83,8 +83,22 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
 
   async function connect(event) {
     const userId = await authenticate(event); if (!userId) return go("https://api.danzstak.com/auth/login?next=%2Ffacebook-page.html"); const app = await keys(userId); if (!app) return go(HOME);
-    const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES, ...(event.queryStringParameters?.instagram === "1" ? { instagram: true } : {}) });
-    return go(`${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: [...SCOPES, ...(event.queryStringParameters?.instagram === "1" ? IG_SCOPES : []), ...(event.queryStringParameters?.messages === "1" ? [MESSAGE_SCOPE] : [])].join(","), auth_type: "rerequest" })}`);
+    const asked = event.queryStringParameters || {}; return go(await dialog(userId, app, { instagram: asked.instagram === "1", messages: asked.messages === "1" }));
+  }
+  // Facebook's sign-in, for this member only and for ten minutes. fresh: they said yes to clearing what they ticked before.
+  async function dialog(userId, app, { instagram = false, messages = false, fresh = false } = {}) {
+    const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES, ...(instagram ? { instagram } : {}), ...(messages ? { messages } : {}), ...(fresh ? { fresh } : {}) });
+    return `${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: [...SCOPES, ...(instagram ? IG_SCOPES : []), ...(messages ? [MESSAGE_SCOPE] : [])].join(","), auth_type: "rerequest" })}`;
+  }
+  // A Page that a business owns can be missing from that list although the member ticked it (Meta since v17, unless the app may manage the whole business, which
+  // Sigmund never asks for). The sign-in itself says which Pages were ticked; those are read one by one. What can't be read stays out; only numbers are logged.
+  async function ticked(app, token, listed) {
+    try {
+      const { data } = await graph("/debug_token", { app, token: `${app.appId}|${app.appSecret}`, params: { input_token: token } }), scopes = Array.isArray(data?.granular_scopes) ? data.granular_scopes : [];
+      const ids = [...new Set(scopes.filter(item => ["pages_show_list", "pages_manage_posts"].includes(item?.scope)).flatMap(item => Array.isArray(item.target_ids) ? item.target_ids : []).map(String))].filter(id => /^\d{1,30}$/.test(id) && !listed.some(page => page?.id === id)).slice(0, 10);
+      const more = (await Promise.all(ids.map(id => graph(`/${id}`, { app, token, params: { fields: "id,name,access_token" } }).catch(() => null)))).filter(page => page?.access_token);
+      log("facebook pages", { listed: listed.length, ticked: ids.length, read: more.length }); return more;
+    } catch (error) { log("facebook pages not checked", { code: Number(error?.code) || 0 }); return []; }
   }
   async function callback(event) {
     const said = event.queryStringParameters || {}, userId = await authenticate(event), back = how => go(`${HOME}?facebook=${how}`); if (!userId) return back("signin");
@@ -92,13 +106,21 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     try {
       const first = await graph("/oauth/access_token", { params: { client_id: app.appId, redirect_uri: CALLBACK, client_secret: app.appSecret, code: said.code } });
       const long = await graph("/oauth/access_token", { params: { grant_type: "fb_exchange_token", client_id: app.appId, client_secret: app.appSecret, fb_exchange_token: first.access_token } });
-      const { data = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } });
+      // Facebook gives back the Pages ticked the first time and doesn't ask about the others (owner 28 Dec 2026: "i should be able to log all the way in and select the
+      // account"). Taking the permission back makes the next sign-in the first one again (Meta's reference, "Permissions", deleting). It ends every connection made with
+      // that Facebook login, so it happens only after the button that says so, and what is kept here goes with it.
+      if (asked.fresh) { await graph("/me/permissions", { method: "DELETE", app, token: long.access_token }); for (const key of [PAGE_KEY, PLAN_KEY, POSTS_KEY]) await store.take(userId, key); return go(await dialog(userId, app, { instagram: asked.instagram, messages: asked.messages })); }
+      const { data: listed = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } }), data = [...listed, ...await ticked(app, long.access_token, listed)];
       // Private messages only when Facebook itself says they were allowed.
       const allowed = (await graph("/me/permissions", { app, token: long.access_token }).catch(() => ({}))).data, talks = Array.isArray(allowed) && allowed.some(item => item?.permission === MESSAGE_SCOPE && item.status === "granted");
       const old = await store.get(userId, PAGE_KEY), pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}), ...(talks && (!Array.isArray(page.tasks) || page.tasks.includes("MESSAGING")) ? { messages: true } : {}), ...(old?.id === page.id && old.sure ? { sure: true } : {}) }));
       if (!pages.length) return back("nopage"); await store.take(userId, PLAN_KEY); await store.take(userId, POSTS_KEY);
       // The person's own key is dropped here: only the chosen Page's is kept.
       if (pages.length === 1) { await store.put(userId, PAGE_KEY, pages[0]); return back("connected"); }
+      // One login runs several Pages (owner 28 Dec 2026: "it should now that this is sigmund for the eroticon account"): the one that carries this band's name is
+      // taken without asking. The owner's own account runs DanzStak's Page beside others, so there he asks.
+      const names = await isOwner(userId) ? [] : (await acts(userId).catch(() => [])).map(plain).filter(Boolean), own = pages.filter(page => names.includes(plain(page.name)));
+      if (own.length === 1) { await store.put(userId, PAGE_KEY, own[0]); return back("connected"); }
       await store.put(userId, PAGE_KEY, { choices: pages, until: clock() + TEN_MINUTES }); return back("pick");
     } catch (error) { log("facebook not connected", { code: Number(error?.code) || 0 }); return back("failed"); }
   }
@@ -169,6 +191,8 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     try {
       if (ask.action === "status") return reply(event, 200, await status(userId, app));
       if (ask.action === "pick") { const kept = await store.get(userId, PAGE_KEY), page = kept?.until > clock() && kept.choices?.find(item => item.id === ask.id); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, page); return reply(event, 200, await status(userId, app)); }
+      // Clears what was ticked at Facebook and asks again. Asked for on the page itself, never by a link from somewhere else, and not while posts wait on the Page.
+      if (ask.action === "fresh") { const kept = await store.get(userId, PAGE_KEY); if (await held.planned(userId)) return reply(event, 409, { error: "Posts are still planned on this Page. Press Stop on the Sigmund Server page first, so I take them off. Then try again." }); return reply(event, 200, { url: await dialog(userId, app, { fresh: true, instagram: Boolean(kept?.instagram || kept?.wanted), messages: Boolean(kept?.messages) }) }); }
       if (ask.action === "sure") { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, { ...kept, sure: true }); return reply(event, 200, await status(userId, app)); }
       // Stopped: nothing new goes out. Planning, writing and taking back go on.
       if ((["apply", "schedule", "move"].includes(ask.action) || ask.action === "held" && ask.do === "back" || ask.action === "week" && ask.do === "yes") && await stopped(userId)) return reply(event, 423, { error: "I'm stopped, so I post nothing. Start me again on the Sigmund Server page.", code: "STOPPED" });
@@ -185,7 +209,7 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
       if (ask.action === "week") { if (!await planning(userId)) return reply(event, 403, { error: "The post plan isn't open yet." }); const page = await pageOf(userId, app); if (!page || page.house) return reply(event, 409, { error: page ? "Sigmund runs DanzStak's own Page from Admin." : "Connect your Facebook Page first.", ...(page ? {} : { reconnect: true }) }); return await week.handle(event, userId, app, page, (path, options = {}) => graph(path, { app, token: page.token, ...options }), ask, body.language); }
       if (POST_ACTIONS.includes(ask.action)) { const page = await pageOf(userId, app); return page ? await posts(event, userId, app, page, ask, body.language) : reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); }
       return reply(event, 400, { error: "Unknown action." });
-    } catch (error) { log("facebook failed", { action: ["week", "answer", "commenters", "look", "apply", "undo", "pick", "sure", "held", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
+    } catch (error) { log("facebook failed", { action: ["week", "answer", "commenters", "look", "apply", "undo", "pick", "sure", "fresh", "held", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
   }
   return { handle, hold: held.hold, holdAll: held.all, waiting: held.waiting, putBack: (event, userId, language) => held.putBack(event, userId, language), leave: held.leave, instagram: instagram.run, comments: comments.run, ...(week ? { reminders: async options => await closed("en") ? 0 : week.run(options) } : {}), ...(ownPage ? { ownPage: ownPage.run, ownPageDesk: ownPage.handle } : {}) };
 }
