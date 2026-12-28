@@ -27,5 +27,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   await beat(); for (let i = 0; i < F.FILES_MOST; i += 1) assert.equal((await open(`${i}.jpg`)).status, 200); assert.equal((await open("more.jpg")).code, "MANY");
   // The laptop takes the same kinds as the server, no more.
   const rust = fs.readFileSync("apps/sigmund-server/link/src/lib.rs", "utf8"), kinds = [...rust.match(/const KINDS: \[&str; \d+\] = \[([^\]]+)\]/)[1].matchAll(/"(\w+)"/g)].map(found => found[1]), mine = fs.readFileSync("infrastructure/auth-api/sigmund-files.mjs", "utf8").match(/KINDS = new Set\("([^"]+)"/)[1].split(" "); assert.deepEqual([...kinds, "zip"].sort(), mine.sort());
+  // The privacy page says how long a file waits, as the code keeps it.
+  const policy = fs.readFileSync("privacy.html", "utf8"); assert.ok(policy.includes('<h3 id="sigmund-server">')); assert.ok(policy.includes(`or after ${F.KEEP_MS / 86400000} days if the laptop never fetches it`));
   console.log("PASS files to the laptop: taken by kind, fetched once, then gone from DanzStak");
 })().catch(error => { console.error(error); process.exit(1); });
