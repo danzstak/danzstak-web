@@ -8,7 +8,7 @@
   const el = (tag, className = "", text = "") => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
   const button = (className, text, run) => { const node = el("button", className, text); node.type = "button"; node.addEventListener("click", run); return node; };
   const pieces = sigmundFacts.makeover((await chrome.storage.session.get("makeover")).makeover), [tab] = await chrome.tabs.query({ active: true, currentWindow: true }), main = document.getElementById("pagebox"), say = document.getElementById("say"), here = sigmundSites.pageBox(tab?.url || "");
-  const home = /^https:\/\/danzstak\.com\/facebook-page\.html([?#]|$)/.test(tab?.url || "");
+  const home = /^https:\/\/danzstak\.com\/(?:facebook-page|social-pages)\.html([?#]|$)/.test(tab?.url || "");
   // The form of facebook-page.html, filled in from here (owner 26 Dec 2026: "need sigmund to be able to fill out these in the ext"). Facebook's page is
   // never read: a picture is what the member sees, taken on a tap; words are the ones they marked. Kept while the popup closes, so they can scroll.
   async function draft(into) {

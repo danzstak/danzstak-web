@@ -9,6 +9,6 @@
   "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "Sigmund", "default_popup": "popup.html" },
-  "content_scripts": [{ "matches": ["https://danzstak.com/*"], "js": ["opener.js"], "run_at": "document_start" }, { "matches": ["https://danzstak.com/setlists.html*", "https://danzstak.com/epk.html*", "https://danzstak.com/booking.html*", "https://danzstak.com/royalties.html*", "https://danzstak.com/social.html*", "https://danzstak.com/facebook-page.html*", "https://danzstak.com/sigmund-works.html*", "https://danzstak.com/signal.html*", "https://danzstak.com/signal", "https://danzstak.com/signal?*"], "js": ["agreed.js", "handoff.js"], "run_at": "document_start" }],
+  "content_scripts": [{ "matches": ["https://danzstak.com/*"], "js": ["opener.js"], "run_at": "document_start" }, { "matches": ["https://danzstak.com/setlists.html*", "https://danzstak.com/epk.html*", "https://danzstak.com/booking.html*", "https://danzstak.com/royalties.html*", "https://danzstak.com/social.html*", "https://danzstak.com/facebook-page.html*", "https://danzstak.com/social-pages.html*", "https://danzstak.com/sigmund-works.html*", "https://danzstak.com/signal.html*", "https://danzstak.com/signal", "https://danzstak.com/signal?*"], "js": ["agreed.js", "handoff.js"], "run_at": "document_start" }],
   "content_security_policy": { "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:" }
 }
