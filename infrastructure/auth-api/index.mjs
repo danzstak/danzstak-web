@@ -120,6 +120,7 @@ import { createCallTranslate } from "./call-translate.mjs";
 import { createPostedGigs, gigPitchFields } from "./posted-gigs.mjs";
 import { createFacebook } from "./facebook-connect.mjs";
 import { isInstagramInvoke } from "./instagram-posts.mjs";
+import { weekNotice } from "./post-week.mjs";
 import { pickClubs, planRun } from "./sigmund-booking.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
@@ -1047,6 +1048,13 @@ const facebook = createFacebook({
     take: async key => Boolean(key && (await db.send(new DeleteItemCommand({ ...facebookRow("INSTAGRAM#DUE", key), ReturnValues: "ALL_OLD" }))).Attributes),
     due: async until => ((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :due AND tourId <= :until", ExpressionAttributeValues: { ":due": { S: "INSTAGRAM#DUE" }, ":until": { S: `${until}~` } }, ConsistentRead: true, Limit: 25 }))).Items || []).map(item => { const [, userId, id] = item.tourId.S.split("#"); return { key: item.tourId.S, userId, id }; })
   },
+  // Whose post is tomorrow, and when to tell them (post-week.mjs): that and nothing else.
+  remind: {
+    put: async ({ at, userId, id }) => { const key = `${at}#${userId}#${id}`; await db.send(new PutItemCommand({ TableName: toursTable, Item: facebookRow("FACEBOOK#REMIND", key).Key })); return key; },
+    take: async key => Boolean(key && (await db.send(new DeleteItemCommand({ ...facebookRow("FACEBOOK#REMIND", key), ReturnValues: "ALL_OLD" }))).Attributes),
+    due: async until => ((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :due AND tourId <= :until", ExpressionAttributeValues: { ":due": { S: "FACEBOOK#REMIND" }, ":until": { S: `${until}~` } }, ConsistentRead: true, Limit: 50 }))).Items || []).map(item => { const [, userId, id] = item.tourId.S.split("#"); return { key: item.tourId.S, userId, id }; })
+  },
+  tellMember: async (userId, said) => { const email = await accountForSub(userId), notice = weekNotice({ tableName: engagementNotificationsTable, email, language: await savedLanguage(String(email || "").trim().toLowerCase()).catch(() => "") || "en", at: new Date().toISOString(), ...said }); if (notice) await db.send(new PutItemCommand(notice)).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; }); },
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
   house: {
     think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
@@ -9182,6 +9190,8 @@ async function hourly() {
   const heeded = sigmundMachine.look().catch(error => console.error("Sigmund's laptops failed", { errorName: error?.name || "Error" }));
   // DanzStak's Facebook Page (house-page.mjs): the day's post or the comments, beside the rest. It reads the lockdown switch itself.
   const ownPage = facebook.ownPage({ deadline: start + 26500 }).then(done => { if (done) console.log("DanzStak's Page", done); }).catch(error => console.error("DanzStak's Page failed", { errorName: error?.name || "Error" }));
+  // Tomorrow's post in a member's week (post-week.mjs): one reminder each, none in a lockdown.
+  const reminded = facebook.reminders({ deadline: start + 20000 }).then(told => { if (told) console.log("Post reminders", { told }); }).catch(error => console.error("Post reminders failed", { errorName: error?.name || "Error" }));
   // Read only on the owner's lockdown switch (owner 27 Dec 2026, "yes pause both"): paying sellers and deleting accounts
   // wait until the site is opened again, then carry on where they left off. Nothing is lost; each run picks up what is due.
   let lockLevel = 0;
@@ -9243,7 +9253,7 @@ async function hourly() {
   let pickup = null;
   if (!held) try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  await looked; await ownPage; await heeded;
+  await looked; await ownPage; await reminded; await heeded;
   return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).

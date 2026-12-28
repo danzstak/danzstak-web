@@ -55,3 +55,9 @@
 .fbp-tick{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;cursor:pointer}.fbp-tick input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ds-btn-go,#15803d)}
 .pg-words{margin:0 0 12px;font-size:16px;line-height:23px;white-space:pre-wrap;overflow-wrap:anywhere}
 .fbp-link{margin:0;overflow-wrap:anywhere}
+
+/* The week of posts (post-week.js) */
+.pw-card{border-top:1px solid var(--ds-hairline);padding:4px 0 8px}.numbers .pw-card>summary{justify-content:space-between;gap:12px;padding:8px 0;text-decoration:none;font-weight:400;list-style:none}.pw-card>summary::-webkit-details-marker{display:none}.pw-card>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.pw-card[open]>summary::after{transform:rotate(225deg)}
+.pw-line{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.pw-line strong{font-size:17px;line-height:22px}.pw-line strong::first-letter{text-transform:uppercase}.pw-line span{font-size:14px;line-height:20px;color:var(--ds-muted)}.pw-card .num-slot{padding-bottom:8px}.pw-card .num-slot>.ds-btn{justify-self:start}
+.pw-pair{display:flex;gap:8px;align-items:flex-start}.pw-pair>*{flex:1 1 0;min-width:0}.pw-pair figure{margin:0}.pw-pair canvas,.pw-photo img{display:block;width:100%;height:auto;border-radius:8px}.pw-pair figcaption{padding-top:4px;font-size:14px;line-height:20px;color:var(--ds-muted)}.pw-photo{max-width:420px}
+.num-field input[type=range]{appearance:auto;min-height:44px;padding:0;border:0;background:none;accent-color:var(--ds-btn-go,#15803d)}
