@@ -94,3 +94,4 @@ Owner, with a picture of DanzStak's Page showing a band's bio: "sigmund i think 
 - The makeover names the Page above the list and on its button.
 - Take back is kept for each Page by itself, so connecting another Page doesn't lose it. What Facebook refuses stays for another try, and a post still there is given with its address.
 - Disconnect deletes it, as the Privacy page says, so the first tap says so and offers Take back.
+- Two accounts can work on one Page (28 Dec 2026: the band's and DanzStak's own, one after the other). Take back keeps what he wrote, and puts the older words back only where the Page still says exactly that. Otherwise it takes off only his posts and says so.
