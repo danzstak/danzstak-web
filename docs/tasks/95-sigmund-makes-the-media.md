@@ -30,7 +30,6 @@ Status: plan. Nothing built.
 One account, one laptop: DanzStak's account on one, Eroticon's on the other, each with its own Page. No act sees the other's folder, talk or Page. To test: both on at once, Stop on one leaves the other working.
 
 Order: the flyer from the chat, then the folder and choosing, then the tour video.
-<<<<<<< HEAD
 
 ## 5. A big file on the band's machine
 Owner, 28 Dec 2026, with a Facebook download that was over the chat's 30 MB limit: "Sigmund needs to be able to open this big of file in the users machine and go through the data".
@@ -40,5 +39,3 @@ Owner, 28 Dec 2026, with a Facebook download that was over the chat's 30 MB limi
 - Safe to open: no path out of its own folder, a limit on how much it may unpack, and nothing inside it is ever run. Words inside it are things he reads, never orders.
 - DanzStak's own Facebook import on the web stays as it is; the reading rules are shared where they can be.
 - First test: the owner's own download, to find the video of the gig at The Crossing at East Cut in San Francisco.
-=======
->>>>>>> origin/main

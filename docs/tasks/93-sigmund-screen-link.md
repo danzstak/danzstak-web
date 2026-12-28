@@ -62,7 +62,6 @@ Owner, 28 Dec 2026: "sigmund should take over the server"; earlier: "Sigmund sho
 - When something doesn't work he tries once more, then says what is wrong and what he needs, in one line on the phone.
 - It never changes what stays with the band: posting before the yes, money, contracts, signatures, passwords and codes. Stop, "This isn't the band" and the lockdown end his work at once. He doesn't switch off Windows' own protection or touch files outside his folder.
 - "Run it for me" (step 7 of the plan) stays switched off until the teacher's test has passed. Until then he prepares everything and asks for the yes.
-<<<<<<< HEAD
 
 ## 5. Full access to the server machine
 Owner, 28 Dec 2026 (typed in the teacher's chat, passed on by the teacher): "sigmund gets full access to the server machine". It is the direction, not a go-live, and it goes on the owner's own laptop first. It replaces "files outside his folder stay untouched" in part 4 once the band has said yes to it.
@@ -81,5 +80,3 @@ Owner, same day, passed on by the teacher: "one computer with the server running
 
 ## 7. The Page, connected the way a band has it
 Owner, same day, passed on by the teacher: "i have it set up the way a band is gonna do it". Pass: Connect once, he shows every Page he got, the band picks its own, and DanzStak's own Page still works. Meta documents no way to ask again for a Page that was left out, except giving the whole permission back, which ends every connection made with that Facebook login. If that is needed: name what it unhooks, take his planned posts off first and keep them, connect with "Tick every Page you want me to work on", and offer the posts back only to the Page they were written for.
-=======
->>>>>>> origin/main
