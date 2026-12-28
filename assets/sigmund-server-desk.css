@@ -127,3 +127,30 @@
   .dk-chips { margin-top: 8px; }
   .dk-box { margin-top: 10px; }
 }
+/* The phone's page is one chat at any width (sigmund-server-chat.js): how he is, More and Stop on one line, the talk, the box. */
+.srv.is-desk:has(.dk--chat) { display: flex; flex-direction: column; height: 100dvh; }
+.srv.is-desk:has(.dk--chat) .srv-bar { display: flex; flex: none; }
+.srv.is-desk:has(.dk--chat) #srvLook { display: none; }
+.srv.is-desk:has(.dk--chat) .srv-main { flex: 1; width: 100%; min-height: 0; height: auto; }
+.dk--chat { display: flex; flex-direction: column; width: 100%; max-width: 720px; margin: 0 auto; }
+.dk--chat .dk-rail { flex: none; flex-direction: row; align-items: center; gap: 8px; padding: 6px 16px; background: transparent; }
+.dk--chat .dk-notes { order: 0; flex: 1; min-width: 0; }
+.dk--chat .dk-notes .srv-dot { padding: 0; }
+.srv .dk--chat .dk-more { margin: 0; padding: 0 10px; }
+.srv .dk--chat .dk-stop { min-height: 44px; margin: 0; padding: 0 20px; border-radius: 22px; font-size: 16px; }
+.dk--chat .dk-talk { flex: 1; padding: 0 16px max(10px, env(safe-area-inset-bottom)); background: transparent; }
+.dk--chat [hidden] { display: none; }
+.dk--chat .dk-lines { padding: 14px 0 4px; }
+.dk--chat .dk-lines > * { flex: none; }
+.dk--chat .is-pic img { display: block; width: 180px; height: auto; }
+.dk-behind-more { flex: 1; min-height: 0; overflow-y: auto; }
+.dk--chat .dk-more-page { padding: 0 16px 24px; }
+.dk-card { width: 100%; max-width: 420px; overflow: hidden; border-radius: 14px; background: #fff; color: #141414; }
+.dk-card img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; background: #000; }
+.dk-card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px 16px 0; font-size: 14px; color: #5f5d58; }
+.dk-card header b { font-size: 16px; color: #141414; }
+.dk-card > p { padding: 8px 16px 0; font-size: 18px; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+.dk-card .dk-acts { margin: 0; padding: 14px 16px 16px; }
+.srv .dk-card .dk-btn { padding: 0 18px; background: #e9e7e1; color: #141414; }
+.srv .dk .dk-card .dk-btn--go { background: #15803d; color: #fff; }
+.dk--chat .dk-lines > .is-file { align-self: flex-end; max-width: 90%; padding: 4px 2px; background: none; color: var(--mut); font-size: 14px; text-align: right; }

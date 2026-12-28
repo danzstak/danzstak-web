@@ -4,7 +4,7 @@ name: Sigmund Server for Windows
 # machine, to test with, and the real one, kept as a file for 14 days. Neither is signed yet, and nothing here is put live.
 on:
   pull_request:
-    paths: ["apps/sigmund-server/**", "assets/sigmund-server.css", "assets/sigmund-server-words.js", "assets/sigmund-server-setup.js", "assets/sigmund-server-desk.js", "assets/sigmund-server-desk.css", "assets/photo-fix.js", "infrastructure/auth-api/sigmund-bench.mjs", "infrastructure/auth-api/sigmund-machine.mjs", "infrastructure/auth-api/sigmund-setup.mjs", ".github/workflows/sigmund-server.yml"]
+    paths: ["apps/sigmund-server/**", "assets/sigmund-server.css", "assets/sigmund-server-words.js", "assets/sigmund-server-setup.js", "assets/sigmund-server-desk.js", "assets/sigmund-server-desk.css", "assets/photo-fix.js", "infrastructure/auth-api/sigmund-bench.mjs", "infrastructure/auth-api/sigmund-files.mjs", "infrastructure/auth-api/sigmund-machine.mjs", "infrastructure/auth-api/sigmund-setup.mjs", ".github/workflows/sigmund-server.yml"]
   workflow_dispatch:
 
 permissions:

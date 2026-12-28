@@ -41,6 +41,7 @@ import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, checkPage, cleanNow, pageSchema, pageSystem } from "./sigmund-page.mjs";
 import { A_DAY, WEEK_SCHEMA, checkWeek, weekSystem } from "./sigmund-week.mjs";
+import { CARE, SAID_MOST, TURN_SCHEMA, checkTurn, names as naming, turnSystem, without } from "./sigmund-turn.mjs";
 import { wordOffer, HOUSE_SUBJECTS, POSTS_SCHEMA, calendar, checkPosts, postsSystem, validZone } from "./sigmund-posts.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
@@ -313,7 +314,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|post|voice|when|job|act|did|point|answered)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|post|voice|when|job|act|did|point|answered|said|table|talk)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -626,7 +627,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -723,7 +724,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
 
   // The words of the member's published EPK, or else of their first: for the extension, which has no list to pick from.
-  async function ownKit(userId) { const own = epks ? await epks.list(userId).catch(() => []) : [], pick = own.find(epk => epk.published) || own[0]; return pick ? String((await epks.words(userId, pick.id).catch(() => null))?.text || "").slice(0, 12000) : ""; }
+  async function ownKit(userId) { const own = epks ? await epks.list(userId).catch(() => []) : [], pick = own.find(epk => epk.published) || own[0]; return pick ? without((await epks.words(userId, pick.id).catch(() => null))?.text, await notOurs(userId)).slice(0, 12000) : ""; }
   // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
   async function facebookPage(event, userId, body, language, say, ai) {
     const ask = body.page, goal = Object.hasOwn(PAGE_GOALS, ask.goal) ? ask.goal : "", now = cleanNow(ask.now), want = cleanNow(ask.want), keys = Array.isArray(body.files) ? body.files : [];
@@ -773,6 +774,21 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // What the band typed, read before anything is done with it (sigmund-turn.mjs). Only sigmund-bench.mjs sends it here. It costs no question of its own unless he asks one back: the job or the answer after it does.
+  async function oneTurn(event, userId, body, language, say, ai) {
+    const ask = body.turn, said = hideSecrets(String(ask.said || "").trim()); if (!said) return reply(event, 400, { error: "Type something first." }); if (said.length > SAID_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
+    if (!validZone(ask.zone)) return reply(event, 400, { error: "Unknown time zone." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true }); if (await asksLeft(userId) < 1) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    if (soundsInDanger(said)) return reply(event, 200, { ...CARE }); // before anything else, and without a model in between
+    try { return reply(event, 200, await readTurn(ask, said, language, ai, addCost, () => takeAsk(userId))); } catch (error) { log("sigmund turn not read", { reason: clean(error?.name || "error", 60) }); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+  // One message read. His test (sigmund-turn-test.mjs) comes in here too, with nobody's account.
+  async function readTurn(ask, said, language, ai, charge, counted = async () => {}) {
+    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`].join("\n"), talk = (Array.isArray(ask.talk) ? ask.talk : []).slice(-6).map(line => `${line?.me === true ? "Band" : "You"}: ${cleanNow(hideSecrets(line?.text)).slice(0, 300)}`).join("\n"), moment = clock();
+    const result = await ai.complete({ purpose: "write", system: turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
+    await charge(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone }); if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
+    return found;
+  }
+
   // What the week's posts are about (sigmund-week.mjs). Only post-week.mjs sends it here; one question for the whole week.
   async function planWeek(event, userId, body, language, say, ai) {
     const ask = body.week, now = cleanNow(ask.now).slice(0, NOW_MOST), point = cleanNow(ask.point).slice(0, 300), answered = cleanNow(ask.answered).slice(0, 2000), whole = value => Math.min(A_DAY, Math.max(1, Math.floor(Number(value)) || 1)), count = whole(ask.count), low = Math.min(count, whole(ask.low));
@@ -781,7 +797,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     try {
       const moment = clock(), words = `<when>\n${calendar(moment, ask.zone)}\n</when>\n<point>\n${fence(point) || "(empty)"}\n</point>\n<page-now>\n${fence(now) || "(nothing yet)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}\n<answered>\n${fence(answered) || "(empty)"}\n</answered>`;
       const result = await ai.complete({ purpose: "write", system: weekSystem(language, count, low), user: words, schema: WEEK_SCHEMA, maxTokens: 2500 });
-      await addCost(costCents(result)).catch(() => {}); const found = checkWeek(result.json, `${now}\n${kit}\n${point}\n${answered}`, { now: moment, zone: ask.zone, count }); if (!found) throw new Error("no week");
+      await addCost(costCents(result)).catch(() => {}); const found = checkWeek(result.json, `${now}\n${kit}\n${point}\n${answered}`, { now: moment, zone: ask.zone, count }); if (!found) throw new Error("no week"); const theirs = await notOurs(userId); found.ideas = found.ideas.filter(idea => !naming(`${idea.topic} ${idea.ask}`, theirs));
       return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) });
     } catch (error) { log("sigmund week not planned", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
   }
@@ -931,6 +947,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
     if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
     if (body.posts && typeof body.posts === "object") return pagePosts(event, userId, body, language, say, ai);
+    if (event.fromDesk === true && body.turn && typeof body.turn === "object") return oneTurn(event, userId, body, language, say, ai);
     if (event.fromFacebook === true && body.week && typeof body.week === "object") return planWeek(event, userId, body, language, say, ai);
     if (event.fromFacebook === true && body.answer && typeof body.answer === "object") return answerPost(event, userId, body, language, say, ai);
     if (body.work && typeof body.work === "object") return work(event, userId, body, language, say, ai);
@@ -946,8 +963,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const history = cleanHistory(stored || body.history);
     // A thanks, hello or goodbye on its own: his short reply, no model and no question spent (owner 21 Dec).
     const small = Array.isArray(body.files) && body.files.length ? null : smallTalk(question, { talking: history.length > 0 });
-    const live = small ? await banter({ question, history, timeZone: body.timeZone }) : null, danger = live?.kind === "danger"; // then it is no small talk: he answers in full
-    if (small && !danger) {
+    const live = small ? await banter({ question, history, timeZone: body.timeZone }) : null, worried = event.fromDesk === true && body.worried === true, danger = live?.kind === "danger"; // then it is no small talk: he answers in full
+    if (small && !danger && !worried) {
       const answer = live?.say || small.answer;
       if (memory) await memory.save(userId, question, answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
       return reply(event, 200, { answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
@@ -968,7 +985,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const room = await docs.take(userId, files.length, language);
       if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
     }
-    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger });
+    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger: danger || worried });
     if (out.status !== 200) {
       await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
       if (files.length) await docs.giveBack(userId, files.length);
@@ -1246,6 +1263,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
   handler.answer = answer;
+  handler.turn = async (ask, charge) => { const said = hideSecrets(String(ask.said || "").trim()); return soundsInDanger(said) ? { ...CARE } : readTurn(ask, said, "en", await resolve(llm), charge); }; // his turn test only
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
   handler.draft = draft;
   handler.resting = async () => !enabled || await spentToday() >= dailyCents;
