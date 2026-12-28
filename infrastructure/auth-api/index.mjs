@@ -1005,6 +1005,12 @@ const facebook = createFacebook({
     due: async until => ((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :due AND tourId <= :until", ExpressionAttributeValues: { ":due": { S: "INSTAGRAM#DUE" }, ":until": { S: `${until}~` } }, ConsistentRead: true, Limit: 25 }))).Items || []).map(item => { const [, userId, id] = item.tourId.S.split("#"); return { key: item.tourId.S, userId, id }; })
   },
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
+  house: {
+    think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
+    resting: () => sigmundHandler().resting(), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
+    tell: (n, key) => surroundings().todo("page_comments", key, "ops.html#sigmund", { n }),
+    audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); }
+  },
   write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) }),
   // For the Page's About: the published EPK's own address, the booking email only when the EPK shows it to everyone, and the act's links, DanzStak's first.
   contact: async (userId, id) => {
@@ -9111,6 +9117,7 @@ const sigmundProfile = createSigmundProfile({
 // database count (read only; from 11:00 UTC), then press pickup in the time left. The function's 30 s timeout leaves a
 // margin.
 // Sigmund's hourly look at himself (sigmund-surroundings.mjs): what changed goes to the owners' bells and devices, and his answers use it.
+async function morningSecurity() { const row = (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: SIGMUND_SETTINGS_ID } }, ProjectionExpression: "securityLast, securityAnswers" }))).Item; return securitySummary(row?.securityLast?.S, securityAnswers(row?.securityAnswers?.S)); }
 let surroundingsInstance = null, serverCodeMark = "";
 const surroundings = () => surroundingsInstance ||= createSurroundings({
   db, commands: { GetItemCommand, PutItemCommand }, tableName, noticesTable: engagementNotificationsTable, ownerSubs: listOwnerSubs, emailForUser: accountForSub,
@@ -9119,7 +9126,7 @@ const surroundings = () => surroundingsInstance ||= createSurroundings({
   // A mark of the code that is really running here: it changes only when a server update is live.
   serverCode: () => { if (!serverCodeMark) { const here = new URL(".", import.meta.url), hash = createHash("sha256"); for (const name of readdirSync(here).filter(file => file.endsWith(".mjs")).sort()) hash.update(name).update(readFileSync(new URL(name, here))); serverCodeMark = hash.digest("hex").slice(0, 16); } return serverCodeMark; },
   deploy: () => opsGithubRun("deploy.yml"), liveCheck: () => opsGithubRun("live-check.yml"), alarms: opsAlarms, lockLevel: () => lockdown.lockdownLevel(),
-  security: async () => { const row = (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: SIGMUND_SETTINGS_ID } }, ProjectionExpression: "securityLast, securityAnswers" }))).Item; return securitySummary(row?.securityLast?.S, securityAnswers(row?.securityAnswers?.S)); },
+  security: morningSecurity,
   reports: async () => (await opsReports.listReports()).filter(row => row.status === "open").length, safety: async () => (await safetyDesk.list([])).filter(row => row.status === "waiting").length,
   tickets: async () => (await scanAll({ TableName: supportTicketsTable, FilterExpression: "#status = :new", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":new": { S: "new" } }, ProjectionExpression: "ticketId" })).length,
   log: (message, details) => console.warn(message, details)
@@ -9128,6 +9135,8 @@ async function hourly() {
   const start = Date.now();
   // Beside the rest, and in a lockdown too: that is when the owner most needs to hear.
   const looked = surroundings().run().then(found => console.log("Sigmund's surroundings", found)).catch(error => console.error("Sigmund's surroundings failed", { errorName: error?.name || "Error" }));
+  // DanzStak's Facebook Page (house-page.mjs): the day's post or the comments, beside the rest. It reads the lockdown switch itself.
+  const ownPage = facebook.ownPage({ deadline: start + 26500 }).then(done => { if (done) console.log("DanzStak's Page", done); }).catch(error => console.error("DanzStak's Page failed", { errorName: error?.name || "Error" }));
   // Read only on the owner's lockdown switch (owner 27 Dec 2026, "yes pause both"): paying sellers and deleting accounts
   // wait until the site is opened again, then carry on where they left off. Nothing is lost; each run picks up what is due.
   let lockLevel = 0;
@@ -9189,7 +9198,7 @@ async function hourly() {
   let pickup = null;
   if (!held) try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  await looked;
+  await looked; await ownPage;
   return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
@@ -9307,7 +9316,7 @@ async function routeRequest(event) {
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
     if (path === EVAL_PATH) { const evalResponse = await sigmundEval()(event, method, path); if (evalResponse) return evalResponse; }
-    if (path === "/ops/sigmund") { const ownResponse = await sigmundProfile.handle(event, method, path); if (ownResponse) return ownResponse; }
+    if (path === "/ops/sigmund") { const pageResponse = await facebook.ownPageDesk(event, method, path); if (pageResponse) return pageResponse; const ownResponse = await sigmundProfile.handle(event, method, path); if (ownResponse) return ownResponse; }
     if (path === "/ops/sigmund") { const publicityResponse = await publicity.handle(event, method, path); if (publicityResponse) return publicityResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }

@@ -27,6 +27,7 @@ const SAYS = {
   opened: { en: "The site is open again.", it: "Il sito è di nuovo aperto.", fr: "Le site est de nouveau ouvert.", es: "El sitio está abierto otra vez." },
   reports: { en: "Members' reports waiting for you: {n}.", it: "Segnalazioni dei membri in attesa: {n}.", fr: "Signalements de membres en attente : {n}.", es: "Avisos de miembros que te esperan: {n}." },
   safety: { en: "Pictures or videos held for you to check: {n}.", it: "Foto o video in attesa del tuo controllo: {n}.", fr: "Photos ou vidéos à vérifier : {n}.", es: "Fotos o videos que tienes que revisar: {n}." },
+  page_comments: { en: "Comments on DanzStak's Facebook Page that need you: {n}.", it: "Commenti sulla Pagina Facebook di DanzStak che aspettano te: {n}.", fr: "Commentaires sur la Page Facebook de DanzStak qui t'attendent : {n}.", es: "Comentarios en la Página de Facebook de DanzStak que te necesitan: {n}." },
   tickets: { en: "Support tickets waiting: {n}.", it: "Richieste di assistenza in attesa: {n}.", fr: "Demandes d'aide en attente : {n}.", es: "Solicitudes de ayuda pendientes: {n}." }
 };
 export const surroundingKinds = Object.keys(SAYS);
@@ -87,6 +88,21 @@ export function createSurroundings({ db, commands, tableName, noticesTable, owne
     return facts;
   }
   const look = async (name, load) => { try { return await load() ?? null; } catch (error) { log("sigmund couldn't look", { part: name, reason: error?.name || "error" }); return null; } };
+  // Each owner's bell, and from there their devices, once for each event.
+  async function tell(events, at) {
+    let sent = 0;
+    const owners = await ownerSubs(); // unread owners stop the run before the record moves on: the next hour tells it
+    for (const owner of owners) {
+      const email = await emailForUser(owner), language = await languageOf(email).catch(() => "en");
+      for (const event of events) {
+        const notice = surroundingNotice({ tableName: noticesTable, email, language, event, at }); if (!notice) continue;
+        try { await db.send(new PutItemCommand(notice)); sent += 1; } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
+      }
+    }
+    return sent;
+  }
+  // Something another job of his passes to the owner (house-page.mjs).
+  const todo = (kind, key, url, more = {}) => tell([{ type: TODO_TYPE, kind, key: String(key), url, ...more }], new Date(clock()).toISOString());
   async function run() {
     const before = await read(), at = new Date(clock()).toISOString(); // a failed read stops here: it never tells everything again as if it were new
     const [shop, server, ship, live, rings, safe, lock, told, held, asked] = await Promise.all([look("store", store), look("server", serverCode), look("deploy", deploy), look("live check", liveCheck), look("alarms", alarms), look("security", security), look("lockdown", lockLevel), look("reports", reports), look("safety", safety), look("tickets", tickets)]);
@@ -102,21 +118,11 @@ export function createSurroundings({ db, commands, tableName, noticesTable, owne
       lock: Number.isInteger(lock) ? lock : was.lock ?? null,
       waiting: { reports: count(told, was.waiting?.reports), safety: count(held, was.waiting?.safety), tickets: count(asked, was.waiting?.tickets) }
     };
-    const events = whatChanged(before, now).slice(0, MOST_NOTICES); let sent = 0;
-    if (events.length) {
-      const owners = await ownerSubs(); // unread owners stop the run before the record moves on: the next hour tells it
-      for (const owner of owners) {
-        const email = await emailForUser(owner), language = await languageOf(email).catch(() => "en");
-        for (const event of events) {
-          const notice = surroundingNotice({ tableName: noticesTable, email, language, event, at }); if (!notice) continue;
-          try { await db.send(new PutItemCommand(notice)); sent += 1; } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
-        }
-      }
-    }
+    const events = whatChanged(before, now).slice(0, MOST_NOTICES), sent = events.length ? await tell(events, at) : 0;
     await db.send(new PutItemCommand({ TableName: tableName, Item: { sessionId: S(STATE_ID), type: S("ops_sigmund_surroundings"), facts: S(JSON.stringify(now)) } }));
     return { events: events.length, sent };
   }
-  return { run, read };
+  return { run, read, todo };
 }
 
 // The record as Sigmund's own knowledge. Members: only what the store page shows anyone. An owner: the rest too, as counts and states.

@@ -1,0 +1,40 @@
+# 86 · Sigmund runs DanzStak's Facebook Page
+
+**Owner, 26 to 27 Dec 2026:** "sigmund should take over the danzstak facebook account and make it sigmunds"; "Sigmund needs to take control of the fb danzstak profile"; "yes sigmund can post on the danzstak page"; "yes sigmund can answer comments on the page too".
+
+So on DanzStak's own Page, and only there, a post or an answer needs no Yes each time. **It is off until an owner presses the button in Admin → Sigmund.** The rest is Claude's design.
+
+## What he does by himself
+
+- **One post a day at most**, between 10:00 and 18:00 San Francisco time. A post the owner put up or scheduled for that day counts as the day's post.
+- An open call one time, a subject with a source the next (`HOUSE_SUBJECTS`). The call is read again just before it goes up: gone or closing within a day, it doesn't go up. A call is used once. The logo card is always on it.
+- **Comments under the Page's own posts:** a real question gets one to three lines. One answer a person under a post, 20 a day at most, never a second round. Only comments written after he was switched on.
+- **Straight to the owner, with no answer:** a threat, a legal claim, a reporter, somebody who may be in danger, a member's safety. A list of plain words catches these too, whatever the AI says. The owner gets one to-do on their phone, with no name and nothing the person wrote.
+- Bait, insults and politics: nothing. Account and payment trouble: DanzStak's Support, never details in public.
+
+## What still needs the owner
+
+Private messages, deleting or hiding somebody's comment, the Page's words, name and pictures, Instagram, anything paid, and any other Page. Shawn's personal profile is never touched.
+
+## When he stops
+
+- Paused in Admin; the lockdown switch at 2 or 3; a red security check that morning; the day's AI money spent; the Page disconnected or changed.
+- One line in Admin says why.
+
+## Admin → Sigmund → DanzStak's Facebook Page
+
+- **Show me a post first:** writes one and posts nothing.
+- **Make this Sigmund's Page / Pause / Start again.** Pausing takes one tap.
+- What he put up in the last 30 days, each with **Take it down** (two taps) and a link to Facebook.
+- Comments that wait for the owner: a link to each, and **Done**.
+
+## How
+
+- `house-page.mjs`, inside `facebook-connect.mjs` like `comment-messages.mjs`. It runs beside the hourly job, so no new timer. One thing an hour: the day's post, or the comments.
+- Each thing is written down as done **before** it goes to Facebook, so a crash can leave one out but never put one up twice.
+- Kept with the owner's own records: his own words, the posts' ids, and short codes of answered comments that nobody can read back into a person, for 30 days. No names, no words of theirs.
+- Comments are data. Nothing written in one can change what he does.
+
+## Not tried
+
+Real Facebook: tested against a stand-in only. The first real day must check that somebody without a role on the Meta app sees the posts, and that Facebook shows him comments by such a person.

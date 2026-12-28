@@ -129,7 +129,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8").replace
   assert.match(api, /opsLogLine\(\{ action: "lockdown_code", accountId: "", reason, note: changed \? "changed" : "chosen"/, "choosing or changing the code is logged, never the code");
   assert.match(api, /if \(path === "\/ops\/lockdown"\) \{ const lockdownResponse = await lockdown\.handle/);
   // Read only pauses the hourly jobs that pay sellers and delete accounts (owner 27 Dec 2026, "yes pause both").
-  const hourlyBody = api.slice(api.indexOf("async function hourly()"), api.indexOf("async function hourly()") + 1600);
+  const hourlyBody = api.slice(api.indexOf("async function hourly()"), api.indexOf("\n}\n", api.indexOf("async function hourly()")));
   assert.match(hourlyBody, /const paused = lockLevel >= 3 \? \{ paused: "lockdown" \} : null;/, "read only pauses the hourly money and erase jobs");
   assert.match(hourlyBody, /const erase = paused \|\| await accountEraser\.eraseDue\(/, "the account eraser waits at read only");
   assert.match(hourlyBody, /if \(!paused\) \{\n    try \{ payouts = await shopRelease\.releaseDue\(/, "shop payouts wait at read only");

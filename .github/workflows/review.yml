@@ -370,6 +370,7 @@ jobs:
             '.\browser-checks\sigmund-fills-forms.cjs'
             '.\browser-checks\ops-publicity.cjs'
             '.\browser-checks\ops-sigmund-profile.cjs'
+            '.\browser-checks\ops-sigmund-page.cjs'
             '.\browser-checks\ops-safety.cjs'
             '.\browser-checks\ops-sigmund.cjs'
             '.\browser-checks\ops-lockdown.cjs'
