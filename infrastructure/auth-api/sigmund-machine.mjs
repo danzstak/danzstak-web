@@ -5,8 +5,10 @@
 //   laptop, its token: POST /machine/pair { code, name, version }   POST /machine/beat { version, boot, stop | start }
 //   the held posts:    POST /machine { action: posts-back | posts-leave } (posts-held.mjs, spec 90)
 //   both, step 3:     POST /machine { action: setup, do, step, turn, value }   POST /machine/setup { do, step, turn, value } (sigmund-setup.mjs, spec 89)
+//   the laptop's work: POST /machine/work { do, ... } (sigmund-bench.mjs, spec 92)
 //   DanzStak only:     GET /ops/sigmund?view=machines   POST /ops/sigmund { action: act-hold | act-lift, act }
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { DOES, LOOKS, WORK } from "./sigmund-bench.mjs";
 import { NOTE_ROW } from "./sigmund-note-core.mjs";
 import { createSigmundSetup } from "./sigmund-setup.mjs";
 
@@ -50,7 +52,7 @@ export function machineState({ laptop, seen, on, held }, now) {
   return Number(seen.heard) >= Number(on?.rev || 0) ? "stopped" : "stopping";
 }
 
-export function createSigmundMachine({ store, authenticate, isOwner, isOpen, bandName, lockdownLevel, corsHeaders, allowedOrigin, audit = async () => {}, setup: flowParts = null, posts: out = null, said = async () => {}, quiet = async () => {}, clock = Date.now, log = () => {} }) {
+export function createSigmundMachine({ store, authenticate, isOwner, isOpen, bandName, lockdownLevel, corsHeaders, allowedOrigin, audit = async () => {}, setup: flowParts = null, posts: out = null, work: bench = null, said = async () => {}, quiet = async () => {}, clock = Date.now, log = () => {} }) {
   const iso = () => new Date(clock()).toISOString();
   const rowsOf = async userId => { const rows = Object.fromEntries((await store.list(userId, ROW)).map(row => [row.key, row])); return Object.fromEntries(Object.entries(MACHINE_KEYS).map(([name, key]) => [name, rows[key] || null])); };
   // Every read of the link starts here, so what the band answered to the note counts before anything else is decided.
@@ -151,6 +153,14 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
   }
   async function laptopSetup(event, body) { const known = await laptopOf(event); if (!known) return [401, { code: "REMOVED" }]; const problem = await setUp(known.userId, body); return [200, await told(known.userId, await load(known.userId), problem)]; }
 
+  // A job from the window: only on, set up and open. Looking works while he is stopped. What he did goes on the list.
+  async function laptopWork(event, body) {
+    const known = await laptopOf(event); if (!known) return [401, { code: "REMOVED" }]; const { userId, before } = known; if (!bench || !WORK.includes(body.do)) return [400, { code: "BAD" }];
+    if (before.held) return [423, { code: "HELD" }]; if (!before.setup?.doneAt) return [409, { code: "SETUP" }];
+    if (!LOOKS.includes(body.do)) { if (!before.on?.on) return [409, { code: "STOPPED" }]; if (await lockdownLevel() >= 2) return [503, { code: "LOCKDOWN" }]; }
+    const { status, data } = await bench(userId, body), card = data.cards?.find(one => one.id === body.id); if (status === 200 && DOES[body.do] && !data.stuck && (body.do !== "yes" || card?.state === "up")) await did(userId, DOES[body.do]); return [status, data];
+  }
+
   const bodyOf = event => { try { const body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); return body && typeof body === "object" ? body : {}; } catch { return {}; } };
   const answer = (event, statusCode, data) => ({ statusCode, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store" }, body: JSON.stringify(statusCode < 400 ? data : { error: "Not possible.", ...data }) });
   const FAILS = { HELD: 423, LOCKDOWN: 503, CHANGED: 409, NONE: 409, STOPPED: 409, ENOUGH: 429 };
@@ -159,9 +169,9 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     const reply = (status, data) => answer(event, status, data), body = method === "POST" ? bodyOf(event) : {};
     try {
       // The laptop: no cookie and no browser, only its own code or key.
-      if (["/machine/beat", "/machine/pair", "/machine/setup"].includes(path)) {
+      if (["/machine/beat", "/machine/pair", "/machine/setup", "/machine/work"].includes(path)) {
         if (method !== "POST") return reply(405, { code: "METHOD" }); if (path === "/machine/beat") return reply(...await beat(event, body));
-        if (path === "/machine/setup") return reply(...await laptopSetup(event, body)); if (await lockdownLevel() >= 3) return reply(503, { code: "LOCKDOWN" }); const made = await pair(body); return made ? reply(200, made) : reply(404, { code: "CODE" });
+        if (path === "/machine/setup") return reply(...await laptopSetup(event, body)); if (path === "/machine/work") { const [status, data] = await laptopWork(event, body); return { statusCode: status, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store" }, body: JSON.stringify(data) }; } if (await lockdownLevel() >= 3) return reply(503, { code: "LOCKDOWN" }); const made = await pair(body); return made ? reply(200, made) : reply(404, { code: "CODE" });
       }
       if (path !== "/machine" || !["GET", "POST"].includes(method)) return reply(404, { code: "NONE" });
       const userId = await authenticate(event); if (!userId) return reply(401, { code: "SIGN_IN" });
@@ -202,7 +212,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     const say = { none: "No laptop is linked. Next: tap Get a code on the Sigmund Server page on the phone, and type it into the Sigmund app on the laptop.", held: "Someone said this isn't the band, so all work is stopped. A person at DanzStak has to look before it starts again. Never say who said it.", offline: `The laptop is linked but doesn't answer right now${now.on?.on ? "" : ", and he is stopped"}. Next: check that it is plugged in, open and on the wifi. If it restarted, somebody has to sign in to Windows first.`, checking: "The laptop is linked and he is on, but it went quiet a moment ago. It may be restarting. Look again in a minute.", stopping: "Stop was pressed on the phone. The laptop hasn't answered yet.", stopped: "The laptop is linked and he is stopped. Next: press Start him again, on the phone or the laptop.", on: "The laptop is linked and he is on." }[state];
     const lines = ["This is this member's own Sigmund Server, read just now.", say], posts = out && await settle(userId, now).catch(() => null);
     if (posts && isStopped(now)) lines.push(posts.working ? "He is still taking their planned posts off Facebook, so don't say yet that nothing goes out." : `Nothing of his goes out: no planned post, no reminder. ${posts.held ? `${posts.held} planned posts are off and kept with their words.` : ""}${posts.left ? ` ${posts.left} planned posts on their Facebook Page aren't ones he can take off, so those still go up unless they delete them on Facebook.` : ""}`); else if (posts?.held) lines.push(`${posts.held} planned posts are still off from when he was stopped. He asks on the phone page whether to put them back.`); if (closed && state !== "held") lines.push("DanzStak is closed for a while, so nothing goes out.");
-    if (!["none", "held"].includes(state)) lines.push(done ? `Setup is done. How he works: ${setup.mode === "run" ? "Run it for me" : "Ask me first"}. He has no daily jobs there yet: that part is still being built.` : `He has no jobs there yet. Setup comes first: ${Math.max(0, (setup?.step || 1) - 1)} of 9 done. The question is on the laptop and on the phone.`);
+    if (!["none", "held"].includes(state)) lines.push(done ? `Setup is done. How he works: ${setup.mode === "run" ? "Run it for me" : "Ask me first"}. His first job there is the week of posts: open him on the laptop, drop a photo on his window, answer his one question, and say yes to the post. Nothing goes out without that yes. No other job runs there yet: he writes to no club.` : `He has no jobs there yet. Setup comes first: ${Math.max(0, (setup?.step || 1) - 1)} of 9 done. The question is on the laptop and on the phone.`);
     lines.push("Stop is on the phone page and on the laptop."); return item(lines);
   }
   return { handle, desk, act, stopped, hold, lift, look, forSigmund };

@@ -106,6 +106,7 @@ import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./offic
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
+import { createSigmundBench } from "./sigmund-bench.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
 import { NOTE_ROW, NOTE_TOKENS, noteTokenHash } from "./sigmund-note-core.mjs";
 import { NOTE_THANKS } from "./sigmund-setup.mjs";
@@ -561,8 +562,11 @@ const sigmundNow = () => createSigmundNow({
     .map(item => ({ day: item.tourId.S.slice(6), uses: Object.fromEntries(Object.entries(item).filter(([name, value]) => /^(?!outcome)[a-z_]+__[a-z]+$/.test(name) && value.N).map(([name, value]) => [name, Number(value.N)])) })),
   log: (message, details) => console.warn(message, details)
 });
+// A request this server makes itself for the band whose laptop just showed its key (sigmund-bench.mjs). A mark no request from outside can carry: it isn't text.
+const LAPTOP = Symbol("laptop"), asLaptop = userId => ({ [LAPTOP]: userId, headers: { origin: "https://danzstak.com" }, rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } } });
+const bandOrMember = async event => event[LAPTOP] || getAuthenticatedUser(event);
 const sigmundHandler = () => sigmund ||= createSigmund({
-  db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
+  db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   answerLlm: async () => { await aiEpkHandler(); return aiLlmClient && answerBrain({ before: aiLlmClient, next: aiLlmFor?.(ANSWER_MODEL), log: (message, details) => console.warn(message, details) }); },
@@ -1031,14 +1035,19 @@ const sigmundMachine = createSigmundMachine({
   // The band answered the note. The owner is told, and "this isn't the band" is answered to the address the note went to, never to whoever wrote.
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
   posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
+  work: (userId, body) => sigmundBench(userId, body),
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)
 });
+const sigmundBench = createSigmundBench({
+  facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
+  put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
+});
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
   closed: async language => await lockdown.mailClosed() ? lockdownWords(language) : "",
-  secret: metaKey, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
+  secret: metaKey, authenticate: bandOrMember, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
   store: {
     get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item),
     put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })),

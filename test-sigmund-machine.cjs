@@ -75,7 +75,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
   assert.ok([...rows.values()].every(row => row.userId.S !== M.CODES), "no code left behind");
 
   // Wired in: before the /sigmund catch-all, on the Page too, erased with the account, and the page may be signed in to.
-  const index = read("infrastructure/auth-api/index.mjs"); assert.ok(index.indexOf("sigmundMachine.handle(event") < index.indexOf("sigmundHandler()(event)")); assert.match(index, /isOpen: userId => isHouseAccount\(userId\)/); assert.match(index, /path === "\/sigmund-server\.html"\) return path/); assert.match(index, /actHeld: userId => sigmundMachine\.stopped/);
+  const index = read("infrastructure/auth-api/index.mjs"); assert.ok(index.indexOf("sigmundMachine.handle(event") < index.indexOf("await sigmundHandler()(event)")); assert.match(index, /isOpen: userId => isHouseAccount\(userId\)/); assert.match(index, /path === "\/sigmund-server\.html"\) return path/); assert.match(index, /actHeld: userId => sigmundMachine\.stopped/);
   assert.match(read("infrastructure/auth-api/house-page.mjs"), /if \(await actHeld\(userId\)\) return problem\("held"\)/); assert.match(read("infrastructure/auth-api/account-eraser.mjs"), /S\(ACTS\), tourId: S\(m\.userId\)/);
   console.log("PASS Sigmund's laptop link: one code for one laptop, Stop always wins, this isn't the band is DanzStak's to lift, and a list that only grows");
 })().catch(error => { console.error(error); process.exitCode = 1; });

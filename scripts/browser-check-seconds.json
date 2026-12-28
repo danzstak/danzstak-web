@@ -28,6 +28,7 @@
   "ops-sigmund-acts.cjs": 20,
   "sigmund-server-setup.cjs": 45,
   "sigmund-server.cjs": 40,
+  "sigmund-window.cjs": 40,
   "ops-sigmund-profile.cjs": 18,
   "ops-safety.cjs": 39,
   "sigmund-open.cjs": 12,

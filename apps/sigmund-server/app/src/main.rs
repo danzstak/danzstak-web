@@ -123,6 +123,21 @@ fn setup(app: App, answer: Value) -> Value {
     json!({ "now": seen(&app), "problem": problem })
 }
 
+/// One job from the window. The key stays here; what comes back is the status and DanzStak's answer, or 0 when nothing was asked or heard.
+#[tauri::command(async)]
+fn work(app: App, job: Value) -> Value {
+    let ask = app.link().work(&job, Instant::now());
+    match ask.and_then(|ask| ask.send(&app.api)) {
+        Some((status, data)) => json!({ "status": status, "data": data }),
+        None => json!({ "status": 0, "data": {} }),
+    }
+}
+
+#[tauri::command]
+fn danzstak() {
+    laptop::open_danzstak();
+}
+
 fn open(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -153,7 +168,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open(app)))
         .manage(sigmund.clone())
-        .invoke_handler(tauri::generate_handler![shown, pair, stop, start, startup, setup])
+        .invoke_handler(tauri::generate_handler![shown, pair, stop, start, startup, setup, work, danzstak])
         .setup(move |app| {
             let words = laptop::tray_words();
             let menu = MenuBuilder::new(app).text("open", words[0]).text("stop", words[1]).separator().text("quit", words[2]).build()?;

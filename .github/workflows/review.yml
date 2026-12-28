@@ -374,7 +374,8 @@ jobs:
             '.\browser-checks\ops-sigmund-page.cjs'
             '.\browser-checks\ops-sigmund-acts.cjs'
             '.\browser-checks\sigmund-server.cjs',
-            '.\browser-checks\sigmund-server-setup.cjs'
+            '.\browser-checks\sigmund-server-setup.cjs',
+            '.\browser-checks\sigmund-window.cjs'
             '.\browser-checks\ops-safety.cjs'
             '.\browser-checks\ops-sigmund.cjs'
             '.\browser-checks\ops-lockdown.cjs'
