@@ -160,6 +160,10 @@ async function once(check) {
   }
 }
 
+// A practice run changes nothing, so a path the update is about to add answers 404 until the real run (28 Dec 2026, run 304 turned red for /machine). There a 404
+// on a "route reaches the function" check is only named; the real run still fails on it.
+const practice = process.env.DRY_RUN === "true", waits = (check, result) => practice && result.status === 404 && /route reaches the function/.test(check.name) && !/404/.test(check.expected || "");
+
 async function main() {
   const lines = [];
   let failed = 0;
@@ -170,10 +174,10 @@ async function main() {
       if (result.ok) break;
       if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, pauseMs));
     }
-    if (!result.ok) failed++;
-    const line = `${result.ok ? "PASS" : "FAIL"}  ${check.name}: GET ${check.url || check.path} -> ${result.status} (expected ${check.expected || check.status}), ${result.ms} ms`;
+    const wait = !result.ok && waits(check, result); if (!result.ok && !wait) failed++;
+    const line = `${result.ok ? "PASS" : wait ? "WAIT" : "FAIL"}  ${check.name}: GET ${check.url || check.path} -> ${result.status} (${wait ? "not live yet: the real run must pass this" : `expected ${check.expected || check.status}`}), ${result.ms} ms`;
     console.log(line);
-    lines.push(`| ${result.ok ? "pass" : "**FAIL**"} | ${check.name} | \`GET ${check.url || check.path}\` | ${result.status} | ${result.ms} ms |`);
+    lines.push(`| ${result.ok ? "pass" : wait ? "not live yet" : "**FAIL**"} | ${check.name} | \`GET ${check.url || check.path}\` | ${result.status} | ${result.ms} ms |`);
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
     require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,
