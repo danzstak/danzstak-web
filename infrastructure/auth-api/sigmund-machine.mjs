@@ -175,5 +175,15 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
       return reply(200, { acts });
     } catch (error) { log("Sigmund's acts desk failed", { reason: error?.name || "Error" }); return reply(503, { code: "TRY_AGAIN" }); }
   }
-  return { handle, desk, actHeld, hold, lift, look };
+  // What he may say in the chat about his own laptop: read now, never guessed, and only the signed-in member's. For everyone else it isn't open.
+  async function forSigmund(userId) {
+    const url = "https://danzstak.com/sigmund-server.html", item = facts => ({ kind: "danzstak", title: "Sigmund Server", url: userId && isOpen(userId) ? url : "", facts: facts.join(" ") });
+    if (!userId || !isOpen(userId)) return item(["Sigmund Server isn't open yet. There is no price and no date to give. Don't describe what it will do."]);
+    const now = await load(userId), state = machineState(now, clock()), closed = await lockdownLevel() >= 2, { setup } = now, done = Boolean(setup?.doneAt);
+    const say = { none: "No laptop is linked. Next: tap Get a code on the Sigmund Server page on the phone, and type it into the Sigmund app on the laptop.", held: "Someone said this isn't the band, so all work is stopped. A person at DanzStak has to look before it starts again. Never say who said it.", offline: `The laptop is linked but doesn't answer right now${now.on?.on ? "" : ", and he is stopped"}. Next: check that it is plugged in, open and on the wifi.`, stopping: "Stop was pressed on the phone. The laptop hasn't answered yet.", stopped: "The laptop is linked and he is stopped. Next: press Start him again, on the phone or the laptop.", on: "The laptop is linked and he is on." }[state];
+    const lines = ["This is this member's own Sigmund Server, read just now.", say]; if (closed && state !== "held") lines.push("DanzStak is closed for a while, so nothing goes out.");
+    if (!["none", "held"].includes(state)) lines.push(done ? `Setup is done. How he works: ${setup.mode === "run" ? "Run it for me" : "Ask me first"}. He has no daily jobs there yet: that part is still being built.` : `He has no jobs there yet. Setup comes first: ${Math.max(0, (setup?.step || 1) - 1)} of 9 done. The question is on the laptop and on the phone.`);
+    lines.push("Stop is on the phone page and on the laptop."); return item(lines);
+  }
+  return { handle, desk, actHeld, hold, lift, look, forSigmund };
 }

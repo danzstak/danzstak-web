@@ -573,6 +573,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
   ownNumbers: userId => myNumbers.forSigmund(userId),
+  ownLaptop: userId => sigmundMachine.forSigmund(userId),
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
