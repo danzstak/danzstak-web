@@ -67,9 +67,9 @@
     const mode = !state.page ? "Not connected" : state.on ? "On" : state.started ? "Paused" : "Not started", waiting = state.waiting || [];
     if (state.page) line(`${t(mode)} · ${t("Page: {name}", { name: state.page.name })}`, "ops-sig__out-head").style.overflowWrap = "anywhere";
     if (state.problem && PROBLEMS[state.problem]) line(t(PROBLEMS[state.problem]));
-    if (!state.page) { line(t("Connect DanzStak's Facebook Page first.")); parts.push(row([link("Connect Facebook", "/facebook-page.html")])); }
+    if (!state.page) { line(t("Connect DanzStak's Facebook Page first.")); parts.push(row([link("Connect Facebook", "/social-pages.html")])); }
     else {
-      if (state.problem === "connect") parts.push(row([link("Connect Facebook", "/facebook-page.html")]));
+      if (state.problem === "connect") parts.push(row([link("Connect Facebook", "/social-pages.html")]));
       if (state.example) { line(t("A post he would write. It isn't on Facebook:")); const post = words(state.example); post.lang = "en"; parts.push(post); }
       const example = button("Show me a post first", "page-try", {}, status, { busy: "Writing…" });
       parts.push(row(state.on ? [button("Pause", "page-off", {}, status)] : [example, button(state.started ? "Start again" : "Make this Sigmund's Page", "page-on", {}, status, { main: true })]));

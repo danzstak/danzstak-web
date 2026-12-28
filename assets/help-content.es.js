@@ -56,16 +56,16 @@
         "Di qué necesitas con tus palabras y Sigmund rellena el formulario, o rellénalo tú. Dices cuánto cobra el artista y si tiene que pagar algo. Sigmund lo revisa y entra en las convocatorias, también en la lista pública danzstak.com/gigs.html.",
         "Las bandas se proponen en DanzStak. La campana te avisa y lees las propuestas en Publicar un concierto. Tu nombre, correo y teléfono nunca se muestran. Ciérralo cuando quieras; se cierra solo tras el último día.",
         "Un concierto publicado por un miembro lleva un aviso, porque DanzStak no ha comprobado quién está detrás. Nunca envíes dinero ni datos bancarios para tocar. Si algo va mal, pulsa Denunciar." ] },
-      { id: "facebookPage", q: "¿Puede Sigmund arreglar mi página de Facebook?", a: [
+      { id: "facebookPage", q: "¿Puede Sigmund arreglar mis páginas sociales?", a: [
         { price: "Gratis" },
-        "Music HQ → Tu página de Facebook (está en el Menú). Elige qué debe conseguir la página y enséñasela a Sigmund: pega lo que dice, añade capturas cuando se ofrezca, o usa tu EPK. La mira como un publicista: qué se ve primero, qué mantener y qué cambiar.",
+        "Music HQ → Páginas sociales (está en el Menú). Elige qué debe conseguir la página y enséñasela a Sigmund: pega lo que dice, añade capturas cuando se ofrezca, o usa tu EPK. La mira como un publicista: qué se ve primero, qué mantener y qué cambiar.",
         "Escribe la línea bajo tu nombre, tu Información, una publicación para fijar y tres más. Léelas y cambia lo que quieras.",
         "Con su extensión, abre tu página en Chrome en un ordenador, toca el cuadro que quieres cambiar y luego Sigmund. Él pone las palabras y puede deshacerlo. Guardar o Publicar lo tocas tú. Sin la extensión, copia cada parte.",
-        "Si ves Conectar Facebook, puedes pulsar Permitir una vez en Facebook. Sigmund mira tu página, te enseña cada cambio y los hace cuando digas que sí. Sin eso, no lee tu página ni publica por ti. Cada vez usa una de tus preguntas del día." ] },
+        "Si ves Conectar tu página, puedes pulsar Permitir una vez. Sigmund mira tu página, te enseña cada cambio y los hace cuando digas que sí. Sin eso, no lee tu página ni publica por ti. Cada vez usa una de tus preguntas del día." ] },
       { id: "social", q: "¿Puede Sigmund escribir a gente en redes sociales?", a: [
         { price: "Gratis" },
         "Music HQ → Mensajes en redes (está en el Menú). Di para quién es y de qué trata. Sigmund escribe un mensaje corto con tus palabras y tu EPK, y puedes cambiarlo todo.",
-        "Lo envías tú, a una persona cada vez. Con la extensión de Sigmund, abre el chat de alguien en Facebook, TikTok o Bluesky, escribe su nombre y él pone el mensaje en el cuadro. En otras redes lo copia. Para Telegram, un enlace abre el chat con las palabras listas.",
+        "Lo envías tú, a una persona cada vez. Con la extensión de Sigmund, abre el chat de alguien en TikTok, Bluesky u otra app social, escribe su nombre y él pone el mensaje en el cuadro. En otras redes lo copia. Para Telegram, un enlace abre el chat con las palabras listas.",
         "Sigmund nunca toca Enviar, no lee tus chats y no escribe a todos los de una página. Para en 20 al día, porque las redes bloquean cuentas que parecen spam. Para llegar a todos tus fans a la vez, envía una newsletter.",
         "Cada mensaje que escribe usa una de tus preguntas del día. DanzStak no guarda el mensaje ni los nombres." ] },
       { id: "beforeSign", q: "¿Cómo reviso un contrato antes de firmar?", a: [
@@ -122,7 +122,7 @@
         "Los pagos son reales: quien compra paga con tarjeta a través de Stripe." ] },
       { id: "pivot", q: "¿Qué es Pivot?", a: [
         { price: "Gratis" },
-        "Trae tus publicaciones, fotos y vídeos de Facebook y otras plataformas con tus propios datos descargados, invita a tu gente, y exporta o borra todo cuando quieras." ] }
+        "Trae tus publicaciones, fotos y vídeos de otras plataformas con tus propios datos descargados, invita a tu gente, y exporta o borra todo cuando quieras." ] }
     ] },
     { id: "start", title: "Primeros pasos", articles: [
       { id: "what", q: "¿Qué es DanzStak?", a: [
@@ -137,7 +137,7 @@
         "El EPK con IA incluye lo mismo que uno comprado: sus rediseños con IA y un email de contratación." ] },
       { id: "install", q: "¿Cómo pongo DanzStak en mi teléfono?", a: [
         { list: ["Android: abre danzstak.com en Chrome y toca Instalar para Android (o el menú ⋮ de Chrome y luego Instalar aplicación).", "iPhone y iPad: abre danzstak.com en Safari, toca Compartir y luego Añadir a pantalla de inicio."] },
-        "DuckDuckGo y los navegadores que van dentro de Facebook, Instagram o TikTok no pueden instalar la app. DanzStak muestra Abrir en Chrome (Android) o Copiar enlace (iPhone; después pégalo en Safari).",
+        "DuckDuckGo y los navegadores que van dentro de apps sociales como Instagram o TikTok no pueden instalar la app. DanzStak muestra Abrir en Chrome (Android) o Copiar enlace (iPhone; después pégalo en Safari).",
         "La app se actualiza sola; no hay nada que descargar de una tienda de aplicaciones." ] },
       { id: "language", q: "¿Cómo cambio el idioma?", a: [
         "Menú → Ajustes → Idioma. DanzStak empieza en el idioma de tu teléfono cuando lo tiene." ] },
@@ -260,13 +260,13 @@
         "Sí. Crear enlace privado te da un enlace secreto. Cualquiera que lo tenga ve el dosier entero, incluidos los archivos privados. Cópialo cuando se muestre; puedes reemplazarlo o revocarlo en cualquier momento." ] },
       { id: "several", q: "¿Puedo tener más de un EPK?", a: [
         "Sí: hasta 5 para un mismo nombre de artista (por ejemplo, un directo y una sesión de DJ). Usa Mis EPK → + Nuevo EPK. Cada uno tiene su propio enlace." ] },
-      { id: "fromFacebook", q: "¿Puedo rellenar mi EPK con mi descarga de Facebook?", a: [
-        { steps: ["En Facebook: Configuración → Descargar tu información. Elige de 3 a 5 años, o menos si publicas mucho, y formato JSON (HTML, el predeterminado, también sirve). Cada archivo debe pesar menos de 2 GB. Luego descarga todos los archivos .zip cuando Facebook te escriba.", "En el Builder de EPK, Empieza aquí → Tráelo de Facebook → Rellenar desde mi descarga de Facebook. Elige todos los archivos .zip a la vez, en el teléfono o el ordenador.", "Tu dispositivo lee la descarga (2,5 GB tardan cerca de un minuto) y reconoce qué guarda cada archivo: tu perfil, publicaciones en tu biografía, en una Página que gestionas, en comunidades de Facebook, álbumes de fotos y eventos.", "La IA lee un texto breve de esas publicaciones y eventos y saca tus conciertos, próximas fechas, lanzamientos, formación, biografía y citas de prensa. Los enlaces de música y video y las fotos de tus publicaciones se encuentran en tu dispositivo.", "La IA marca solo los enlaces y videos que mejor te muestran, para que el kit no quede recargado; el resto espera en Mostrar más. Marca lo que va en tu EPK y toca Añadir a mi EPK. Las casillas vacías se rellenan, las listas solo reciben líneas nuevas y nada de lo que escribiste cambia. Las fotos entran solo si confirmas que puedes usarlas. Luego revisa y Guarda.", "Los vídeos que publicaste de tus conciertos, de tu propio sound system o de ti creando un tema: la IA también los marca (hasta 6) y se ven en tu EPK en Ver. A la IA solo van sus descripciones; los vídeos pasan de tu dispositivo directamente a tu EPK.", "La IA también mira tus fotos: elige tu mejor foto de prensa (para una banda toda la formación, para un DJ tú en la cabina) y la pone arriba en tu EPK, y reconoce logos, portadas y flyers para que cada uno vaya a su sitio. En Archivos de prensa, Elegir mi mejor foto de prensa hace lo mismo con las fotos que ya están en tu EPK."] },
+      { id: "fromFacebook", q: "¿Puedo rellenar mi EPK con mi descarga social?", a: [
+        { steps: ["Toca Pivot en la barra superior: Moving Day muestra dónde descargar tu información. Elige de 3 a 5 años, o menos si publicas mucho, y formato JSON (HTML también sirve). Cada archivo debe pesar menos de 2 GB. Luego descarga todos los archivos .zip cuando estén listos.", "En el Builder de EPK, Empieza aquí → Importar datos sociales → Rellenar desde mi descarga social. Elige todos los archivos .zip a la vez, en el teléfono o el ordenador.", "Tu dispositivo lee la descarga (2,5 GB tardan cerca de un minuto) y reconoce qué guarda cada archivo: tu perfil, publicaciones en tu biografía, en una Página que gestionas, en comunidades, álbumes de fotos y eventos.", "La IA lee un texto breve de esas publicaciones y eventos y saca tus conciertos, próximas fechas, lanzamientos, formación, biografía y citas de prensa. Los enlaces de música y video y las fotos de tus publicaciones se encuentran en tu dispositivo.", "La IA marca solo los enlaces y videos que mejor te muestran, para que el kit no quede recargado; el resto espera en Mostrar más. Marca lo que va en tu EPK y toca Añadir a mi EPK. Las casillas vacías se rellenan, las listas solo reciben líneas nuevas y nada de lo que escribiste cambia. Las fotos entran solo si confirmas que puedes usarlas. Luego revisa y Guarda.", "Los vídeos que publicaste de tus conciertos, de tu propio sound system o de ti creando un tema: la IA también los marca (hasta 6) y se ven en tu EPK en Ver. A la IA solo van sus descripciones; los vídeos pasan de tu dispositivo directamente a tu EPK.", "La IA también mira tus fotos: elige tu mejor foto de prensa (para una banda toda la formación, para un DJ tú en la cabina) y la pone arriba en tu EPK, y reconoce logos, portadas y flyers para que cada uno vaya a su sitio. En Archivos de prensa, Elegir mi mejor foto de prensa hace lo mismo con las fotos que ya están en tu EPK."] },
         "La descarga nunca se sube. Mensajes, amigos, comentarios, búsquedas, inicios de sesión, anuncios y ubicación nunca se abren. Es gratis, 3 veces al día." ] },
       { id: "plot", q: "¿Puedo añadir un plano de escenario y un rider técnico?", a: [
         "Sí. Sube un PDF o una foto, o crea el plano y la lista de entradas en la página. Los DJ tienen un plano de cabina. Los riders son privados a menos que elijas mostrarlos." ] },
       { id: "aiEpk", q: "¿Qué hace \"Que lo haga la IA\"?", a: [
-        "Das el nombre de tu proyecto y tu ciudad. La IA busca en la web, abre y lee las páginas que encuentra y los enlaces de tus publicaciones de Facebook, decide qué páginas son realmente tuyas (no de otro proyecto con el mismo nombre) y redacta el dosier entero. Añade también tu descarga de Facebook y usará tus publicaciones y eventos. No tienes que marcar nada; cada sección hecha por la IA queda marcada para que corrijas lo que esté mal antes de publicar.",
+        "Das el nombre de tu proyecto y tu ciudad. La IA busca en la web, abre y lee las páginas que encuentra y los enlaces de tus publicaciones sociales, decide qué páginas son realmente tuyas (no de otro proyecto con el mismo nombre) y redacta el dosier entero. Añade también tu descarga social y usará tus publicaciones y eventos. No tienes que marcar nada; cada sección hecha por la IA queda marcada para que corrijas lo que esté mal antes de publicar.",
         "Incluye 3 reescrituras, todos los rediseños que quieras (3 cada 24 horas) y un correo de contratación.",
         "También muestra las imágenes que encontró en tus páginas: portadas de discos, fotos y tu logo. Toca las que no quieras, confirma que puedes usarlas, y entran en tu dosier. Puedes cambiarlas más tarde en Archivos de prensa.",
         "Va más allá de la primera página: cada disco, tema y mix al que enlazan tus páginas (SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) da su portada, y cada video que marques da un fotograma.",
@@ -348,11 +348,11 @@
     { id: "pivot", title: "Pivot: trae tus cosas", articles: [
       { id: "whatPivot", q: "¿Qué es Pivot?", a: [
         "Pivot pasa tus publicaciones y fotos de otra plataforma a DanzStak, usando el archivo de exportación que te da esa plataforma. DanzStak nunca te pide tu contraseña de allí y nunca inicia sesión por ti." ] },
-      { id: "facebook", q: "¿Cómo traigo mis publicaciones de Facebook?", a: [
-        { steps: ["En Facebook, descarga tu información en formato JSON. Pide de 3 a 5 años, o menos si publicas mucho. Cada archivo debe pesar menos de 2 GB.", "En DanzStak toca el icono de Pivot de la barra superior y elige Exportación de Facebook.", "Elige el archivo. DanzStak lo lee en tu teléfono y muestra lo que hay dentro.", "Elige qué traer. Si algunas publicaciones se compartieron desde otro sitio, inclúyelas o déjalas fuera con un toque. Luego toca Importar lo seleccionado."] },
-        "Las publicaciones importadas conservan sus fechas originales y empiezan como Solo yo. Los archivos de audio nunca se importan. Tu cuenta de Facebook no cambia." ] },
+      { id: "facebook", q: "¿Cómo importo datos sociales?", a: [
+        { steps: ["Toca Pivot en la barra superior: Moving Day muestra cómo descargar tu información en formato JSON. Pide de 3 a 5 años, o menos si publicas mucho. Cada archivo debe pesar menos de 2 GB.", "Luego, en Moving Day, elige tu exportación.", "Elige el archivo. DanzStak lo lee en tu teléfono y muestra lo que hay dentro.", "Elige qué traer. Si algunas publicaciones se compartieron desde otro sitio, inclúyelas o déjalas fuera con un toque. Luego toca Importar lo seleccionado."] },
+        "Las publicaciones importadas conservan sus fechas originales y empiezan como Solo yo. Los archivos de audio nunca se importan. Tus otras cuentas no cambian." ] },
       { id: "others", q: "¿Y qué pasa con Instagram y otras plataformas?", a: [
-        { soon: "Hoy solo funcionan Facebook (publicaciones) y Discogs, eBay y Shopify (stock de tienda). Instagram y las demás todavía no están abiertas." } ] }
+        { soon: "Hoy solo funcionan las publicaciones sociales (desde Pivot) y Discogs, eBay y Shopify (stock de tienda). Instagram y las demás todavía no están abiertas." } ] }
     ] },
     { id: "data", title: "Tus datos, privacidad y seguridad", articles: [
       { id: "own", q: "¿De quién es lo que publico?", a: [

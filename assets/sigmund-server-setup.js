@@ -40,7 +40,7 @@
     },
     7: (now, { send, phone }) => {
       const rows = el("ul", "srv-list srv-asks"), joined = now.connected || {}, some = joined.facebook || joined.instagram;
-      for (const [site, name, hint] of [["Facebook", joined.facebook, "s7fb"], ["Instagram", joined.instagram, "s7ig"]]) { const line = el("li"), box = el("div"); box.append(el("strong", "", site), el("span", name ? "srv-mono srv-good" : "srv-small", name ? t("s7as", { name }) : t(hint))); line.append(box); if (!name) { if (phone) { const link = el("a", "srv-btn srv-btn--quiet", t("s7connect")); link.href = "facebook-page.html"; link.setAttribute("aria-label", `${t("s7connect")} ${site}`); line.append(link); } else line.append(el("span", "srv-mono", t("s7phone"))); } rows.append(line); }
+      for (const [site, name, hint] of [["Your page", joined.facebook, "s7fb"], ["Instagram", joined.instagram, "s7ig"]]) { const line = el("li"), box = el("div"); box.append(el("strong", "", site), el("span", name ? "srv-mono srv-good" : "srv-small", name ? t("s7as", { name }) : t(hint))); line.append(box); if (!name) { if (phone) { const link = el("a", "srv-btn srv-btn--quiet", t("s7connect")); link.href = "facebook-page.html"; link.setAttribute("aria-label", `${t("s7connect")} ${site}`); line.append(link); } else line.append(el("span", "srv-mono", t("s7phone"))); } rows.append(line); }
       return [el("h1", "srv-long", t("s7h")), el("p", "srv-line", t("s7p")), rows, el("h2", "", t("s7tap")), el("p", "srv-small", t("s7tapp")), el("p", "srv-small", t("s7later")), button(t(some ? "next" : "s7skip"), "srv-btn--go", () => send("next")), back(send)];
     },
     8: (now, { send }) => {

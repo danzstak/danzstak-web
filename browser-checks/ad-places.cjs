@@ -180,7 +180,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       const prices = await adv.page.$$eval(".adv-price", lines => lines.map(line => line.textContent.trim()));
       assert.ok(prices.every(text => /\$|US\$|USD/.test(text) && /\d/.test(text)), `${label}: every space shows its price ${JSON.stringify(prices)}`);
       assert.ok(prices[0].includes(lang === "it" ? "al mese" : "a month") && prices[5].includes(lang === "it" ? "a settimana" : "a week"), `${label}: per month, per week`);
-      assert.equal(await adv.page.$eval("h1", h => h.textContent.trim()), lang === "it" ? "Pubblicità come in una fanzine, non come su Facebook." : "Ads like a zine, not like Facebook.");
+      assert.equal(await adv.page.$eval("h1", h => h.textContent.trim()), lang === "it" ? "Pubblicità come in una fanzine, non come in un feed." : "Ads like a zine, not like a feed.");
       assert.equal(await adv.page.$("#advReach"), null, `${label}: no member count on advertise.html`);
       assert.ok(!/\b38\b|\b212\b|members so far|membri finora/.test(await adv.page.$eval("main", m => m.textContent)), `${label}: advertise.html prints no member number`);
       assert.ok(await sideways(adv.page) <= 0, `${label}: advertise.html nothing sideways`);

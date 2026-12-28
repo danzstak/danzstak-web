@@ -335,6 +335,11 @@
     "status": "301"
   },
   {
+    "source": "/social-pages.html/",
+    "target": "/social-pages.html",
+    "status": "301"
+  },
+  {
     "source": "/sigmund-works.html/",
     "target": "/sigmund-works.html",
     "status": "301"

@@ -79,7 +79,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
           let said = ""; const got = await window.danzstakEpkFacebook.scanDownload([file], line => { said = line; }); return got === null ? said : "read it";
         }), locale === "it-IT" ? /più piccolo di 2 GB/ : /smaller than 2 GB/, `${label}: a file of 2 GB is refused, with the reason`);
         await button.waitFor({ state: "visible", timeout: 5000 });
-        if (locale === "it-IT") assert.match(await button.innerText(), /Compila dal mio download di Facebook/);
+        if (locale === "it-IT") assert.match(await button.innerText(), /Compila dal mio download social/);
         await button.scrollIntoViewIfNeeded();
         const box = await button.boundingBox(); assert.ok(box.height >= 44, `${label}: the button is ${box.height}px`);
         const [chooser] = await Promise.all([page.waitForEvent("filechooser"), width < 500 ? page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2) : page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
@@ -169,7 +169,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         const pictures = await page.evaluate(() => window.__pictures);
         assert.equal(pictures.length, 2, `${label}: the ticked frame and the ticked video are added (${JSON.stringify(pictures)})`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
         assert.deepEqual([pictures[1].role, pictures[1].type, pictures[1].caption], ["live-video", "video/webm", "Live at East Cut park"], `${label}: the gig video goes in as a live video, named by its caption`);
-        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Aggiunt[oi] da Facebook/ : /Added from Facebook/);
+        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Importato dai social/ : /Imported from social/);
         // A second Add of the same download repeats nothing.
         await page.evaluate(() => window.danzstakEpkFacebook.apply({ releases: ["Van Life, EP, 2026, self-released"] }));
         if (!undone) assert.equal(await page.locator("#releases").inputValue(), values.releases, `${label}: nothing repeated`);

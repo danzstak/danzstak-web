@@ -76,6 +76,6 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
   assert.equal(S.saySurrounding({ kind: "page_comments", n: 2 }, "en"), "Comments on DanzStak's Facebook Page that need you: 2.");
   const index = read("infrastructure/auth-api/index.mjs"), card = read("assets/ops-sigmund-page.js"); assert.match(index, /facebook\.ownPage\(\{ deadline: start \+ 26500 \}\)/); assert.match(index, /await looked; await ownPage;/); assert.doesNotMatch(card, /innerHTML/);
   const box = {}; new Function("out", card.slice(card.indexOf("const WORDS"), card.indexOf("function language")) + "out.w = WORDS;")(box); const keys = Object.keys(box.w.it); for (const code of ["fr", "es"]) assert.deepEqual(Object.keys(box.w[code]), keys); for (const [, words] of card.matchAll(/\bt\("([^"]+)"/g)) assert.ok(keys.includes(words), words);
-  assert.ok(read("service-worker.js").includes('"/assets/ops-sigmund-page.js"')); assert.match(read("ops.html"), /ops-sigmund-page\.js\?v=2/);
+  assert.ok(read("service-worker.js").includes('"/assets/ops-sigmund-page.js"')); assert.match(read("ops.html"), /ops-sigmund-page\.js\?v=3/);
   console.log("PASS Sigmund runs DanzStak's Page: off until the button, one post a day, one answer a person, trouble to the owner, nothing while locked");
 })().catch(error => { console.error(error); process.exit(1); });

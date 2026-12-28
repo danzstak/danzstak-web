@@ -48,7 +48,7 @@ const profileKeys = [
   "Who can post on your profile?",
   "Just me",
   "Allow accepted friends to tag me in photos and videos",
-  "Import from Facebook",
+  "Import social data",
   "Choose Facebook export",
   "Preview your export, set Public, Friends, or Just me in batches, and review shared-source posts before copying them."
 ];

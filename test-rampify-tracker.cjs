@@ -8,7 +8,8 @@ const HOST = "https://www.rampify.dev";
 // connect.html, Sigmund sign-in's connect screen (21 Dec), runs no third-party script: a script there could press Allow
 // for the member. It is noindex, so Rampify has nothing to find on it. sigmund-server.html (28 Dec, spec 88) for the same reason: it shows the code that
 // pairs a laptop and holds the buttons that run it.
-const NO_TRACKER = new Set(["connect.html", "sigmund-server.html"]);
+// facebook-page.html (28 Dec) is only the old address of Social pages: it sends the visitor on at once and shows nothing.
+const NO_TRACKER = new Set(["connect.html", "sigmund-server.html", "facebook-page.html"]);
 const pages = fs.readdirSync(".").filter(f => f.endsWith(".html") && !NO_TRACKER.has(f)).concat(["sync/index.html"]);
 for (const page of NO_TRACKER) assert.ok(!fs.readFileSync(page, "utf8").includes("rampify"), `${page}: no tracker`);
 assert.ok(pages.length >= 40, "found the site pages");

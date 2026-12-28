@@ -16,7 +16,7 @@
       const filename=name.split('/').pop();const postsFile=/^(?:posts(?:_\d+)?|your_posts[^/]*)\.json$/i.test(filename),profileFile=/^profile(?:_information)?(?:_\d+)?\.json$/i.test(filename);
       if(!postsFile&&!profileFile)continue;
       if(bytes.length>MAX_JSON)throw Error('A JSON file is too large. Export a smaller date range.');
-      let data;try{data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('A supported Facebook JSON file could not be read. Export in JSON format and try again.');}documents++;
+      let data;try{data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('A supported JSON file could not be read. Export in JSON format and try again.');}documents++;
       if(profileFile){const info=data.profile_v2||data.profile||data;const nameValue=typeof info.name==='string'?info.name:info.name?.full_name;profile.name ||= str(nameValue,80);profile.bio ||= str(typeof info.intro_bio==='string'?info.intro_bio:info.intro_bio?.text||info.bio,160);profile.location ||= str(info.current_city?.name||info.hometown?.name,80);profile.work ||= str(info.work_experiences?.[0]?.employer?.name,100);continue;}
       const posts=Array.isArray(data)?data:Array.isArray(data.status_updates)?data.status_updates:Array.isArray(data.posts)?data.posts:[];
       for(const post of posts){
@@ -46,7 +46,7 @@
     return {items,profile:Object.fromEntries(Object.entries(profile).filter(([,v])=>v)),media,warnings,documents};
   }
   function readArchive(buffer,name){
-    if(buffer.byteLength>MAX_ARCHIVE)throw Error('Choose the .zip file Facebook sent you.');
+    if(buffer.byteLength>MAX_ARCHIVE)throw Error('Choose the .zip file you downloaded.');
     let entries;
     // A phone's file picker can drop the ".zip" or ".json" from a name: the first bytes say what the file is.
     const head=new Uint8Array(buffer,0,Math.min(4,buffer.byteLength)),lower=String(name).toLowerCase();
@@ -56,8 +56,8 @@
       let total=0,count=0;
       const unzipped=root.fflate.unzipSync(new Uint8Array(buffer),{filter(file){if(++count>MAX_FILES)throw Error('This archive has too many files. Export a smaller date range.');if(!Number.isFinite(file.originalSize)||file.originalSize<0||(total+=file.originalSize)>MAX_EXPANDED)throw Error('The expanded export is too large. Export a smaller date range.');return Boolean(pathOf(file.name))&&(file.name.toLowerCase().endsWith('.json')||Boolean(mediaType(file.name)));}});
       entries=Object.entries(unzipped).map(([name,bytes])=>({name,bytes}));
-    }else throw Error('Choose a Facebook ZIP export or supported posts/profile JSON file.');
-    const result=normalize(entries);if(!result.documents)throw Error('No supported posts or profile JSON was found. Request a Facebook export in JSON format.');return result;
+    }else throw Error('Choose a ZIP export or supported posts/profile JSON file.');
+    const result=normalize(entries);if(!result.documents)throw Error('No supported posts or profile JSON was found. Request an export in JSON format.');return result;
   }
   root.DanzStakFacebookImport={normalize,readArchive,pathOf,mediaType,MAX_ARCHIVE};
 })(typeof self!=='undefined'?self:globalThis);

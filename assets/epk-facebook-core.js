@@ -45,7 +45,7 @@
     [/^tiktok\.com$/i, "TikTok", /^\/@([A-Za-z0-9._]{2,30})\/?$/, null],
     [/^(x|twitter)\.com$/i, "X", /^\/([A-Za-z0-9_]{1,15})\/?$/, /^(home|intent|share|search|hashtag|i|status|settings|explore|login)$/i],
     [/^threads\.(net|com)$/i, "Threads", /^\/@([A-Za-z0-9._]{2,30})\/?$/, null],
-    [/^(m\.)?facebook\.com$/i, "Facebook", /^\/([A-Za-z0-9.]{3,60})\/?$/, /^(groups|events|photo|photos|watch|story\.php|permalink\.php|sharer|share|hashtag|reel|videos|l\.php|login|marketplace|gaming|profile\.php)$/i],
+    [/^(m\.)?facebook\.com$/i, "Social page", /^\/([A-Za-z0-9.]{3,60})\/?$/, /^(groups|events|photo|photos|watch|story\.php|permalink\.php|sharer|share|hashtag|reel|videos|l\.php|login|marketplace|gaming|profile\.php)$/i],
     [/^youtube\.com$/i, "YouTube", /^\/(@[A-Za-z0-9._-]{2,40}|channel\/[A-Za-z0-9_-]{10,40}|c\/[A-Za-z0-9._-]{2,60}|user\/[A-Za-z0-9._-]{2,60})\/?$/, null],
     [/^linktr\.ee$/i, "Linktree", /^\/([A-Za-z0-9._]{2,40})\/?$/, null],
     [/^bandsintown\.com$/i, "Bandsintown", /^\/(?:[a-z]{2}\/)?a\/([0-9]+[A-Za-z0-9-]*)\/?$/, null]

@@ -138,7 +138,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         await (await openEditor(page)).click();
         const sheet = page.locator("dialog.profile-ai-sheet");
         await sheet.waitFor({ state: "visible" });
-        const pick = sheet.getByRole("button", { name: "Add my Facebook download" });
+        const pick = sheet.getByRole("button", { name: "Add my social download" });
         const box = await pick.boundingBox();
         assert.ok(box.height >= 44, `${label}: the Facebook button is 44px tall`);
         // Backing out of the picker keeps the sheet and what was typed (the file box's "cancel" reached the sheet and closed it).
@@ -157,7 +157,7 @@ const geometry = (page, root) => page.evaluate(root => ({
           { name: "your_posts__check_ins__photos_and_videos_1.json", mimeType: "application/json", buffer: enc([{ timestamp: ts("2026-11-20T20:00:00Z"), data: [{ post: "New EP out, punk show tonight" }], attachments: [{ data: [{ external_context: { url: "https://nightshift.bandcamp.com/album/van-life" } }] }] }]) },
           { name: "your_friends.json", mimeType: "application/json", buffer: enc({ friends_v2: [{ name: "A Private Friend", timestamp: ts("2020-01-01T00:00:00Z") }] }) }
         ]);
-        await sheet.getByRole("button", { name: "Facebook download added ✓" }).waitFor({ timeout: 15000 });
+        await sheet.getByRole("button", { name: "Social download added ✓" }).waitFor({ timeout: 15000 });
         assert.equal(await sheet.locator("input[name=city]").inputValue(), "Oakland", `${label}: the city comes from the download`);
         // Owner 2026-12-23 ("it's there but does not show. I did it 2 times"): the sheet says this writes words only and
         // opens the import on the same files, with nothing to pick again.
@@ -179,7 +179,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         assert.match(sent.social.digest, /Account name: Night Shift/);
         assert.doesNotMatch(sent.social.digest, /A Private Friend/, `${label}: friends are never read`);
         assert.ok(sent.social.music.some(link => link.url === "https://nightshift.bandcamp.com/album/van-life"), `${label}: links from posts go to the AI`);
-        assert.match(await sheet.locator(".profile-ai-picked").textContent(), /Picked from your Facebook download.*Current city: Oakland.*Guitar in Night Shift/s);
+        assert.match(await sheet.locator(".profile-ai-picked").textContent(), /Picked from your social download.*Current city: Oakland.*Guitar in Night Shift/s);
         const g = await geometry(page, "dialog.profile-ai-sheet"); assert.equal(g.overflow, false); assert.deepEqual(g.small, [], `${label}: targets`);
         // The finger is still where Draft it with AI was: Use this, now under it, stays green (no sticky grey hover).
         await page.waitForTimeout(400);
