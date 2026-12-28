@@ -65,7 +65,16 @@ Plan, not built. Today he plans one week at a time and every post has its own Ye
 - The band keeps using their socials as they always did. Before each post he looks at the Page: if they posted about the same thing or on the same day, he moves his or leaves it out, and says so once.
 - He only comes to them when something changed: a show moved or was called off, a post failed, or the plan runs out in a week. Otherwise quiet.
 - A short line each week: what went up, what comes next. Stop takes everything back.
-- With nothing real to post he plans fewer, and says so.
+- With nothing real to post he plans fewer, leaves open days, and says so: "Week 3 is empty. Got a rehearsal photo?"
+
+His teacher's holes, 28 Dec, to close when it is built:
+
+- Every post hangs on a calendar entry or a release where it can. That entry changes: its posts come back and he asks. Stop holds the whole plan.
+- On the morning of each post, dates, prices, "tonight" and "tomorrow" are read again against the calendar. What no longer fits waits, and the band hears it. This needs our server that morning, not the laptop.
+- One post changed after the Yes needs a Yes for that one only.
+- Check in Meta's documentation what happens to planned posts when the permission ends. A lost connection is told the same day.
+- Comments and messages are not forgotten: one line a day, such as "2 people asked about Friday."
+- A band's first plan is two weeks, then up to a month.
 
 ## 3. "Post a video of my tour"
 - He finds the tour by its name in the band's booked shows on DanzStak and shows cities and dates in the chat. More than one match: he asks which. None: he says so and asks for the dates; he never fills one in.
