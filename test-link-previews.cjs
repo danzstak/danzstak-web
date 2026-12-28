@@ -64,3 +64,17 @@ for (const page of ["feed.html", "profile.html"]) {
   assert.match(index, /item\.embed === false \? \{ embed: false \}/, "the EPK keeps a video's embed:false mark");
   console.log("Video check passed: YouTube/Vimeo oEmbed decides playable (200), embedding off (401/403), removed (400/404), unknown on network errors (not cached); EPK keeps embed:false.");
 })().catch(e => { console.error(e); process.exit(1); });
+// A picture on every link card (owner 27 Dec 2026, "no preview or placeholder").
+{
+  const js = fs.readFileSync("assets/link-preview-cards.js", "utf8");
+  const css = fs.readFileSync("assets/link-preview-cards.css", "utf8");
+  assert.match(js, /const HOUSE_CARD = "\/assets\/danzstak-share-card\.jpg";/, "a DanzStak page without a preview shows the house share card");
+  assert.match(js, /else fallbackFrame\(frame, preview\.host\);/, "a card with no image gets the fallback picture");
+  assert.match(js, /addEventListener\("error", \(\) => \{ link\.classList\.add\("is-fallback"\); fallbackFrame\(frame, preview\.host\); \}/, "a broken image falls back too");
+  assert.match(js, /if \(!preview\) \{ fallbackFrame\(frame, host\);/, "no preview at all still shows a picture");
+  assert.doesNotMatch(js, /frame\.remove\(\)|"no-image"/, "a card never loses its picture");
+  assert.match(css, /\.link-preview-image\.link-preview-fallback\{background:#0b0b0c url\("danzstak-d-icon\.png"\)/, "the logo panel for other sites");
+  const epk = fs.readFileSync("epk.html", "utf8");
+  assert.match(epk, /<meta property="og:image" content="https:\/\/danzstak\.com\/assets\/danzstak-share-card\.jpg">/, "the EPK Builder page sets its preview picture");
+  console.log("Link cards always show a picture.");
+}

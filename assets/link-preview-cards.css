@@ -14,3 +14,5 @@
 @media(prefers-reduced-motion:reduce){.link-preview-skeleton{animation:none}}
 /* One-line title so the card keeps the placeholder's size when the preview lands. */
 .link-preview-title{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* No preview image from the source (owner 27 Dec 2026): the DanzStak logo panel, never an empty card. */
+.link-preview-image.link-preview-fallback{background:#0b0b0c url("danzstak-d-icon.png") center/auto 62% no-repeat}
