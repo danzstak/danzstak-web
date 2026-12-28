@@ -1,0 +1,10 @@
+[package]
+name = "sigmund-link"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The link between a band's laptop and DanzStak, without any window: pairing, asking what to do, and Stop."
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"

@@ -325,6 +325,11 @@
     "status": "301"
   },
   {
+    "source": "/sigmund-server.html/",
+    "target": "/sigmund-server.html",
+    "status": "301"
+  },
+  {
     "source": "/facebook-page.html/",
     "target": "/facebook-page.html",
     "status": "301"

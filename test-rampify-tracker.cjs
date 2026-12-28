@@ -6,10 +6,11 @@ const read = f => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const TAG = '<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>';
 const HOST = "https://www.rampify.dev";
 // connect.html, Sigmund sign-in's connect screen (21 Dec), runs no third-party script: a script there could press Allow
-// for the member. It is noindex, so Rampify has nothing to find on it.
-const NO_TRACKER = new Set(["connect.html"]);
+// for the member. It is noindex, so Rampify has nothing to find on it. sigmund-server.html (28 Dec, spec 88) for the same reason: it shows the code that
+// pairs a laptop and holds the buttons that run it.
+const NO_TRACKER = new Set(["connect.html", "sigmund-server.html"]);
 const pages = fs.readdirSync(".").filter(f => f.endsWith(".html") && !NO_TRACKER.has(f)).concat(["sync/index.html"]);
-assert.ok(!fs.readFileSync("connect.html", "utf8").includes("rampify"), "connect.html: no tracker");
+for (const page of NO_TRACKER) assert.ok(!fs.readFileSync(page, "utf8").includes("rampify"), `${page}: no tracker`);
 assert.ok(pages.length >= 40, "found the site pages");
 for (const f of pages) {
   const s = read(f);

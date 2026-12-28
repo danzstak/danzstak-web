@@ -1,0 +1,388 @@
+//! The laptop's end of Sigmund's link (docs/tasks/88-sigmund-server-link.md). It only ever calls out; nothing can call in.
+//!
+//! Three rules, kept here so that no later job can forget them:
+//! 1. Stop on the laptop counts at once, with or without internet, and is written to disk before anything else. DanzStak hears of it as soon as it can.
+//! 2. `may_work` is the only yes. It needs an answer from DanzStak that says so and is less than a minute old. No signal, no work.
+//! 3. The key goes nowhere but the vault and the one header. It is never written to a file, a log or the window.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::time::{Duration, Instant};
+
+/// How long DanzStak's word to work is good for.
+pub const GOOD_FOR: Duration = Duration::from_secs(60);
+const SLOWEST: u64 = 60;
+const QUICKEST: u64 = 3;
+
+/// Windows' own credential store on the laptop; a stand-in in the tests.
+pub trait Vault: Send {
+    fn get(&self) -> Option<String>;
+    fn set(&mut self, key: &str) -> bool;
+    fn clear(&mut self);
+}
+
+/// One request to DanzStak: the status and the answer, or `None` when it could not be reached.
+pub trait Net: Send + Sync {
+    fn post(&self, path: &str, key: Option<&str>, body: &Value) -> Option<(u16, Value)>;
+}
+
+/// What has to outlive a restart. Nothing secret.
+pub trait Disk: Send {
+    fn load(&self) -> Kept;
+    fn save(&mut self, kept: &Kept) -> bool;
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Kept {
+    /// Stop was pressed on this laptop and DanzStak has not heard of it yet.
+    #[serde(default)]
+    pub stop: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Line {
+    pub at: String,
+    pub kind: String,
+}
+
+/// DanzStak's answer. Anything missing or odd reads as "don't work".
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Answer {
+    pub band: String,
+    pub on: bool,
+    pub work: bool,
+    pub held: bool,
+    pub closed: bool,
+    pub rev: u64,
+    pub by: String,
+    pub at: String,
+    pub next: u64,
+    pub list: Vec<Line>,
+}
+
+/// What the window shows. `state` is one word; the window has the sentences.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Shown {
+    pub state: &'static str,
+    pub band: String,
+    pub by: String,
+    pub at: String,
+    pub list: Vec<Line>,
+    /// This laptop was taken off from the phone.
+    pub removed: bool,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Paired {
+    Yes,
+    WrongCode,
+    NoSignal,
+    Closed,
+    NoVault,
+}
+
+/// One question, worked out under the lock and sent without it, so Stop never waits for the network.
+pub struct Ask {
+    key: String,
+    body: Value,
+    stop: bool,
+}
+
+impl Ask {
+    pub fn send(&self, net: &dyn Net) -> Option<(u16, Value)> {
+        net.post("/machine/beat", Some(&self.key), &self.body)
+    }
+}
+
+pub struct Link {
+    vault: Box<dyn Vault>,
+    disk: Box<dyn Disk>,
+    key: Option<String>,
+    kept: Kept,
+    boot: String,
+    version: String,
+    answer: Option<Answer>,
+    heard: Option<Instant>,
+    start: Option<u64>,
+    removed: bool,
+}
+
+impl Link {
+    pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str) -> Self {
+        let (key, kept) = (vault.get(), disk.load());
+        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), answer: None, heard: None, start: None, removed: false }
+    }
+
+    pub fn paired(&self) -> bool {
+        self.key.is_some()
+    }
+
+    fn fresh(&self, now: Instant) -> bool {
+        self.heard.is_some_and(|at| now.saturating_duration_since(at) < GOOD_FOR)
+    }
+
+    /// The only yes in the whole app. Every job asks right before it does anything.
+    pub fn may_work(&self, now: Instant) -> bool {
+        self.key.is_some() && !self.kept.stop && self.fresh(now) && self.answer.as_ref().is_some_and(|a| a.work && a.on && !a.held && !a.closed)
+    }
+
+    /// Stop. True at once in memory; the disk is next, and DanzStak after that.
+    pub fn stop(&mut self) {
+        self.start = None;
+        self.kept.stop = true;
+        self.disk.save(&self.kept);
+    }
+
+    /// Start him again, over the stop that is on the screen. Needs a signal, and never lifts "this isn't the band".
+    pub fn start(&mut self, now: Instant) -> bool {
+        match &self.answer {
+            Some(a) if self.fresh(now) && !self.kept.stop && !a.held && !a.on => {
+                self.start = Some(a.rev);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub fn ask(&self) -> Option<Ask> {
+        let key = self.key.clone()?;
+        let mut body = json!({ "version": self.version, "boot": self.boot });
+        if self.kept.stop {
+            body["stop"] = json!(true);
+        } else if let Some(rev) = self.start {
+            body["start"] = json!(rev);
+        }
+        Some(Ask { key, body, stop: self.kept.stop })
+    }
+
+    /// Takes the answer in. Returns how many seconds to wait before the next question.
+    pub fn take(&mut self, ask: &Ask, got: Option<(u16, Value)>, now: Instant) -> u64 {
+        if self.key.as_deref() != Some(ask.key.as_str()) {
+            return QUICKEST;
+        }
+        match got {
+            Some((200, value)) => {
+                let answer: Answer = serde_json::from_value(value).unwrap_or_default();
+                // Only a stop that was in this very question is done. One pressed while it was on its way goes with the next.
+                if ask.stop {
+                    self.kept.stop = false;
+                    self.disk.save(&self.kept);
+                } else if ask.body.get("start").is_some() {
+                    self.start = None;
+                }
+                let wait = answer.next.clamp(QUICKEST, SLOWEST);
+                self.answer = Some(answer);
+                self.heard = Some(now);
+                if self.kept.stop || self.start.is_some() {
+                    0
+                } else {
+                    wait
+                }
+            }
+            Some((401, value)) if value.get("code").and_then(Value::as_str) == Some("REMOVED") => {
+                self.forget();
+                self.removed = true;
+                QUICKEST
+            }
+            _ => 10,
+        }
+    }
+
+    /// The key is off this laptop.
+    pub fn forget(&mut self) {
+        self.vault.clear();
+        self.key = None;
+        self.answer = None;
+        self.heard = None;
+        self.start = None;
+        self.kept = Kept::default();
+        self.disk.save(&self.kept);
+    }
+
+    /// The answer to a pairing code.
+    pub fn pair(&mut self, got: Option<(u16, Value)>) -> Paired {
+        match got {
+            Some((200, value)) => match value.get("token").and_then(Value::as_str) {
+                Some(key) if self.vault.set(key) => {
+                    self.key = Some(key.into());
+                    self.kept = Kept::default();
+                    self.disk.save(&self.kept);
+                    self.answer = None;
+                    self.heard = None;
+                    self.removed = false;
+                    Paired::Yes
+                }
+                Some(_) => Paired::NoVault,
+                None => Paired::NoSignal,
+            },
+            Some((404, value)) if value.get("code").and_then(Value::as_str) == Some("CODE") => Paired::WrongCode,
+            Some((503, value)) if value.get("code").and_then(Value::as_str) == Some("LOCKDOWN") => Paired::Closed,
+            _ => Paired::NoSignal,
+        }
+    }
+
+    pub fn shown(&self, now: Instant) -> Shown {
+        let a = self.answer.clone().unwrap_or_default();
+        let state = if self.key.is_none() {
+            "pair"
+        } else if a.held {
+            "held"
+        } else if self.kept.stop {
+            "stopped"
+        } else if self.answer.is_none() && self.heard.is_none() {
+            "waiting"
+        } else if !self.fresh(now) {
+            "offline"
+        } else if !a.on {
+            "stopped"
+        } else if a.closed {
+            "closed"
+        } else {
+            "on"
+        };
+        let own = self.kept.stop && !a.held;
+        Shown { state, band: a.band, by: if own { "laptop".into() } else { a.by }, at: if own { String::new() } else { a.at }, list: a.list, removed: self.removed }
+    }
+}
+
+/// The code as people type it: any case, with spaces or a dash.
+pub fn clean_code(typed: &str) -> String {
+    typed.chars().filter(char::is_ascii_alphanumeric).take(12).collect::<String>().to_ascii_uppercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Default)]
+    struct Box1(Arc<Mutex<(Option<String>, Kept)>>);
+    impl Vault for Box1 {
+        fn get(&self) -> Option<String> {
+            self.0.lock().unwrap().0.clone()
+        }
+        fn set(&mut self, key: &str) -> bool {
+            self.0.lock().unwrap().0 = Some(key.into());
+            true
+        }
+        fn clear(&mut self) {
+            self.0.lock().unwrap().0 = None;
+        }
+    }
+    impl Disk for Box1 {
+        fn load(&self) -> Kept {
+            self.0.lock().unwrap().1.clone()
+        }
+        fn save(&mut self, kept: &Kept) -> bool {
+            self.0.lock().unwrap().1 = kept.clone();
+            true
+        }
+    }
+    fn link(b: &Box1) -> Link {
+        Link::new(Box::new(b.clone()), Box::new(b.clone()), "boot-0001", "0.1.0")
+    }
+    fn says(on: bool, rev: u64) -> Option<(u16, Value)> {
+        Some((200, json!({ "band": "B", "on": on, "work": on, "rev": rev, "next": 10, "list": [] })))
+    }
+    fn on(b: &Box1, now: Instant) -> Link {
+        let mut l = link(b);
+        assert_eq!(l.pair(Some((200, json!({ "token": "k" })))), Paired::Yes);
+        let ask = l.ask().unwrap();
+        assert_eq!(l.take(&ask, says(true, 1), now), 10);
+        l
+    }
+
+    #[test]
+    fn pairs_and_works_only_on_a_fresh_yes() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = link(&b);
+        assert!(l.ask().is_none() && !l.may_work(now));
+        assert_eq!(l.shown(now).state, "pair");
+        assert_eq!(l.pair(Some((404, json!({ "code": "CODE" })))), Paired::WrongCode);
+        assert_eq!(l.pair(Some((404, json!({})))), Paired::NoSignal);
+        assert_eq!(l.pair(Some((503, json!({ "code": "LOCKDOWN" })))), Paired::Closed);
+        assert_eq!(l.pair(None), Paired::NoSignal);
+        l = on(&b, now);
+        assert!(l.may_work(now));
+        assert_eq!(l.shown(now).state, "on");
+        let later = now + GOOD_FOR;
+        assert!(!l.may_work(later));
+        assert_eq!(l.shown(later).state, "offline");
+        for odd in [json!({}), json!([]), json!({ "on": true }), json!({ "on": true, "work": true, "held": true }), json!({ "on": true, "work": true, "closed": true }), json!({ "on": "yes", "work": 1 })] {
+            let ask = l.ask().unwrap();
+            l.take(&ask, Some((200, odd)), later);
+            assert!(!l.may_work(later));
+        }
+    }
+
+    #[test]
+    fn stop_counts_at_once_and_outlives_a_restart() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        l.stop();
+        assert!(!l.may_work(now));
+        assert_eq!((l.shown(now).state, l.shown(now).by.as_str()), ("stopped", "laptop"));
+        let ask = l.ask().unwrap();
+        l.take(&ask, None, now);
+        assert!(!l.start(now), "not over a stop DanzStak hasn't heard");
+        // Switched off and on again with no internet: still stopped, and the stop is the first thing DanzStak hears.
+        let mut l = link(&b);
+        assert_eq!(l.shown(now).state, "stopped");
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["stop"], json!(true));
+        l.take(&ask, says(false, 2), now);
+        assert!(!b.0.lock().unwrap().1.stop);
+        assert_eq!(l.shown(now).state, "stopped");
+        assert!(l.start(now));
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["start"], json!(2));
+        l.take(&ask, says(true, 3), now);
+        assert!(l.may_work(now));
+    }
+
+    #[test]
+    fn a_stop_pressed_while_an_answer_is_on_its_way_wins() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        let ask = l.ask().unwrap();
+        l.stop();
+        assert_eq!(l.take(&ask, says(true, 1), now), 0, "ask again right away");
+        assert!(!l.may_work(now));
+        assert_eq!(l.ask().unwrap().body["stop"], json!(true));
+        let ask = l.ask().unwrap();
+        l.take(&ask, says(false, 2), now);
+        assert!(l.start(now));
+        let ask = l.ask().unwrap();
+        l.stop();
+        l.take(&ask, says(true, 3), now);
+        assert!(!l.may_work(now) && l.ask().unwrap().stop);
+    }
+
+    #[test]
+    fn held_cannot_be_started_and_a_removed_laptop_forgets() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        let ask = l.ask().unwrap();
+        l.take(&ask, Some((200, json!({ "held": true, "on": false, "rev": 2, "by": "himself" }))), now);
+        assert_eq!(l.shown(now + GOOD_FOR).state, "held");
+        assert!(!l.start(now) && !l.may_work(now));
+        for other in [Some((401, json!({}))), Some((500, json!({}))), Some((503, json!({ "code": "TRY_AGAIN" }))), None] {
+            let ask = l.ask().unwrap();
+            l.take(&ask, other, now);
+            assert!(l.paired(), "only DanzStak's own word takes the key away");
+        }
+        let ask = l.ask().unwrap();
+        l.take(&ask, Some((401, json!({ "code": "REMOVED" }))), now);
+        assert!(!l.paired() && l.shown(now).removed && b.0.lock().unwrap().0.is_none());
+        // A late answer to the old key changes nothing.
+        l.take(&ask, says(true, 9), now);
+        assert!(!l.may_work(now));
+    }
+
+    #[test]
+    fn codes_as_people_type_them() {
+        assert_eq!(clean_code(" abcd-2345 \n"), "ABCD2345");
+        assert_eq!(clean_code("é<b>"), "B");
+    }
+}

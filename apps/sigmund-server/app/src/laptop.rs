@@ -1,0 +1,162 @@
+//! What belongs to this laptop: Windows' credential store, one small file, the way out to DanzStak, and staying awake while he works.
+
+use serde_json::Value;
+use sigmund_link::{Disk, Kept, Net, Vault};
+use std::{fs, path::PathBuf, time::Duration};
+use ureq::{tls::{RootCerts, TlsConfig, TlsProvider}, Agent};
+
+/// DanzStak's own address. Another one can only be built in, for the test on GitHub; nothing on the laptop can change it.
+const API: &str = match option_env!("SIGMUND_API") {
+    Some(at) => at,
+    None => "https://api.danzstak.com",
+};
+const APP: &str = "com.danzstak.sigmund-server";
+
+pub struct Api(Agent);
+
+impl Api {
+    pub fn new() -> Self {
+        let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build();
+        // A redirect is never followed: the key goes to DanzStak and nowhere else.
+        Api(Agent::config_builder().timeout_global(Some(Duration::from_secs(15))).http_status_as_error(false).max_redirects(0).https_only(API.starts_with("https:")).tls_config(tls).build().into())
+    }
+}
+
+impl Net for Api {
+    fn post(&self, path: &str, key: Option<&str>, body: &Value) -> Option<(u16, Value)> {
+        let mut request = self.0.post(format!("{API}{path}"));
+        if let Some(key) = key {
+            request = request.header("authorization", format!("Bearer {key}"));
+        }
+        let mut answer = request.send_json(body).ok()?;
+        let status = answer.status().as_u16();
+        Some((status, answer.body_mut().with_config().limit(256 * 1024).read_json().unwrap_or(Value::Null)))
+    }
+}
+
+/// The key, in Windows' credential store of the person who is signed in. Never in a file.
+pub struct Store;
+
+#[cfg(windows)]
+impl Store {
+    fn entry() -> Option<keyring::Entry> {
+        keyring::Entry::new(APP, "laptop").ok()
+    }
+}
+
+#[cfg(windows)]
+impl Vault for Store {
+    fn get(&self) -> Option<String> {
+        Self::entry()?.get_password().ok()
+    }
+    fn set(&mut self, key: &str) -> bool {
+        Self::entry().is_some_and(|entry| entry.set_password(key).is_ok())
+    }
+    fn clear(&mut self) {
+        if let Some(entry) = Self::entry() {
+            let _ = entry.delete_credential();
+        }
+    }
+}
+
+// Windows 11 first. Elsewhere the app opens, to look at it, and can't be paired.
+#[cfg(not(windows))]
+impl Vault for Store {
+    fn get(&self) -> Option<String> {
+        None
+    }
+    fn set(&mut self, _: &str) -> bool {
+        false
+    }
+    fn clear(&mut self) {}
+}
+
+fn folder() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(|at| PathBuf::from(at).join(APP))
+}
+
+/// One small file: a Stop DanzStak hasn't heard yet.
+pub struct File(Option<PathBuf>);
+
+impl File {
+    pub fn new() -> Self {
+        File(folder().map(|at| at.join("state.json")))
+    }
+}
+
+impl Disk for File {
+    fn load(&self) -> Kept {
+        let Some(at) = &self.0 else { return Kept::default() };
+        match fs::read(at) {
+            // A file that can't be read is taken as a Stop: better quiet than wrong.
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or(Kept { stop: true }),
+            Err(_) => Kept::default(),
+        }
+    }
+    fn save(&mut self, kept: &Kept) -> bool {
+        let Some(at) = &self.0 else { return false };
+        let next = at.with_extension("new");
+        at.parent().is_some_and(|dir| fs::create_dir_all(dir).is_ok()) && serde_json::to_vec(kept).is_ok_and(|bytes| fs::write(&next, bytes).is_ok()) && fs::rename(&next, at).is_ok()
+    }
+}
+
+pub fn name() -> String {
+    std::env::var("COMPUTERNAME").unwrap_or_default()
+}
+
+pub fn random() -> String {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).expect("random numbers");
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// He comes back by himself after a restart: one line for the person who is signed in, never for the whole laptop, with the path in quotes.
+#[cfg(windows)]
+pub fn start_with_windows(on: bool) {
+    let Ok(run) = windows_registry::CURRENT_USER.create(r"Software\Microsoft\Windows\CurrentVersion\Run") else { return };
+    if !on {
+        let _ = run.remove_value("Sigmund Server");
+    } else if let Ok(exe) = std::env::current_exe() {
+        let _ = run.set_string("Sigmund Server", format!("\"{}\" --quiet", exe.display()));
+    }
+}
+
+#[cfg(not(windows))]
+pub fn start_with_windows(_: bool) {}
+
+/// While he works the laptop doesn't fall asleep; the screen may. Asked for from one thread, the only way Windows counts it.
+#[cfg(windows)]
+pub fn stay_awake(works: bool) {
+    use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_SYSTEM_REQUIRED};
+    // SAFETY: a call with two flags and no pointers.
+    unsafe {
+        SetThreadExecutionState(if works { ES_CONTINUOUS | ES_SYSTEM_REQUIRED } else { ES_CONTINUOUS });
+    }
+}
+
+#[cfg(not(windows))]
+pub fn stay_awake(_: bool) {}
+
+/// The menu by the clock: open, stop, quit.
+pub fn tray_words() -> [&'static str; 3] {
+    match language().as_str() {
+        "it" => ["Apri Sigmund", "Ferma", "Esci"],
+        "fr" => ["Ouvrir Sigmund", "Arrêter", "Quitter"],
+        "es" => ["Abrir Sigmund", "Parar", "Salir"],
+        _ => ["Open Sigmund", "Stop", "Quit"],
+    }
+}
+
+#[cfg(windows)]
+fn language() -> String {
+    use windows_sys::Win32::Globalization::GetUserDefaultLocaleName;
+    let mut name = [0u16; 85];
+    // SAFETY: the buffer and its own length, as Windows asks for them.
+    let long = unsafe { GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
+    if long < 3 { String::new() } else { String::from_utf16_lossy(&name[..2]).to_lowercase() }
+}
+
+#[cfg(not(windows))]
+fn language() -> String {
+    std::env::var("LANG").unwrap_or_default().chars().take(2).collect()
+}

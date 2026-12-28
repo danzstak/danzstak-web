@@ -11,8 +11,9 @@ const vm = require("node:vm");
 
 const DYNAMIC = new Set(["epk.html", "event.html", "product.html"]);
 // store.html has a fixed self-canonical too (Rampify spec b12e72ef, 19 Dec), marked data-keep-query so a member's shop keeps its own query.
+// apps/ holds the windows of apps people install (Sigmund Server), as extensions/ does for the browser.
 // closet/ holds a holiday's pages kept whole, unlinked, for next year (finder.md Part 14 point 7); they aren't the site's pages.
-const pages = execFileSync("git", ["ls-files", "*.html"], { encoding: "utf8" }).split("\n").filter(file => file && !/^(docs|infrastructure|scripts|extensions|closet)\//.test(file));
+const pages = execFileSync("git", ["ls-files", "*.html"], { encoding: "utf8" }).split("\n").filter(file => file && !/^(docs|infrastructure|scripts|extensions|apps|closet)\//.test(file));
 assert.ok(pages.length >= 40, `found the site's pages (${pages.length})`);
 for (const file of pages) {
   const html = fs.readFileSync(file, "utf8");

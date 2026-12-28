@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sigmund Server",
+  "version": "0.1.0",
+  "identifier": "com.danzstak.sigmund-server",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "label": "main", "title": "Sigmund Server", "width": 1100, "height": 720, "minWidth": 720, "minHeight": 560, "center": true, "visible": false }],
+    "security": { "csp": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", "freezePrototype": true }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "DanzStak",
+    "copyright": "DanzStak",
+    "shortDescription": "Sigmund on the band's own laptop.",
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico", "languages": ["English", "Italian", "French", "Spanish"], "displayLanguageSelector": false, "installerHooks": "./hooks.nsh" }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+"use strict";
+// Sigmund on the band's laptop, run from the phone (docs/tasks/88-sigmund-server-link.md). Fixtures only, no server and no real laptop.
+// The phone page at 320/360/390/430 (touch) and 1280, and the app's own window at 900 and 1280, in all four languages: every state, 44px, nothing off the
+// screen, Stop and Start send the right thing, removing takes two taps, day and night, no page errors. The real app on real Windows is sigmund-server.yml.
+const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict"), { chromium } = require("playwright");
+const base = "https://review.danzstak.test", output = path.resolve("docs/screenshots/sigmund-server"), hundredth = value => Math.round(value * 100) / 100;
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+require(path.resolve("assets/sigmund-server-words.js")); const WORDS = globalThis.sigmundServer.WORDS;
+const ago = seconds => new Date(Date.now() - seconds * 1000).toISOString(), list = ["back", "stop_phone", "start_laptop", "paired"].map((kind, n) => ({ kind, at: ago(600 * (n + 1)) }));
+const NONE = { state: "none", band: "The Very Long Band Name Collective", laptop: "", list: [] }, ON = { state: "on", band: NONE.band, laptop: "BACKSTAGE-LAPTOP-01", at: ago(900), by: "phone", on: true, rev: 4, seenAt: ago(5), closed: false, list };
+const serve = (route, file) => fs.existsSync(file) && !fs.statSync(file).isDirectory() ? route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: "" });
+
+async function fits(page, label) {
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: stays on the screen`);
+  for (const node of await page.locator("button:visible, a:visible, input:visible").all()) { const box = await node.boundingBox(); assert.ok(hundredth(box.height) >= 44 && hundredth(box.width) >= 44, `${label}: 44px, ${box.width}x${box.height}`); }
+}
+async function phone(browser, width, lang) {
+  const say = (key, values = {}) => WORDS[lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""), label = `phone ${width}px ${lang}`, touch = width < 900, posts = [], errors = []; let state = NONE, status = 200;
+  const context = await browser.newContext({ viewport: { width, height: touch ? 780 : 900 }, hasTouch: touch, isMobile: touch, serviceWorkers: "block" }); await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
+  await context.route("**/*", route => {
+    const request = route.request(), url = new URL(request.url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "content-type": "application/json" }, reply = (data, code = 200) => route.fulfill({ status: code, headers, body: JSON.stringify(data) });
+    if (url.hostname === "api.danzstak.com") {
+      if (request.method() === "OPTIONS") return reply({}); if (status !== 200) return reply({ code: "NO" }, status); if (request.method() !== "POST") return reply(state);
+      const body = JSON.parse(request.postData()); posts.push(body);
+      if (body.action === "code") return reply({ ...state, code: "K7MP4RWX", until: ago(-600) });
+      if (body.action === "stop") state = { ...state, state: "stopping", on: false, by: "phone", at: ago(0), rev: 5 };
+      if (body.action === "start") state = { ...state, state: "on", on: true, at: ago(0), rev: 6 };
+      if (body.action === "remove") state = { ...NONE, list }; return reply(state);
+    }
+    return url.origin === base ? serve(route, path.join(process.cwd(), decodeURIComponent(url.pathname))) : route.abort();
+  });
+  const page = await context.newPage(); page.on("pageerror", error => errors.push(error.message)); page.on("console", line => { if (/Content Security Policy/.test(line.text()) && !/frame-ancestors/.test(line.text())) errors.push(line.text()); });
+  const has = async text => page.locator("#srvMain", { hasText: text }).waitFor({ timeout: 12000 }).catch(() => assert.fail(`${label}: shows "${text}"`)), tap = name => { const node = page.getByRole("button", { name, exact: true }); return touch ? node.tap() : node.click(); };
+  const shot = name => ["en", "it"].includes(lang) && [320, 390, 1280].includes(width) ? page.screenshot({ path: path.join(output, `phone-${name}-${width}-${lang}.png`), fullPage: true }) : null;
+  const next = async (now, text) => { state = now; await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await has(text); await fits(page, `${label} ${text}`); };
+  await page.goto(`${base}/sigmund-server.html`); await has(say("newTitle")); await fits(page, label); await shot("new");
+  await tap(say("getCode")); await has("K7MP-4RWX"); await fits(page, `${label} code`); await shot("code");
+  await next(ON, say("onLine")); await shot("on"); assert.equal(await page.textContent("#srvBand"), say("for", { band: ON.band })); assert.equal(await page.locator(".srv-list li").count(), 4);
+  await tap(say("stop")); await has(say("stoppingLine")); await fits(page, `${label} stopping`);
+  await next({ ...state, state: "stopped" }, say("stopLine")); await shot("stopped"); await tap(say("start")); await has(say("onLine"));
+  await next({ ...ON, state: "offline", seenAt: ago(900) }, say("offPhone")); await shot("offline"); await next({ ...ON, state: "offline", on: false, seenAt: ago(900) }, say("noAnswer"));
+  await next({ ...ON, closed: true }, say("closedLine")); await next({ ...ON, state: "held", by: "himself" }, say("heldLine")); await shot("held"); assert.equal(await page.getByRole("button", { name: say("start"), exact: true }).count(), 0, `${label}: only DanzStak lifts it`);
+  await next({ ...ON, rev: 9 }, say("onLine")); const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor); await tap(say("light")); assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), before, `${label}: day and night`); await shot("other-light");
+  await tap(say("remove")); assert.equal(posts.filter(one => one.action === "remove").length, 0, `${label}: one tap removes nothing`); await tap(say("removeAgain")); await has(say("newTitle"));
+  assert.deepEqual(posts, [{ action: "code" }, { action: "stop" }, { action: "start", rev: 5 }, { action: "remove" }]);
+  status = 401; await page.reload(); await has(say("signIn")); assert.equal(await page.locator("#srvMain a").getAttribute("href"), "https://api.danzstak.com/auth/login?next=%2Fsigmund-server.html"); await fits(page, `${label} signed out`);
+  status = 403; await page.reload(); await has(say("notOpen")); assert.deepEqual(errors, [], label); await context.close();
+}
+async function laptop(browser, width, lang) {
+  const say = key => WORDS[lang][key], label = `laptop ${width}px ${lang}`, errors = [], context = await browser.newContext({ viewport: { width, height: 700 }, serviceWorkers: "block" });
+  await context.addInitScript(code => {
+    try { localStorage.setItem("danzstak_language", code); } catch {} window.asked = []; window.now = { state: "pair", band: "", by: "", at: "", list: [], removed: false }; window.said = "code";
+    window.__TAURI__ = { core: { invoke: async (name, given) => { if (name !== "shown") window.asked.push([name, given?.code || ""]); if (name === "pair") return window.said; if (name === "stop") window.now = { ...window.now, state: "stopped", by: "laptop" }; if (name === "start") window.now = { ...window.now, state: "on" }; return window.now; } } };
+  }, lang);
+  const ui = path.resolve("apps/sigmund-server/ui"); await context.route("**/*", route => { const name = decodeURIComponent(new URL(route.request().url()).pathname), file = path.join(ui, name === "/" ? "index.html" : name); return serve(route, /^\/(fonts\/|sigmund-server)/.test(name) ? path.resolve("assets", `.${name}`) : file); });
+  const page = await context.newPage(); page.on("pageerror", error => errors.push(error.message)); await page.goto(`${base}/`);
+  const has = text => page.locator("#main", { hasText: text }).waitFor({ timeout: 8000 }).catch(() => assert.fail(`${label}: shows "${text}"`)), press = key => page.getByRole("button", { name: say(key), exact: true }).click(), be = async (now, key) => { await page.evaluate(given => { window.now = { ...window.now, ...given }; }, now); await has(say(key)); await fits(page, `${label} ${key}`); };
+  const shot = name => ["en", "it"].includes(lang) ? page.screenshot({ path: path.join(output, `laptop-${name}-${width}-${lang}.png`) }) : null;
+  await has(say("pairTitle")); await fits(page, label); await page.fill("#code", "k7mp-4rwx"); await shot("pair"); await press("pair"); await has(say("wrong")); assert.equal(await page.inputValue("#code"), "k7mp-4rwx", `${label}: what they typed stays`);
+  for (const [answer, key] of [["signal", "noNet"], ["vault", "noVault"], ["closed", "closedNow"]]) { await page.evaluate(value => { window.said = value; }, answer); await press("pair"); await has(say(key)); }
+  await be({ state: "on", band: "Demo Band", at: ago(600), list }, "onLine"); await shot("on"); await press("stop"); await has(say("stopLine")); await shot("stopped"); await press("start"); await has(say("onLine"));
+  await be({ state: "waiting" }, "waitLine"); await be({ state: "offline" }, "offLaptop"); await shot("offline"); await be({ state: "closed" }, "closedLine"); await be({ state: "held", by: "himself" }, "heldLine"); await shot("held"); assert.equal(await page.locator("#main button").count(), 0, `${label}: only DanzStak lifts it`);
+  await be({ state: "pair", band: "", removed: true, list: [] }, "removed"); assert.deepEqual(await page.evaluate(() => window.asked.map(one => one[0])), ["pair", "pair", "pair", "pair", "stop", "start"]); assert.deepEqual(errors, [], label); await context.close();
+}
+(async () => {
+  fs.mkdirSync(output, { recursive: true }); const browser = await launch(), langs = ["en", "it", "fr", "es"];
+  try { for (const width of [320, 360, 390, 430, 1280]) await Promise.all(langs.map(lang => phone(browser, width, lang))); for (const width of [900, 1280]) await Promise.all(langs.map(lang => laptop(browser, width, lang))); }
+  finally { await browser.close(); }
+  console.log("Sigmund's laptop link: ok (phone page 320/360/390/430/1280, the app's window 900/1280, four languages)");
+})().catch(error => { console.error(error); process.exit(1); });

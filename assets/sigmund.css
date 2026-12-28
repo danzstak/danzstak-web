@@ -41,6 +41,7 @@ html.sigmund-open{overflow:hidden}
 .sigmund-who h2{margin:0;font-size:18px;font-weight:900;letter-spacing:.02em}
 .sigmund-who p{margin:2px 0 0;font-size:13px;color:#c9ccd1}
 .sigmund-close{display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#f5f5f2;cursor:pointer}
+.sigmund-server-link[hidden]{display:none}
 .sigmund-close:hover{background:rgba(255,255,255,.12)}
 .sigmund-close:focus-visible,.sigmund-send:focus-visible,.sigmund-join:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 .sigmund-list{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;margin:0;padding:14px 12px;list-style:none;overflow-y:auto;overscroll-behavior:contain}

@@ -178,6 +178,7 @@ const path = require("path");
   assert.match(S.RULES, /artist through and through/);
   for (const lang of ["en", "it", "fr", "es"]) assert.match(S.OFF_TOPIC[lang], /art|arte/, `${lang}: refusal names art`);
   assert.doesNotMatch(S.RULES, /^Music only:/m);
+  assert.match(S.RULES, /Never guess anyone.s gender/, "a drummer is they until the member says he or she (28 Dec 2026)");
   for (const lang of ["en", "it", "fr", "es"]) assert.doesNotMatch(S.OFF_TOPIC[lang], /stick to music|solo di musica|que de musique|Solo hablo de música/, `${lang}: refusal no longer music only`);
   console.log("PASS Ask Sigmund: everything indie and every art and craft, real sources, limits, cost cap, private instructions, wiring");
 })().catch(error => { console.error(error); process.exit(1); });

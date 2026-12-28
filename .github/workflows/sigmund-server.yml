@@ -1,0 +1,82 @@
+name: Sigmund Server for Windows
+
+# Builds the app and tries it on a real Windows machine (docs/tasks/88-sigmund-server-link.md). Two installers are made: one that calls a stand-in on this
+# machine, to test with, and the real one, kept as a file for 14 days. Neither is signed yet, and nothing here is put live.
+on:
+  pull_request:
+    paths: ["apps/sigmund-server/**", "assets/sigmund-server.css", "assets/sigmund-server-words.js", "infrastructure/auth-api/sigmund-machine.mjs", ".github/workflows/sigmund-server.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sigmund-server-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Keep what was built before
+        id: before
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            apps/sigmund-server/target
+          key: sigmund-server-${{ hashFiles('apps/sigmund-server/Cargo.lock') }}
+      - name: Test the rules of the link
+        working-directory: apps/sigmund-server
+        run: cargo test --locked -p sigmund-link
+      - name: Install the build and test tools
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP/tauri" --no-save @tauri-apps/cli@2.13.1
+          npm install --no-save --ignore-scripts playwright@1.56.1
+      - name: Build the one to test with
+        working-directory: apps/sigmund-server/app
+        env:
+          SIGMUND_API: http://127.0.0.1:8899
+        run: |
+          node ../test/conf.cjs | Set-Content -Encoding utf8NoBOM "$env:RUNNER_TEMP/test.json"
+          node "$env:RUNNER_TEMP/tauri/node_modules/@tauri-apps/cli/tauri.js" build --bundles nsis --config "$env:RUNNER_TEMP/test.json" -- --locked
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/try" | Out-Null
+          Move-Item ../target/release/bundle/nsis/*-setup.exe "$env:RUNNER_TEMP/try/setup.exe"
+      - name: Keep what was built, also when the next step fails
+        if: steps.before.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            apps/sigmund-server/target
+          key: ${{ steps.before.outputs.cache-primary-key }}
+      - name: Try it on this machine
+        run: node apps/sigmund-server/test/on-windows.cjs "$env:RUNNER_TEMP/try/setup.exe"
+      - name: Build the real one
+        working-directory: apps/sigmund-server/app
+        run: node "$env:RUNNER_TEMP/tauri/node_modules/@tauri-apps/cli/tauri.js" build --bundles nsis -- --locked
+      - name: The real one calls DanzStak and has no way in
+        shell: bash
+        run: |
+          exe=apps/sigmund-server/target/release/sigmund-server.exe
+          grep -aq "https://api.danzstak.com" "$exe"
+          if grep -aqE "127\.0\.0\.1:8899|remote-debugging-port=9333" "$exe"; then echo "a test setting is in the real app"; exit 1; fi
+      - name: Keep the real installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: sigmund-server-windows
+          path: apps/sigmund-server/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sigmund-server-screens
+          path: sigmund-server-screens
+          retention-days: 14
