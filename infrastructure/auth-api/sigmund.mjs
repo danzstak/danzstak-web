@@ -577,8 +577,15 @@ const nameOf = item => { if (item?.kind !== "web") return item?.kind === "help" 
 // "[15]% commission, a [1] year term": a number in a message to copy, not a source (test 15, #798: it became "-%" and "DanzStak Help year"). It stays, without the brackets.
 const AMOUNTS = /(?<=[$€£]\s?)\[(\d{1,2})\]|\[(\d{1,2})\](?=\s?%|[ -](?:percent|per cent|years?|months?|weeks?|days?|hours?|per cento|ann[oi]|mes[ei]|settiman[ae]|giorn[oi]|or[ae]|pour cent|ans|années?|mois|semaines?|jours?|heures?|por ciento|años?|meses|semanas?|días?|horas?)(?![\p{L}\p{N}]))/giu;
 export const keepAmounts = text => String(text || "").replace(AMOUNTS, (whole, one, two) => one || two);
+// The chat shows plain text, so **bold** came out as stars (an artist in Italy, 28 Dec 2026). The words stay, the stars go.
+export const noStars = text => String(text || "").replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, "$1").replace(/(^|[\s(])__(?=\S)([^\n]*?\S)__(?=$|[\s).,:;!?])/gm, "$1$2");
+// The home page carries a "Testing is full" box that stays hidden while there is room; a page read as text shows it anyway, and he told an artist
+// DanzStak was full (28 Dec 2026). Whether sign-up is open comes from the door itself; the box's words count only when it is closed.
+const FULL_BOX = /Testing is full\.?\s*(?:Every place for this round is taken\.?\s*)?(?:Leave your email and we['\u2019]ll write once when new places open\.?\s*)?(?:(?:Email\s*)?Join the waitlist\.?)?/gi;
+export const doorsLine = open => open === true ? "DanzStak sign-up is open right now: anyone can join, free, at danzstak.com. This comes from the door itself and beats any page that says it is full or has a waitlist." : open === false ? "DanzStak sign-up is full right now; people can leave their email at danzstak.com for the waitlist." : "";
+export const withoutFullBox = (items, open) => open !== true ? items : items.map(item => /(^|\.)danzstak\.com$/.test(safeHost(item?.url)) ? { ...item, snippet: String(item.snippet || "").replace(FULL_BOX, " "), ...(item.page ? { page: item.page.replace(FULL_BOX, " ") } : {}) } : item);
 export function cleanAnswer(raw, sourceCount, given = []) {
-  const answer = clean(namedSources(keepAmounts(raw?.answer).replace(/\r/g, ""), given.map(nameOf)), 4000).replace(/https?:\/\/\S+/g, "").replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
+  const answer = clean(namedSources(noStars(keepAmounts(raw?.answer)).replace(/\r/g, ""), given.map(nameOf)), 4000).replace(/https?:\/\/\S+/g, "").replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   const sources = [...new Set((Array.isArray(raw?.sources) ? raw.sources : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= sourceCount))].slice(0, 6);
   // No cited source, no "checked": he is never surer than what he can show (Part 21, point 0).
   const said = CONFIDENCE.includes(raw?.confidence) ? raw.confidence : "guess";
@@ -619,7 +626,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -1065,6 +1072,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const reader = plain && memory ? memory.remembering(plain) : plain;
       webItems = withUkVisaPages(question, webItems);
       if (reader) webItems = await readTopPages(reader, officialFirst(webItems));
+      const onDanzStak = signupOpen && (aboutDanzStak(question, history) || webItems.some(item => /(^|\.)danzstak\.com$/.test(safeHost(item?.url))));
+      const doors = onDanzStak ? await signupOpen().catch(() => null) : null; webItems = withoutFullBox(webItems, doors);
       // Owner 8 Dec: "Ti the YouTube channel on": a question about him or his show carries the show's channel as a source.
       if (SHOW_ASK.test(`${question}\n${conversation}`)) webItems = [SHOW_SOURCE, ...webItems.filter(item => normalUrl(item.url) !== SHOW_SOURCE.url)].slice(0, Math.max(webItems.length, 1) + 1);
       let siteItems = [];
@@ -1101,7 +1110,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const privatePrompt = clean(await loadPrompt().catch(() => ""), 60000);
       const user = [
         `<language>${language}</language>`,
-        `<now>\n${nowLine(clock(), memberTimeZone(timeZone), namedPlaces(question))}\n</now>`,
+        `<now>\n${nowLine(clock(), memberTimeZone(timeZone), namedPlaces(question))}${doorsLine(doors) ? `\n${doorsLine(doors)}` : ""}\n</now>`,
         conversation ? `<conversation>\n${conversation}\n</conversation>` : "",
         told.length ? `<member-notes>\nWhat the member told you before (use it, don't repeat it back):\n${told.map(note => `- ${fence(note.text)}`).join("\n")}\n</member-notes>` : "",
         askAbout.length ? `<ask-about>\n${askAbout.map((note, index) => `[${index + 1}] ${fence(note.text)} (from ${note.askOn})`).join("\n")}\n</ask-about>` : "",
