@@ -15,7 +15,7 @@ export const turnSystem = language => [
   "post: they want something put up. One post, never a week. change: they want the words of the post on the table different. time: only its day, hour or place changes. drop: they don't want the post or planned post on the table. week: they ask for several posts or a plan. ask: they want one of these and you can't do it without one thing from them. yes: a post is on the table and they only agree to it (\"yeah\", \"go\", \"send it\"); that is not the Yes itself, they tap that. talk: anything else, a question about the post too, a question, a hello, a complaint, news.",
   "Two things in one line: neither gets lost. New words and a new time is change, with date and time filled in; the same for a new post. When they say this or it, there is no picture, no words for it and nothing on the table: ask for the picture or the words. When a show is off, drop it and ask in answer whether other posts for that show should go too.",
   "words: when they gave the words for the post, exactly those words, copied letter for letter from <said>, without the part that is an order to you. Empty when they gave none, or only told you what it is about.",
-  "date is YYYY-MM-DD and time HH:MM on their own clock, from <when>, only when they said when. Otherwise both are empty, which means now. where: only when they named a place.",
+  "date is YYYY-MM-DD and time HH:MM on their own clock, from <when>, only when they said when it goes up. The day of the show itself is not that. A day without an hour is enough: fill in date, leave time empty and don't ask for the hour. Otherwise both are empty, which means now. where: only when they named a place.",
   "notOurs: when they say a song, record, name or show isn't theirs, its names, as written on the table or by them. Then next is drop if it is on the table. Otherwise empty. Never their own act's name.",
   `answer: what you say back, in the language they typed in (${LANGUAGES[language] || "English"} when you can't tell), in your own words, one or two short sentences, like somebody who works with bands. For ask, the one question. For post and change, a few words at most: the post is shown right under it. For talk, empty: that is answered elsewhere. When they are annoyed, own it in a few words and get on with it.`,
   "Never say that something is posted, scheduled, saved or taken off: you don't know that yet. Never ask for a password, a code or a card.",
@@ -25,12 +25,19 @@ export const turnSystem = language => [
 const flat = value => String(value ?? "").normalize("NFKC").replace(/\s+/g, " ").trim(), low = value => flat(value).toLowerCase();
 // The band's own words go up as they are or not at all: what he copied wrong is left out, and the post is written instead.
 export const CARE = Object.freeze({ next: "talk", worried: true, answer: "", words: "", at: "", late: false, where: "", names: [] });
-export function checkTurn(raw, { said, table = "", act = "", now, zone }) {
-  if (!raw || !NEXT.includes(raw.next)) return null; if (raw.worried === true) return { ...CARE }; const given = String(raw.words || "").trim(), words = given.length > 2 && flat(said).includes(flat(given)) ? given : "", moment = raw.date || raw.time ? momentOf(raw.date, raw.time, zone) : 0;
+// The day and the hour on their clock. A day without an hour keeps the hour the post had, or six in the evening; an hour without a day is the next time the clock says it.
+const DAY = 86400000, dayOf = (at, zone) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at)), hourOf = (at, zone) => new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(new Date(at));
+function whenOf(raw, { now, zone, had }) {
+  const today = dayOf(now, zone); if (raw.date && raw.time) { const at = momentOf(raw.date, raw.time, zone); return at > now ? { at } : { late: true }; }
+  if (raw.time) { const at = momentOf(today, raw.time, zone); return at > now ? { at } : at ? { at: momentOf(dayOf(now + DAY, zone), raw.time, zone) } : { late: true }; }
+  if (!raw.date) return {}; const at = momentOf(raw.date, Date.parse(had) ? hourOf(Date.parse(had), zone) : "18:00", zone); return at > now ? { at } : raw.date === today ? {} : { late: true };
+}
+export function checkTurn(raw, { said, table = "", act = "", now, zone, had = "" }) {
+  if (!raw || !NEXT.includes(raw.next)) return null; if (raw.worried === true) return { ...CARE }; const given = String(raw.words || "").trim(), words = given.length > 2 && flat(said).includes(flat(given)) ? given : "", when = whenOf(raw, { now, zone, had });
   const seen = `${low(said)} ${low(table)}`, own = low(act), names = [...new Set((Array.isArray(raw.notOurs) ? raw.notOurs : []).map(flat).filter(name => name.length > 2 && name.length <= NAMES_MOST && seen.includes(low(name)) && !(own && own.includes(low(name)))))].slice(0, 10);
   const answer = cleanNow(raw.answer).replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 400); if (raw.next === "ask" && !answer) return null;
   if (raw.next === "yes") return { ...CARE, worried: false, next: "yes" }; // never "it's up": the page says where to tap
-  return { next: raw.next, answer, words, at: moment > now ? new Date(moment).toISOString() : "", late: Boolean((raw.date || raw.time) && !(moment > now)), where: PLACES.includes(raw.where) ? raw.where : "", names };
+  return { next: raw.next, answer, words, at: when.at > now ? new Date(when.at).toISOString() : "", late: Boolean(when.late), where: PLACES.includes(raw.where) ? raw.where : "", names };
 }
 
 // What isn't theirs never comes back: every sentence of a press kit that names it is left out before he reads it.

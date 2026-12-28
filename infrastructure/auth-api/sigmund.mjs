@@ -785,7 +785,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   async function readTurn(ask, said, language, ai, charge, counted = async () => {}) {
     const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`].join("\n"), talk = (Array.isArray(ask.talk) ? ask.talk : []).slice(-6).map(line => `${line?.me === true ? "Band" : "You"}: ${cleanNow(hideSecrets(line?.text)).slice(0, 300)}`).join("\n"), moment = clock();
     const result = await ai.complete({ purpose: "write", system: turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
-    await charge(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone }); if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
+    await charge(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone, had: String(ask.at || "") }); if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
     return found;
   }
 
