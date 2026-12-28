@@ -28,10 +28,12 @@
   // Stop reaches the posts at Facebook too. While that isn't done he doesn't say that nothing goes out; what isn't his is said with it. Started again, he asks once.
   const many = (word, n) => t(`${word}${n === 1 ? 1 : "N"}`, { n }), rest = ({ held, left }) => [...(held ? [el("p", "srv-small", many("postsKept", held))] : []), ...(left ? [warn(many("postsLeft", left))] : [])], stoppedLine = word => now.posts?.working ? [el("p", "srv-line", t("postsWait")), ...rest(now.posts)] : [...(now.posts?.left && word !== "heldLine" ? [] : [el("p", "srv-line", t(word))]), ...(now.posts ? rest(now.posts) : [])];
   const askPosts = () => { const box = el("section", "srv-foot srv-ask"), { held } = now.posts; box.append(el("p", "srv-line", many("held", held)), button(many("back", held), "srv-btn--go", node => send({ action: "posts-back", language: lang }, node)), button(many("leave", held), "srv-btn--quiet", node => send({ action: "posts-leave" }, node))); return box; };
+  // No signal and not on: maybe the app was taken off and put back, so a code is right here. The old link goes only when the new one is made.
+  const linkAgain = () => { const parts = pairing(); return code && code.until > Date.now() ? parts : [...(code ? [warn(t("codeOld"))] : []), press("getCode", "srv-btn--quiet", { action: "code" })]; };
   function working() {
     const at = time(now.at), seen = now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), by = { laptop: "byLaptop", email: "byEmail" }[now.by] || "byPhone", half = now.setup && !now.setup.done;
     if (now.state === "held") return [line(t("byHimself", { time: at }), "srv-dot--no"), el("h1", "", t("heldTitle")), ...stoppedLine("heldLine"), el("p", "srv-small", t("write"))];
-    if (now.state === "offline") return [line(seen, "srv-dot--no"), el("h1", "", t("offTitle")), el("p", "srv-line", t(now.on ? "offPhone" : "noAnswer")), ...(now.posts && !now.on ? stoppedLine("stopLine") : []), ...(now.on ? [stop(), el("p", "srv-small", t("offStop"))] : [start()])];
+    if (now.state === "offline") return [line(seen, "srv-dot--no"), el("h1", "", t("offTitle")), el("p", "srv-line", t(now.on ? "offPhone" : "noAnswer")), ...(now.posts && !now.on ? stoppedLine("stopLine") : []), ...(now.on ? [stop(), el("p", "srv-small", t("offStop"))] : [start(), ...linkAgain()])];
     if (now.state === "checking") return [line(seen), el("h1", "", t("waitTitle")), el("p", "srv-line", t("checkLine")), stop()];
     if (now.state === "stopping") return [line(t("byPhone", { time: at })), el("h1", "srv-long", t("stoppingLine"))];
     if (now.state === "stopped") return [line(t(by, { time: at })), el("h1", "", t("stopTitle")), ...stoppedLine(half ? "stopSetup" : "stopLine"), start()];
@@ -63,7 +65,7 @@
     if (now.laptop) foot.append(el("p", "srv-mono", now.laptop)); foot.append(off, el("p", "srv-small", t("removeLine"))); return foot;
   }
   function draw(data, problem = "", force = false) {
-    if (!data) { away(); main.replaceChildren(warn(problem || t("failed")), press0()); return; } now = data; if (data.state !== "none") code = null;
+    if (!data) { away(); main.replaceChildren(warn(problem || t("failed")), press0()); return; } now = data; if (data.state !== "none" && !(data.state === "offline" && !data.on)) code = null;
     const seen = JSON.stringify([data, problem, Boolean(code && code.until > Date.now())]); if (!force && seen === drawn) return; drawn = seen;
     document.getElementById("srvBand").textContent = data.band ? t("for", { band: data.band }) : "DanzStak";
     if (works(data)) { going = false; atWork(data, problem); if (force) desk.again(); return; } away();

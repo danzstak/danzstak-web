@@ -128,7 +128,9 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
   async function pair(body) {
     const code = cleanCode(body.code), found = CODE.test(code) ? await store.take(CODES, sha(`code:${code}`)) : null;
     if (!found || !(found.until > clock()) || !isOpen(found.owner)) return null;
-    const userId = found.owner, now = await load(userId); await store.take(userId, MACHINE_KEYS.code); if (now.laptop) return null;
+    const userId = found.owner; let now = await load(userId); await store.take(userId, MACHINE_KEYS.code);
+    // The app was taken off and put back (owner, 28 Dec 2026: "No code"), or it is another laptop: the silent one that was stopped makes room as the new one links, never before. One that answers, or is on, stays.
+    if (now.laptop) { if (now.held || now.on?.on || machineState(now, clock()) !== "offline") return null; await remove(userId); now = await load(userId); }
     const token = makeToken(userId), band = String(await bandName(userId).catch(() => "") || "").slice(0, 80);
     if (!await store.add(userId, MACHINE_KEYS.laptop, { name: cleanName(body.name), print: sha(token), band, at: iso() })) return null;
     await store.put(ACTS, userId, {}); await did(userId, "paired");
@@ -197,7 +199,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
         if (body.action === "posts-leave") { await out.leave(userId); return reply(200, await view(userId)); } if (await lockdownLevel() >= 2) return reply(503, { code: "LOCKDOWN" }); if (await stopped(userId)) return reply(409, { code: "STOPPED", now: await view(userId) });
         const told = await out.putBack(event, userId, body.language); return reply(200, { ...await view(userId), told });
       }
-      if (body.action === "code") { if (await lockdownLevel() >= 3) return reply(503, { code: "LOCKDOWN" }); const now = await view(userId); if (now.laptop || now.state === "held") return reply(409, { code: "CHANGED", now }); return reply(200, { ...now, ...await newCode(userId) }); }
+      if (body.action === "code") { if (await lockdownLevel() >= 3) return reply(503, { code: "LOCKDOWN" }); const now = await view(userId); if (now.laptop && !(now.state === "offline" && !now.on) || now.state === "held") return reply(409, { code: "CHANGED", now }); return reply(200, { ...now, ...await newCode(userId) }); }
       return reply(400, { code: "BAD" });
     } catch (error) { log("Sigmund's laptop link failed", { path, reason: error?.name || "Error" }); return reply(503, { code: "TRY_AGAIN" }); }
   }
