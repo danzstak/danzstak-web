@@ -65,7 +65,7 @@
       { id: "facebookPage", q: "Can Sigmund fix my Facebook Page?", a: [
         { price: "Free" },
         "Music HQ → Your Facebook Page (it's in the Menu). Pick what the Page should do for you, then show it to Sigmund: paste what it says, add screenshots when that's offered, or use your EPK. He looks at it like a publicist: what people see first, what to keep and what to change.",
-        "He writes the line under your name, your About, a post to pin and three more posts. Read them and change anything.",
+        "He writes the line under your name and your About. Read them and change anything. For a post, send him a photo first, in Your week of posts.",
         "With his browser extension, open your Page in Chrome on a computer, tap in the box you want to change, then tap Sigmund. He puts the words in and can take them back. You tap Save or Post. Without it, copy each part.",
         "When you see Connect Facebook, you can press Allow once on Facebook. Then Sigmund looks at your Page, shows every change, and makes them after your yes. Without that he never reads your Page or posts for you. Each look uses one of your questions for the day." ] },
       { id: "social", q: "Can Sigmund write to people on social networks?", a: [

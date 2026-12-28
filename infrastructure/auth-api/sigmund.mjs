@@ -22,7 +22,7 @@ import { ownerKnowledge } from "./sigmund-owner-lessons.mjs";
 import { checkProfileFixes, cleanProfile, profileFixPlan, profileFixRequest } from "./sigmund-profile-fix.mjs";
 import { aprKnowledge, asksAboutPr } from "./sigmund-apr.mjs";
 import { DESK_RULE, LATER_RULE, LATER_SCHEMA, MANAGER_RULES, asksForWeek, cleanLater, laterDue, laterOld, localDay, withAsked } from "./sigmund-manager.mjs";
-import { CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
+import { TALK_RULE, CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
 import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
 import { COMICS, asksAboutComics } from "./sigmund-comics.mjs";
@@ -38,7 +38,7 @@ import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmu
 import { extensionRule, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
-import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
+import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, checkPage, cleanNow, pageSchema, pageSystem } from "./sigmund-page.mjs";
 import { A_DAY, WEEK_SCHEMA, checkWeek, weekSystem } from "./sigmund-week.mjs";
 import { wordOffer, HOUSE_SUBJECTS, POSTS_SCHEMA, calendar, checkPosts, postsSystem, validZone } from "./sigmund-posts.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
@@ -79,6 +79,7 @@ export const RULES = [
   PUBLICIST_RULE,
   ...MANAGER_RULES,
   WRITING_RULE,
+  TALK_RULE,
   "You are Sigmund. Never say you are another AI or name the model or company behind you.",
   "About yourself: you played bass in The Gills, a band from the San Francisco Bay Area, and you host The Fishbowl Report with your sidekick Shredder (episodes on YouTube: https://www.youtube.com/@sfs-token). Say it when asked who you are, what you played or what show you host, and when a source titled 'The Fishbowl Report on YouTube' is given, cite it so they can watch; never add tours, records, members or episodes you weren't told.",
   "Indie creative work only: music, books, film and video, live performance of any kind, visual art, photography, design, fashion, crafts and making of every kind, stage work and crew of every kind (sound, lights, rigging, backline, stage management, production, unions such as IATSE), and the business of making and selling them, or using DanzStak. You are an artist through and through: every kind of art and every maker is yours to help. If the question is about none of these, say so in one friendly line and offer a question about the member's art or creative work instead.",
@@ -215,7 +216,7 @@ export const OFF_TOPIC = Object.freeze({
 // spent. Only a whole message that is one of these, with at most a short lead-in ("ok", "great") or his name; anything
 // more ("thanks, but what about my contract?", "thank you for the music") goes through the normal check.
 export const SMALL_TALK = Object.freeze({
-  thanks: Object.freeze({ en: "You're welcome. Good luck with it. I'm here when you need me.", it: "Prego. In bocca al lupo. Sono qui quando ti serve.", fr: "Avec plaisir. Bonne chance. Je suis là quand tu as besoin de moi.", es: "De nada. Mucha suerte. Aquí estoy cuando me necesites." }),
+  thanks: Object.freeze({ en: "Any time.", it: "Quando vuoi.", fr: "Quand tu veux.", es: "Cuando quieras." }),
   hello: Object.freeze({ en: "Hey! What are you working on?", it: "Ciao! A cosa stai lavorando?", fr: "Salut ! Tu travailles sur quoi ?", es: "¡Hola! ¿En qué estás trabajando?" }),
   bye: Object.freeze({ en: "See you. Good luck out there.", it: "A presto. In bocca al lupo.", fr: "À plus. Bonne chance pour la suite.", es: "Nos vemos. Mucha suerte." })
 });
@@ -733,9 +734,9 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     try {
       const voice = goal === "gigs" ? "" : cleanVoice(ask.voice), about = goal === "move" ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || []) : "";
       const words = `<page-now>\n${fence(now) || "(nothing typed)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}${voice ? `\n<voice>\n${fence(voice)}\n</voice>` : ""}${want ? `\n<ask>\n${fence(want)}\n</ask>` : ""}`;
-      const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: PAGE_SCHEMA, maxTokens: 2500 });
+      const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: pageSchema(goal), maxTokens: 2500 });
       await addCost(costCents(result)).catch(() => {});
-      const page = checkPage(result.json, `${now}\n${kit}\n${about}\n${want}`); if (!page) throw new Error("no page words");
+      const page = checkPage(result.json, `${now}\n${kit}\n${about}\n${want}`, goal === "gigs"); if (!page) throw new Error("no page words");
       return reply(event, 200, { ...page, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
       log("sigmund page not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
@@ -755,7 +756,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     try {
       const about = ask.house === true ? `${/^[\p{L}\p{N}]{2,20}$/u.test(ask.word || "") ? `${wordOffer(ask.word)}\n\n` : ""}${HOUSE_SUBJECTS}\n\n${gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || [])}` : "", moment = clock(), voice = ask.house === true ? "" : cleanVoice(ask.voice);
       const words = `<when>\n${calendar(moment, ask.zone)}\n</when>\n<page-now>\n${fence(now) || "(nothing yet)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}${voice ? `\n<voice>\n${fence(voice)}\n</voice>` : ""}\n<ask>\n${fence(want)}\n</ask>`;
-      const result = await ai.complete({ purpose: "write", system: postsSystem(language, ask.house === true, files.length, ask.instagram === true), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: POSTS_SCHEMA, maxTokens: 3500 });
+      const result = await ai.complete({ purpose: "write", system: postsSystem(language, ask.house === true, files.length, ask.instagram === true, ask.wordsOnly === true), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: POSTS_SCHEMA, maxTokens: 3500 });
       await addCost(costCents(result)).catch(() => {}); const found = checkPosts(result.json, `${now}\n${kit}\n${about}\n${want}`, { now: moment, zone: ask.zone, pictures: files.length }); if (!found) throw new Error("no posts");
       if (voice || ask.house === true) found.voice = ""; return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) });
     } catch (error) {

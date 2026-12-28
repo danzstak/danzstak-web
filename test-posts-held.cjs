@@ -23,7 +23,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
 
   // One of each: a free post with a photo, one for both places, a card of the week, and one somebody made on Facebook.
   assert.equal((await put([{ text: "With a photo", at: iso(2 * DAY), picture: 1 }, { text: "Both places", at: iso(3 * DAY), picture: 1, where: "both" }])).status, 200);
-  let got = await ask({ action: "week", do: "set", said: "2 on Facebook", who: "sigmund", point: "", zone: "UTC" }); const card = got.data.cards[0].id; answer = [{ text: "A card's words", at: iso(DAY), picture: 0 }]; got = await ask({ action: "week", do: "write", id: card }); const mine = () => rows.get(`band|${W.CARD}${card}`), yes = () => ask({ action: "week", do: "yes", id: card, text: mine().text, at: mine().at });
+  let got = await ask({ action: "week", do: "set", said: "2 on Facebook", who: "sigmund", point: "", zone: "UTC" }); const card = got.data.cards[0].id; answer = [{ text: "A card's words", at: iso(DAY), picture: 0 }]; got = await ask({ action: "week", do: "write", id: card, wordsOnly: true, facts: "We play Friday" }); const mine = () => rows.get(`band|${W.CARD}${card}`), yes = () => ask({ action: "week", do: "yes", id: card, text: mine().text, at: mine().at });
   assert.equal((await yes()).status, 200); const words = mine().text; later.push({ id: "500_77", message: "Made on Facebook", scheduled_publish_time: (now + 5 * DAY) / 1000 }); assert.deepEqual(names(), [words, "Both places", "Made on Facebook", "With a photo"].sort()); assert.equal(queue.size, 1);
 
   // Stopped: his come off, words and times kept; the other one isn't touched, and is counted so nobody says that nothing goes out.
@@ -46,7 +46,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
   stop = true; await fb.hold("band"); stop = false; now += 2 * DAY; got = await ask({ action: "held", do: "back" }); assert.deepEqual([got.data.late, got.data.back], [1, 1]); assert.deepEqual(got.data.held.list.map(item => [item.text, item.late]), [["With a photo", true]]); await ask({ action: "held", do: "delete", id: got.data.held.list[0].id }); later = later.filter(post => post.id === "500_77");
 
   // Stop pressed while a post is on its way: it comes off again.
-  refuse = (method, path) => { if (method === "POST" && path === "/500/feed") stop = true; return ""; }; await put([{ text: "On its way", at: iso(DAY), picture: 0 }]); assert.ok(!names().includes("On its way")); stop = false; refuse = null; assert.equal((await state()).held.ask, 2, "with the one waiting for Instagram"); await ask({ action: "held", do: "back" }); assert.ok(names().includes("On its way"));
+  refuse = (method, path) => { if (method === "POST" && path === "/500/feed") stop = true; return ""; }; await put([{ text: "On its way", at: iso(DAY), picture: 1 }]); assert.ok(!names().includes("On its way")); stop = false; refuse = null; assert.equal((await state()).held.ask, 2, "with the one waiting for Instagram"); await ask({ action: "held", do: "back" }); assert.ok(names().includes("On its way"));
   // Moved or taken off in Coming up: what he puts back later is what the member last chose, and a card says the same.
   const moving = later.find(post => post.message === "On its way").id; await ask({ action: "move", id: moving, at: iso(4 * DAY) }); stop = true; await fb.hold("band"); assert.equal((await state()).held.list.find(item => item.text === "On its way").at, iso(4 * DAY)); stop = false; await ask({ action: "held", do: "back" });
 

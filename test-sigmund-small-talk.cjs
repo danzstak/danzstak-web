@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
   const S = await import("./infrastructure/auth-api/sigmund.mjs");
 
   // --- The owner's English words, exactly.
-  assert.equal(S.SMALL_TALK.thanks.en, "You're welcome. Good luck with it. I'm here when you need me.");
+  assert.equal(S.SMALL_TALK.thanks.en, "Any time.");
   assert.equal(S.SMALL_TALK.hello.en, "Hey! What are you working on?");
   assert.equal(S.SMALL_TALK.bye.en, "See you. Good luck out there.");
   for (const kind of ["thanks", "hello", "bye"]) assert.deepEqual(Object.keys(S.SMALL_TALK[kind]).sort(), ["en", "es", "fr", "it"]);
@@ -61,7 +61,7 @@ const assert = require("node:assert/strict");
   };
   let r = await ask("Thanks");
   assert.equal(r.status, 200);
-  assert.equal(r.data.answer, "You're welcome. Good luck with it. I'm here when you need me.");
+  assert.equal(r.data.answer, "Any time.");
   assert.deepEqual(r.data.sources, []); assert.equal(r.data.smallTalk, true); assert.equal(r.data.offTopic, undefined);
   assert.equal(r.data.asksLeftToday, 20, "a thanks spends no question");
   assert.equal(calls.length, 0, "no model call");

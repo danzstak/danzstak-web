@@ -59,7 +59,7 @@
       { id: "facebookPage", q: "¿Puede Sigmund arreglar mi página de Facebook?", a: [
         { price: "Gratis" },
         "Music HQ → Tu página de Facebook (está en el Menú). Elige qué debe conseguir la página y enséñasela a Sigmund: pega lo que dice, añade capturas cuando se ofrezca, o usa tu EPK. La mira como un publicista: qué se ve primero, qué mantener y qué cambiar.",
-        "Escribe la línea bajo tu nombre, tu Información, una publicación para fijar y tres más. Léelas y cambia lo que quieras.",
+        "Escribe la línea bajo tu nombre y tu Información. Léelas y cambia lo que quieras. Para una publicación, mándale primero una foto, en Tu semana de publicaciones.",
         "Con su extensión, abre tu página en Chrome en un ordenador, toca el cuadro que quieres cambiar y luego Sigmund. Él pone las palabras y puede deshacerlo. Guardar o Publicar lo tocas tú. Sin la extensión, copia cada parte.",
         "Si ves Conectar Facebook, puedes pulsar Permitir una vez en Facebook. Sigmund mira tu página, te enseña cada cambio y los hace cuando digas que sí. Sin eso, no lee tu página ni publica por ti. Cada vez usa una de tus preguntas del día." ] },
       { id: "social", q: "¿Puede Sigmund escribir a gente en redes sociales?", a: [
