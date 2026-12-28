@@ -33,6 +33,9 @@ Owner, 28 Dec 2026: "The band should use their machine to make flyers", "So ever
 ### 2c. The calendar asks, not the band
 Owner, 28 Dec 2026: "Sigmund should see the date on the calendar and make the flyer and show the band. Want this flyer yes/no".
 - "Dates go on the calendar before the flyer" (owner, same day): a flyer always belongs to a gig on the calendar. Asked in the chat for a gig that isn't there, he puts it on the calendar first and says so, then makes the flyer. If it can't be saved, there is no flyer yet.
+- What starts it (owner, same day): "A band would approve a call and that goes on the calendar would trigger Sigmund to make a flyer and show the band."
+  - A club's date the band confirms in Booking: already goes on the calendar as Confirmed, so it starts the flyer.
+  - An open call the band saved on The Stage: there is no "we got it" yet, so it never reaches the calendar. To build: one button on the saved gig, "We got it", which asks for the day when the call's own words don't give one, puts the gig on the calendar as Confirmed (once, however often it is pressed) and so starts the flyer.
 - A confirmed gig in the coming four weeks gets a flyer without anybody asking, the soonest first, one at a time. Never an offer or a hold, and never the fee, the contact or a note on it.
 - The laptop asks what is due, draws it and hands it over. The phone shows it with the post's words: "Want this flyer?" Yes / No. Yes puts exactly that flyer and those words up; No leaves that gig alone.
 - The gig changes (day, place, doors, tickets): the old flyer is dropped and drawn again. A gig already answered isn't asked about twice.
