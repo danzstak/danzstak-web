@@ -1,11 +1,11 @@
 "use strict";
-// SHORTCUT (owner 2026-11-24): long-pressing DanzStak's installed icon lists SYNC and My shop. Real browser, touch,
+// SHORTCUT (owner 2026-11-24): long-pressing DanzStak's installed icon lists SYNC, My shop and Sigmund. Real browser, touch,
 // at 320/360/390/430px:
 // - My shop opened signed out (store.html?manage=1, as the shortcut opens it) goes to the landing page to sign in, never
 //   a dead "could not be loaded" line;
 // - after signing in, the member lands straight back in their shop manager;
 // - a member with no shop yet lands on opening one (the shop form, no error);
-// - both shortcut icons load from the manifest and are drawn at phone size for a look (screenshot).
+// - all three shortcut icons load from the manifest and are drawn at phone size for a look (screenshot).
 // Run: DANZSTAK_BASE_URL=http://127.0.0.1:8133 node browser-checks/app-shortcuts.cjs
 const fs = require("node:fs");
 const path = require("node:path");
@@ -50,7 +50,7 @@ async function run(browser, width, { hasShop }) {
   try {
     for (const width of [320, 360, 390, 430]) { await run(browser, width, { hasShop: false }); await run(browser, width, { hasShop: true }); }
 
-    // The two shortcut icons from the manifest, drawn the way a phone's long-hold list shows them.
+    // The three shortcut icons from the manifest, drawn the way a phone's long-hold list shows them.
     const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "manifest.webmanifest"), "utf8"));
     const context = await browser.newContext({ viewport: { width: 360, height: 220 }, deviceScaleFactor: 2 });
     const page = await context.newPage();
@@ -58,10 +58,11 @@ async function run(browser, width, { hasShop }) {
     const rows = manifest.shortcuts.map(item => `<li><img src="${item.icons.find(icon => icon.sizes === "192x192").src}" alt=""><span>${item.name}</span></li>`).join("");
     await page.setContent(`<base href="${base}/"><style>body{margin:0;background:#2b2b2e;font:500 16px system-ui}ul{list-style:none;margin:24px 16px;padding:8px 0;background:#f4f4f2;border-radius:20px;width:220px}li{display:flex;align-items:center;gap:14px;padding:10px 16px}img{width:40px;height:40px;border-radius:50%}</style><ul>${rows}</ul>`);
     const loaded = await page.$$eval("img", images => Promise.all(images.map(image => image.complete ? image.naturalWidth : new Promise(done => { image.onload = () => done(image.naturalWidth); image.onerror = () => done(0); }))));
-    assert.deepEqual(loaded, [192, 192], "both shortcut icons load at 192px");
+    assert.deepEqual(manifest.shortcuts.map(item => item.name), ["SYNC", "My shop", "Sigmund"]);
+    assert.deepEqual(loaded, [192, 192, 192], "all three shortcut icons load at 192px");
     fs.mkdirSync(shots, { recursive: true });
     await page.screenshot({ path: path.join(shots, "long-hold-360.png") });
     await context.close();
   } finally { await browser.close(); }
-  console.log("App shortcut browser checks passed: My shop signs in and comes back, at 320–430px; both icons load.");
+  console.log("App shortcut browser checks passed: My shop signs in and comes back, at 320–430px; all three icons load.");
 })().catch(error => { console.error(error); process.exit(1); });
