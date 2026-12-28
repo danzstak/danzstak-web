@@ -39,7 +39,7 @@ export function doublesOf(posts, pageId) {
 }
 
 // store: get(userId, key) → object | null; put(userId, key, value); take(userId, key) → the value, removed in the same step, or null.
-export function createFacebook({ secret, store, queue, remind = null, tellMember = async () => {}, wait, authenticate, isOwner, isHouse = () => false, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, closed = async () => "", pictures, randomId, house = null, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
+export function createFacebook({ secret, store, queue, remind = null, tellMember = async () => {}, wait, authenticate, isOwner, isHouse = () => false, corsHeaders, allowedOrigin = () => true, write, contact = async () => null, acts = async () => [], closed = async () => "", pictures, randomId, house = null, fetchImpl = fetch, clock = Date.now, log = (...line) => console.log(...line) }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) }), go = location => ({ statusCode: 302, headers: { location, "cache-control": "no-store", "referrer-policy": "no-referrer" }, body: "" });
   async function keys(userId) { const found = await secret().catch(() => null); if (!found?.appId || !found.appSecret || !/^[a-f0-9]{64}$/.test(found.tokenKey || "")) return null; return found.open === true || isHouse(userId) || await isOwner(userId) ? found : null; }
   // While the owner's lockdown switch closes what leaves DanzStak (sigmund-lockdown.mjs) nothing is written to Meta; reading and taking a post back still work.
@@ -64,7 +64,18 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
   const posts = createPosts({ instagram, offered: async (userId, page) => { const now = page.house && await comments.show(userId, page); return now && now.on && now.ready ? now.word : ""; }, store, graph, photo, pictures, write, reply, randomId, clock, log });
   // The post plan (post-week.mjs): DanzStak's own accounts first. DanzStak's own Page has none: Sigmund runs that one from Admin.
   const week = remind && createPostWeek({ store, remind, posts, pictures, write, tell: tellMember, reply, randomId, clock, log }), planning = async userId => Boolean(week) && (isHouse(userId) || await isOwner(userId));
-  const pageOf = async (userId, app) => { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return null; try { return { id: kept.id, name: kept.name, house: houseName(kept.name) && await isOwner(userId), token: unseal(kept.token, app.tokenKey, userId), ...(kept.instagram ? { instagram: kept.instagram } : {}), ...(kept.messages ? { messages: true } : {}) }; } catch { return null; } };
+  const pageOf = async (userId, app) => { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return null; try { return { id: kept.id, name: kept.name, house: houseName(kept.name) && await isOwner(userId), token: unseal(kept.token, app.tokenKey, userId), ...(kept.instagram ? { instagram: kept.instagram } : {}), ...(kept.messages ? { messages: true } : {}), ...(kept.sure ? { sure: true } : {}) }; } catch { return null; } };
+  // Whose Page is it? (owner 28 Dec 2026: "sigmund i think is getting me and danzstak mixed up": a band's account was connected to DanzStak's Page, and the
+  // makeover put the band's words there.) A Page whose name has none of the member's acts in it waits for their own yes, once. No press kit: nothing to compare.
+  const plain = value => text(value).normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  async function whose(userId, page) {
+    if (!page || page.house || page.sure) return null; const name = plain(page.name), names = (await acts(userId)).map(text).filter(plain); if (!names.length || names.some(act => { const other = plain(act); return name === other || Math.min(name.length, other.length) > 2 && (name.includes(other) || other.includes(name)); })) return null;
+    return { page: page.name, band: names[0].slice(0, 120) };
+  }
+  // What Take back needs is kept for each Page by itself, for 30 days: connecting another Page doesn't lose the way back. Disconnect deletes it, as the
+  // Privacy page says, so the screen offers Take back first.
+  const undoKey = page => `${UNDO_KEY}#${page.id}`, undosOf = async userId => (await store.list(userId, UNDO_KEY)).map(({ key, value }) => ({ key, old: value }));
+  const undoOf = async (userId, page) => { let mine = null; for (const item of await undosOf(userId)) if (!(item.old.until > clock())) await store.take(userId, item.key); else if (page && item.old.page === page.id && (!mine || item.key !== UNDO_KEY)) mine = item; return mine; };
 
   async function connect(event) {
     const userId = await authenticate(event); if (!userId) return go("https://api.danzstak.com/auth/login?next=%2Ffacebook-page.html"); const app = await keys(userId); if (!app) return go(HOME);
@@ -80,8 +91,8 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
       const { data = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } });
       // Private messages only when Facebook itself says they were allowed.
       const allowed = (await graph("/me/permissions", { app, token: long.access_token }).catch(() => ({}))).data, talks = Array.isArray(allowed) && allowed.some(item => item?.permission === MESSAGE_SCOPE && item.status === "granted");
-      const old = await store.get(userId, PAGE_KEY), pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}), ...(talks && (!Array.isArray(page.tasks) || page.tasks.includes("MESSAGING")) ? { messages: true } : {}) }));
-      if (!pages.length) return back("nopage"); await store.take(userId, PLAN_KEY); await store.take(userId, UNDO_KEY); await store.take(userId, POSTS_KEY);
+      const old = await store.get(userId, PAGE_KEY), pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}), ...(talks && (!Array.isArray(page.tasks) || page.tasks.includes("MESSAGING")) ? { messages: true } : {}), ...(old?.id === page.id && old.sure ? { sure: true } : {}) }));
+      if (!pages.length) return back("nopage"); await store.take(userId, PLAN_KEY); await store.take(userId, POSTS_KEY);
       // The person's own key is dropped here: only the chosen Page's is kept.
       if (pages.length === 1) { await store.put(userId, PAGE_KEY, pages[0]); return back("connected"); }
       await store.put(userId, PAGE_KEY, { choices: pages, until: clock() + TEN_MINUTES }); return back("pick");
@@ -89,10 +100,11 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
   }
 
   async function status(userId, app) {
-    const kept = await store.get(userId, PAGE_KEY), undo = await store.get(userId, UNDO_KEY), voice = cleanVoice((await store.get(userId, VOICE_KEY))?.text), owner = await isOwner(userId); if (kept?.choices) return kept.until > clock() ? { available: true, choices: kept.choices.map(({ id, name }) => ({ id, name })), owner } : { available: true, owner };
+    const kept = await store.get(userId, PAGE_KEY), voice = cleanVoice((await store.get(userId, VOICE_KEY))?.text), owner = await isOwner(userId); if (kept?.choices) return kept.until > clock() ? { available: true, choices: kept.choices.map(({ id, name }) => ({ id, name })), owner } : { available: true, owner };
     // The Instagram account linked to that Page, looked up until there is one.
     if (kept?.token && app && kept.wanted && !kept.instagram) { const page = await pageOf(userId, app), found = page && (await graph(`/${page.id}`, { app, token: page.token, params: { fields: "instagram_business_account{id,username}" } }).catch(error => { log("instagram not found", { code: Number(error?.code) || 0 }); return {}; })).instagram_business_account; if (/^\d{1,30}$/.test(found?.id || "")) { kept.instagram = { id: found.id, name: text(found.username).slice(0, 60) }; await store.put(userId, PAGE_KEY, kept); } }
-    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name, ...(houseName(kept.name) && owner ? { house: true } : voice ? { voice } : {}), ...(kept.instagram ? { instagram: { name: kept.instagram.name } } : owner ? { addInstagram: kept.wanted ? "unlinked" : "ask" } : {}), ...(!(houseName(kept.name) && owner) && await planning(userId) ? { week: true } : {}) } } : {}), ...(undo ? { undo: true } : {}) };
+    const mine = kept?.token && app ? await pageOf(userId, app) : null, undo = await undoOf(userId, mine), check = await whose(userId, mine);
+    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name, ...(check ? { check } : {}), ...(houseName(kept.name) && owner ? { house: true } : voice ? { voice } : {}), ...(kept.instagram ? { instagram: { name: kept.instagram.name } } : owner ? { addInstagram: kept.wanted ? "unlinked" : "ask" } : {}), ...(!(houseName(kept.name) && owner) && await planning(userId) ? { week: true } : {}) } } : {}), ...(undo ? { undo: true } : {}) };
   }
   async function look(event, userId, app, body, language) {
     const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true });
@@ -124,13 +136,16 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
       else await run(change.id, async () => { const later = LATER[change.id], made = await call(`/${page.id}/feed`, { method: "POST", params: { message: text(change.text), ...(kept.goal === "gigs" ? { link: GIG_CARD } : {}), ...(later ? { published: "false", scheduled_publish_time: String(Math.floor(clock() / 1000) + later * 86400) } : {}) } }); if (made.id) undo.posts.push(String(made.id)); });
     }
     for (let at = 0; at < remove.length; at += 4) await Promise.all(remove.slice(at, at + 4).map(id => run(id, () => call(`/${id}`, { method: "DELETE" }))));
-    if (undo.posts.length || FIELDS.some(field => field in undo)) await store.put(userId, UNDO_KEY, undo);
+    if (undo.posts.length || FIELDS.some(field => field in undo)) await store.put(userId, undoKey(page), undo);
     return reply(event, 200, { done, undo: Boolean(undo.posts.length || FIELDS.some(field => field in undo)) });
   }
-  // The words as they were, and the posts he put up taken down. A post that was deleted can't come back.
+  // The words as they were, and the posts he put up taken down. A post that was deleted can't come back. What Facebook didn't take back stays for another
+  // try, and a post that is still there is named by its own address.
   async function undo(event, userId, app) {
-    const page = await pageOf(userId, app), old = await store.take(userId, UNDO_KEY); if (!page || !old || old.page !== page.id) return reply(event, 409, { error: "There is nothing to take back." }); let failed = 0, call = (path, options) => graph(path, { app, token: page.token, ...options }).catch(() => { failed += 1; });
-    for (const field of FIELDS) if (field in old) await call(`/${page.id}`, { method: "POST", params: fieldParams(field, old[field]) }); for (const id of old.posts) await call(`/${id}`, { method: "DELETE" }); return reply(event, 200, { failed });
+    const page = await pageOf(userId, app), found = await undoOf(userId, page), old = found && await store.take(userId, found.key); if (!old) return reply(event, 409, { error: "There is nothing to take back." });
+    const left = { page: old.page, posts: [], until: old.until }, call = async (path, options, missed) => { try { await graph(path, { app, token: page.token, ...options }); } catch (error) { log("facebook change not taken back", { code: Number(error?.code) || 0 }); missed(); } };
+    for (const field of FIELDS) if (field in old) await call(`/${page.id}`, { method: "POST", params: fieldParams(field, old[field]) }, () => { left[field] = old[field]; }); for (const id of old.posts) await call(`/${id}`, { method: "DELETE" }, () => left.posts.push(id));
+    const failed = left.posts.length + FIELDS.filter(field => field in left).length; if (failed) await store.put(userId, undoKey(page), left); return reply(event, 200, { failed, ...(left.posts.length ? { posts: left.posts.map(id => `https://www.facebook.com/${id}`) } : {}) });
   }
 
   async function handle(event, method, path) {
@@ -139,13 +154,16 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     if (method !== "POST" || path !== "/sigmund/chat") return null;
     let body; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } const ask = body?.facebook; if (!ask || typeof ask !== "object") return null;
     if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
-    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); await ownPage?.forget(userId); await week?.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, UNDO_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
+    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); await ownPage?.forget(userId); await week?.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY, ...(await undosOf(userId)).map(item => item.key)]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
     const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
     // Asked before anything is started, so a list of posts never stops halfway.
     const shut = ["apply", "undo", "schedule", "move"].includes(ask.action) || ask.action === "commenters" && ask.on === true || ask.action === "week" && ask.do === "yes" ? await closed(body.language) : ""; if (shut) return reply(event, 503, { error: shut, code: "LOCKDOWN" });
     try {
       if (ask.action === "status") return reply(event, 200, await status(userId, app));
       if (ask.action === "pick") { const kept = await store.get(userId, PAGE_KEY), page = kept?.until > clock() && kept.choices?.find(item => item.id === ask.id); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, page); return reply(event, 200, await status(userId, app)); }
+      if (ask.action === "sure") { const kept = await store.get(userId, PAGE_KEY); if (!kept?.token) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); await store.put(userId, PAGE_KEY, { ...kept, sure: true }); return reply(event, 200, await status(userId, app)); }
+      // Nothing is read for him, planned or changed on a Page that may be somebody else's. Taking back, moving and disconnecting always work.
+      if (["look", "apply", "plan", "schedule"].includes(ask.action) || ask.action === "week" && ["set", "next", "write", "yes"].includes(ask.do)) { const check = await whose(userId, await pageOf(userId, app)); if (check) return reply(event, 409, { error: "Is this the right Page? Open Your Facebook Page on DanzStak and answer there first.", check }); }
       if (ask.action === "commenters") {
         const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); if (!page.house) return reply(event, 403, { error: "This is for DanzStak's own Page." });
         const wrong = "on" in ask ? await comments.set(userId, page, ask) : ""; return wrong ? reply(event, 400, { error: wrong }) : reply(event, 200, { commenters: await comments.show(userId, page) });
@@ -156,7 +174,7 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
       if (ask.action === "week") { if (!await planning(userId)) return reply(event, 403, { error: "The post plan isn't open yet." }); const page = await pageOf(userId, app); if (!page || page.house) return reply(event, 409, { error: page ? "Sigmund runs DanzStak's own Page from Admin." : "Connect your Facebook Page first.", ...(page ? {} : { reconnect: true }) }); return await week.handle(event, userId, app, page, (path, options = {}) => graph(path, { app, token: page.token, ...options }), ask, body.language); }
       if (POST_ACTIONS.includes(ask.action)) { const page = await pageOf(userId, app); return page ? await posts(event, userId, app, page, ask, body.language) : reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }); }
       return reply(event, 400, { error: "Unknown action." });
-    } catch (error) { log("facebook failed", { action: ["week", "answer", "commenters", "look", "apply", "undo", "pick", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
+    } catch (error) { log("facebook failed", { action: ["week", "answer", "commenters", "look", "apply", "undo", "pick", "sure", "status", ...POST_ACTIONS].includes(ask.action) ? ask.action : "other", code: Number(error?.code) || 0 }); return error?.code === 190 ? reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true }) : reply(event, 502, { error: "Facebook didn't answer. Nothing more was changed. Try again." }); }
   }
   return { handle, instagram: instagram.run, comments: comments.run, ...(week ? { reminders: async options => await closed("en") ? 0 : week.run(options) } : {}), ...(ownPage ? { ownPage: ownPage.run, ownPageDesk: ownPage.handle } : {}) };
 }

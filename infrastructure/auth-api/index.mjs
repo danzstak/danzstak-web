@@ -1065,6 +1065,7 @@ const facebook = createFacebook({
     audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); }
   },
   write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) }),
+  acts: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).filter(Boolean),
   // For the Page's About: the published EPK's own address, the booking email only when the EPK shows it to everyone, and the act's links, DanzStak's first.
   contact: async (userId, id) => {
     const epkId = epkIdOf(id); if (!epkId) return null;

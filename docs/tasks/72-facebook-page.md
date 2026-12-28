@@ -85,3 +85,12 @@ Owner: "when other users use sigmund for their socials sigmund needs to find out
 - Posts and the clean-up are written in it. The facts-only rules stay. DanzStak's own Page keeps Sigmund's voice.
 - Disconnect, Forget everything and Delete my account take it.
 - Needs the Auth API deploy and extension 2.2.0.
+
+## Part 6: whose Page is it (28 Dec 2026)
+
+Owner, with a picture of DanzStak's Page showing a band's bio: "sigmund i think is getting me and danzstak mixed up". The band's account was connected to DanzStak's Page, and its makeover put the band's words and four posts there. Nothing in the software compared the names.
+
+- A Page whose name has none of the member's press kits' names in it is asked about once: "Is this the right Page?" Until the member says yes, nothing is read for him, planned, changed or scheduled there (`whose` in `facebook-connect.mjs`: makeover, week of posts, free posts). Taking back, moving, deleting and disconnecting always work. No press kit: nothing to compare. The owner's own DanzStak Page is never asked about.
+- The makeover names the Page above the list and on its button.
+- Take back is kept for each Page by itself, so connecting another Page doesn't lose it. What Facebook refuses stays for another try, and a post still there is given with its address.
+- Disconnect deletes it, as the Privacy page says, so the first tap says so and offers Take back.
