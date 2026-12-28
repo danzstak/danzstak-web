@@ -86,19 +86,33 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     const state = randomId() + randomId(); await store.put(userId, STATE_KEY, { state: hash(state), until: clock() + TEN_MINUTES, ...(event.queryStringParameters?.instagram === "1" ? { instagram: true } : {}) });
     return go(`${DIALOG}?${new URLSearchParams({ client_id: app.appId, redirect_uri: CALLBACK, state, response_type: "code", scope: [...SCOPES, ...(event.queryStringParameters?.instagram === "1" ? IG_SCOPES : []), ...(event.queryStringParameters?.messages === "1" ? [MESSAGE_SCOPE] : [])].join(","), auth_type: "rerequest" })}`);
   }
+  // A Page that a business owns can be missing from that list although the member ticked it (Meta since v17, unless the app may manage the whole business, which
+  // Sigmund never asks for). The sign-in itself says which Pages were ticked; those are read one by one. What can't be read stays out; only numbers are logged.
+  async function ticked(app, token, listed) {
+    try {
+      const { data } = await graph("/debug_token", { app, token: `${app.appId}|${app.appSecret}`, params: { input_token: token } }), scopes = Array.isArray(data?.granular_scopes) ? data.granular_scopes : [];
+      const ids = [...new Set(scopes.filter(item => ["pages_show_list", "pages_manage_posts"].includes(item?.scope)).flatMap(item => Array.isArray(item.target_ids) ? item.target_ids : []).map(String))].filter(id => /^\d{1,30}$/.test(id) && !listed.some(page => page?.id === id)).slice(0, 10);
+      const more = (await Promise.all(ids.map(id => graph(`/${id}`, { app, token, params: { fields: "id,name,access_token" } }).catch(() => null)))).filter(page => page?.access_token);
+      log("facebook pages", { listed: listed.length, ticked: ids.length, read: more.length }); return more;
+    } catch (error) { log("facebook pages not checked", { code: Number(error?.code) || 0 }); return []; }
+  }
   async function callback(event) {
     const said = event.queryStringParameters || {}, userId = await authenticate(event), back = how => go(`${HOME}?facebook=${how}`); if (!userId) return back("signin");
     const asked = await store.take(userId, STATE_KEY), app = await keys(userId); if (!app || !asked || asked.until < clock() || !said.state || hash(said.state) !== asked.state) return back("failed"); if (said.error || !said.code) return back("cancelled");
     try {
       const first = await graph("/oauth/access_token", { params: { client_id: app.appId, redirect_uri: CALLBACK, client_secret: app.appSecret, code: said.code } });
       const long = await graph("/oauth/access_token", { params: { grant_type: "fb_exchange_token", client_id: app.appId, client_secret: app.appSecret, fb_exchange_token: first.access_token } });
-      const { data = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } });
+      const { data: listed = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } }), data = [...listed, ...await ticked(app, long.access_token, listed)];
       // Private messages only when Facebook itself says they were allowed.
       const allowed = (await graph("/me/permissions", { app, token: long.access_token }).catch(() => ({}))).data, talks = Array.isArray(allowed) && allowed.some(item => item?.permission === MESSAGE_SCOPE && item.status === "granted");
       const old = await store.get(userId, PAGE_KEY), pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}), ...(talks && (!Array.isArray(page.tasks) || page.tasks.includes("MESSAGING")) ? { messages: true } : {}), ...(old?.id === page.id && old.sure ? { sure: true } : {}) }));
       if (!pages.length) return back("nopage"); await store.take(userId, PLAN_KEY); await store.take(userId, POSTS_KEY);
       // The person's own key is dropped here: only the chosen Page's is kept.
       if (pages.length === 1) { await store.put(userId, PAGE_KEY, pages[0]); return back("connected"); }
+      // One login runs several Pages (owner 28 Dec 2026: "it should now that this is sigmund for the eroticon account"): the one that carries this band's name is
+      // taken without asking. The owner's own account runs DanzStak's Page beside others, so there he asks.
+      const names = await isOwner(userId) ? [] : (await acts(userId).catch(() => [])).map(plain).filter(Boolean), own = pages.filter(page => names.includes(plain(page.name)));
+      if (own.length === 1) { await store.put(userId, PAGE_KEY, own[0]); return back("connected"); }
       await store.put(userId, PAGE_KEY, { choices: pages, until: clock() + TEN_MINUTES }); return back("pick");
     } catch (error) { log("facebook not connected", { code: Number(error?.code) || 0 }); return back("failed"); }
   }
