@@ -14,5 +14,5 @@ fn main() {
         println!("cargo:rerun-if-changed=../../../assets/{name}");
     }
     println!("cargo:rerun-if-env-changed=SIGMUND_API");
-    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&["shown", "pair", "stop", "start", "setup"]))).expect("tauri build");
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&["shown", "pair", "stop", "start", "startup", "setup"]))).expect("tauri build");
 }

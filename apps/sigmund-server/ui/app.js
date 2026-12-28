@@ -1,5 +1,5 @@
 "use strict";
-// The laptop's window. It shows what the app says and passes on four things: a code, Stop, Start and the band's answers while he is set up. The key never comes here.
+// The laptop's window. It shows what the app says and passes on five things: a code, Stop, Start, "start me with Windows" and the band's answers while he is set up. The key never comes here.
 (() => {
   const { t, el, button, time, list, look, lang, setup } = window.sigmundServer, invoke = window.__TAURI__.core.invoke, main = document.getElementById("main"), moon = document.getElementById("look");
   document.documentElement.lang = lang; look(); moon.setAttribute("aria-label", t("light")); moon.addEventListener("click", () => look(true));
@@ -27,6 +27,8 @@
     else if (state === "waiting") box.append(el("h1", "", t("waitTitle")), el("p", "srv-line", t("waitLine")), stop());
     else box.append(line("srv-dot--on", t("onSince", { time: at })), el("h1", "", t("onTitle")), el("p", "srv-line", t(state === "closed" ? "closedLine" : now.setup?.done ? "setLine" : "onLine")), stop());
     if (now.band) box.append(el("p", "srv-small", t("pairedWith", { band: now.band })));
+    // Windows won't bring him back after a restart: said plainly, with the one button that puts it right. He never changes it on his own.
+    if (!now.starts) { const note = el("p", "srv-warn", t("startOff")); note.setAttribute("role", "status"); box.append(note, press("startOn", "srv-btn--quiet", "startup")); }
     const plan = el("section", "srv-plan"); if (now.setup?.done) plan.append(el("h2", "", t("plan")), setup.planList(now.setup.plan)); main.replaceChildren(box, plan, el("h2", "", t("did")), list(now.list));
   }
   function draw(now, problem) {

@@ -112,19 +112,59 @@ pub fn random() -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// He comes back by himself after a restart: one line for the person who is signed in, never for the whole laptop, with the path in quotes.
+/// What Windows is told to add when it starts him, so he can tell a restart from a person opening him. Versions before 0.2.1 said --quiet.
+pub const BY_WINDOWS: [&str; 2] = ["--with-windows", "--quiet"];
+
+/// He comes back by himself after a restart: one line for the person who is signed in, never for the whole laptop, with the path in quotes. The installer
+/// writes the same line (hooks.nsh); `starts_with_windows` says whether it is there.
+#[cfg(windows)]
+const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+/// Where Windows keeps the switch from Settings, Startup apps. An odd first byte is off; nothing there is on.
+#[cfg(windows)]
+const SWITCH: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+#[cfg(windows)]
+const NAME: &str = "Sigmund Server";
+
+#[cfg(windows)]
+fn start_line() -> Option<String> {
+    std::env::current_exe().ok().map(|exe| format!("\"{}\" {}", exe.display(), BY_WINDOWS[0]))
+}
+
 #[cfg(windows)]
 pub fn start_with_windows(on: bool) {
-    let Ok(run) = windows_registry::CURRENT_USER.create(r"Software\Microsoft\Windows\CurrentVersion\Run") else { return };
+    let Ok(run) = windows_registry::CURRENT_USER.create(RUN) else { return };
     if !on {
-        let _ = run.remove_value("Sigmund Server");
-    } else if let Ok(exe) = std::env::current_exe() {
-        let _ = run.set_string("Sigmund Server", format!("\"{}\" --quiet", exe.display()));
+        let _ = run.remove_value(NAME);
+    } else if let Some(line) = start_line() {
+        let _ = run.set_string(NAME, line);
     }
 }
 
 #[cfg(not(windows))]
 pub fn start_with_windows(_: bool) {}
+
+/// Read back, never assumed: the line is there, it is this app, and the switch isn't off.
+#[cfg(windows)]
+pub fn starts_with_windows() -> bool {
+    use windows_registry::CURRENT_USER;
+    let line = CURRENT_USER.open(RUN).and_then(|run| run.get_string(NAME)).unwrap_or_default();
+    let off = CURRENT_USER.open(SWITCH).and_then(|switch| switch.get_value(NAME)).is_ok_and(|value| value.first().is_some_and(|first| first & 1 == 1));
+    !off && start_line().is_some_and(|own| own.eq_ignore_ascii_case(&line))
+}
+
+#[cfg(not(windows))]
+pub fn starts_with_windows() -> bool {
+    true
+}
+
+/// Somebody pressed "Start me with Windows": the line and the switch, both. Never done without that press, as the switch may be off on purpose.
+pub fn switch_on() {
+    #[cfg(windows)]
+    if let Ok(switch) = windows_registry::CURRENT_USER.options().read().write().open(SWITCH) {
+        let _ = switch.remove_value(NAME);
+    }
+    start_with_windows(true);
+}
 
 /// While he works the laptop doesn't fall asleep; the screen may. Asked for from one thread, the only way Windows counts it.
 #[cfg(windows)]

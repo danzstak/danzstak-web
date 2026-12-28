@@ -5,10 +5,10 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
 (async () => {
   const M = await import("./infrastructure/auth-api/sigmund-machine.mjs"), L = await import("./infrastructure/auth-api/lockdown.mjs");
   const BAND = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222", BOSS = "33333333-3333-4333-8333-333333333333";
-  let now = Date.parse("2026-12-28T20:00:00Z"), level = 0; const table = require("./apps/sigmund-server/test/stand-in.cjs")(), { rows, db, commands } = table, audits = [], logs = [];
+  let now = Date.parse("2026-12-28T20:00:00Z"), level = 0; const table = require("./apps/sigmund-server/test/stand-in.cjs")(), { rows, db, commands } = table, audits = [], logs = [], quiet = [];
   const site = "https://danzstak.com", service = M.createSigmundMachine({
     store: M.createMachineStore({ db, commands, tableName: "T" }), authenticate: async event => event.who || null, isOwner: async who => who === BOSS, isOpen: who => who === BAND,
-    bandName: async () => "Wrecking Hymn", lockdownLevel: async () => level, corsHeaders: () => ({}), allowedOrigin: origin => origin === site, audit: async line => { audits.push(line); }, clock: () => now, log: (...line) => logs.push(line)
+    bandName: async () => "Wrecking Hymn", lockdownLevel: async () => level, corsHeaders: () => ({}), allowedOrigin: origin => origin === site, audit: async line => { audits.push(line); }, quiet: async (...what) => { quiet.push(what); }, clock: () => now, log: (...line) => logs.push(line)
   });
   const out = answer => answer && { status: answer.statusCode, ...JSON.parse(answer.body) };
   const phone = async (body, { who = BAND, origin = site } = {}) => out(await service.handle({ who, headers: { origin }, body: body && JSON.stringify(body) }, body ? "POST" : "GET", "/machine"));
@@ -34,7 +34,9 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
   assert.deepEqual([(await beat()).on, (await beat()).work], [true, false]); await M.createMachineStore({ db, commands, tableName: "T" }).put(BAND, M.MACHINE_KEYS.setup, { step: 9, doneAt: "2026-12-28T20:00:00Z" });
   let got = await beat(); assert.deepEqual([got.on, got.work, got.held, got.next, got.band], [true, true, false, M.BEAT_S, "Wrecking Hymn"]); assert.equal((await phone()).state, "on");
   for (const key of ["", "x", `${token}x`, token.replace(/.$/, last => last === "A" ? "B" : "A"), `sgm1.${Buffer.from(OTHER).toString("base64url")}.${"A".repeat(43)}`, `${token}.more`]) assert.equal((await beat({}, key)).status, 401);
-  now += M.OFFLINE_MS; assert.equal((await phone()).state, "offline"); await beat();
+  now += M.CHECKING_MS; assert.deepEqual([(await phone()).state, (await phone()).on], ["checking", true], "two calls missed"); now += M.OFFLINE_MS - M.CHECKING_MS; assert.equal((await phone()).state, "offline"); await beat();
+  // On, and nothing heard for ten minutes: told, with the moment he was last heard, which is what keeps it to once. A laptop that is stopped may be off.
+  const heard = (await phone()).seenAt; await service.look(); assert.equal(quiet.length, 0); now += M.QUIET_MS + 1000; await service.look(); assert.deepEqual(quiet, [[BAND, heard]]); await phone({ action: "stop" }); await service.look(); assert.equal(quiet.length, 1); await phone({ action: "start", rev: (await phone()).rev }); await beat();
 
   // Stop from the phone: "stopping" until the laptop has heard it. An old Start can't undo it.
   const old = (await phone()).rev; seen = await phone({ action: "stop" }); assert.deepEqual([seen.state, seen.by], ["stopping", "phone"]); got = await beat(); assert.deepEqual([got.on, got.work], [false, false]); assert.equal((await phone()).state, "stopped");
@@ -46,6 +48,8 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
   // Stop on the laptop, kept while there was no internet and told later, beats an "on" from the server.
   await phone({ action: "start", rev: (await phone()).rev }); got = await beat({ stop: true }); assert.deepEqual([got.on, got.work, got.by], [false, false, "laptop"]); assert.deepEqual([(await phone()).state, (await phone()).by], ["stopped", "laptop"]);
   assert.equal((await beat({ start: got.rev })).work, true); const count = (await kinds()).length; assert.equal((await beat({ boot: "boot-0002" })).work, true); assert.deepEqual([(await kinds())[0], (await kinds()).length], ["back", count + 1]); await beat({ boot: "boot-0002" }); assert.equal((await kinds()).length, count + 1);
+
+  await beat({ boot: "boot-0003", how: "hand" }); assert.equal((await kinds())[0], "opened"); await beat({ boot: "boot-0002", how: "windows" }); assert.equal((await kinds())[0], "back");
 
   // The lockdown switch: Stop works, nothing goes out at 2, and at 3 nobody starts or pairs.
   for (const [method, path] of [["POST", "/machine"], ["POST", "/machine/beat"]]) assert.equal(L.lockdownBlocks(3, method, path), ""); assert.equal(L.lockdownBlocks(3, "POST", "/machines"), "readonly");

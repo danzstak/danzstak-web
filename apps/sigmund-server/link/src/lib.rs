@@ -108,6 +108,8 @@ pub struct Link {
     kept: Kept,
     boot: String,
     version: String,
+    /// Windows started him, or a person did: DanzStak's list tells the two apart.
+    by_windows: bool,
     answer: Option<Answer>,
     heard: Option<Instant>,
     start: Option<u64>,
@@ -117,9 +119,9 @@ pub struct Link {
 }
 
 impl Link {
-    pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str) -> Self {
+    pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str, by_windows: bool) -> Self {
         let (key, kept) = (vault.get(), disk.load());
-        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0 }
+        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0 }
     }
 
     pub fn paired(&self) -> bool {
@@ -155,7 +157,7 @@ impl Link {
 
     pub fn ask(&mut self) -> Option<Ask> {
         let key = self.key.clone()?;
-        let mut body = json!({ "version": self.version, "boot": self.boot });
+        let mut body = json!({ "version": self.version, "boot": self.boot, "how": if self.by_windows { "windows" } else { "hand" } });
         if self.kept.stop {
             body["stop"] = json!(true);
         } else if let Some(rev) = self.start {
@@ -306,7 +308,7 @@ mod tests {
         }
     }
     fn link(b: &Box1) -> Link {
-        Link::new(Box::new(b.clone()), Box::new(b.clone()), "boot-0001", "0.1.0")
+        Link::new(Box::new(b.clone()), Box::new(b.clone()), "boot-0001", "0.1.0", true)
     }
     fn says(on: bool, rev: u64) -> Option<(u16, Value)> {
         Some((200, json!({ "band": "B", "on": on, "work": on, "rev": rev, "next": 10, "list": [] })))

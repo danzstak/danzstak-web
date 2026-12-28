@@ -7,7 +7,7 @@ const base = "https://review.danzstak.test", output = path.resolve("docs/screens
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 require(path.resolve("assets/sigmund-server-words.js")); const WORDS = globalThis.sigmundServer.WORDS;
-const ago = seconds => new Date(Date.now() - seconds * 1000).toISOString(), list = ["back", "stop_phone", "start_laptop", "paired"].map((kind, n) => ({ kind, at: ago(600 * (n + 1)) }));
+const ago = seconds => new Date(Date.now() - seconds * 1000).toISOString(), list = ["opened", "back", "stop_phone", "start_laptop", "paired"].map((kind, n) => ({ kind, at: ago(600 * (n + 1)) }));
 const NONE = { state: "none", band: "The Very Long Band Name Collective", laptop: "", list: [] }, ON = { state: "on", band: NONE.band, laptop: "BACKSTAGE-LAPTOP-01", at: ago(900), by: "phone", on: true, rev: 4, seenAt: ago(5), closed: false, list };
 const serve = (route, file) => fs.existsSync(file) && !fs.statSync(file).isDirectory() ? route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: "" });
 
@@ -36,10 +36,10 @@ async function phone(browser, width, lang) {
   const next = async (now, text) => { state = now; await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await has(text); await fits(page, `${label} ${text}`); };
   await page.goto(`${base}/sigmund-server.html`); await has(say("newTitle")); await fits(page, label); await shot("new");
   await tap(say("getCode")); await has("K7MP-4RWX"); await fits(page, `${label} code`); await shot("code");
-  await next(ON, say("onLine")); await shot("on"); assert.equal(await page.textContent("#srvBand"), say("for", { band: ON.band })); assert.equal(await page.locator(".srv-list li").count(), 4);
+  await next(ON, say("onLine")); await shot("on"); assert.equal(await page.textContent("#srvBand"), say("for", { band: ON.band })); assert.equal(await page.locator(".srv-list li").count(), 5);
   await tap(say("stop")); await has(say("stoppingLine")); await fits(page, `${label} stopping`);
   await next({ ...state, state: "stopped" }, say("stopLine")); await shot("stopped"); await tap(say("start")); await has(say("onLine"));
-  await next({ ...ON, state: "offline", seenAt: ago(900) }, say("offPhone")); await shot("offline"); await next({ ...ON, state: "offline", on: false, seenAt: ago(900) }, say("noAnswer"));
+  await next({ ...ON, state: "checking", seenAt: ago(30) }, say("checkLine")); await shot("checking"); await next({ ...ON, state: "offline", seenAt: ago(900) }, say("offPhone")); await shot("offline"); await next({ ...ON, state: "offline", on: false, seenAt: ago(900) }, say("noAnswer"));
   await next({ ...ON, closed: true }, say("closedLine")); await next({ ...ON, state: "held", by: "himself" }, say("heldLine")); await shot("held"); assert.equal(await page.getByRole("button", { name: say("start"), exact: true }).count(), 0, `${label}: only DanzStak lifts it`);
   await next({ ...ON, rev: 9 }, say("onLine")); const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor); await tap(say("light")); assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), before, `${label}: day and night`); await shot("other-light");
   await tap(say("remove")); assert.equal(posts.filter(one => one.action === "remove").length, 0, `${label}: one tap removes nothing`); await tap(say("removeAgain")); await has(say("newTitle"));
@@ -56,8 +56,8 @@ async function phone(browser, width, lang) {
 async function laptop(browser, width, lang) {
   const say = key => WORDS[lang][key], label = `laptop ${width}px ${lang}`, errors = [], context = await browser.newContext({ viewport: { width, height: 700 }, serviceWorkers: "block" });
   await context.addInitScript(code => {
-    try { localStorage.setItem("danzstak_language", code); } catch {} window.asked = []; window.now = { state: "pair", band: "", by: "", at: "", list: [], removed: false }; window.said = "code";
-    window.__TAURI__ = { core: { invoke: async (name, given) => { if (name !== "shown") window.asked.push([name, given?.code || ""]); if (name === "pair") return window.said; if (name === "stop") window.now = { ...window.now, state: "stopped", by: "laptop" }; if (name === "start") window.now = { ...window.now, state: "on" }; return window.now; } } };
+    try { localStorage.setItem("danzstak_language", code); } catch {} window.asked = []; window.now = { state: "pair", band: "", by: "", at: "", list: [], removed: false, starts: true }; window.said = "code";
+    window.__TAURI__ = { core: { invoke: async (name, given) => { if (name !== "shown") window.asked.push([name, given?.code || ""]); if (name === "pair") return window.said; if (name === "stop") window.now = { ...window.now, state: "stopped", by: "laptop" }; if (name === "start") window.now = { ...window.now, state: "on" }; if (name === "startup") window.now = { ...window.now, starts: true }; return window.now; } } };
   }, lang);
   const ui = path.resolve("apps/sigmund-server/ui"); await context.route("**/*", route => { const name = decodeURIComponent(new URL(route.request().url()).pathname), file = path.join(ui, name === "/" ? "index.html" : name); return serve(route, /^\/(fonts\/|sigmund-server)/.test(name) ? path.resolve("assets", `.${name}`) : file); });
   const page = await context.newPage(); page.on("pageerror", error => errors.push(error.message)); await page.goto(`${base}/`);
@@ -66,8 +66,9 @@ async function laptop(browser, width, lang) {
   await has(say("pairTitle")); await fits(page, label); await page.fill("#code", "k7mp-4rwx"); await shot("pair"); await press("pair"); await has(say("wrong")); assert.equal(await page.inputValue("#code"), "k7mp-4rwx", `${label}: what they typed stays`);
   for (const [answer, key] of [["signal", "noNet"], ["vault", "noVault"], ["closed", "closedNow"]]) { await page.evaluate(value => { window.said = value; }, answer); await press("pair"); await has(say(key)); }
   await be({ state: "on", band: "Demo Band", at: ago(600), list }, "onLine"); await shot("on"); await press("stop"); await has(say("stopLine")); await shot("stopped"); await press("start"); await has(say("onLine"));
+  await be({ starts: false }, "startOff"); await shot("not-at-start"); await press("startOn"); await page.locator("#main", { hasText: say("startOff") }).waitFor({ state: "detached", timeout: 8000 });
   await be({ state: "waiting" }, "waitLine"); await be({ state: "offline" }, "offLaptop"); await shot("offline"); await be({ state: "closed" }, "closedLine"); await be({ state: "held", by: "himself" }, "heldLine"); await shot("held"); assert.equal(await page.locator("#main button").count(), 0, `${label}: only DanzStak lifts it`);
-  await be({ state: "pair", band: "", removed: true, list: [] }, "removed"); assert.deepEqual(await page.evaluate(() => window.asked.map(one => one[0])), ["pair", "pair", "pair", "pair", "stop", "start"]); assert.deepEqual(errors, [], label); await context.close();
+  await be({ state: "pair", band: "", removed: true, list: [] }, "removed"); assert.deepEqual(await page.evaluate(() => window.asked.map(one => one[0])), ["pair", "pair", "pair", "pair", "stop", "start", "startup"]); assert.deepEqual(errors, [], label); await context.close();
 }
 (async () => {
   fs.mkdirSync(output, { recursive: true }); const browser = await launch(), langs = ["en", "it", "fr", "es"];

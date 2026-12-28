@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "window",
-  "description": "The window can do five things and nothing else: look, pair, stop, start and answer the questions while he is set up.",
+  "description": "The window can do six things and nothing else: look, pair, stop, start, be set to start with Windows and answer the questions while he is set up.",
   "windows": ["main"],
-  "permissions": ["allow-shown", "allow-pair", "allow-stop", "allow-start", "allow-setup"]
+  "permissions": ["allow-shown", "allow-pair", "allow-stop", "allow-start", "allow-startup", "allow-setup"]
 }
