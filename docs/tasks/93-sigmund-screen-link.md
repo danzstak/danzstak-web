@@ -35,3 +35,14 @@ Before part 1: does WebView2 capture without its "choose what to share" box each
 - Social sites stay on their official connections; he doesn't click through them.
 - The owner's own test: he types "yo mofo wzup" and gets a real answer that knows what is going on, never a fixed hello.
 - First job that shows it: a flyer made on the laptop from the band's own photo, while the talk stays open.
+
+## 3. His own tools on the laptop
+Owner, 28 Dec 2026: "sigmund server can install gfx software to use on the machine", "sigmund needs these type of control of the server side".
+- He installs what a job needs, by himself, from a fixed list: GIMP and Inkscape (pictures, flyers), ImageMagick (sizes, formats), FFmpeg (clips), Audacity (sound), LibreOffice (documents), Tesseract (reading scans), Google Fonts.
+- Each from its maker's own site or package, a fixed version, its checksum checked before it runs. Free and openly licensed only; never cracked. A program that isn't on the list needs a yes from the band and from DanzStak.
+- He runs them himself, without the screen where they allow it, on files in Sigmund's own folder. The band's originals are never changed; he works on copies.
+- He says what he installs and why, it is in "Everything he did", and Stop ends the work. Removing Sigmund offers to remove them too.
+- No open command line: a chat, an email, a page or a file can never make the laptop run something. He picks from set jobs, and the app checks each one.
+- Windows asks at the laptop before a program that needs administrator rights; versions that install without it come first.
+
+Order: (a) one tool, one job: a flyer from the band's own photo; (b) the screen link, parts 1 to 3; (c) the rest of the list, one job at a time.
