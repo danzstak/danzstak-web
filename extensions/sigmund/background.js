@@ -4,7 +4,9 @@
 importScripts("agreed.js", "list.js", "facts.js", "desk.js");
 const FROM = { "track-list": /^https:\/\/danzstak\.com\/setlists\.html([?#]|$)/, act: /^https:\/\/danzstak\.com\/(epk|booking)\.html([?#]|$)/, release: /^https:\/\/danzstak\.com\/signal(\.html)?([?#]|$)/, royalty: /^https:\/\/danzstak\.com\/royalties\.html([?#]|$)/, message: /^https:\/\/danzstak\.com\/social\.html([?#]|$)/, makeover: /^https:\/\/danzstak\.com\/facebook-page\.html([?#]|$)/ };
 const welcome = () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
-chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === "install") void welcome(); });
+chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => { if (reason === "install") void welcome(); else if (reason === "update" && previousVersion && previousVersion !== chrome.runtime.getManifest().version) void chrome.storage.session.set({ updated: true }); });
+// A new version is here. Chrome puts it in once he is idle, never while his window, his side panel or an answer is open; update.js says it is ready.
+chrome.runtime.onUpdateAvailable.addListener(({ version }) => { void chrome.storage.session.set({ update: version }); });
 async function take(message, from) {
   if (!await sigmundAgreed.has()) { if (Object.values(FROM).some(page => page.test(from))) await welcome(); return { ok: false, reason: "consent" }; }
   const page = Object.hasOwn(FROM, message?.type) ? FROM[message.type] : null;

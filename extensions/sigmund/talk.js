@@ -31,6 +31,7 @@ void (async () => {
   async function ask(question) {
     const text = question.trim(); if (!text || busy()) return; input.value = "";
     if (here.form.test(text)) { await say(text, "Here you go. It's just below."); show("form"); return; } // his tool on this page: no question used
+    if (sigmundUpdate.asked(text)) { await say(text, await sigmundUpdate.said()); return; } // about his own version: no question used either
     void chrome.runtime.sendMessage({ type: "talk", question: text, language: WORDS[language] ? language : "en" }).catch(() => {});
   }
   form.addEventListener("submit", event => { event.preventDefault(); void ask(input.value); }); input.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); void ask(input.value); } });
