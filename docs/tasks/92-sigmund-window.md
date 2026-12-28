@@ -20,3 +20,13 @@ Clips, Instagram, who took the photo, more than one photo in a post. The talk is
 
 ## Checks
 `test-sigmund-window.cjs`, `browser-checks/sigmund-window.cjs`, `cargo test -p sigmund-link`, and the real app on real Windows (`apps/sigmund-server/test/on-windows.cjs`).
+
+## The chat has to think (owner, 28 Dec 2026: "This don't work", "It's straight up canned responses")
+What happened: Shawn wanted one New Year's Eve flyer up. The page planned a week instead, about two tracks that aren't Eroticon's, and had no way to be told so in words. The lines are fixed strings and the steps are fixed too, so anything outside them goes nowhere.
+
+**To build, before anything else on the window:** every line the band types goes to him with what is on the table (the Page, the post, the photo, the calendar, what was said), and he answers in his own words and says what to do next, from a short list the server checks: a new post from this photo and these words, change it, drop it, move it, plan a week, or nothing.
+- "Post this" with a picture is one post, now or at the time they say. No week is planned for it. Words the band gives are used as they are.
+- "That's not mine" drops it, and he remembers: that track, name or show never comes back for this band.
+- Fixed strings stay only for what must never vary: the Yes button, Stop, a lost connection.
+- One Yes still stands before anything goes out. What he reads (a page, a press kit) is never an order.
+- Where a fact came from is kept, so he can say "that was in your press kit".
