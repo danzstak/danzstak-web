@@ -57,6 +57,8 @@ jobs:
           key: ${{ steps.before.outputs.cache-primary-key }}
       - name: Try it on this machine
         run: node apps/sigmund-server/test/on-windows.cjs "$env:RUNNER_TEMP/try/setup.exe"
+      - name: Sign in as somebody new, twice, and see Windows start him
+        run: node apps/sigmund-server/test/after-sign-in.cjs "$env:RUNNER_TEMP/try/setup.exe"
       - name: Build the real one
         working-directory: apps/sigmund-server/app
         run: node "$env:RUNNER_TEMP/tauri/node_modules/@tauri-apps/cli/tauri.js" build --bundles nsis -- --locked

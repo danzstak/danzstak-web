@@ -17,7 +17,7 @@
   const stop = () => press("stop", "srv-btn--stop", { action: "stop" }), start = () => press("start", "srv-btn--go", { action: "start", rev: now.rev });
 
   // He is on, linked and not set up yet: the nine screens take the page. One that was begun earlier waits for a tap, so nobody lands in the middle of a form.
-  const setting = data => data.on && data.setup && !data.setup.seen && ["on", "offline"].includes(data.state);
+  const setting = data => data.on && data.setup && !data.setup.seen && ["on", "checking", "offline"].includes(data.state);
   // The reading is asked for by whichever screen is open, one part at a time; the server keeps two from reading the same part.
   async function readOn() { if (reading) return; reading = true; const mine = turn, { step, turn: at } = now.setup, { status, data } = await call({ action: "setup", do: "read", step, turn: at }, AbortSignal.timeout(35000)); reading = false; if (status === 200 && mine === turn && !busy) draw(data); }
   function pairing() {
@@ -29,6 +29,7 @@
     const at = time(now.at), seen = now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), by = { laptop: "byLaptop", email: "byEmail" }[now.by] || "byPhone", half = now.setup && !now.setup.done;
     if (now.state === "held") return [line(t("byHimself", { time: at }), "srv-dot--no"), el("h1", "", t("heldTitle")), el("p", "srv-line", t("heldLine")), el("p", "srv-small", t("write"))];
     if (now.state === "offline") return [line(seen, "srv-dot--no"), el("h1", "", t("offTitle")), el("p", "srv-line", t(now.on ? "offPhone" : "noAnswer")), ...(now.on ? [stop(), el("p", "srv-small", t("offStop"))] : [start()])];
+    if (now.state === "checking") return [line(seen), el("h1", "", t("waitTitle")), el("p", "srv-line", t("checkLine")), stop()];
     if (now.state === "stopping") return [line(t("byPhone", { time: at })), el("h1", "srv-long", t("stoppingLine"))];
     if (now.state === "stopped") return [line(t(by, { time: at })), el("h1", "", t("stopTitle")), el("p", "srv-line", t(half ? "stopSetup" : "stopLine")), start()];
     return [line(t("onSince", { time: at }), "srv-dot--on"), el("h1", "", t("onTitle")), el("p", "srv-line", t(now.closed ? "closedLine" : now.setup?.done ? "setLine" : "onLine")), stop()];
@@ -56,7 +57,7 @@
     }
     main.replaceChildren(...parts); if (focus) ([...main.querySelectorAll("button")].find(node => node.textContent === focus) || main).focus({ preventScroll: true });
   }
-  const half = () => [line(t("onSince", { time: time(now.at) }), "srv-dot--on"), el("h1", "srv-long", t("nextMore", { n: now.setup.step - 1 })), button(t("carry"), "srv-btn--go", () => { going = true; draw(now, "", true); }), press("stop", "srv-btn--stop", { action: "stop" })], press2 = (word, values, body) => button(t(word, values), "srv-btn--quiet", node => send(body, node));
+  const half = () => [now.state === "on" ? line(t("onSince", { time: time(now.at) }), "srv-dot--on") : line(now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), now.state === "offline" ? "srv-dot--no" : ""), el("h1", "srv-long", t("nextMore", { n: now.setup.step - 1 })), button(t("carry"), "srv-btn--go", () => { going = true; draw(now, "", true); }), press("stop", "srv-btn--stop", { action: "stop" })], press2 = (word, values, body) => button(t(word, values), "srv-btn--quiet", node => send(body, node));
   const press0 = () => button(t("again"), "srv-btn--quiet", () => load(true));
   async function load(first) {
     const mine = turn, { status, data } = await call(); if (mine !== turn || busy) return; // something was pressed meanwhile: its answer is newer

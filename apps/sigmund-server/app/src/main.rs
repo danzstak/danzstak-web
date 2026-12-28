@@ -48,23 +48,42 @@ impl Sigmund {
 
 type App<'a> = State<'a, Arc<Sigmund>>;
 
-#[tauri::command]
-fn shown(app: App) -> Shown {
-    app.link().shown(Instant::now())
+/// What the window shows, and whether Windows will start him after a restart.
+#[derive(serde::Serialize)]
+struct Seen {
+    #[serde(flatten)]
+    link: Shown,
+    starts: bool,
+}
+
+fn seen(app: &App) -> Seen {
+    Seen { link: app.link().shown(Instant::now()), starts: laptop::starts_with_windows() }
 }
 
 #[tauri::command]
-fn stop(app: App) -> Shown {
+fn shown(app: App) -> Seen {
+    seen(&app)
+}
+
+#[tauri::command]
+fn stop(app: App) -> Seen {
     app.link().stop();
     app.hurry();
-    app.link().shown(Instant::now())
+    seen(&app)
 }
 
 #[tauri::command]
-fn start(app: App) -> Shown {
+fn start(app: App) -> Seen {
     app.link().start(Instant::now());
     app.hurry();
-    app.link().shown(Instant::now())
+    seen(&app)
+}
+
+/// "Start me with Windows", pressed in the window by a person.
+#[tauri::command]
+fn startup(app: App) -> Seen {
+    laptop::switch_on();
+    seen(&app)
 }
 
 #[tauri::command(async)]
@@ -101,7 +120,7 @@ fn setup(app: App, answer: Value) -> Value {
         };
         app.link().take(&ask, got, Instant::now());
     }
-    json!({ "now": app.link().shown(Instant::now()), "problem": problem })
+    json!({ "now": seen(&app), "problem": problem })
 }
 
 fn open(app: &AppHandle) {
@@ -113,9 +132,10 @@ fn open(app: &AppHandle) {
 }
 
 fn main() {
-    let link = Link::new(Box::new(Store), Box::new(File::new()), &laptop::random(), VERSION);
-    let sigmund = Arc::new(Sigmund { link: Mutex::new(link), now: Mutex::new(false), wake: Condvar::new(), api: Api::new() });
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let by_windows = args.iter().any(|arg| laptop::BY_WINDOWS.contains(&arg.as_str()));
+    let link = Link::new(Box::new(Store), Box::new(File::new()), &laptop::random(), VERSION, by_windows);
+    let sigmund = Arc::new(Sigmund { link: Mutex::new(link), now: Mutex::new(false), wake: Condvar::new(), api: Api::new() });
 
     // The uninstaller asks for this: tell DanzStak he stopped, then leave nothing on the laptop. No window.
     if args.iter().any(|arg| arg == "--forget") {
@@ -125,12 +145,15 @@ fn main() {
         laptop::start_with_windows(false);
         return;
     }
-    let quiet = args.iter().any(|arg| arg == "--quiet") && sigmund.link().paired();
+    // The installer set him to start with Windows. A line that is gone or points elsewhere is put right at every start; the switch in Windows' settings is left alone.
+    if sigmund.link().paired() {
+        laptop::start_with_windows(true);
+    }
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open(app)))
         .manage(sigmund.clone())
-        .invoke_handler(tauri::generate_handler![shown, pair, stop, start, setup])
+        .invoke_handler(tauri::generate_handler![shown, pair, stop, start, startup, setup])
         .setup(move |app| {
             let words = laptop::tray_words();
             let menu = MenuBuilder::new(app).text("open", words[0]).text("stop", words[1]).separator().text("quit", words[2]).build()?;
@@ -147,10 +170,10 @@ fn main() {
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
             }
-            tray.build(app)?;
-            if !quiet {
-                open(app.handle());
-            }
+            // Right after signing in Windows may not have its icons by the clock yet. He works without one, and opening him again shows the window.
+            let _ = tray.build(app);
+            // Also when Windows started him: the laptop is his, and nobody should have to guess whether he came back.
+            open(app.handle());
             std::thread::spawn(move || {
                 let mut was = false;
                 loop {
