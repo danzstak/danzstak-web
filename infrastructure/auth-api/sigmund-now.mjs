@@ -19,6 +19,9 @@ export const asksForNumbers = question => OFFICE.test(String(question || "")) &&
 const HIMSELF = [/\b(?:extension|chrome (?:web )?store|web store|estensione|extensi[oó]n)\b[^?]{0,60}\b(?:live|out|up|ready|approved|published|available|version|down|gone|attiva|disponibile|pubblicata|versione|disponible|publi[eé]e|publicada|versi[oó]n)\b/i, /\b(?:live|out|up|approved|published|version|versione|versi[oó]n)\b[^?]{0,60}\b(?:extension|chrome (?:web )?store|web store|estensione|extensi[oó]n)\b/i];
 const HIS_SERVER = /\b(?:server update|site locked|locked down|lockdown|security check|what(?:'s| is) going on with (?:you|sigmund)|are you (?:ok|live|up to date|updated)|last (?:server )?update|waiting for my approve|to[- ]?dos? for me)\b/i;
 export const asksAboutHimself = question => HIMSELF.some(pattern => pattern.test(String(question || "")));
+// His app on the band's own laptop. Without the name Sigmund, only when the laptop is linked to him ("is my laptop linked to you?"), not any laptop.
+const LAPTOP = "(?:laptop|portatile|ordinateur|port[aá]til)", MACHINE_ASK = [/\bsigmund['’]?s?[ -]?server\b/i, new RegExp(`\\bsigmund\\b.*\\b${LAPTOP}|\\b${LAPTOP}\\b.*\\bsigmund\\b`, "i"), new RegExp(`\\b(?:are you|you're|sei|sul mio|es-tu|tu es|est[aá]s)\\b.{0,30}\\b${LAPTOP}|\\blinked you\\b|\\b${LAPTOP}\\b.{0,30}\\b(?:linked|paired|collegat\\w*|reli[eé]\\w*|conectad\\w*)\\b.{0,12}\\b(?:you|a te|toi|vous|contigo)\\b`, "i")];
+export const asksHisLaptop = question => MACHINE_ASK.some(pattern => pattern.test(String(question || "")));
 export const asksHisServer = question => HIS_SERVER.test(String(question || ""));
 
 // What members got, newest first. Kept by hand when something goes live: a line here is a promise that it works.

@@ -28,6 +28,8 @@ const SAYS = {
   reports: { en: "Members' reports waiting for you: {n}.", it: "Segnalazioni dei membri in attesa: {n}.", fr: "Signalements de membres en attente : {n}.", es: "Avisos de miembros que te esperan: {n}." },
   safety: { en: "Pictures or videos held for you to check: {n}.", it: "Foto o video in attesa del tuo controllo: {n}.", fr: "Photos ou vidéos à vérifier : {n}.", es: "Fotos o videos que tienes que revisar: {n}." },
   page_comments: { en: "Comments on DanzStak's Facebook Page that need you: {n}.", it: "Commenti sulla Pagina Facebook di DanzStak che aspettano te: {n}.", fr: "Commentaires sur la Page Facebook de DanzStak qui t'attendent : {n}.", es: "Comentarios en la Página de Facebook de DanzStak que te necesitan: {n}." },
+  not_band: { en: "A band says I'm not theirs. I've stopped. Look at Admin.", it: "Una band dice che non sono suo. Mi sono fermato. Guarda Admin.", fr: "Un groupe dit que je ne suis pas à lui. J'ai arrêté. Regarde Admin.", es: "Una banda dice que no soy suyo. Me detuve. Mira Admin." },
+  band_stop: { en: "A band wrote back \"stop\". I've stopped. Look at Admin.", it: "Una band ha risposto \"stop\". Mi sono fermato. Guarda Admin.", fr: "Un groupe a répondu « stop ». J'ai arrêté. Regarde Admin.", es: "Una banda respondió \"stop\". Me detuve. Mira Admin." },
   tickets: { en: "Support tickets waiting: {n}.", it: "Richieste di assistenza in attesa: {n}.", fr: "Demandes d'aide en attente : {n}.", es: "Solicitudes de ayuda pendientes: {n}." }
 };
 export const surroundingKinds = Object.keys(SAYS);

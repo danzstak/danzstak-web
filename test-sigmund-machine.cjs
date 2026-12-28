@@ -30,6 +30,8 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
   let seen = await phone(); assert.deepEqual([seen.state, seen.laptop, seen.on], ["offline", "STAGE-LAPTOP b", true]); assert.ok(!JSON.stringify(seen).includes("print"));
 
   // On. The laptop's word to work is good only from this answer.
+  // Never before the band has set him up (test-sigmund-setup.cjs).
+  assert.deepEqual([(await beat()).on, (await beat()).work], [true, false]); await M.createMachineStore({ db, commands, tableName: "T" }).put(BAND, M.MACHINE_KEYS.setup, { step: 9, doneAt: "2026-12-28T20:00:00Z" });
   let got = await beat(); assert.deepEqual([got.on, got.work, got.held, got.next, got.band], [true, true, false, M.BEAT_S, "Wrecking Hymn"]); assert.equal((await phone()).state, "on");
   for (const key of ["", "x", `${token}x`, token.replace(/.$/, last => last === "A" ? "B" : "A"), `sgm1.${Buffer.from(OTHER).toString("base64url")}.${"A".repeat(43)}`, `${token}.more`]) assert.equal((await beat({}, key)).status, 401);
   now += M.OFFLINE_MS; assert.equal((await phone()).state, "offline"); await beat();

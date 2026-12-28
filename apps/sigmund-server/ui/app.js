@@ -1,9 +1,12 @@
 "use strict";
-// The laptop's window. It shows what the app says and passes on three things: a code, Stop and Start. The key never comes here.
+// The laptop's window. It shows what the app says and passes on four things: a code, Stop, Start and the band's answers while he is set up. The key never comes here.
 (() => {
-  const { t, el, button, time, list, look, lang } = window.sigmundServer, invoke = window.__TAURI__.core.invoke, main = document.getElementById("main"), moon = document.getElementById("look");
+  const { t, el, button, time, list, look, lang, setup } = window.sigmundServer, invoke = window.__TAURI__.core.invoke, main = document.getElementById("main"), moon = document.getElementById("look");
   document.documentElement.lang = lang; look(); moon.setAttribute("aria-label", t("light")); moon.addEventListener("click", () => look(true));
-  let drawn = "", busy = false;
+  const nine = document.createElement("section"); let drawn = "", busy = false, reading = false;
+  // An answer to one of the nine screens. The app hands it to DanzStak with the key; what comes back is the screen that follows.
+  const tell = async answer => { const got = await invoke("setup", { answer }); draw(got.now, got.problem ? t(`e_${got.problem}`) || t(got.problem === "SIGNAL" ? "noNet" : got.problem === "LOCKDOWN" ? "closedNow" : got.problem === "CHANGED" ? "changed" : "failed") : ""); };
+  async function readOn({ step, turn }) { if (reading) return; reading = true; try { const got = await invoke("setup", { answer: { do: "read", step, turn } }); if (!busy) draw(got.now); } catch { /* the next look asks again */ } reading = false; }
 
   function pairing(now) {
     const form = el("form"), label = el("label", "srv-field", t("code")), input = el("input"), wrong = el("p", "srv-warn"), go = el("button", "srv-btn srv-btn--go", t("pair")); wrong.setAttribute("role", "alert"); go.type = "submit";
@@ -17,17 +20,22 @@
   }
   function working(now) {
     const state = now.state, at = time(now.at), line = (kind, text) => el("p", `srv-mono srv-dot ${kind}`.trim(), text), box = el("section", "srv-now"), press = (word, kind, act) => button(t(word), kind, async node => { node.disabled = true; try { draw(await invoke(act)); } catch { node.disabled = false; } });
-    const stop = () => press("stop", "srv-btn--stop", "stop"), start = () => press("start", "srv-btn--go", "start"), by = now.by === "phone" ? "byPhone" : now.by === "himself" ? "byHimself" : at ? "byLaptop" : "byLaptopNow";
+    const stop = () => press("stop", "srv-btn--stop", "stop"), start = () => press("start", "srv-btn--go", "start"), half = now.setup && !now.setup.done, by = now.by === "phone" ? "byPhone" : now.by === "email" ? "byEmail" : now.by === "himself" ? "byHimself" : at ? "byLaptop" : "byLaptopNow";
     if (state === "held") box.append(line("srv-dot--no", t("byHimself", { time: at })), el("h1", "", t("heldTitle")), el("p", "srv-line", t("heldLine")), el("p", "srv-small", t("write")));
-    else if (state === "stopped") box.append(line("", t(by, { time: at })), el("h1", "", t("stopTitle")), el("p", "srv-line", t("stopLine")), start());
+    else if (state === "stopped") box.append(line("", t(by, { time: at })), el("h1", "", t("stopTitle")), el("p", "srv-line", t(half ? "stopSetup" : "stopLine")), start());
     else if (state === "offline") box.append(el("h1", "", t("offTitle")), el("p", "srv-line", t("offLaptop")), stop());
     else if (state === "waiting") box.append(el("h1", "", t("waitTitle")), el("p", "srv-line", t("waitLine")), stop());
-    else box.append(line("srv-dot--on", t("onSince", { time: at })), el("h1", "", t("onTitle")), el("p", "srv-line", t(state === "closed" ? "closedLine" : "onLine")), stop());
+    else box.append(line("srv-dot--on", t("onSince", { time: at })), el("h1", "", t("onTitle")), el("p", "srv-line", t(state === "closed" ? "closedLine" : now.setup?.done ? "setLine" : "onLine")), stop());
     if (now.band) box.append(el("p", "srv-small", t("pairedWith", { band: now.band })));
-    main.replaceChildren(box, el("h2", "", t("did")), list(now.list));
+    const plan = el("section", "srv-plan"); if (now.setup?.done) plan.append(el("h2", "", t("plan")), setup.planList(now.setup.plan)); main.replaceChildren(box, plan, el("h2", "", t("did")), list(now.list));
   }
-  function draw(now) {
-    const seen = JSON.stringify(now); if (seen === drawn) return; drawn = seen; document.getElementById("band").textContent = now.band;
+  function draw(now, problem) {
+    document.getElementById("band").textContent = now.band;
+    if (now.state === "on" && now.setup && !now.setup.seen) {
+      if (!nine.isConnected) { main.replaceChildren(nine); drawn = ""; } setup.show(nine, now.setup, { phone: false, problem, send: tell, stop: async () => draw(await invoke("stop")) });
+      if (now.setup.step === 3 && !now.setup.ready) void readOn(now.setup); return;
+    }
+    const seen = JSON.stringify(now); if (seen === drawn) return; drawn = seen;
     const held = document.activeElement?.className || ""; if (now.state === "pair") pairing(now); else { working(now); if (/srv-btn/.test(held)) main.querySelector(".srv-now .srv-btn")?.focus(); }
   }
   async function tick(once) { try { const now = await invoke("shown"); if (!busy) draw(now); } catch { /* the next look */ } if (once !== true) setTimeout(tick, 1000); }

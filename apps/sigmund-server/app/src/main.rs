@@ -1,10 +1,10 @@
-// Sigmund Server for Windows, step 2: the link and Stop (docs/tasks/88-sigmund-server-link.md). It calls DanzStak every few seconds and listens to nobody.
+// Sigmund Server for Windows: the link and Stop (docs/tasks/88-sigmund-server-link.md), and setting him up (89-sigmund-server-setup.md). It calls DanzStak every few seconds and listens to nobody.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod laptop;
 
 use laptop::{Api, File, Store};
-use serde_json::json;
+use serde_json::{json, Value};
 use sigmund_link::{clean_code, Link, Net, Paired, Shown};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -88,6 +88,22 @@ fn pair(app: App, code: String) -> &'static str {
     }
 }
 
+/// One answer from the band while he is set up. The key stays here; the window gets the next screen, or one word on what went wrong.
+#[tauri::command(async)]
+fn setup(app: App, answer: Value) -> Value {
+    let ask = app.link().tell(&answer);
+    let mut problem = String::new();
+    if let Some(ask) = ask {
+        let got = ask.send(&app.api);
+        problem = match &got {
+            None => "SIGNAL".into(),
+            Some((_, said)) => ["problem", "code"].iter().find_map(|word| said.get(word).and_then(Value::as_str)).unwrap_or_default().into(),
+        };
+        app.link().take(&ask, got, Instant::now());
+    }
+    json!({ "now": app.link().shown(Instant::now()), "problem": problem })
+}
+
 fn open(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -114,7 +130,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open(app)))
         .manage(sigmund.clone())
-        .invoke_handler(tauri::generate_handler![shown, pair, stop, start])
+        .invoke_handler(tauri::generate_handler![shown, pair, stop, start, setup])
         .setup(move |app| {
             let words = laptop::tray_words();
             let menu = MenuBuilder::new(app).text("open", words[0]).text("stop", words[1]).separator().text("quit", words[2]).build()?;

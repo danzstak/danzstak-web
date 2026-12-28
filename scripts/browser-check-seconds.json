@@ -26,6 +26,7 @@
   "ops-publicity.cjs": 16,
   "ops-sigmund-page.cjs": 20,
   "ops-sigmund-acts.cjs": 20,
+  "sigmund-server-setup.cjs": 45,
   "sigmund-server.cjs": 40,
   "ops-sigmund-profile.cjs": 18,
   "ops-safety.cjs": 39,
