@@ -47,6 +47,8 @@ Owner, 28 Dec 2026: "sigmund server can install gfx software to use on the machi
 
 ### Any environment a job needs
 Owner, 28 Dec 2026: "able to install any enviroment it needs to create the content on that machine".
+- Owner, later the same day: "Sigmund should have full access to a server side able to install py environments and such". Python comes first, because the band's own flyers need it (docs/tasks/95-sigmund-makes-the-media.md part 2b). Each kind of job gets its own Python environment inside Sigmund's folder, made with `uv` from a locked list, so one job can't break another or the band's own Python. A broken one is deleted and made again.
+- Looked at on the owner's laptop, 28 Dec 2026: Python 3.15.1, pip and uv 0.13.7 are there. The first flyer was made there with Python and Chrome. Another band's laptop may have none of these, so he brings his own.
 - Python, Node, a video or picture toolkit, fonts, a model that writes down speech: he works out what the job needs and sets it up himself, without asking the band each time.
 - Each environment stands on its own in Sigmund's folder, so one job can't break another and the band's own programs stay as they are. He can throw it away and build it again.
 - Where it comes from: the maker's own site or the official package lists (python.org, PyPI, npm, winget), a fixed version with its checksum. This widens the fixed list above: something new is added by DanzStak after a check on a test laptop, and then every Sigmund Server can use it. The band never waits on a setting.
