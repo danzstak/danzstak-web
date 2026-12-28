@@ -20,6 +20,8 @@ export const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_read_u
 // Asked only when the member taps Add Instagram: Facebook refuses the whole request when the app doesn't have one of them yet.
 export const IG_SCOPES = ["instagram_basic", "instagram_content_publish"];
 export const PAGE_KEY = "FACEBOOK#PAGE", STATE_KEY = "FACEBOOK#STATE", PLAN_KEY = "FACEBOOK#PLAN", UNDO_KEY = "FACEBOOK#UNDO";
+// Which DanzStak accounts were connected with the same Facebook login: one row an account, `U#<account>` -> { login }, a hash and never the login itself.
+export const LOGINS = "FACEBOOK#LOGINS";
 // DanzStak's own posts always show the logo (owner 2026-12-26: "on any ad on any post always use the logo"): this page's link card carries it.
 export { GIG_CARD };
 const TEN_MINUTES = 600000, HOUR = 3600000, DAY = 86400000, REMOVE_MOST = 20, WORDS = { about: INTRO_MOST, description: 2000, website: 200, email: 120, pinned: 2000, post1: 2000, post2: 2000, post3: 2000 }, LATER = { post1: 2, post2: 4, post3: 6 };
@@ -93,12 +95,26 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
   // A Page that a business owns can be missing from that list although the member ticked it (Meta since v17, unless the app may manage the whole business, which
   // Sigmund never asks for). The sign-in itself says which Pages were ticked; those are read one by one. What can't be read stays out; only numbers are logged.
   async function ticked(app, token, listed) {
+    let login = null; // null: Facebook didn't answer. "": it answered, but not whose.
     try {
-      const { data } = await graph("/debug_token", { app, token: `${app.appId}|${app.appSecret}`, params: { input_token: token } }), scopes = Array.isArray(data?.granular_scopes) ? data.granular_scopes : [];
+      const data = await tokenOf(app, token); login = loginOf(data); const scopes = Array.isArray(data?.granular_scopes) ? data.granular_scopes : [];
       const ids = [...new Set(scopes.filter(item => ["pages_show_list", "pages_manage_posts"].includes(item?.scope)).flatMap(item => Array.isArray(item.target_ids) ? item.target_ids : []).map(String))].filter(id => /^\d{1,30}$/.test(id) && !listed.some(page => page?.id === id)).slice(0, 10);
       const more = (await Promise.all(ids.map(id => graph(`/${id}`, { app, token, params: { fields: "id,name,access_token" } }).catch(() => null)))).filter(page => page?.access_token);
-      log("facebook pages", { listed: listed.length, ticked: ids.length, read: more.length }); return more;
-    } catch (error) { log("facebook pages not checked", { code: Number(error?.code) || 0 }); return []; }
+      log("facebook pages", { listed: listed.length, ticked: ids.length, read: more.length }); return { more, login };
+    } catch (error) { log("facebook pages not checked", { code: Number(error?.code) || 0 }); return { more: [], login }; }
+  }
+  const tokenOf = async (app, token) => (await graph("/debug_token", { app, token: `${app.appId}|${app.appSecret}`, params: { input_token: token } })).data, loginOf = data => /^\d{1,40}$/.test(String(data?.user_id ?? "")) ? hash(`login ${data.user_id}`) : "";
+  // One Facebook login, several acts (owner 28 Dec 2026: "Danzstak has it own business dashboard"; Eroticon hangs on the same login). A sign-in ends the keys the other
+  // accounts got from that login, so each of them gets its own Page's new key here. Only the Page it had already, only when it was ticked again. Gives back the names it didn't get.
+  async function renew(userId, app, login, usable, talks) {
+    const lost = [];
+    for (const { key, value } of await store.list(LOGINS, "U#")) {
+      const other = key.slice(2); if (value?.login !== login || other === userId) continue;
+      const { messages, ...kept } = await store.get(other, PAGE_KEY) || {}; if (!kept.token) continue;
+      const page = usable.find(item => item.id === kept.id); if (!page) { lost.push(kept.name); continue; }
+      await store.put(other, PAGE_KEY, { ...kept, token: seal(page.access_token, app.tokenKey, other), ...(messages && talks(page) ? { messages: true } : {}) });
+    }
+    return [...new Set(lost)].slice(0, 5);
   }
   async function callback(event) {
     const said = event.queryStringParameters || {}, userId = await authenticate(event), back = how => go(`${HOME}?facebook=${how}`); if (!userId) return back("signin");
@@ -110,11 +126,12 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
       // account"). Taking the permission back makes the next sign-in the first one again (Meta's reference, "Permissions", deleting). It ends every connection made with
       // that Facebook login, so it happens only after the button that says so, and what is kept here goes with it.
       if (asked.fresh) { await graph("/me/permissions", { method: "DELETE", app, token: long.access_token }); for (const key of [PAGE_KEY, PLAN_KEY, POSTS_KEY]) await store.take(userId, key); return go(await dialog(userId, app, { instagram: asked.instagram, messages: asked.messages })); }
-      const { data: listed = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } }), data = [...listed, ...await ticked(app, long.access_token, listed)];
+      const { data: listed = [] } = await graph("/me/accounts", { app, token: long.access_token, params: { fields: "id,name,access_token,tasks", limit: "50" } }), { more, login } = await ticked(app, long.access_token, listed), data = [...listed, ...more];
       // Private messages only when Facebook itself says they were allowed.
-      const allowed = (await graph("/me/permissions", { app, token: long.access_token }).catch(() => ({}))).data, talks = Array.isArray(allowed) && allowed.some(item => item?.permission === MESSAGE_SCOPE && item.status === "granted");
-      const old = await store.get(userId, PAGE_KEY), pages = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))).map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}), ...(talks && (!Array.isArray(page.tasks) || page.tasks.includes("MESSAGING")) ? { messages: true } : {}), ...(old?.id === page.id && old.sure ? { sure: true } : {}) }));
-      if (!pages.length) return back("nopage"); await store.take(userId, PLAN_KEY); await store.take(userId, POSTS_KEY);
+      const allowed = (await graph("/me/permissions", { app, token: long.access_token }).catch(() => ({}))).data, granted = Array.isArray(allowed) && allowed.some(item => item?.permission === MESSAGE_SCOPE && item.status === "granted"), talks = page => granted && (!Array.isArray(page.tasks) || page.tasks.includes("MESSAGING"));
+      const usable = data.filter(page => /^\d{1,30}$/.test(page?.id) && page.access_token && (!Array.isArray(page.tasks) || page.tasks.includes("CREATE_CONTENT"))), lost = login ? await renew(userId, app, login, usable, talks) : [];
+      const old = await store.get(userId, PAGE_KEY), pages = usable.map(page => ({ id: page.id, name: text(page.name).slice(0, 120), token: seal(page.access_token, app.tokenKey, userId), ...(asked.instagram || old?.id === page.id && (old.instagram || old.wanted) ? { wanted: true } : {}), ...(talks(page) ? { messages: true } : {}), ...(old?.id === page.id && old.sure ? { sure: true } : {}), ...(login === null ? {} : { login }), ...(lost.length ? { lost } : {}) }));
+      if (!pages.length) return back("nopage"); if (login) await store.put(LOGINS, `U#${userId}`, { login }); await store.take(userId, PLAN_KEY); await store.take(userId, POSTS_KEY);
       // The person's own key is dropped here: only the chosen Page's is kept.
       if (pages.length === 1) { await store.put(userId, PAGE_KEY, pages[0]); return back("connected"); }
       // One login runs several Pages (owner 28 Dec 2026: "it should now that this is sigmund for the eroticon account"): the one that carries this band's name is
@@ -129,8 +146,11 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     const kept = await store.get(userId, PAGE_KEY), voice = cleanVoice((await store.get(userId, VOICE_KEY))?.text), owner = await isOwner(userId); if (kept?.choices) return kept.until > clock() ? { available: true, choices: kept.choices.map(({ id, name }) => ({ id, name })), owner } : { available: true, owner };
     // The Instagram account linked to that Page, looked up until there is one.
     if (kept?.token && app && kept.wanted && !kept.instagram) { const page = await pageOf(userId, app), found = page && (await graph(`/${page.id}`, { app, token: page.token, params: { fields: "instagram_business_account{id,username}" } }).catch(error => { log("instagram not found", { code: Number(error?.code) || 0 }); return {}; })).instagram_business_account; if (/^\d{1,30}$/.test(found?.id || "")) { kept.instagram = { id: found.id, name: text(found.username).slice(0, 60) }; await store.put(userId, PAGE_KEY, kept); } }
-    const mine = kept?.token && app ? await pageOf(userId, app) : null, undo = await undoOf(userId, mine), check = await whose(userId, mine);
-    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name, ...(check ? { check } : {}), ...(houseName(kept.name) && owner ? { house: true } : voice ? { voice } : {}), ...(kept.instagram ? { instagram: { name: kept.instagram.name } } : owner ? { addInstagram: kept.wanted ? "unlinked" : "ask" } : {}), ...(!(houseName(kept.name) && owner) && await planning(userId) ? { week: true } : {}) } } : {}), ...(undo ? { undo: true } : {}), ...(mine ? await heldState(userId) : {}) };
+    const mine = kept?.token && app ? await pageOf(userId, app) : null;
+    // Connected before logins were kept: asked once, and only kept when Facebook says whose it is.
+    if (mine && kept.login === undefined) try { kept.login = loginOf(await tokenOf(app, mine.token)); log("facebook login", { known: Boolean(kept.login) }); await store.put(userId, PAGE_KEY, kept); if (kept.login) await store.put(LOGINS, `U#${userId}`, { login: kept.login }); } catch (error) { log("facebook login not read", { code: Number(error?.code) || 0 }); }
+    const undo = await undoOf(userId, mine), check = await whose(userId, mine);
+    return { available: true, owner, ...(kept?.token && app ? { page: { name: kept.name, ...(kept.lost?.length ? { lost: kept.lost } : {}), ...(check ? { check } : {}), ...(houseName(kept.name) && owner ? { house: true } : voice ? { voice } : {}), ...(kept.instagram ? { instagram: { name: kept.instagram.name } } : owner ? { addInstagram: kept.wanted ? "unlinked" : "ask" } : {}), ...(!(houseName(kept.name) && owner) && await planning(userId) ? { week: true } : {}) } } : {}), ...(undo ? { undo: true } : {}), ...(mine ? await heldState(userId) : {}) };
   }
   const heldState = async userId => { const [list, ask, still] = await Promise.all([held.list(userId), held.waiting(userId), stopped(userId)]); return { ...(list.length || ask ? { held: { list, ask: still ? 0 : ask } } : {}), ...(still ? { stopped: true } : {}) }; };
   async function look(event, userId, app, body, language) {
@@ -184,7 +204,7 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     if (method !== "POST" || path !== "/sigmund/chat") return null;
     let body; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } const ask = body?.facebook; if (!ask || typeof ask !== "object") return null;
     if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
-    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); await ownPage?.forget(userId); await week?.forget(userId); await held.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY, ...(await undosOf(userId)).map(item => item.key)]) await store.take(userId, key); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
+    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); await ownPage?.forget(userId); await week?.forget(userId); await held.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY, ...(await undosOf(userId)).map(item => item.key)]) await store.take(userId, key); await store.take(LOGINS, `U#${userId}`); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
     const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
     // Asked before anything is started, so a list of posts never stops halfway.
     const shut = ["apply", "undo", "schedule", "move"].includes(ask.action) || ask.action === "held" && ask.do === "back" || ask.action === "commenters" && ask.on === true || ask.action === "week" && ask.do === "yes" ? await closed(body.language) : ""; if (shut) return reply(event, 503, { error: shut, code: "LOCKDOWN" });

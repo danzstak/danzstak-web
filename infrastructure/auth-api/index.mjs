@@ -89,6 +89,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { SETTINGS_ID as SIGMUND_SETTINGS_ID, createSigmundTasks, securityAnswers, securitySummary } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { createTurnTest } from "./sigmund-turn-test.mjs";
 import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
 import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
@@ -107,6 +108,8 @@ import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDL
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
 import { createSigmundBench } from "./sigmund-bench.mjs";
+import { createNotOurs } from "./sigmund-turn.mjs";
+import { createSigmundFlyers } from "./sigmund-flyers.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
 import { NOTE_ROW, NOTE_TOKENS, noteTokenHash } from "./sigmund-note-core.mjs";
 import { NOTE_THANKS } from "./sigmund-setup.mjs";
@@ -166,6 +169,7 @@ import { createDuplicateMarks } from "./duplicate-marks.mjs";
 import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-keep.mjs";
+import { createSigmundFiles } from "./sigmund-files.mjs";
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
@@ -577,6 +581,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
+  notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
   ownDesk: sigmundDesk,
@@ -651,13 +656,13 @@ const selfTest = () => selfTestInstance ||= whenOpen(WORK_CLOSED, createSelfTest
   log: (message, details) => console.log(message, details)
 }));
 // His exam on another model (sigmund-model-test.mjs): only by a direct call to this function, never from the site.
-let modelTestInstance = null;
-const modelTest = () => modelTestInstance ||= whenOpen(WORK_CLOSED, createModelTest({
+const examObjects = { putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })), getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString() };
+const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
-  putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
-  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
-  log: (message, details) => console.log(message, details)
+  ...examObjects, log: (message, details) => console.log(message, details)
 }));
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), ...examObjects })); // his teacher's lines for the one door
+const modelTest = () => event => (event.turns ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
@@ -1036,12 +1041,23 @@ const sigmundMachine = createSigmundMachine({
   // The band answered the note. The owner is told, and "this isn't the band" is answered to the address the note went to, never to whoever wrote.
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
   posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
-  work: (userId, body) => sigmundBench(userId, body),
+  work: (userId, body, here) => sigmundBench(userId, body, here),
+  files: createSigmundFiles({
+    store: machineStore, randomId: () => randomUUID().replace(/-/g, ""), signPut: signedMediaPut, signGet: (key, seconds) => signedMediaUrl(key, seconds, { "response-content-type": "application/octet-stream" }),
+    keyOf: async (userId, id) => `users/${await mediaOwnerPrefixForUser(userId)}/laptop/sigmund/${id}`, drop: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+    head: async key => { try { return { size: Number((await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key }))).ContentLength || 0) }; } catch (error) { if (["NotFound", "NoSuchKey"].includes(error?.name)) return null; throw error; } }
+  }),
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)
 });
+const sigmundFlyers = createSigmundFlyers({
+  store: machineStore, plan: async userId => { const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }))).Item, saved = JSON.parse(item?.plan?.S || "{}"); return saved.artist?.name ? saved : { ...saved, artist: { name: await sigmundMachine.act(userId).then(({ band }) => band) } }; },
+  picture: async (userId, file, language) => { const got = file ? (await sigmundDocs().load(userId, [file], language)).files?.[0] : null; return got?.type?.startsWith("image/") && got.bytes.length < 4e6 ? got : null; }
+});
+const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
 const sigmundBench = createSigmundBench({
+  flyers: sigmundFlyers, notOurs,
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });
