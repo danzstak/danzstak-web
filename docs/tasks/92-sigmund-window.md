@@ -39,7 +39,7 @@ What happened: Shawn wanted one New Year's Eve flyer up. The page planned a week
 ### One door (owner, 28 Dec 2026: "figure out your crazy routing")
 **What was wrong.** What a band types went three ways. The posts page read it with fixed patterns and answered with fixed lines. The talk could answer but do nothing. The flyer had its own path, found by its own patterns. So the same words did different things on different pages.
 
-**Now, on the server:** `do: "turn"` (`sigmund-turn.mjs`, run by `sigmund-bench.mjs`). He reads every message with what is on the table and picks one step: post, change, time, drop, week, ask or talk. The jobs that were already there do it.
+**Now, on the server:** `do: "turn"` (`sigmund-turn.mjs`, run by `sigmund-bench.mjs`). He reads every message with what is on the table and picks one step: post, change, time, drop, week, ask or talk. The jobs that were already there do it. "yeah" typed under a post sends nothing: he says where to tap. Somebody who sounds done with everything is heard first and nothing on the table changes. A password in a line is taken out before the model sees it. "Post this to FB" and then the picture, or the picture first, comes to the same. `sigmund-turn-test.mjs` reads the teacher's lines twice each on the real model, by a direct call to the function only, and stops at $1.
 - The band's own words go up letter for letter; a copy that differs is thrown away and he writes instead.
 - A post only comes back to be looked at. `put`, after their Yes, is the one thing that sends.
 - "That's not ours" is kept (`FACEBOOK#NOTOURS`), and every sentence of a press kit naming it is left out before posts, weeks and Page words are written.

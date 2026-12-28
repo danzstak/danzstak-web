@@ -53,6 +53,20 @@ Owner, 28 Dec 2026: "Sigmund should act as the bands publists and hand the sched
 - Facebook holds a post at most 30 days ahead, so what lies later is kept on DanzStak and handed over in time.
 - To build, after the laptop's drawing and the question on the phone.
 
+### 2e. Set it and forget it
+
+Owner, 28 Dec 2026: "I would like to see this is like a set it and forget it", "set up like two three weeks worth of posts or a month or whatever and then they still use Facebook and their socials they're normal way", "a structured publicist ... for the band to know that it's really being taken care of".
+
+Plan, not built. Today he plans one week at a time and every post has its own Yes.
+
+- Said in the chat: "do the next month, 3 a week". He lays out two weeks up to a month, from the band's real shows, releases and photos. Facebook holds a planned post for 30 days at most, so a month is the longest he hands over at once.
+- The band looks through the whole plan, picture and words of each post, and changes any of them by saying so. Then one Yes for exactly the posts they saw. A post changed or added after that needs its own Yes.
+- After the Yes the posts wait at Facebook, so the laptop and the phone may be off.
+- The band keeps using their socials as they always did. Before each post he looks at the Page: if they posted about the same thing or on the same day, he moves his or leaves it out, and says so once.
+- He only comes to them when something changed: a show moved or was called off, a post failed, or the plan runs out in a week. Otherwise quiet.
+- A short line each week: what went up, what comes next. Stop takes everything back.
+- With nothing real to post he plans fewer, and says so.
+
 ## 3. "Post a video of my tour"
 - He finds the tour by its name in the band's booked shows on DanzStak and shows cities and dates in the chat. More than one match: he asks which. None: he says so and asks for the dates; he never fills one in.
 - "Right?" first, then he makes the video: an upright one of about 15 seconds, each city and date in turn, over the band's own photos from the folder.

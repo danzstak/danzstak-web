@@ -9,7 +9,7 @@
   // send(file, step): a file to the laptop's own Sigmund folder → { id } or { code }.
   function mount({ work, more, stop, open, send }) {
     const root = el("div", "dk dk--chat"), rail = el("div", "dk-rail"), notes = el("div", "dk-notes"), talk = el("section", "dk-talk"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), behind = el("section", "dk-behind-more");
-    let busy = false, gone = false, page = "", shot = null, post = null, card = null, shown = null, talked = [];
+    let busy = false, gone = false, page = "", shot = null, post = null, card = null, shown = null, waiting = "", talked = [];
     const halt = button(t("stop"), "dk-stop", () => stop()), other = button(t("w_more"), "dk-more", () => side(behind.hidden)); rail.append(notes, other, halt);
     lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); behind.hidden = true;
     const add = button("+", "dk-add", () => files.click()), go = el("button", "dk-go"), icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -33,7 +33,7 @@
       if (shot && post.picture) { const image = el("img"); image.src = shot.url; image.alt = t("w_photo"); shown.append(image); } head.append(el("b", "", page), el("span", "", `${place(post.where)} · ${post.at ? when(post.at) : t("c_soon")}`)); shown.append(head, el("p", "", post.text));
       if (!post.missing) acts.append(button(t("w_yes"), "dk-btn dk-btn--go", () => { if (!busy) void yes(); })); acts.append(button(t("c_leave"), "dk-btn", () => { if (!busy) { clear(); say(t("c_left")); } })); shown.append(acts); lines.append(shown); down();
     }
-    const clear = () => { post = null; shot = null; draw(); offer(); };
+    const clear = () => { post = null; shot = null; waiting = ""; draw(); offer(); };
     function show(next) { post = next; draw(); if (!post.missing) return offer(); say(t("c_noig")); offer([t("c_fb"), () => { post = { ...post, where: "facebook", missing: "" }; draw(); offer(); }, "is-go"]); }
     async function yes() {
       const sent = post, had = card; const got = await ask({ do: "put", plan: sent.plan, text: sent.text, at: sent.at, where: sent.where, picture: sent.picture }); if (gone) return; const { status, data } = got;
@@ -42,9 +42,10 @@
       if (status === 400 || status === 409 && data.code === "STOPPED") { say(wrong(got)); return; } clear(); say(t("f_unsure")); // no answer: nothing here can send it twice
     }
 
-    async function heard(text) {
+    async function heard(text, again = false) {
       const before = talked.slice(-6), job = { do: "turn", said: text, talk: before, ...(shot?.file ? { file: shot.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where } } : {}), ...(card ? { id: card.id, card: card.topic } : {}) };
-      say(text, true); offer(); const got = await ask(job); if (gone) return; const { status, data } = got; if (status !== 200) return say(wrong(got)); say(data.answer); if (data.late) say(t("c_late"));
+      if (!again) say(text, true); offer(); const got = await ask(job); if (gone) return; const { status, data } = got; if (status !== 200) return say(wrong(got)); if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late"));
+      if (data.next === "yes") { if (!post) return; if (post.missing) return show(post); draw(); return say(t("c_tap")); } // typing yes sends nothing: the button does
       if (data.next === "connect") { say(t("w_page")); offer([t("w_open"), open, "is-go"]); return; }
       if (data.post) return show({ ...data.post, missing: data.missing || "" });
       if (data.next === "time" && post) { post = { ...post, ...(data.at ? { at: data.at } : {}), ...(data.where ? { where: data.where } : {}) }; return show({ ...post, missing: data.missing || "" }); }
@@ -54,10 +55,11 @@
     }
     // A picture goes as it is: a flyer is never straightened or cut. With no words yet he asks what it is for.
     async function picture(file) {
-      if (busy || !file) return; const seen = /^image\//.test(file.type) ? await window.danzstakPhotoFix.look(file) : null; if (!seen) return say(t("w_cant")); const { canvas } = seen.paint({ fix: false, whole: true }), blob = await window.danzstakPhotoFix.file(canvas); seen.close(); if (!blob) return say(t("w_cant"));
+      while (busy && !gone) await new Promise(done => setTimeout(done, 200)); if (gone || !file) return; const seen = /^image\//.test(file.type) ? await window.danzstakPhotoFix.look(file) : null; if (!seen) return say(t("w_cant")); const { canvas } = seen.paint({ fix: false, whole: true }), blob = await window.danzstakPhotoFix.file(canvas); seen.close(); if (!blob) return say(t("w_cant"));
       const url = await new Promise(done => { const read = new FileReader(); read.onload = () => done(String(read.result)); read.onerror = () => done(""); read.readAsDataURL(blob); }), line = el("p", "is-me is-pic"), image = el("img"); image.src = url; image.alt = t("w_photo"); line.append(image); lines.append(line); down();
       const got = await ask({ do: "photo", data: url.split(",")[1] || "" }); if (gone) return; if (got.status !== 200 || !got.data.file) return say(wrong(got)); shot = { file: got.data.file, url }; if (post) { post = null; draw(); }
-      const words = box.value.trim(); if (words) { box.value = ""; return heard(words); } say(t("c_pic"));
+      const words = box.value.trim(), before = waiting; if (words) { box.value = ""; return heard(words); } if (before) return heard(before, true); // they said what it is for before they sent it
+      say(t("c_pic"));
     }
     form.addEventListener("submit", event => { event.preventDefault(); const text = box.value.trim(); if (busy || !text) return; if (!behind.hidden) side(false); box.value = ""; void heard(text); });
     // Anything they send goes to the laptop's Sigmund folder, one after the other, while the talk goes on. One picture is also the one they are talking about.

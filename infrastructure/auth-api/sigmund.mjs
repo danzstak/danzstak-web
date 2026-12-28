@@ -41,7 +41,7 @@ import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, checkPage, cleanNow, pageSchema, pageSystem } from "./sigmund-page.mjs";
 import { A_DAY, WEEK_SCHEMA, checkWeek, weekSystem } from "./sigmund-week.mjs";
-import { SAID_MOST, TURN_SCHEMA, checkTurn, names as naming, turnSystem, without } from "./sigmund-turn.mjs";
+import { CARE, SAID_MOST, TURN_SCHEMA, checkTurn, names as naming, turnSystem, without } from "./sigmund-turn.mjs";
 import { wordOffer, HOUSE_SUBJECTS, POSTS_SCHEMA, calendar, checkPosts, postsSystem, validZone } from "./sigmund-posts.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
@@ -776,14 +776,17 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // What the band typed, read before anything is done with it (sigmund-turn.mjs). Only sigmund-bench.mjs sends it here. It costs no question of its own unless he asks one back: the job or the answer after it does.
   async function oneTurn(event, userId, body, language, say, ai) {
-    const ask = body.turn, said = String(ask.said || "").trim(); if (!said) return reply(event, 400, { error: "Type something first." }); if (said.length > SAID_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
+    const ask = body.turn, said = hideSecrets(String(ask.said || "").trim()); if (!said) return reply(event, 400, { error: "Type something first." }); if (said.length > SAID_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
     if (!validZone(ask.zone)) return reply(event, 400, { error: "Unknown time zone." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true }); if (await asksLeft(userId) < 1) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
-    try {
-      const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`].join("\n"), talk = (Array.isArray(ask.talk) ? ask.talk : []).slice(-6).map(line => `${line?.me === true ? "Band" : "You"}: ${cleanNow(line?.text).slice(0, 300)}`).join("\n"), moment = clock();
-      const result = await ai.complete({ purpose: "write", system: turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
-      await addCost(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone }); if (!found) throw new Error("no turn"); if (found.next === "ask") await takeAsk(userId);
-      return reply(event, 200, found);
-    } catch (error) { log("sigmund turn not read", { reason: clean(error?.name || "error", 60) }); return reply(event, 502, { error: say.failed || say.off }); }
+    if (soundsInDanger(said)) return reply(event, 200, { ...CARE }); // before anything else, and without a model in between
+    try { return reply(event, 200, await readTurn(ask, said, language, ai, addCost, () => takeAsk(userId))); } catch (error) { log("sigmund turn not read", { reason: clean(error?.name || "error", 60) }); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+  // One message read. His test (sigmund-turn-test.mjs) comes in here too, with nobody's account.
+  async function readTurn(ask, said, language, ai, charge, counted = async () => {}) {
+    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`].join("\n"), talk = (Array.isArray(ask.talk) ? ask.talk : []).slice(-6).map(line => `${line?.me === true ? "Band" : "You"}: ${cleanNow(hideSecrets(line?.text)).slice(0, 300)}`).join("\n"), moment = clock();
+    const result = await ai.complete({ purpose: "write", system: turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
+    await charge(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone }); if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
+    return found;
   }
 
   // What the week's posts are about (sigmund-week.mjs). Only post-week.mjs sends it here; one question for the whole week.
@@ -960,8 +963,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const history = cleanHistory(stored || body.history);
     // A thanks, hello or goodbye on its own: his short reply, no model and no question spent (owner 21 Dec).
     const small = Array.isArray(body.files) && body.files.length ? null : smallTalk(question, { talking: history.length > 0 });
-    const live = small ? await banter({ question, history, timeZone: body.timeZone }) : null, danger = live?.kind === "danger"; // then it is no small talk: he answers in full
-    if (small && !danger) {
+    const live = small ? await banter({ question, history, timeZone: body.timeZone }) : null, worried = event.fromDesk === true && body.worried === true, danger = live?.kind === "danger"; // then it is no small talk: he answers in full
+    if (small && !danger && !worried) {
       const answer = live?.say || small.answer;
       if (memory) await memory.save(userId, question, answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
       return reply(event, 200, { answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
@@ -982,7 +985,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const room = await docs.take(userId, files.length, language);
       if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
     }
-    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger });
+    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger: danger || worried });
     if (out.status !== 200) {
       await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
       if (files.length) await docs.giveBack(userId, files.length);
@@ -1260,6 +1263,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
   handler.answer = answer;
+  handler.turn = async (ask, charge) => { const said = hideSecrets(String(ask.said || "").trim()); return soundsInDanger(said) ? { ...CARE } : readTurn(ask, said, "en", await resolve(llm), charge); }; // his turn test only
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
   handler.draft = draft;
   handler.resting = async () => !enabled || await spentToday() >= dailyCents;

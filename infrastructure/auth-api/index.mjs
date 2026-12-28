@@ -89,6 +89,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { SETTINGS_ID as SIGMUND_SETTINGS_ID, createSigmundTasks, securityAnswers, securitySummary } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { createTurnTest } from "./sigmund-turn-test.mjs";
 import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
 import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
@@ -655,13 +656,13 @@ const selfTest = () => selfTestInstance ||= whenOpen(WORK_CLOSED, createSelfTest
   log: (message, details) => console.log(message, details)
 }));
 // His exam on another model (sigmund-model-test.mjs): only by a direct call to this function, never from the site.
-let modelTestInstance = null;
-const modelTest = () => modelTestInstance ||= whenOpen(WORK_CLOSED, createModelTest({
+const examObjects = { putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })), getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString() };
+const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
-  putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
-  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
-  log: (message, details) => console.log(message, details)
+  ...examObjects, log: (message, details) => console.log(message, details)
 }));
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), ...examObjects })); // his teacher's lines for the one door
+const modelTest = () => event => (event.turns ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };

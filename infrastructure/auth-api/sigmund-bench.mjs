@@ -2,6 +2,7 @@
 // of posts, the same one the member has on DanzStak (post-week.mjs), and a talk with him. Nothing else: no other Facebook action has a way in from a laptop.
 //   POST /machine/work { do: show | set | next | who | write | picture | yes | back | made | skip | page | photo | say, ... }  (sigmund-machine.mjs lets it in)
 // Every rule of the week stays where it is: a photo first, one Yes for one post, Stop, the right Page. This only passes it on for the laptop's own band.
+import { HIDDEN, hideSecrets } from "./sigmund-safety.mjs";
 export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn"]);
 export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show"]); // may be asked while he is stopped or closed
 export const DOES = Object.freeze({ write: "wrote", yes: "posted", back: "took_back", put: "posted", drawn: "flyer" }), PHOTO_MOST = 3 * 1024 * 1024;
@@ -21,19 +22,20 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     }
     // One door for what they type (sigmund-turn.mjs): he reads it, then the job that was already there does it. A post comes back to be looked at; only put, after their Yes, sends it. Phone only.
     if (body.do === "turn") {
-      if (!here) return { status: 403, data: { code: "THERE" } }; const said = String(body.said || ""), file = String(body.file || ""), post = body.post && typeof body.post === "object" ? body.post : null, now = String(post?.text || "").slice(0, 1500);
+      if (!here) return { status: 403, data: { code: "THERE" } }; const said = hideSecrets(body.said), secret = HIDDEN.test(said) ? { secret: true } : {}, file = String(body.file || ""), post = body.post && typeof body.post === "object" ? body.post : null, now = String(post?.text || "").slice(0, 1500);
       const { data: state } = read(await facebook(ask({ facebook: { action: "status" } }))), page = state.page && !state.page.check ? String(state.page.name || "") : "";
       const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, card: String(body.card || ""), picture: Boolean(file), talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
+      if (turn.worried) return work(userId, { do: "say", question: said, zone: body.zone, language, worried: true }, here).then(({ status: code, data }) => ({ status: code, data: { next, worried: true, ...data } }));
       if (turn.names?.length && notOurs) await notOurs.add(userId, turn.names);
       if (next === "talk") return work(userId, { do: "say", question: said, zone: body.zone, language }, here).then(({ status: code, data }) => ({ status: code, data: { next, ...data } }));
       if (next === "drop") { if (!body.id) return { status: 200, data: { next, answer } }; const gone = await work(userId, { do: "skip", id: body.id, language }, here); return { status: gone.status, data: { next, answer, ...gone.data } }; }
-      if (next === "time") return { status: 200, data: post ? { next, answer, at: turn.at || "", where: turn.where || post.where || "", ...(["instagram", "both"].includes(turn.where || post.where) && !state.page?.instagram ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer } };
+      if (next === "time") return { status: 200, data: post ? { next, answer, ...secret, at: turn.at || "", where: turn.where || post.where || "", ...(["instagram", "both"].includes(turn.where || post.where) && !state.page?.instagram ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer } };
       if (next === "week") { if (!page) return { status: 200, data: { next: "connect", answer } }; const laid = await work(userId, { do: "set", said, who: "sigmund", point: "", zone: body.zone, language }, here); return laid.status === 400 ? { status: 200, data: { next: "week", answer } } : { status: laid.status, data: { ...laid.data, next, answer } }; }
-      if (!["post", "change"].includes(next)) return { status: 200, data: { next, answer } }; if (!page) return { status: 200, data: { next: "connect", answer } };
+      if (!["post", "change"].includes(next)) return { status: 200, data: { next: next === "yes" && !post ? "ask" : next, answer, ...secret } }; if (!page) return { status: 200, data: { next: "connect", answer, ...secret } };
       const want = ["One post.", file ? "It goes with this picture." : "Words only, no photo.", `What they typed: ${said}`, next === "change" && now ? `Your last words for it: ${now}\nChange them the way they say.` : "", "Use only what stands here and on the picture. Every day, place and phone number exactly as it stands there."].filter(Boolean).join("\n");
       const made = read(await facebook(ask({ facebook: { action: "plan", want, zone: body.zone, files: file ? [file] : [] } }))); if (made.status !== 200) return made; const one = made.data.posts?.[0];
       const place = turn.where || (next === "change" ? String(post?.where || "") : "") || "facebook", missing = place !== "facebook" && !state.page.instagram; // a place that isn't joined yet is said with the post, never after the Yes
-      return { status: 200, data: one ? { next, answer, post: { plan: made.data.plan, text: turn.words || one.text, picture: file ? 1 : 0, at: turn.at || (next === "change" ? String(post?.at || "") : ""), where: place }, ...(missing ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer: String(made.data.say || answer) } };
+      return { status: 200, data: one ? { next, answer, ...secret, post: { plan: made.data.plan, text: turn.words || one.text, picture: file ? 1 : 0, at: turn.at || (next === "change" ? String(post?.at || "") : ""), where: place }, ...(missing ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer: String(made.data.say || answer) } };
     }
     // The flyer of the next gig on the calendar (sigmund-flyers.mjs): the laptop draws it, the phone shows it and answers.
     if (["due", "drawn", "flyer-show", "flyer-no"].includes(body.do)) {
@@ -56,7 +58,7 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       return { status, data: one?.ok ? { at } : { stuck: true, ...(landed ? { at, missed } : {}), ...(data.plan ? { plan: data.plan } : {}) } };
     }
     // The owner's own numbers never go to a laptop: DanzStak's account talks to him on DanzStak.
-    if (body.do === "say") { if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat(ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone }))); return { status, data: { answer: String(data.answer || ""), ...(data.error ? { error: data.error } : {}) } }; }
+    if (body.do === "say") { if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat({ ...ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone, ...(here && body.worried === true ? { worried: true } : {}) }), ...(here && body.worried === true ? { fromDesk: true } : {}) })); return { status, data: { answer: String(data.answer || ""), ...(data.error ? { error: data.error } : {}) } }; }
     return { status: 400, data: { code: "BAD" } };
   };
 }
