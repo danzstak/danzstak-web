@@ -107,6 +107,7 @@ import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDL
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
 import { createSigmundBench } from "./sigmund-bench.mjs";
+import { createNotOurs } from "./sigmund-turn.mjs";
 import { createSigmundFlyers } from "./sigmund-flyers.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
 import { NOTE_ROW, NOTE_TOKENS, noteTokenHash } from "./sigmund-note-core.mjs";
@@ -578,6 +579,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
+  notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
   ownDesk: sigmundDesk,
@@ -1045,8 +1047,9 @@ const sigmundFlyers = createSigmundFlyers({
   store: machineStore, plan: async userId => { const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }))).Item, saved = JSON.parse(item?.plan?.S || "{}"); return saved.artist?.name ? saved : { ...saved, artist: { name: await sigmundMachine.act(userId).then(({ band }) => band) } }; },
   picture: async (userId, file, language) => { const got = file ? (await sigmundDocs().load(userId, [file], language)).files?.[0] : null; return got?.type?.startsWith("image/") && got.bytes.length < 4e6 ? got : null; }
 });
+const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
 const sigmundBench = createSigmundBench({
-  flyers: sigmundFlyers,
+  flyers: sigmundFlyers, notOurs,
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });

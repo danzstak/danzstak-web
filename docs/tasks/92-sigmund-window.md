@@ -35,3 +35,15 @@ What happened: Shawn wanted one New Year's Eve flyer up. The page planned a week
 - On DanzStak the band only talks. The week's form, the makeover's boxes and the setup's fields are filled by Sigmund from what they say, and stay there only for whoever wants to look or change by hand.
 - On other sites, where a form is a form, the extension fills it from the band's press kit and the chat, and asks in the chat for the one thing it can't know.
 - Unchanged: passwords, cards, ID, signatures, terms boxes and the last Send stay with the band, and Facebook is worked through Meta's own connection, never by clicking through its pages.
+
+### One door (owner, 28 Dec 2026: "figure out your crazy routing")
+**What was wrong.** What a band types went three ways. The posts page read it with fixed patterns and answered with fixed lines. The talk could answer but do nothing. The flyer had its own path, found by its own patterns. So the same words did different things on different pages.
+
+**Now, on the server:** `do: "turn"` (`sigmund-turn.mjs`, run by `sigmund-bench.mjs`). He reads every message with what is on the table and picks one step: post, change, time, drop, week, ask or talk. The jobs that were already there do it.
+- The band's own words go up letter for letter; a copy that differs is thrown away and he writes instead.
+- A post only comes back to be looked at. `put`, after their Yes, is the one thing that sends.
+- "That's not ours" is kept (`FACEBOOK#NOTOURS`), and every sentence of a press kit naming it is left out before posts, weeks and Page words are written.
+
+**Still to build:** the chat screen sends every line to this door, on the phone and in the laptop's window, and the posts page opens the chat instead of its form; the talk's own press-kit reading leaves out what isn't theirs too; the "connect" step for a missing Page or Instagram in one tap.
+
+**The message to pass** (owner, 28 Dec 2026, a flyer and one line: "Post this on Instagram for our nye27 gig secret location in Oakley", then "This is how a band will interact with the client server"). From that alone he must: take the picture as the post's, know it is New Year's Eve going into 2027, keep Oakley and the secret place as they stand, read the phone number off the flyer, put the gig on the calendar if it isn't there, show the post with one Yes, and put it on Instagram. If Instagram isn't joined he says so with the post ready and one button to join it, and the post waits.
