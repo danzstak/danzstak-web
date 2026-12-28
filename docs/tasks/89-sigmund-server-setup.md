@@ -37,3 +37,7 @@ Gmail for sending (hidden until Google's check has passed), YouTube, Threads and
 2. **First** the reply function (`scripts/configure-booking-replies.sh`; `deploy.yml` doesn't cover it). Before that an answer to the note would not be read, so the note must not go out.
 3. Then the Auth API.
 4. A new app for the laptop, 0.2.0. Then the teacher's test: a common band name, a band with no pages, and somebody who isn't in the band.
+
+## Before any outside band gets it (step 8 at the latest)
+
+A note that bounces must be seen. If the band never got it, "this isn't the band" can't protect them. He says so on screen and sends no pitches for that act until a person at DanzStak has looked. Today a bounce reaches only DanzStak's mail system, so the screen says the note was sent.
