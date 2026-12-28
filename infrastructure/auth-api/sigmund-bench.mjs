@@ -13,7 +13,7 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
   return async function work(userId, body, here = false) { // here: signed in on DanzStak itself, not a laptop's key
     const language = String(body.language || "en").slice(0, 2), ask = data => ({ ...as(userId), body: JSON.stringify({ ...data, language }) });
     if (WEEK_WORK.includes(body.do)) { const given = Object.fromEntries(GIVEN.filter(key => body[key] !== undefined).map(key => [key, body[key]])); return read(await facebook(ask({ facebook: { ...given, action: "week", do: body.do === "picture" ? "photo" : body.do } }))); }
-    if (body.do === "page") { const { status, data } = read(await facebook(ask({ facebook: { action: "status" } }))); return { status, data: { available: data.available === true, page: data.page ? { name: String(data.page.name || ""), week: data.page.week === true, ...(data.page.check ? { check: data.page.check } : {}) } : null } }; }
+    if (body.do === "page") { const { status, data } = read(await facebook(ask({ facebook: { action: "status" } }))); return { status, data: { available: data.available === true, page: data.page ? { name: String(data.page.name || ""), week: data.page.week === true, ...(data.page.instagram ? { instagram: true } : {}), ...(data.page.check ? { check: data.page.check } : {}) } : null } }; }
     if (body.do === "photo") {
       const bytes = typeof body.data === "string" && body.data.length <= PHOTO_MOST * 4 / 3 + 4 ? Buffer.from(body.data, "base64") : null; if (!bytes?.length || bytes.readUInt16BE(0) !== 0xffd8) return { status: 415, data: { code: "PHOTO" } };
       const { status, data } = await sign(userId, [{ type: "image/jpeg", size: bytes.length }], language), to = data.uploads?.[0]; if (status !== 200 || !to) return { status, data };
@@ -31,10 +31,13 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
         const want = ["One post to go with this finished flyer.", `On the flyer: ${said(body.facts, 500)}.`, `What they typed: ${said(body.said, 600)}`, body.change ? `Your last words for it: ${said(body.text, 1200)}\nChange them like this: ${said(body.change, 500)}` : "", "Use only what stands here. The day, the place and any phone number exactly as on the flyer."].filter(Boolean).join("\n");
         const { status, data } = read(await facebook(ask({ facebook: { action: "plan", want, zone: body.zone, files: [String(body.file || "")] } }))); if (status !== 200) return { status, data }; const post = data.posts?.[0]; return { status, data: post ? { plan: data.plan, text: post.text } : { say: String(data.say || "") } };
       }
-      const gig = flyers && body.id ? { id: String(body.id), zone: body.zone } : null; if (gig && !await flyers.ready(userId, gig)) return { status: 409, data: { code: "GONE" } };
-      const at = new Date(clock() + 12 * 60000).toISOString(), { status, data } = read(await facebook(ask({ facebook: { action: "schedule", plan: String(body.plan || ""), posts: [{ text: String(body.text || ""), at, picture: 1, where: "facebook" }] } }))); if (status !== 200) return { status, data };
-      if (flyers && (gig || body.gig) && data.done?.[0]?.ok) await (gig ? flyers.up(userId, gig) : flyers.made(userId, { key: String(body.gig), zone: body.zone })).catch(error => log("a flyer's mark wasn't kept", { reason: error?.name || "Error" })); // the post is up whatever happens here
-      return { status, data: data.done?.[0]?.ok ? { at } : { stuck: true, ...(data.plan ? { plan: data.plan } : {}) } };
+      const where = ["facebook", "instagram", "both"].includes(body.where) ? body.where : "facebook";
+      const gig = flyers && body.id ? { id: String(body.id), zone: body.zone, where } : null; if (gig && !await flyers.ready(userId, gig)) return { status: 409, data: { code: "GONE" } };
+      const at = new Date(clock() + 12 * 60000).toISOString(), { status, data } = read(await facebook(ask({ facebook: { action: "schedule", plan: String(body.plan || ""), posts: [{ text: String(body.text || ""), at, picture: 1, where }] } }))); if (status !== 200) return { status, data };
+      // Up in one place and not in the other still counts as up; what missed is said, and only that place is tried again.
+      const one = data.done?.[0], missed = one?.missed || "", landed = Boolean(one?.ok || where === "both" && ["facebook", "instagram"].includes(missed));
+      if (flyers && (gig || body.gig) && landed) await (gig ? flyers.up(userId, { ...gig, missed: one.ok ? "" : missed }) : flyers.made(userId, { key: String(body.gig), zone: body.zone })).catch(error => log("a flyer's mark wasn't kept", { reason: error?.name || "Error" })); // the post is up whatever happens here
+      return { status, data: one?.ok ? { at } : { stuck: true, ...(landed ? { at, missed } : {}), ...(data.plan ? { plan: data.plan } : {}) } };
     }
     // The owner's own numbers never go to a laptop: DanzStak's account talks to him on DanzStak.
     if (body.do === "say") { if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat(ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone }))); return { status, data: { answer: String(data.answer || ""), ...(data.error ? { error: data.error } : {}) } }; }

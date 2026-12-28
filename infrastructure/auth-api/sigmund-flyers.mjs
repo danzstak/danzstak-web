@@ -44,9 +44,10 @@ export function createSigmundFlyers({ store, plan, picture, clock = Date.now }) 
     },
     async no(userId, { id, zone }) { const { gigs, today } = await now(userId, zone), one = gigs.find(gig => gig.id === id); return one && await mark(userId, today, id, was => was?.state === "up" ? null : { state: "no", date: one.gig.date }) ? { status: 200, data: { flyer: shown((await now(userId, zone)).next) } } : gone; },
     // Only this server says a flyer is up, after the post itself went through.
-    ready: async (userId, { id, zone }) => (await now(userId, zone)).gigs.find(gig => gig.id === id)?.state === "ready",
+    // The one place that missed may be tried again, and no other.
+    async ready(userId, { id, zone, where }) { const one = (await now(userId, zone)).gigs.find(gig => gig.id === id); return one?.state === "ready" || one?.state === "up" && Boolean(one.missed) && one.missed === where; },
     // One asked for in the chat counts for its gig too, so he doesn't come with a second one.
     async made(userId, { key, zone }) { const { gigs, today } = await now(userId, zone), one = gigs.find(gig => gig.gig.key === key); if (one) await mark(userId, today, one.id, () => ({ state: "up", date: one.gig.date })); },
-    async up(userId, { id, zone }) { const { gigs, today } = await now(userId, zone), one = gigs.find(gig => gig.id === id); if (one) await mark(userId, today, id, () => ({ state: "up", date: one.gig.date })); }
+    async up(userId, { id, zone, missed = "" }) { const { gigs, today } = await now(userId, zone), one = gigs.find(gig => gig.id === id); if (one) await mark(userId, today, id, () => ({ state: "up", date: one.gig.date, ...(missed ? { missed } : {}) })); }
   };
 }

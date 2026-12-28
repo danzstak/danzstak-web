@@ -55,12 +55,14 @@
       chosen = index; const canvas = kit.draw(el("canvas"), index, shown(), art, size); sheet?.remove(); sheet = el("article", "dk-made"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", `${t("f_one", { n: index + 1 })}: ${words()}`); sheet.append(canvas); desk.put(sheet);
       if (post?.index !== index) { const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .9)), kept = blob && await desk.ask({ do: "photo", data: await desk.base64(blob) }, t("w_writing")); if (!kept?.file) { desk.offer(["again", () => take(index, change)], ["f_drop", drop]); return; } post = { index, file: kept.file, text: "", plan: "" }; }
       const got = await desk.ask({ do: "flyer", file: post.file, facts: words(), said: wants, ...(change ? { change, text: post.text } : {}) }, change ? t("w_changing") : ""); if (!got?.text) { if (got) desk.say(got.say || t("w_fail")); desk.offer(["again", () => take(index, change)], ["f_drop", drop]); return; }
-      Object.assign(post, { text: got.text, plan: got.plan }); show(); desk.say(t("f_ready", { page: desk.pageName() }));
+      Object.assign(post, { text: got.text, plan: got.plan }); show(); desk.say(t("f_ready"));
     }
     function show() { sheet.querySelector("p")?.remove(); sheet.append(el("p", "", post.text)); desk.put(sheet); desk.offer(["w_yes", yes, "is-go"], ["f_others", three], ["f_drop", drop]); }
-    async function yes() {
-      const got = await desk.ask({ do: "put", plan: post.plan, text: post.text, gig }, t("w_sending")); if (!got) { desk.offer(["w_yes", yes, "is-go"], ["f_drop", drop]); return; }
-      if (got.at) { desk.say(t("w_up", { time: desk.when(got.at) })); over(); return; } if (got.plan) { post.plan = got.plan; desk.say(t("w_fail")); desk.offer(["w_yes", yes, "is-go"], ["f_drop", drop]); return; } desk.say(t("f_unsure")); over();
+    // The Yes, then where it goes. Only places he can really post to are offered; with one there is nothing to ask.
+    function yes() { if (!desk.places().includes("instagram")) return put("facebook"); desk.say(t("f_places")); desk.offer(["f_both", () => put("both"), "is-go"], ["f_fb", () => put("facebook")], ["f_ig", () => put("instagram")], ["f_drop", drop]); }
+    async function put(where) {
+      const got = await desk.ask({ do: "put", plan: post.plan, text: post.text, gig, where }, t("w_sending")); if (!got) { desk.offer(["w_yes", yes, "is-go"], ["f_drop", drop]); return; }
+      if (got.missed) { const left = got.missed; desk.say(t("f_half", { up: t(left === "instagram" ? "f_fb" : "f_ig"), left: t(left === "instagram" ? "f_ig" : "f_fb") })); if (!got.plan) return over(); post.plan = got.plan; desk.offer(["again", () => put(left), "is-go"], ["f_drop", drop]); return; } if (got.at) { desk.say(t("f_up", { place: t({ facebook: "f_fb", instagram: "f_ig", both: "f_both" }[where]), time: desk.when(got.at) })); over(); return; } if (got.plan) { post.plan = got.plan; desk.say(t("w_fail")); desk.offer(["w_yes", yes, "is-go"], ["f_drop", drop]); return; } desk.say(t("f_unsure")); over();
     }
     const over = () => { facts = null; waits = ""; post = null; sheet = null; desk.done(); }, drop = () => { sheet?.remove(); over(); };
     // Their next words belong to the flyer while there is one: the thing he asked for, a fact that changes, or a wish for the words.

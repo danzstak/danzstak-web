@@ -38,6 +38,7 @@ Owner, 28 Dec 2026: "Sigmund should see the date on the calendar and make the fl
   - An open call the band saved on The Stage: there is no "we got it" yet, so it never reaches the calendar. To build: one button on the saved gig, "We got it", which asks for the day when the call's own words don't give one, puts the gig on the calendar as Confirmed (once, however often it is pressed) and so starts the flyer.
 - A confirmed gig in the coming four weeks gets a flyer without anybody asking, the soonest first, one at a time. Never an offer or a hold, and never the fee, the contact or a note on it.
 - The laptop asks what is due, draws it and hands it over. The phone shows it with the post's words: "Want this flyer?" Yes / No. Yes puts exactly that flyer and those words up; No leaves that gig alone.
+- After the Yes he asks where it goes (owner, same day: "Yes should trigger Sigmund to what platforms fb, insta, whatever"): Facebook, Instagram or both, and only what is connected. With one place there is nothing to ask. If one takes it and the other doesn't, he says which and tries only that one again. Another platform joins the list the day he can really post there through its official connection.
 - The gig changes (day, place, doors, tickets): the old flyer is dropped and drawn again. A gig already answered isn't asked about twice.
 - Built: the server side (`sigmund-flyers.mjs`). To build: the laptop's drawing, the question on the phone, the notice to the phone.
 
