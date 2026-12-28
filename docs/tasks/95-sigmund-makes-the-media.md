@@ -20,6 +20,16 @@ Status: plan. Nothing built.
 - He makes the flyer on the laptop from the band's art and those facts, and shows it with the post under it and the Page's name.
 - One Yes and it goes up. "Change it" changes the flyer or the words.
 
+### Drawn on the band's own machine, and every band's look different
+Owner, 28 Dec 2026: "The band should use their machine to make flyers", "So every bands flyers are different it comes from their band machine".
+- The phone asks, the band's laptop draws, the phone shows the result. The three layouts of the flyer page (`flyer-kit.js`) are the same for everybody, so they aren't used here.
+- Each band gets its own look, worked out once on the laptop from what is theirs: the colours of its art, its logo, its photos in the Sigmund folder, its kind of music and its older flyers. The look is kept on the laptop and used again, so the band's flyers belong together and don't look like another band's.
+- A new flyer still differs from the last one: another photo, another crop, another arrangement inside the same look.
+- The way: the phone's ask becomes a job for the laptop, picked up when it calls in; the laptop draws with its own window (no picture leaves it but the finished flyer) and hands it back; the phone shows it with the post's words and the Page's name. One Yes.
+- Owner, same day: "Whatever can be taken off AWS the better". Drawing, resizing, photo fixing, the band's look, its folder and its older flyers stay on the laptop. DanzStak passes on the ask and the one finished picture, and deletes its copy once the post is up.
+- The laptop off or asleep: he says so and keeps the ask until it is back. He never draws a plain one on the phone instead.
+- `sigmund-server-flyer.js` reads the words, asks for what is missing and waits for the Yes. It isn't loaded on any page until the laptop draws.
+
 ## 3. "Post a video of my tour"
 - He finds the tour by its name in the band's booked shows on DanzStak and shows cities and dates in the chat. More than one match: he asks which. None: he says so and asks for the dates; he never fills one in.
 - "Right?" first, then he makes the video: an upright one of about 15 seconds, each city and date in turn, over the band's own photos from the folder.
