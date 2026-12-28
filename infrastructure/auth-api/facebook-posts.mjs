@@ -28,11 +28,14 @@ export function createPosts({ instagram, offered = async () => "", store, graph,
     if (page.house) return reply(event, 400, { error: "This Page has Sigmund's own voice." }); if (typeof body.text !== "string" || body.text.length > VOICE_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
     const said = cleanVoice(body.text); if (said) await store.put(userId, VOICE_KEY, { text: said }); else await store.take(userId, VOICE_KEY); return reply(event, 200, { voice: said });
   }
+  // What his writing goes by: the Page's own words, its newest posts and what is already waiting.
+  async function seenOf(userId, page, call) {
+    const [now, feed, later] = await Promise.all([call(`/${page.id}`, { params: { fields: "about,description" } }), call(`/${page.id}/feed`, { params: { fields: "message,created_time,from", limit: "15" } }), all(userId, page, call)]), own = (Array.isArray(feed.data) ? feed.data : []).filter(post => post?.from?.id === page.id && text(post.message)).slice(0, 8);
+    return [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 1500) || "(empty)"}`, "Newest posts:", ...own.map(post => text(post.message).slice(0, 400)), "Already scheduled:", ...later.slice(0, 20).map(post => `${post.at}: ${post.text.slice(0, 120)}`)].join("\n").slice(0, 6000);
+  }
   async function plan(event, userId, page, call, body, language) {
     if (!validZone(body.zone)) return reply(event, 400, { error: "Unknown time zone." }); const keys = Array.isArray(body.files) ? body.files.slice(0, 3).map(String) : [], house = page.house === true;
-    const [now, feed, later] = await Promise.all([call(`/${page.id}`, { params: { fields: "about,description" } }), call(`/${page.id}/feed`, { params: { fields: "message,created_time,from", limit: "15" } }), all(userId, page, call)]);
-    const voice = house ? "" : await voiceOf(userId), own = (Array.isArray(feed.data) ? feed.data : []).filter(post => post?.from?.id === page.id && text(post.message)).slice(0, 8);
-    const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 1500) || "(empty)"}`, "Newest posts:", ...own.map(post => text(post.message).slice(0, 400)), "Already scheduled:", ...later.slice(0, 20).map(post => `${post.at}: ${post.text.slice(0, 120)}`)].join("\n").slice(0, 6000);
+    const seen = await seenOf(userId, page, call), voice = house ? "" : await voiceOf(userId);
     const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house, instagram: Boolean(page.instagram), voice, word: await offered(userId, page) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     const learned = !house && !voice && cleanVoice(found.voice); if (learned) await store.put(userId, VOICE_KEY, { text: learned }); // kept once, then only the member changes it
     const id = randomId(); if (found.posts.length) await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: found.posts.length, files: keys, until: clock() + HOUR });
@@ -40,8 +43,9 @@ export function createPosts({ instagram, offered = async () => "", store, graph,
   }
   // After the member's Yes: no more posts than he showed, once. A post Facebook didn't answer about is looked for before it is called not done, so
   // trying again can't put it up twice.
-  async function schedule(event, userId, page, call, body, language, app) {
-    const posts = Array.isArray(body.posts) ? body.posts : [], kept = await store.get(userId, POSTS_KEY); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: OLD });
+  // `own` is one card of the week (post-week.mjs), which keeps its own Yes and wants to know the post's number on Facebook.
+  async function schedule(event, userId, page, call, body, language, app, own = null) {
+    const posts = Array.isArray(body.posts) ? body.posts : [], kept = own || await store.get(userId, POSTS_KEY); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: OLD });
     if (!posts.length || posts.length > Math.min(kept.count, POSTS_MOST) || posts.some(post => !text(post?.text) || [...text(post.text)].length > POST_WORDS || !Number.isInteger(post.picture) || post.picture < 0 || post.picture > kept.files.length)) return reply(event, 400, { error: "Check the words: one is empty or too long." });
     if (posts.some(post => !inTime(Date.parse(post.at)))) return reply(event, 400, { error: TIME });
     const there = post => post.where !== "instagram", here = post => ["instagram", "both"].includes(post.where);
@@ -49,7 +53,7 @@ export function createPosts({ instagram, offered = async () => "", store, graph,
     if (posts.some(post => here(post) && !post.picture && !page.house)) return reply(event, 400, { error: NO_PICTURE });
     let files = []; if (posts.some(post => post.picture)) { const loaded = await pictures(userId, kept.files, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; }
     if (posts.some(post => here(post) && post.picture && !fitsInstagram(files[post.picture - 1]))) return reply(event, 400, { error: "Instagram can't take that picture. Add it again in Sigmund." });
-    if (!await store.take(userId, POSTS_KEY)) return reply(event, 409, { error: OLD });
+    if (!own && !await store.take(userId, POSTS_KEY)) return reply(event, 409, { error: OLD });
     const keptFile = post => kept.files[post.picture - 1], ends = clock() + 18000, done = [];
     const one = async (post, index) => {
       const at = Math.floor(Date.parse(post.at) / 1000), message = text(post.text), told = { index, ok: false, at: post.at }; if (!there(post)) return;
@@ -58,19 +62,19 @@ export function createPosts({ instagram, offered = async () => "", store, graph,
         const params = { message, published: "false", scheduled_publish_time: String(at), unpublished_content_type: "SCHEDULED" };
         if (post.picture) params["attached_media[0]"] = JSON.stringify({ media_fbid: String((await photo(`/${page.id}/photos`, { token: page.token, app, file: files[post.picture - 1], params: { published: "false", temporary: "true" } })).id) });
         else if (page.house) params.link = GIG_CARD; // DanzStak's own posts always show the logo: the card carries it, a picture has it on it
-        await call(`/${page.id}/feed`, { method: "POST", params }); done.push({ ...told, ok: true });
+        const made = await call(`/${page.id}/feed`, { method: "POST", params }); done.push({ ...told, ok: true, ...(own ? { post: String(made.id || "") } : {}) });
       } catch (error) { log("facebook post not scheduled", { picture: Boolean(post.picture), code: Number(error?.code) || 0 }); done.push({ ...told, ...(error?.code === 190 ? { reconnect: true } : {}) }); }
     };
     for (let at = 0; at < posts.length; at += 4) await Promise.all(posts.slice(at, at + 4).map((post, index) => one(post, at + index)));
     let later = await coming(page, call).catch(() => null);
-    for (const item of done) if (!item.ok && later?.some(post => post.text === text(posts[item.index].text) && Math.abs(Date.parse(post.at) - Date.parse(item.at)) < 60000)) item.ok = true;
+    for (const item of done) if (!item.ok) { const there = later?.find(post => post.text === text(posts[item.index].text) && Math.abs(Date.parse(post.at) - Date.parse(item.at)) < 60000); if (there) { item.ok = true; if (own) item.post = there.id; } }
     // Then Instagram, on DanzStak's own list. One that missed says where, so only that place is tried again.
     for (const [index, post] of posts.entries()) if (here(post)) {
       const ok = await instagram.schedule(userId, page, { text: text(post.text), at: post.at, file: post.picture ? keptFile(post) : "", house: page.house === true }).catch(error => { log("instagram post not kept", { reason: error?.name || "Error" }); return false; });
       const told = done.find(item => item.index === index); if (!told) done.push({ index, ok, at: post.at, ...(ok ? {} : { missed: "instagram" }) }); else if (!ok) { told.missed = told.ok ? "instagram" : "both"; told.ok = false; } else if (!told.ok) told.missed = "facebook";
     }
     if (later) later = await all(userId, page, call).catch(() => null);
-    const missed = done.filter(item => !item.ok).length, again = missed && later ? randomId() : ""; if (again) await store.put(userId, POSTS_KEY, { ...kept, plan: again, count: missed });
+    const missed = done.filter(item => !item.ok).length, again = missed && later && !own ? randomId() : ""; if (again) await store.put(userId, POSTS_KEY, { ...kept, plan: again, count: missed });
     return reply(event, 200, { done: done.sort((a, b) => a.index - b.index), ...(again ? { plan: again } : {}), ...(later ? { coming: later } : {}) });
   }
   // One post on Facebook's own list of what is coming. The rest stays as it is.
@@ -86,10 +90,11 @@ export function createPosts({ instagram, offered = async () => "", store, graph,
     catch (error) { if (error?.code === 190) throw error; log("facebook post not changed", { action: body.action, code: Number(error?.code) || 0 }); return reply(event, 409, { error: "Facebook didn't let Sigmund change that post. Change it on Facebook.", coming: withMore(later) }); }
     return reply(event, 200, { coming: withMore(await coming(page, call).catch(() => body.action === "move" ? later.map(item => item.id === post.id ? { ...item, at: new Date(at).toISOString() } : item) : later.filter(item => item.id !== post.id))) });
   }
-  return async (event, userId, app, page, body, language) => {
+  const one = (event, userId, page, call, post, file, language, app) => { const files = file ? [file] : []; return schedule(event, userId, page, call, { plan: "card", posts: [post] }, language, app, { plan: "card", page: page.id, count: 1, files, until: clock() + HOUR }); };
+  return Object.assign(async (event, userId, app, page, body, language) => {
     const call = (path, options = {}) => graph(path, { app, token: page.token, ...options });
     if (body.action === "plan") return plan(event, userId, page, call, body, language); if (body.action === "schedule") return schedule(event, userId, page, call, body, language, app);
     if (body.action === "voice") return voice(event, userId, page, body);
     if (body.action === "coming") return reply(event, 200, { coming: await all(userId, page, call) }); return change(event, userId, page, call, body);
-  };
+  }, { coming, one, seenOf, voiceOf });
 }

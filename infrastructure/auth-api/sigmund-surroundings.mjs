@@ -35,7 +35,7 @@ export const saySurrounding = (event, language) => { const words = SAYS[event.ki
 
 // Where a tap ends up: one of our own pages, the store page, or our own GitHub runs. Anything else is dropped.
 const OUR_RUN = /^https:\/\/github\.com\/danzstak\/danzstak-web\/actions\/runs\/\d{1,20}$/;
-export const safePlace = value => { const url = String(value || ""); return url === STORE_PAGE || OUR_RUN.test(url) || /^ops\.html(?:#(?:reports|sigmund|lockdown))?$/.test(url) ? url : "ops.html"; };
+export const safePlace = value => { const url = String(value || ""); return url === STORE_PAGE || OUR_RUN.test(url) || /^ops\.html(?:#(?:reports|sigmund|lockdown))?$/.test(url) || url === "facebook-page.html#week" ? url : "ops.html"; };
 
 // Google's own answer. null: not a clear answer, so nothing is concluded from it.
 export function storeAnswer(xml) {

@@ -2,7 +2,7 @@
 
 **Owner 2026-12-27, to Sigmund's teacher:** "i user should be able to tell sigmund it wants 3-5 posts a week on facebook and 5 or so posts a week on instagram and so on and sigmund should ask do i make the post or you. if sigmund make s then sigmund asks for the media for that post and then does the words. if the users media is funky sigmund should fix it remember sigmund is studing to be a publists so here is the shot at being 1 or many"
 
-Status: PLAN. The teacher's lesson, with his questions in four languages, is `training/courses/post-plan.json` in the private bucket.
+Status: part 1 built for Facebook Pages, not live (owner 28 Dec 2026: "yes" to building it). The teacher's lesson, with his questions in four languages, is `training/courses/post-plan.json` in the private bucket.
 
 ## What the band does
 1. Says how many, in plain words: "3 to 5 on Facebook, 5 on Instagram". A range counts: at least the low number, aiming for the middle.
@@ -26,5 +26,13 @@ Status: PLAN. The teacher's lesson, with his questions in four languages, is `tr
 ## Before Instagram works
 The Meta app needs `instagram_basic` and `instagram_content_publish`, and the timer `DANZSTAK-Instagram-Posts` has to be made, each with the owner's yes. Facebook Pages work without that.
 
+## Part 1 as built
+- Your Facebook Page → Your week of posts, for DanzStak's own accounts with a Page connected (not DanzStak's own Page: Sigmund runs that one from Admin).
+- Rows with the member's own records: `FACEBOOK#WEEK` (the plan), `FACEBOOK#CARD#<id>` (one for each post), `FACEBOOK#CARDYES#<id>` (its one Yes, taken out by whoever sends it). Reminders wait in `FACEBOOK#REMIND` and are read each hour. Disconnect and Delete my account take them all.
+- A week costs one question, and so does each post he writes. Up to 7 a week in each place, so a plan can't pass 200 pieces a month.
+- Photos: the right way up, straight (only when the long lines agree, up to 8 degrees), lighter when the whole photo is dark, a slight cast taken off, cut only past 4:5 or 1.91:1. Stage light stays as it is. Too dark or too blurry: he says how to take it again.
+- **Not in part 1:** clips, tidying the band's own words, picking from files the band already gave, Instagram.
+- **Going live:** the owner's OK to the words, then the Auth API and call-signaling (a phone notification opens the week only after the second).
+
 ## Not decided
-The words on screen need the owner's OK.
+The words on screen, in the reminders and on the Privacy page need the owner's OK.
