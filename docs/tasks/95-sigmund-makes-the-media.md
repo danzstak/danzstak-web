@@ -42,6 +42,16 @@ Owner, 28 Dec 2026: "Sigmund should see the date on the calendar and make the fl
 - The gig changes (day, place, doors, tickets): the old flyer is dropped and drawn again. A gig already answered isn't asked about twice.
 - Built: the server side (`sigmund-flyers.mjs`). To build: the laptop's drawing, the question on the phone, the notice to the phone.
 
+### 2d. He is the band's publicist: he handles the schedule
+Owner, 28 Dec 2026: "Sigmund should act as the bands publists and hand the scheduling of posts" (read as: handle the scheduling).
+- The band doesn't pick times. For each gig on the calendar he lays out the posts that lead up to it: the flyer when it is announced, a reminder about a week before, and the day of the show. A gig that is close gets fewer. A line is left out when there is nothing new to say.
+- He shows the whole run at once, every post with its picture, words, day, time and place. One Yes covers exactly what was shown; "Change it" changes one. Nothing goes out before that Yes, and a post that changes after it needs a new one.
+- He keeps it in step with the calendar: a gig that moves or is called off takes its waiting posts off, and he shows the new run. Stop takes everything off, as today.
+- He keeps it in step with the week of posts too: gig posts count toward the number a week the band asked for, never two posts in one place on the same day.
+- This takes the place of "about 15 minutes after the Yes" in 2b for a flyer from the calendar. A flyer the band asks for in the chat with "post it now" still goes out at once.
+- Facebook holds a post at most 30 days ahead, so what lies later is kept on DanzStak and handed over in time.
+- To build, after the laptop's drawing and the question on the phone.
+
 ## 3. "Post a video of my tour"
 - He finds the tour by its name in the band's booked shows on DanzStak and shows cities and dates in the chat. More than one match: he asks which. None: he says so and asks for the dates; he never fills one in.
 - "Right?" first, then he makes the video: an upright one of about 15 seconds, each city and date in turn, over the band's own photos from the folder.
