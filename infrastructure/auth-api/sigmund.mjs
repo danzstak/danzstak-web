@@ -1201,6 +1201,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   handler.answer = answer;
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
   handler.draft = draft;
+  handler.resting = async () => !enabled || await spentToday() >= dailyCents;
   handler.spend = result => addCost(costCents(result)).catch(() => {});
   return handler;
 }
