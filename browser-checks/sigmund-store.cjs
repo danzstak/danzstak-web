@@ -32,6 +32,8 @@ const BOX = ".ds-onboard--store";
   try {
     await Promise.all([[320, "fr"], [360, "it"], [390, "en"], [430, "es"], [1280, "en"], [1280, "fr"], [1280, "it"], [1280, "es"]].map(async ([width, language]) => {
       const { context, page, said, errors } = await open(browser, { width, language }), box = page.locator(BOX); await box.waitFor({ timeout: 20000 });
+      // The window can be up before its logo has loaded: wait for that, up to 10 seconds. A logo that never comes still fails below.
+      await box.locator("img").evaluate(img => img.complete || new Promise(done => { img.onload = img.onerror = done; setTimeout(done, 10000); }));
       const fit = await box.evaluate(node => ({ out: node.getBoundingClientRect().left < 0 || node.getBoundingClientRect().right > innerWidth || node.scrollWidth > node.clientWidth, small: [...node.querySelectorAll("button")].filter(one => one.getBoundingClientRect().height < 44).length, logo: node.querySelector("img").complete && node.querySelector("img").naturalWidth > 0, buttons: node.querySelectorAll("button").length }));
       assert.deepEqual(fit, { out: false, small: 0, logo: true, buttons: width < 900 ? 1 : 2 }, `${width} ${language}`); await box.screenshot({ path: path.join(shots, `${width}-${language}.png`) });
       if (width < 900) { await box.locator("button").tap(); await box.waitFor({ state: "detached" }); await until(said, ["phone", { answer: "phone" }]); }
