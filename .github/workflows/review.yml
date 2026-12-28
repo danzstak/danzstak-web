@@ -360,6 +360,7 @@ jobs:
             '.\browser-checks\social-messages.cjs'
             '.\browser-checks\stage-sigmund.cjs'
             '.\browser-checks\facebook-page.cjs'
+            '.\browser-checks\post-week.cjs'
             '.\browser-checks\sigmund-first-job.cjs'
             '.\browser-checks\sigmund-store.cjs'
             '.\browser-checks\epk-press-saved.cjs'

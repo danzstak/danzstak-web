@@ -1649,7 +1649,7 @@ function renderWorkspace(name) {
             : kind === "sales_jump" ? { href: "numbers.html" }
             : kind === "release" ? { href: `royalties.html?sigmund=royalties&song=${encodeURIComponent(String(notice.title || ""))}` }
             : kind === "gig_pitch" ? { href: "post-gig.html" }
-            : ["sigmund_todo", "sigmund_news"].includes(kind) ? { href: /^(?:ops\.html(?:#[a-z]+)?|https:\/\/chromewebstore\.google\.com\/detail\/[a-z\/-]+|https:\/\/github\.com\/danzstak\/danzstak-web\/actions\/runs\/\d+)$/.test(String(notice.place || "")) ? notice.place : "ops.html" }
+            : ["sigmund_todo", "sigmund_news"].includes(kind) ? { href: /^(?:ops\.html(?:#[a-z]+)?|facebook-page\.html#week|https:\/\/chromewebstore\.google\.com\/detail\/[a-z\/-]+|https:\/\/github\.com\/danzstak\/danzstak-web\/actions\/runs\/\d+)$/.test(String(notice.place || "")) ? notice.place : "ops.html" }
             : kind === "set_list" ? { href: notice.gig ? `setlists.html?gig=${encodeURIComponent(notice.gig)}` : "setlists.html" }
             : kind === "gift" ? { href: GIFT_NOTICE_PAGES[notice.product] || "feed.html" }
             : kind === "referral" ? { href: "dashboard.html#dashInvite" }

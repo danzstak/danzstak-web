@@ -39,6 +39,7 @@ import { extensionRule, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, PAGE_SCHEMA, checkPage, cleanNow, pageSystem } from "./sigmund-page.mjs";
+import { A_DAY, WEEK_SCHEMA, checkWeek, weekSystem } from "./sigmund-week.mjs";
 import { wordOffer, HOUSE_SUBJECTS, POSTS_SCHEMA, calendar, checkPosts, postsSystem, validZone } from "./sigmund-posts.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
@@ -310,7 +311,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|post|voice|when|job|act|did)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|post|voice|when|job|act|did|point|answered)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -763,6 +764,19 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // What the week's posts are about (sigmund-week.mjs). Only post-week.mjs sends it here; one question for the whole week.
+  async function planWeek(event, userId, body, language, say, ai) {
+    const ask = body.week, now = cleanNow(ask.now).slice(0, NOW_MOST), point = cleanNow(ask.point).slice(0, 300), answered = cleanNow(ask.answered).slice(0, 2000), whole = value => Math.min(A_DAY, Math.max(1, Math.floor(Number(value)) || 1)), count = whole(ask.count), low = Math.min(count, whole(ask.low));
+    if (!validZone(ask.zone)) return reply(event, 400, { error: "Unknown time zone." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    const kit = await ownKit(userId); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    try {
+      const moment = clock(), words = `<when>\n${calendar(moment, ask.zone)}\n</when>\n<point>\n${fence(point) || "(empty)"}\n</point>\n<page-now>\n${fence(now) || "(nothing yet)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}\n<answered>\n${fence(answered) || "(empty)"}\n</answered>`;
+      const result = await ai.complete({ purpose: "write", system: weekSystem(language, count, low), user: words, schema: WEEK_SCHEMA, maxTokens: 2500 });
+      await addCost(costCents(result)).catch(() => {}); const found = checkWeek(result.json, `${now}\n${kit}\n${point}\n${answered}`, { now: moment, zone: ask.zone, count }); if (!found) throw new Error("no week");
+      return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) });
+    } catch (error) { log("sigmund week not planned", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+
   // A reply and a message for one person's post (sigmund-answer.mjs). Only facebook-connect.mjs sends it here, for DanzStak's owners; nothing of it is kept.
   async function answerPost(event, userId, body, language, say, ai) {
     const post = cleanNow(body.answer.post); if (post.length < 5) return reply(event, 400, { error: "Mark their words or type them first." }); if (post.length > POST_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
@@ -908,6 +922,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
     if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
     if (body.posts && typeof body.posts === "object") return pagePosts(event, userId, body, language, say, ai);
+    if (event.fromFacebook === true && body.week && typeof body.week === "object") return planWeek(event, userId, body, language, say, ai);
     if (event.fromFacebook === true && body.answer && typeof body.answer === "object") return answerPost(event, userId, body, language, say, ai);
     if (body.work && typeof body.work === "object") return work(event, userId, body, language, say, ai);
     if (body.book && typeof body.book === "object") return book(event, userId, body, language, say, ai);
