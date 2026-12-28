@@ -1,0 +1,32 @@
+{
+  "id": "/sigmund-server",
+  "name": "Sigmund by DanzStak",
+  "short_name": "Sigmund",
+  "description": "Run Sigmund on your band's laptop from your phone.",
+  "start_url": "/sigmund-server.html?app=1",
+  "scope": "/sigmund-server.html",
+  "display": "standalone",
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/assets/sigmund-shortcut-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/sigmund-shortcut-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/sigmund-shortcut-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

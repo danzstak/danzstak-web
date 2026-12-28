@@ -7,7 +7,7 @@ const assert = require("node:assert");
 const zlib = require("node:zlib");
 
 const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
-assert.deepEqual(manifest.shortcuts.map(item => item.name), ["SYNC", "My shop"], "exactly SYNC, then My shop");
+assert.deepEqual(manifest.shortcuts.map(item => item.name), ["SYNC", "My shop", "Sigmund"], "SYNC, My shop, then Sigmund (his remote; owner 28 Dec 2026, through his teacher: \"a one button go\")");
 const shop = manifest.shortcuts[1];
 assert.equal(shop.url, "/store.html?manage=1", "My shop opens the member's own shop manager");
 
@@ -42,15 +42,16 @@ function png(file) {
 // Owner 11 Dec (phone): the long-press menu showed both pictures as blank white squares. Each shortcut has its own
 // 96, 192 and maskable 512 icon at a shortcut-only address, so an installed app fetches them fresh.
 for (const icon of manifest.shortcuts.flatMap(item => item.icons)) {
-  assert.match(icon.src, /^\/assets\/(sync|shop)-shortcut-(96|192|512)\.png$/, `${icon.src}: a shortcut icon`);
+  assert.match(icon.src, /^\/assets\/(sync|shop|sigmund)-shortcut-(96|192|512)\.png$/, `${icon.src}: a shortcut icon`);
   const file = icon.src.replace(/^\//, "");
   assert.ok(fs.existsSync(file), `${file} exists`);
   const [w, h] = icon.sizes.split("x").map(Number), image = png(file);
   assert.deepEqual([image.width, image.height], [w, h], `${file} is ${icon.sizes}`);
+  const him = /sigmund/.test(icon.src); if (him) { const [r, , b] = image.pixel(Math.round(w * 0.5), Math.round(h * 0.6)); assert.ok(b > r, `${file}: his blue face`); }
   // DanzStak orange in the storefront, black ground behind it (same family as the SYNC icon).
   let orange = 0;
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const [r, g, b] = image.pixel(x, y); if (r > 240 && g > 70 && g < 110 && b < 50) orange++; }
-  assert.ok(orange / ((w / 2) * (h / 2)) > (icon.purpose === "maskable" ? 0.06 : 0.12), `${file}: a bold orange picture`);
+  if (!him) assert.ok(orange / ((w / 2) * (h / 2)) > (icon.purpose === "maskable" ? 0.06 : 0.12), `${file}: a bold orange picture`);
   const ground = image.pixel(Math.round(w / 2), Math.round(h * 0.06));
   assert.ok(ground[0] < 20 && ground[1] < 20 && ground[2] < 20, `${file}: black ground`);
   if (icon.purpose === "maskable") {
@@ -81,4 +82,9 @@ assert.ok(new Function(`return ${rule}`)().test("/store.html?manage=1"), "home.j
 
 const shellWorker = fs.readFileSync("service-worker.js", "utf8");
 for (const file of ["/assets/shop-icon-96.png", "/assets/shop-icon-192.png"]) assert.equal(worker.split(`"${file}"`).length - 1, 1, `cached once: ${file}`);
-console.log("App shortcut checks passed: SYNC and My shop, with the shop icon.");
+
+// Sigmund's icon opens the band's remote. No laptop to run: his chat, never a closed page. On its own the remote is its own app.
+const remote = fs.readFileSync("assets/sigmund-server.js", "utf8"), own = JSON.parse(fs.readFileSync("sigmund-server.webmanifest", "utf8"));
+assert.equal(manifest.shortcuts[2].url, "/sigmund-server.html?app=1"); assert.match(remote, /status === 403 && fromIcon\) \{ location\.replace\("\/feed\.html#ask-sigmund"\)/);
+assert.match(fs.readFileSync("assets/sigmund.js", "utf8"), /\^#ask-sigmund/); assert.equal(own.start_url, "/sigmund-server.html?app=1"); assert.equal(own.scope, "/sigmund-server.html"); assert.match(fs.readFileSync("sigmund-server.html", "utf8"), /rel="manifest" href="sigmund-server\.webmanifest"/);
+console.log("App shortcut checks passed: SYNC, My shop and Sigmund, each with its own icon.");
