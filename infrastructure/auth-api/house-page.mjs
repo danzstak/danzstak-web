@@ -56,7 +56,7 @@ export const usableCalls = (calls, used, now) => (calls || []).filter(call => !c
 
 // think({ system, user, schema, maxTokens }) → the answer; its cost is counted there. resting(): the day's AI money is spent. red(): this morning's
 // security check has a red line. tell(n, key): one to-do to the owners. commenters(userId, page): the word that gets a private message, or "".
-export function createHousePage({ store, graph, pageOf, commenters = async () => "", think, resting, calls, red, closed, tell, isOwner, authenticate, corsHeaders, allowedOrigin, audit = async () => {}, clock, log }) {
+export function createHousePage({ store, graph, pageOf, commenters = async () => "", think, resting, actHeld = async () => false, calls, red, closed, tell, isOwner, authenticate, corsHeaders, allowedOrigin, audit = async () => {}, clock, log }) {
   const blank = () => ({ on: false, page: "", since: 0, posts: [], replies: [], seen: [], used: [], waiting: [], day: "", tries: 0 });
   const read = async userId => ({ ...blank(), ...(await store.get(userId, HOUSE_KEY)) });
   const save = (userId, state) => { const from = clock() - KEEP, late = row => row.at > from; return store.put(userId, HOUSE_KEY, { ...state, posts: state.posts.filter(late), replies: state.replies.filter(late), waiting: state.waiting.filter(late).slice(-50), seen: state.seen.filter(([, at]) => at > from), used: state.used.slice(-300) }); };
@@ -128,7 +128,7 @@ export function createHousePage({ store, graph, pageOf, commenters = async () =>
     const state = await read(userId); if (!state.on) { await store.take(HOUSE_ON, `U#${userId}`); return { held: "off" }; }
     const problem = async (why, more = {}) => { if ((state.problem || "") !== why) await change(userId, now => { if (why) now.problem = why; else delete now.problem; }); return why ? { held: why, ...more } : more; };
     const page = await pageOf(userId); if (!page?.house || page.id !== state.page) return problem("connect");
-    if (await red().catch(() => true)) return problem("security"); if (await resting()) return problem("money");
+    if (await actHeld(userId)) return problem("held"); if (await red().catch(() => true)) return problem("security"); if (await resting()) return problem("money");
     try {
       const hour = hourThere(clock()), today = dayThere(clock()), due = hour >= HOUSE_HOURS[0] && hour < HOUSE_HOURS[1] && !(state.day === today && (state.done || state.tries >= TRIES_DAY));
       const out = due ? { post: await post(userId, page, state, deadline) } : {}; if (!due || out.post === "already") out.comments = await answer(userId, page, await read(userId), deadline);

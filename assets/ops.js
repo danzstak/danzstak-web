@@ -1141,6 +1141,7 @@
       // The founding member gift (founding-gift.mjs): given at sign-up or by the one-time pass for members already in.
       : entry.action === "founding_gift" ? t("Founding member gift to {name}", { name })
       : /^sigmund_profile_/.test(entry.action) ? (window.danzstakOpsSigmundProfile?.logWords(entry.action) || entry.action)
+      : /^sigmund_act_/.test(entry.action) ? (window.danzstakOpsSigmundActs?.logWords(entry.action) || entry.action)
       : /^sigmund_page_/.test(entry.action) ? (window.danzstakOpsSigmundPage?.logWords(entry.action) || entry.action)
       : /^safety_/.test(entry.action) ? (window.danzstakOpsSafety?.logWords(entry.action) || entry.action)
       : /^publicity_/.test(entry.action) ? (window.danzstakOpsPublicity?.logWords(entry.action) || entry.action)

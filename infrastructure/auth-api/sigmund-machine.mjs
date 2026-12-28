@@ -1,0 +1,147 @@
+// Sigmund Server, step 2: the link and Stop (docs/tasks/88-sigmund-server-link.md; owner 28 Dec 2026: "Start the Windows app").
+// A band's laptop is paired once from the phone, asks here what to do every few seconds and opens no door of its own. Stop works from both ends and always
+// wins. "This isn't the band" stops everything for that act; only a person at DanzStak lifts it. What happened is a list nobody can change.
+//   phone, signed in:  GET /machine   POST /machine { action: code | stop | start | remove }
+//   laptop, its token: POST /machine/pair { code, name, version }   POST /machine/beat { version, boot, stop | start }
+//   DanzStak only:     GET /ops/sigmund?view=machines   POST /ops/sigmund { action: act-hold | act-lift, act }
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+
+const ROW = "SIGMUND#MACHINE"; // every row of the link starts with this, so one read has the whole state
+export const MACHINE_KEYS = Object.freeze({ laptop: ROW, seen: `${ROW}-SEEN`, on: `${ROW}-ON`, code: `${ROW}-CODE`, held: `${ROW}-HELD` });
+export const DID = "SIGMUND#DID#", CODES = "sigmund-machine-code", ACTS = "sigmund-acts";
+export const CODE_MS = 10 * 60000, OFFLINE_MS = 60000, BEAT_S = 10, LIST_MOST = 50;
+export const ACT_ACTIONS = Object.freeze(["act-hold", "act-lift"]);
+const LETTERS = "ABCDEFGHJKMNPQRSTVWXYZ23456789", CODE = /^[A-HJKMNP-TV-Z2-9]{8}$/, USER = /^[A-Za-z0-9-]{8,64}$/; // no 0 O 1 I L U
+const sha = value => createHash("sha256").update(String(value)).digest("hex");
+const same = (a, b) => { const one = Buffer.from(String(a)), two = Buffer.from(String(b)); return one.length === two.length && timingSafeEqual(one, two); };
+export const cleanName = value => String(value ?? "").normalize("NFC").replace(/[^\p{L}\p{N} ._'()-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40);
+export const cleanCode = value => String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+const cleanVersion = value => /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(String(value)) ? String(value) : "", cleanBoot = value => /^[A-Za-z0-9-]{8,40}$/.test(String(value)) ? String(value) : "";
+// The laptop's key says whose it is and holds a secret. Only its one-way print is kept, in that member's own row.
+const makeToken = userId => `sgm1.${Buffer.from(userId).toString("base64url")}.${randomBytes(32).toString("base64url")}`;
+const ownerOf = token => { const [kind, who, secret, more] = String(token || "").split("."); if (kind !== "sgm1" || more !== undefined || !/^[\w-]{43}$/.test(secret || "")) return ""; const userId = Buffer.from(who || "", "base64url").toString("utf8"); return USER.test(userId) ? userId : ""; };
+
+// One row = { data: JSON, rev }. swap() writes only over the revision it read, so a Start can never land on top of a newer Stop.
+export function createMachineStore({ db, commands, tableName }) {
+  const { DeleteItemCommand, PutItemCommand, QueryCommand } = commands, Key = (userId, key) => ({ userId: { S: userId }, tourId: { S: key } });
+  const read = item => { try { return item ? { key: item.tourId?.S || "", ...JSON.parse(item.data?.S || "{}"), rev: Number(item.rev?.N || 0) } : null; } catch { return null; } };
+  const missed = error => { if (error?.name === "ConditionalCheckFailedException") return false; throw error; };
+  return {
+    list: async (userId, prefix, { newest = false, limit = 100, fresh = true } = {}) => ((await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: `userId = :user${prefix ? " AND begins_with(tourId, :prefix)" : ""}`, ExpressionAttributeValues: { ":user": { S: userId }, ...(prefix ? { ":prefix": { S: prefix } } : {}) }, ConsistentRead: fresh, ScanIndexForward: !newest, Limit: limit }))).Items || []).map(read).filter(Boolean),
+    put: (userId, key, data) => db.send(new PutItemCommand({ TableName: tableName, Item: { ...Key(userId, key), data: { S: JSON.stringify(data) } } })),
+    add: (userId, key, data) => db.send(new PutItemCommand({ TableName: tableName, Item: { ...Key(userId, key), data: { S: JSON.stringify(data) } }, ConditionExpression: "attribute_not_exists(tourId)" })).then(() => true, missed),
+    swap: (userId, key, data, rev) => db.send(new PutItemCommand({ TableName: tableName, Item: { ...Key(userId, key), data: { S: JSON.stringify(data) }, rev: { N: String(rev + 1) } }, ...(rev ? { ConditionExpression: "rev = :rev", ExpressionAttributeValues: { ":rev": { N: String(rev) } } } : { ConditionExpression: "attribute_not_exists(tourId)" }) })).then(() => true, missed),
+    take: async (userId, key) => read((await db.send(new DeleteItemCommand({ TableName: tableName, Key: Key(userId, key), ReturnValues: "ALL_OLD" }))).Attributes)
+  };
+}
+
+// Pure: what the phone and the laptop show. Stopped himself comes before everything; a Stop the laptop hasn't heard yet says so.
+export function machineState({ laptop, seen, on, held }, now) {
+  if (held) return "held"; if (!laptop) return "none";
+  const online = Boolean(seen && now - Date.parse(seen.at) < OFFLINE_MS);
+  if (!online) return "offline"; if (on?.on) return "on";
+  return Number(seen.heard) >= Number(on?.rev || 0) ? "stopped" : "stopping";
+}
+
+export function createSigmundMachine({ store, authenticate, isOwner, isOpen, bandName, lockdownLevel, corsHeaders, allowedOrigin, audit = async () => {}, clock = Date.now, log = () => {} }) {
+  const iso = () => new Date(clock()).toISOString();
+  const load = async userId => { const rows = Object.fromEntries((await store.list(userId, ROW)).map(row => [row.key, row])); return Object.fromEntries(Object.entries(MACHINE_KEYS).map(([name, key]) => [name, rows[key] || null])); };
+  const did = async (userId, kind) => { for (let n = 0; n < 3; n += 1) if (await store.add(userId, `${DID}${iso()}#${randomBytes(4).toString("hex")}`, { at: iso(), kind })) return; };
+  const list = async userId => (await store.list(userId, DID, { newest: true, limit: LIST_MOST, fresh: false })).map(({ at, kind }) => ({ at, kind }));
+
+  // Stop always lands: read again until it does. Already stopped stays as it was, with who did it first.
+  async function stop(userId, by) {
+    for (let n = 0; n < 6; n += 1) { const { on } = await load(userId); if (on && !on.on) return; if (await store.swap(userId, MACHINE_KEYS.on, { on: false, by, at: iso() }, on?.rev || 0)) { await did(userId, `stop_${by}`); return; } }
+    throw new Error("stop didn't land");
+  }
+  // Start only over the Stop that was on the screen, never over a newer one, and never while a person has to look first.
+  async function start(userId, by, rev) {
+    const now = await load(userId); if (now.held) return "HELD"; if (!now.laptop) return "NONE"; if (now.on?.on) return "";
+    if (await lockdownLevel() >= 3) return "LOCKDOWN"; if (Number(rev) !== Number(now.on?.rev || 0)) return "CHANGED";
+    if (!await store.swap(userId, MACHINE_KEYS.on, { on: true, by, at: iso() }, now.on?.rev || 0)) return "CHANGED";
+    await did(userId, `start_${by}`); return "";
+  }
+  const actHeld = async userId => Boolean((await load(userId)).held);
+  // "This isn't the band": everything for that act stops at once and stays stopped until a person lifts it. His own switch stays as it was, so lifted he goes
+  // on where he was, unless the band pressed Stop meanwhile. Who said it is never kept with the act.
+  async function hold(userId) {
+    const now = await load(userId); if (now.held) return false;
+    if (!await store.add(userId, MACHINE_KEYS.held, { at: iso() })) return false; await store.put(ACTS, userId, {});
+    await did(userId, "held"); return true;
+  }
+  async function lift(userId) { if (!await store.take(userId, MACHINE_KEYS.held)) return false; await did(userId, "lifted"); return true; }
+
+  async function view(userId) {
+    const [now, done] = await Promise.all([load(userId), list(userId)]), level = await lockdownLevel(), { laptop, seen, on, held, code } = now;
+    if (code && !(code.until > clock())) { await store.take(userId, MACHINE_KEYS.code); await store.take(CODES, code.print); }
+    return { state: machineState(now, clock()), band: laptop?.band || "", laptop: laptop?.name || "", at: held?.at || on?.at || "", by: held ? "himself" : on?.by || "", on: Boolean(on?.on) && !held, rev: on?.rev || 0, seenAt: seen?.at || "", closed: level >= 2, list: done };
+  }
+  async function newCode(userId) {
+    const now = await load(userId); if (now.code) await store.take(CODES, now.code.print);
+    const code = Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join(""), print = sha(`code:${code}`), until = clock() + CODE_MS;
+    if (!await store.add(CODES, print, { owner: userId, until })) throw new Error("code taken"); await store.put(userId, MACHINE_KEYS.code, { print, until }); return { code, until: new Date(until).toISOString() };
+  }
+  // Used up as it is read, so one code pairs one laptop.
+  async function pair(body) {
+    const code = cleanCode(body.code), found = CODE.test(code) ? await store.take(CODES, sha(`code:${code}`)) : null;
+    if (!found || !(found.until > clock()) || !isOpen(found.owner)) return null;
+    const userId = found.owner, now = await load(userId); await store.take(userId, MACHINE_KEYS.code); if (now.laptop) return null;
+    const token = makeToken(userId), band = String(await bandName(userId).catch(() => "") || "").slice(0, 80);
+    if (!await store.add(userId, MACHINE_KEYS.laptop, { name: cleanName(body.name), print: sha(token), band, at: iso() })) return null;
+    await store.put(ACTS, userId, {}); await did(userId, "paired");
+    if (!now.held) for (let n = 0; n < 3; n += 1) { const { on } = await load(userId); if (on?.on || await store.swap(userId, MACHINE_KEYS.on, { on: true, by: "paired", at: iso() }, on?.rev || 0)) break; }
+    return { token, band };
+  }
+  async function remove(userId) { if (!await store.take(userId, MACHINE_KEYS.laptop)) return; await stop(userId, "phone"); await store.take(userId, MACHINE_KEYS.seen); await did(userId, "removed"); }
+
+  async function beat(event, body) {
+    const token = String(event.headers?.authorization || event.headers?.Authorization || "").replace(/^Bearer /, ""), userId = ownerOf(token); if (!userId || !isOpen(userId)) return [401, { code: "REMOVED" }];
+    const before = await load(userId); if (!before.laptop || !same(before.laptop.print, sha(token))) return [401, { code: "REMOVED" }];
+    let problem = ""; if (body.stop === true) await stop(userId, "laptop"); else if (body.start !== undefined) problem = await start(userId, "laptop", body.start);
+    const now = body.stop === true || body.start !== undefined ? await load(userId) : before, boot = cleanBoot(body.boot);
+    await store.put(userId, MACHINE_KEYS.seen, { at: iso(), version: cleanVersion(body.version), boot, heard: now.on?.rev || 0 }); if (before.seen?.boot && boot && before.seen.boot !== boot) await did(userId, "back");
+    const level = await lockdownLevel(), held = Boolean(now.held), on = Boolean(now.on?.on) && !held;
+    // work: the only word that lets anything leave the laptop, good for one minute.
+    return [200, { band: before.laptop.band, on, held, closed: level >= 2, work: on && level < 2, rev: now.on?.rev || 0, by: held ? "himself" : now.on?.by || "", at: now.held?.at || now.on?.at || "", next: BEAT_S, list: await list(userId), ...(problem ? { problem } : {}) }];
+  }
+
+  const bodyOf = event => { try { const body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); return body && typeof body === "object" ? body : {}; } catch { return {}; } };
+  const answer = (event, statusCode, data) => ({ statusCode, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store" }, body: JSON.stringify(statusCode < 400 ? data : { error: "Not possible.", ...data }) });
+  const FAILS = { HELD: 423, LOCKDOWN: 503, CHANGED: 409, NONE: 409 };
+  async function handle(event, method, path) {
+    if (path !== "/machine" && !path?.startsWith("/machine/")) return null;
+    const reply = (status, data) => answer(event, status, data), body = method === "POST" ? bodyOf(event) : {};
+    try {
+      // The laptop: no cookie and no browser, only its own code or key.
+      if (path === "/machine/beat" || path === "/machine/pair") {
+        if (method !== "POST") return reply(405, { code: "METHOD" }); if (path === "/machine/beat") return reply(...await beat(event, body));
+        if (await lockdownLevel() >= 3) return reply(503, { code: "LOCKDOWN" }); const made = await pair(body); return made ? reply(200, made) : reply(404, { code: "CODE" });
+      }
+      if (path !== "/machine" || !["GET", "POST"].includes(method)) return reply(404, { code: "NONE" });
+      const userId = await authenticate(event); if (!userId) return reply(401, { code: "SIGN_IN" });
+      if (!isOpen(userId)) return reply(403, { code: "NOT_OPEN" }); if (method === "GET") return reply(200, await view(userId));
+      if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(403, { code: "NOT_OPEN" });
+      if (body.action === "stop") { await stop(userId, "phone"); return reply(200, await view(userId)); }
+      if (body.action === "remove") { await remove(userId); return reply(200, await view(userId)); }
+      if (body.action === "start") { const problem = await start(userId, "phone", body.rev), now = await view(userId); return problem ? reply(FAILS[problem], { code: problem, now }) : reply(200, now); }
+      if (body.action === "code") { if (await lockdownLevel() >= 3) return reply(503, { code: "LOCKDOWN" }); const now = await view(userId); if (now.laptop || now.state === "held") return reply(409, { code: "CHANGED", now }); return reply(200, { ...now, ...await newCode(userId) }); }
+      return reply(400, { code: "BAD" });
+    } catch (error) { log("Sigmund's laptop link failed", { path, reason: error?.name || "Error" }); return reply(503, { code: "TRY_AGAIN" }); }
+  }
+
+  async function desk(event, method, path) {
+    if (path !== "/ops/sigmund") return null; const body = method === "POST" ? bodyOf(event) : {}, action = String(body.action || "");
+    if (!(method === "GET" && event.queryStringParameters?.view === "machines") && !(method === "POST" && ACT_ACTIONS.includes(action))) return null;
+    const reply = (status, data) => answer(event, status, data), by = await authenticate(event); if (!by) return reply(401, {});
+    if (!allowedOrigin(event.headers?.origin || event.headers?.Origin) || !await isOwner(by)) return reply(403, {});
+    try {
+      if (method === "POST") {
+        const act = String(body.act || ""), known = (await store.list(ACTS, "")).some(row => row.key === act); if (!known) return reply(404, {});
+        const changed = action === "act-hold" ? await hold(act) : await lift(act); if (changed) await audit({ action: action.replace("-", "_"), by, act, at: iso() });
+      }
+      const acts = []; for (const { key } of await store.list(ACTS, "")) { const now = await load(key); if (!now.laptop && !now.held && !now.on) { await store.take(ACTS, key); continue; } acts.push({ act: key, band: now.laptop?.band || "", laptop: now.laptop?.name || "", state: machineState(now, clock()), at: now.held?.at || now.on?.at || "", seenAt: now.seen?.at || "" }); }
+      return reply(200, { acts });
+    } catch (error) { log("Sigmund's acts desk failed", { reason: error?.name || "Error" }); return reply(503, { code: "TRY_AGAIN" }); }
+  }
+  return { handle, desk, actHeld, hold, lift };
+}

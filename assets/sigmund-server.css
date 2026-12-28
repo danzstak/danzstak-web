@@ -1,0 +1,42 @@
+/* Sigmund Server: the phone page and the laptop's window (docs/tasks/88-sigmund-server-link.md), after the design Shawn approved on 27 Dec 2026. */
+@font-face { font-family: "Archivo"; src: url("fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+.srv { --bg: #0b0b0c; --sf: #151517; --ink: #f2f2ef; --mut: #9a9da5; --hl: #34353a; --acc: #ff5a1f; --on: #4ade80; --no: #f87171; box-sizing: border-box; margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font: 400 16px/1.45 Archivo, "Segoe UI", system-ui, sans-serif; color-scheme: dark; }
+.srv.srv-day { --bg: #f4f4f2; --sf: #fff; --ink: #0b0b0c; --mut: #5c5f66; --hl: #c9ccd1; --on: #15803d; --no: #b91c1c; color-scheme: light; }
+.srv *, .srv *::before { box-sizing: border-box; }
+.srv :focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+.srv [hidden] { display: none; }
+.srv-bar { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 16px; background: var(--sf); border-bottom: 1px solid var(--hl); }
+.srv-bar img { width: 36px; height: 36px; border-radius: 50%; }
+.srv-bar__name { flex: 1; min-width: 0; font-weight: 900; font-stretch: 125%; font-size: 17px; line-height: 1.2; text-transform: uppercase; overflow-wrap: anywhere; }
+.srv-bar__name small { display: block; font: 400 13px/1.35 "JetBrains Mono", Consolas, monospace; color: var(--mut); text-transform: none; }
+.srv-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.srv-icon svg { width: 22px; height: 22px; fill: currentColor; }
+.srv-main { width: 100%; max-width: 1040px; margin: 0 auto; padding: 20px 16px 40px; }
+.srv-main:focus { outline: none; }
+.srv-now { padding-bottom: 24px; border-bottom: 1px solid var(--hl); }
+.srv-mono { font: 400 14px/1.4 "JetBrains Mono", Consolas, monospace; color: var(--mut); }
+.srv-dot { display: flex; align-items: center; gap: 10px; margin: 0; }
+.srv-dot::before { content: ""; flex: none; width: 12px; height: 12px; background: var(--ink); }
+.srv-dot--on::before { background: var(--on); }
+.srv-dot--no::before { background: var(--no); }
+.srv h1 { margin: 6px 0 8px; font-weight: 900; font-stretch: 125%; font-size: clamp(34px, 11vw, 64px); line-height: 1.05; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.srv h1.srv-long { font-size: clamp(28px, 8vw, 44px); }
+.srv h2 { margin: 28px 0 8px; font-weight: 800; font-size: 20px; line-height: 1.25; }
+.srv-line { margin: 0 0 14px; max-width: 40em; font-size: 18px; font-weight: 600; }
+.srv-small { margin: 8px 0; max-width: 44em; color: var(--mut); }
+.srv-warn { margin: 12px 0; color: var(--no); font-weight: 600; }
+.srv-warn:empty { display: none; }
+.srv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 24px; border: 2px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); font: 800 17px/1.2 Archivo, "Segoe UI", system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+.srv-btn--stop { width: 100%; max-width: 420px; min-height: 64px; border-color: var(--ink); background: var(--ink); color: var(--bg); font-size: 22px; }
+.srv-btn--go { width: 100%; max-width: 420px; min-height: 64px; border-color: var(--acc); background: var(--acc); color: #0b0b0c; font-size: 20px; }
+.srv-btn--quiet { min-height: 44px; border: 1px solid var(--hl); font-size: 15px; font-weight: 600; }
+.srv-btn[disabled] { opacity: .55; cursor: default; }
+.srv-code { margin: 14px 0; padding: 18px 8px; border: 2px solid var(--ink); font: 700 clamp(30px, 10.5vw, 56px)/1.1 "JetBrains Mono", Consolas, monospace; letter-spacing: .06em; text-align: center; white-space: nowrap; user-select: all; }
+.srv-field { display: block; max-width: 420px; margin: 0 0 14px; font-weight: 700; }
+.srv-field input { display: block; width: 100%; min-height: 64px; margin-top: 6px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: 0; background: var(--sf); color: var(--ink); font: 700 30px/1.2 "JetBrains Mono", Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.srv-list { margin: 0; padding: 0; list-style: none; }
+.srv-list li { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--hl); overflow-wrap: anywhere; }
+.srv-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--hl); }
+@media (max-width: 420px) { .srv-list li { grid-template-columns: 1fr; gap: 0; } }
+@media (min-width: 900px) { .srv-main { padding-top: 32px; } }

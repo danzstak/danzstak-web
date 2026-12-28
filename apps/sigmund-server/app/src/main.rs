@@ -1,0 +1,166 @@
+// Sigmund Server for Windows, step 2: the link and Stop (docs/tasks/88-sigmund-server-link.md). It calls DanzStak every few seconds and listens to nobody.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod laptop;
+
+use laptop::{Api, File, Store};
+use serde_json::json;
+use sigmund_link::{clean_code, Link, Net, Paired, Shown};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+use tauri::{menu::MenuBuilder, tray::TrayIconBuilder, AppHandle, Manager, State, WindowEvent};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+struct Sigmund {
+    link: Mutex<Link>,
+    /// True when there is something to say now rather than at the next turn.
+    now: Mutex<bool>,
+    wake: Condvar,
+    api: Api,
+}
+
+impl Sigmund {
+    fn link(&self) -> MutexGuard<'_, Link> {
+        self.link.lock().unwrap_or_else(|broken| broken.into_inner())
+    }
+    fn hurry(&self) {
+        *self.now.lock().unwrap_or_else(|broken| broken.into_inner()) = true;
+        self.wake.notify_all();
+    }
+    fn rest(&self, seconds: u64) {
+        let now = self.now.lock().unwrap_or_else(|broken| broken.into_inner());
+        let (mut now, _) = self.wake.wait_timeout_while(now, Duration::from_secs(seconds), |now| !*now).unwrap_or_else(|broken| broken.into_inner());
+        *now = false;
+    }
+    /// One question and its answer. The network is never waited for while the link is locked, so Stop always answers at once.
+    fn turn(&self) -> u64 {
+        let ask = self.link().ask();
+        match ask {
+            Some(ask) => {
+                let got = ask.send(&self.api);
+                self.link().take(&ask, got, Instant::now())
+            }
+            None => 60,
+        }
+    }
+}
+
+type App<'a> = State<'a, Arc<Sigmund>>;
+
+#[tauri::command]
+fn shown(app: App) -> Shown {
+    app.link().shown(Instant::now())
+}
+
+#[tauri::command]
+fn stop(app: App) -> Shown {
+    app.link().stop();
+    app.hurry();
+    app.link().shown(Instant::now())
+}
+
+#[tauri::command]
+fn start(app: App) -> Shown {
+    app.link().start(Instant::now());
+    app.hurry();
+    app.link().shown(Instant::now())
+}
+
+#[tauri::command(async)]
+fn pair(app: App, code: String) -> &'static str {
+    if app.link().paired() {
+        return "yes";
+    }
+    let got = app.api.post("/machine/pair", None, &json!({ "code": clean_code(&code), "name": laptop::name(), "version": VERSION }));
+    let done = app.link().pair(got);
+    match done {
+        Paired::Yes => {
+            // From now on he comes back by himself when Windows starts.
+            laptop::start_with_windows(true);
+            app.hurry();
+            "yes"
+        }
+        Paired::WrongCode => "code",
+        Paired::NoSignal => "signal",
+        Paired::Closed => "closed",
+        Paired::NoVault => "vault",
+    }
+}
+
+fn open(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+fn main() {
+    let link = Link::new(Box::new(Store), Box::new(File::new()), &laptop::random(), VERSION);
+    let sigmund = Arc::new(Sigmund { link: Mutex::new(link), now: Mutex::new(false), wake: Condvar::new(), api: Api::new() });
+    let args: Vec<String> = std::env::args().skip(1).collect();
+
+    // The uninstaller asks for this: tell DanzStak he stopped, then leave nothing on the laptop. No window.
+    if args.iter().any(|arg| arg == "--forget") {
+        sigmund.link().stop();
+        sigmund.turn();
+        sigmund.link().forget();
+        laptop::start_with_windows(false);
+        return;
+    }
+    let quiet = args.iter().any(|arg| arg == "--quiet") && sigmund.link().paired();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| open(app)))
+        .manage(sigmund.clone())
+        .invoke_handler(tauri::generate_handler![shown, pair, stop, start])
+        .setup(move |app| {
+            let words = laptop::tray_words();
+            let menu = MenuBuilder::new(app).text("open", words[0]).text("stop", words[1]).separator().text("quit", words[2]).build()?;
+            let mut tray = TrayIconBuilder::with_id("sigmund").tooltip("Sigmund Server").menu(&menu).show_menu_on_left_click(true).on_menu_event(|app, event| match event.id().as_ref() {
+                "open" => open(app),
+                "stop" => {
+                    let sigmund = app.state::<Arc<Sigmund>>();
+                    sigmund.link().stop();
+                    sigmund.hurry();
+                }
+                "quit" => app.exit(0),
+                _ => {}
+            });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            tray.build(app)?;
+            if !quiet {
+                open(app.handle());
+            }
+            std::thread::spawn(move || {
+                let mut was = false;
+                loop {
+                    let wait = sigmund.turn();
+                    let (paired, works) = {
+                        let link = sigmund.link();
+                        (link.paired(), link.may_work(Instant::now()))
+                    };
+                    laptop::stay_awake(works);
+                    if was && !paired {
+                        // Taken off from the phone: he no longer starts with Windows either.
+                        laptop::start_with_windows(false);
+                    }
+                    was = paired;
+                    sigmund.rest(wait);
+                }
+            });
+            Ok(())
+        })
+        // The X only puts the window away. He goes on; the icon by the clock opens it again.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("Sigmund Server could not open");
+}

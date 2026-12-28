@@ -34,8 +34,9 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const REASONS = Object.freeze(["attack", "abuse", "bug", "drill", "other"]);
 const RECENT_SIGN_IN_SECONDS = 10 * 60;
 
-// Routes that never close: signing in and out, Admin, and Stripe's signed payment messages (money already taken).
-const ALWAYS_OPEN = [/^\/auth\//, /^\/ops(\/|$)/, /\/stripe\/webhook$/];
+// Routes that never close: signing in and out, Admin, Stripe's signed payment messages (money already taken), and the Stop of a
+// band's laptop (sigmund-machine.mjs refuses pairing and starting itself while the switch is on).
+const ALWAYS_OPEN = [/^\/auth\//, /^\/ops(\/|$)/, /^\/machine(\/|$)/, /\/stripe\/webhook$/];
 // Level 2: sign-ups and anything that sends files in. Uploads are signed in many places, so they are matched here by
 // the route's words; a false match only closes a little more while the switch is on.
 const SIGNUP = [["GET", /^\/auth\/signup$/], ["POST", /^\/waitlist(\/.*)?$/]];

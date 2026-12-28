@@ -1,0 +1,54 @@
+"use strict";
+// The band's phone runs Sigmund on its laptop (docs/tasks/88-sigmund-server-link.md): a code to pair it once, what he is doing, Stop, Start, and the list. The
+// server decides everything; this page shows its answer and asks again every few seconds while it is looked at.
+(() => {
+  const API = "https://api.danzstak.com", { t, el, button, time, list, look, lang } = window.sigmundServer, main = document.getElementById("srvMain"), moon = document.getElementById("srvLook");
+  let now = null, code = null, drawn = "", busy = false, turn = 0, armed = false;
+  document.documentElement.lang = lang; look(); moon.setAttribute("aria-label", t("light")); moon.addEventListener("click", () => look(true)); document.getElementById("srvBack").setAttribute("aria-label", t("back"));
+  const call = (body, stop = AbortSignal.timeout(15000)) => fetch(`${API}/machine`, { method: body ? "POST" : "GET", credentials: "include", cache: "no-store", signal: stop, ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}) })
+    .then(async response => ({ status: response.status, data: await response.json().catch(() => ({})) }), () => ({ status: 0, data: {} }));
+
+  async function send(body, node) {
+    if (busy) return; busy = true; turn += 1; if (node) node.disabled = true; const { status, data } = await call(body); busy = false; armed = false;
+    if (status === 200) { if (data.code) code = { code: data.code, until: Date.parse(data.until) }; return draw(data, "", true); }
+    draw(data.now || now, t(status === 409 ? "changed" : data.code === "LOCKDOWN" ? "closedNow" : "failed"), true);
+  }
+  const press = (word, kind, body) => button(t(word), kind, node => send(body, node)), line = (text, kind = "") => el("p", `srv-mono srv-dot ${kind}`.trim(), text), warn = text => { const node = el("p", "srv-warn", text); node.setAttribute("role", "alert"); return node; };
+  const stop = () => press("stop", "srv-btn--stop", { action: "stop" }), start = () => press("start", "srv-btn--go", { action: "start", rev: now.rev });
+
+  function pairing() {
+    const live = code && code.until > Date.now(), get = press(code ? "newCode" : "getCode", live ? "srv-btn--quiet" : "srv-btn--go", { action: "code" });
+    if (!live) return [el("h1", "srv-long", t("newTitle")), el("p", "srv-line", t("newLine")), ...(code ? [warn(t("codeOld"))] : []), get];
+    const shown = el("p", "srv-code", `${code.code.slice(0, 4)}-${code.code.slice(4)}`); shown.setAttribute("aria-label", code.code.split("").join(" ")); return [el("p", "srv-line", t("codeLine")), shown, get];
+  }
+  function working() {
+    const at = time(now.at), seen = now.seenAt ? t("lastSeen", { time: time(now.seenAt) }) : t("notYet"), by = now.by === "laptop" ? "byLaptop" : "byPhone";
+    if (now.state === "held") return [line(t("byHimself", { time: at }), "srv-dot--no"), el("h1", "", t("heldTitle")), el("p", "srv-line", t("heldLine")), el("p", "srv-small", t("write"))];
+    if (now.state === "offline") return [line(seen, "srv-dot--no"), el("h1", "", t("offTitle")), el("p", "srv-line", t(now.on ? "offPhone" : "noAnswer")), ...(now.on ? [stop(), el("p", "srv-small", t("offStop"))] : [start()])];
+    if (now.state === "stopping") return [line(t("byPhone", { time: at })), el("h1", "srv-long", t("stoppingLine"))];
+    if (now.state === "stopped") return [line(t(by, { time: at })), el("h1", "", t("stopTitle")), el("p", "srv-line", t("stopLine")), start()];
+    return [line(t("onSince", { time: at }), "srv-dot--on"), el("h1", "", t("onTitle")), el("p", "srv-line", t(now.closed ? "closedLine" : "onLine")), stop()];
+  }
+  function draw(data, problem = "", force = false) {
+    if (!data) { main.replaceChildren(warn(problem || t("failed")), press0()); return; } now = data; if (data.state !== "none") code = null;
+    const seen = JSON.stringify([data, problem, Boolean(code && code.until > Date.now())]); if (!force && seen === drawn) return; drawn = seen;
+    document.getElementById("srvBand").textContent = data.band ? t("for", { band: data.band }) : "DanzStak";
+    const top = el("section", "srv-now"), parts = [], focus = document.activeElement?.closest?.("#srvMain") ? document.activeElement.textContent : ""; top.append(...(data.state === "none" ? pairing() : working()), ...(problem ? [warn(problem)] : [])); parts.push(top);
+    if (data.state !== "none" || data.list.length) parts.push(el("h2", "", t("did")), list(data.list));
+    if (data.laptop || data.state !== "none" && data.state !== "held") {
+      const foot = el("section", "srv-foot"), off = button(t(armed ? "removeAgain" : "remove"), "srv-btn--quiet", node => { if (!armed) { armed = true; node.textContent = t("removeAgain"); return; } send({ action: "remove" }, node); });
+      if (data.laptop) foot.append(el("p", "srv-mono", data.laptop)); foot.append(off, el("p", "srv-small", t("removeLine"))); parts.push(foot);
+    }
+    main.replaceChildren(...parts); if (focus) ([...main.querySelectorAll("button")].find(node => node.textContent === focus) || main).focus({ preventScroll: true });
+  }
+  const press0 = () => button(t("again"), "srv-btn--quiet", () => load(true));
+  async function load(first) {
+    const mine = turn, { status, data } = await call(); if (mine !== turn || busy) return; // something was pressed meanwhile: its answer is newer
+    if (status === 200) return draw(data);
+    if (status === 401) { const link = el("a", "srv-btn srv-btn--go", t("logIn")); link.href = `${API}/auth/login?next=${encodeURIComponent("/sigmund-server.html")}`; now = null; drawn = ""; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("signIn")), link); return; }
+    if (status === 403) { now = null; main.replaceChildren(el("h1", "srv-long", t("server")), el("p", "srv-line", t("notOpen"))); return; }
+    if (first || !now) draw(null);
+  }
+  (async function look2() { if (!document.hidden && !busy) await load(!now && !main.children.length); setTimeout(look2, 4000); })();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !busy) void load(); });
+})();

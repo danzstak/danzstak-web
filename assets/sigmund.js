@@ -64,10 +64,10 @@
   const say = () => WORDS[language()] || EN;
   // Sigmund's face is one picture file, so it can be swapped for the owner's own picture without touching this code.
   const FACE = '<img class="sigmund-face" src="/assets/sigmund-face.jpg" alt="" width="44" height="44" decoding="async">';
-  const CLOSE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7l-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
-  const MEMORY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v16h11V4H6Zm2 3h7v2H8V7Zm0 4h7v2H8v-2Zm0 4h5v2H8v-2Z"/></svg>';
-  const CLIP = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.6-9.6a4 4 0 0 1 5.7 5.7l-9.6 9.6a2 2 0 1 1-2.8-2.8l8.9-8.9"/></svg>';
-  const SEND = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 20.5 21.5 12 3 3.5 3 10l13 2-13 2z"/></svg>';
+  const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7l-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
+  const MEMORY = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v16h11V4H6Zm2 3h7v2H8V7Zm0 4h7v2H8v-2Zm0 4h5v2H8v-2Z"/></svg>';
+  const CLIP = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.6-9.6a4 4 0 0 1 5.7 5.7l-9.6 9.6a2 2 0 1 1-2.8-2.8l8.9-8.9"/></svg>';
+  const SEND = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 20.5 21.5 12 3 3.5 3 10l13 2-13 2z"/></svg>';
 
   const history = []; // { role: "member" | "sigmund", text }; with memory on the server it is the member's kept chat
   let dialog = null, list = null, input = null, sendButton = null, status = null, state = null, busy = false, pushed = false;
@@ -203,6 +203,7 @@
     const words = say();
     list.replaceChildren();
     dialog.classList.remove("sigmund-memory-on");
+    dialog.querySelector(".sigmund-server-link").hidden = state?.server !== true; // Sigmund on the band's laptop (spec 88), for who has it
     const remember = dialog.querySelector(".sigmund-memory-button"); remember.hidden = !state?.memory; remember.setAttribute("aria-pressed", "false");
     if (state?.signedOut) {
       bubble("sigmund", words.teaser);
@@ -618,7 +619,7 @@
     const words = say();
     dialog = el("dialog", "sigmund-panel");
     dialog.setAttribute("aria-labelledby", "sigmundTitle");
-    dialog.innerHTML = `<div class="sigmund-head"><span class="sigmund-avatar">${FACE}</span><div class="sigmund-who"><h2 id="sigmundTitle"></h2><p></p></div><button type="button" class="sigmund-close sigmund-memory-button" hidden>${MEMORY}</button><button type="button" class="sigmund-close sigmund-close-x">${CLOSE}</button></div><ol class="sigmund-list" aria-live="polite"></ol><ul class="sigmund-chips" hidden></ul><form class="sigmund-form"><label class="sigmund-attach" hidden>${CLIP}<input type="file" class="sigmund-file" multiple accept=".pdf,.txt,.md,.markdown,.csv,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,text/markdown,text/csv,image/jpeg,image/png,image/webp" disabled></label><label class="sigmund-hidden" for="sigmundInput"></label><textarea id="sigmundInput" rows="1" maxlength="1000" enterkeyhint="send"></textarea><button type="submit" class="sigmund-send">${SEND}</button></form><p class="sigmund-status" role="status"></p><p class="sigmund-note"></p>`;
+    dialog.innerHTML = `<div class="sigmund-head"><span class="sigmund-avatar">${FACE}</span><div class="sigmund-who"><h2 id="sigmundTitle"></h2><p></p></div><a class="sigmund-close sigmund-server-link" href="/sigmund-server.html" aria-label="Sigmund Server" title="Sigmund Server" hidden><svg width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M232 168h-8V72a24 24 0 0 0-24-24H56a24 24 0 0 0-24 24v96h-8a8 8 0 0 0-8 8v16a24 24 0 0 0 24 24h176a24 24 0 0 0 24-24v-16a8 8 0 0 0-8-8ZM48 72a8 8 0 0 1 8-8h144a8 8 0 0 1 8 8v96H48Zm176 120a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8v-8h192Z"/></svg></a><button type="button" class="sigmund-close sigmund-memory-button" hidden>${MEMORY}</button><button type="button" class="sigmund-close sigmund-close-x">${CLOSE}</button></div><ol class="sigmund-list" aria-live="polite"></ol><ul class="sigmund-chips" hidden></ul><form class="sigmund-form"><label class="sigmund-attach" hidden>${CLIP}<input type="file" class="sigmund-file" multiple accept=".pdf,.txt,.md,.markdown,.csv,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,text/markdown,text/csv,image/jpeg,image/png,image/webp" disabled></label><label class="sigmund-hidden" for="sigmundInput"></label><textarea id="sigmundInput" rows="1" maxlength="1000" enterkeyhint="send"></textarea><button type="submit" class="sigmund-send">${SEND}</button></form><p class="sigmund-status" role="status"></p><p class="sigmund-note"></p>`;
     dialog.querySelector("h2").textContent = words.title;
     dialog.querySelector(".sigmund-who p").textContent = words.role;
     const close = dialog.querySelector(".sigmund-close-x");

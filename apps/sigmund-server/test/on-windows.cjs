@@ -1,0 +1,48 @@
+"use strict";
+// Sigmund Server on a real Windows machine (docs/tasks/88-sigmund-server-link.md): the real installer, the real window and the real server module, over a stand-in
+// table on this machine. The installer under test was built to call 127.0.0.1:8899. Run by .github/workflows/sigmund-server.yml:
+//   node apps/sigmund-server/test/on-windows.cjs <the installer>
+const assert = require("node:assert/strict"), fs = require("node:fs"), http = require("node:http"), path = require("node:path"), { execFileSync, spawn, spawnSync } = require("node:child_process"), { chromium } = require("playwright");
+const PORT = 8899, WINDOW = 9333, BAND = "11111111-1111-4111-8111-111111111111", BOSS = "33333333-3333-4333-8333-333333333333", site = "https://danzstak.com", local = process.env.LOCALAPPDATA, installer = path.resolve(process.argv[2]), shots = path.resolve("sigmund-server-screens");
+const home = path.join(local, "Sigmund Server"), exe = path.join(home, "sigmund-server.exe"), kept = path.join(local, "com.danzstak.sigmund-server"), pause = ms => new Promise(done => setTimeout(done, ms)), step = text => console.log(`ok ${text}`);
+const until = async (test, what, ms = 40000) => { const end = Date.now() + ms; let got; while (Date.now() < end) { try { got = await test(); if (got) return got; } catch { /* not yet */ } await pause(300); } assert.fail(`waited for: ${what}`); };
+const shell = text => execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", text], { encoding: "utf8" }).trim();
+const startUp = hive => { const got = spawnSync("reg.exe", ["query", `${hive}\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`, "/v", "Sigmund Server"], { encoding: "utf8" }); return /REG_SZ\s+(.+)/.exec(got.stdout || "")?.[1].trim() || ""; };
+const hasKey = () => /com\.danzstak\.sigmund-server/.test(spawnSync("cmdkey.exe", ["/list"], { encoding: "utf8" }).stdout), running = () => Number(shell("@(Get-Process sigmund-server -ErrorAction SilentlyContinue).Count")), kill = () => { spawnSync("taskkill.exe", ["/F", "/T", "/IM", "sigmund-server.exe"]); };
+
+(async () => {
+  const M = await import("../../../infrastructure/auth-api/sigmund-machine.mjs"), table = require("./stand-in.cjs")(); let deaf = false, level = 0, beats = 0; fs.mkdirSync(shots, { recursive: true });
+  const service = M.createSigmundMachine({ store: M.createMachineStore({ db: table.db, commands: table.commands, tableName: "T" }), authenticate: async event => event.who || null, isOwner: async who => who === BOSS, isOpen: who => who === BAND, bandName: async () => "Wrecking Hymn", lockdownLevel: async () => level, corsHeaders: () => ({}), allowedOrigin: origin => origin === site, audit: async () => {}, clock: Date.now, log: () => {} });
+  const server = http.createServer(async (request, response) => {
+    if (deaf) return request.socket.destroy(); let body = ""; for await (const part of request) body += part; if (request.url === "/machine/beat") beats += 1;
+    const answer = await service.handle({ headers: request.headers, body }, request.method, request.url); response.writeHead(answer?.statusCode || 404, { "content-type": "application/json" }); response.end(answer?.body || "{}");
+  }); await new Promise(done => server.listen(PORT, "127.0.0.1", done));
+  const phone = async body => JSON.parse((await service.handle({ who: BAND, headers: { origin: site }, body: body && JSON.stringify(body) }, body ? "POST" : "GET", "/machine")).body), desk = async body => service.desk({ who: BOSS, headers: { origin: site }, queryStringParameters: {}, body: JSON.stringify(body) }, "POST", "/ops/sigmund"), state = async want => until(async () => (await phone()).state === want, `the phone says ${want}`);
+  let browser = null, page = null; const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${WINDOW}` };
+  const look = async () => { browser = await until(() => chromium.connectOverCDP(`http://127.0.0.1:${WINDOW}`), "the window"); page = await until(() => browser.contexts()[0].pages()[0], "its page"); await page.waitForLoadState(); };
+  const says = (text, ms) => until(async () => (await page.textContent("#main")).includes(text), `the window says "${text}"`, ms), press = name => page.getByRole("button", { name, exact: true }).click(), shot = name => page.screenshot({ path: path.join(shots, `${name}.png`) }), code = async () => (await phone({ action: "code" })).code, type = async text => { await page.fill("#code", text); await press("Link"); };
+  const run = (file, args) => spawn(file, args, { env, detached: true, stdio: "ignore" }).unref();
+  try {
+    const done = spawnSync(installer, ["/S"], { stdio: "inherit" }); assert.equal(done.status, 0); assert.ok(fs.existsSync(exe), "installed for this person"); assert.equal(startUp("HKCU"), "", "nothing starts with Windows before he is paired"); step("installs quietly, without an administrator's place");
+    run(exe, []); await look(); await says("Let's link your phone."); await shot("1-link");
+    await type("AAAA-2222"); await says("That code doesn't work."); assert.equal(hasKey(), false);
+    deaf = true; await press("Link"); await says("I can't get online."); deaf = false;
+    const used = await code(); await type(`${used.slice(0, 4).toLowerCase()} ${used.slice(4)}`); await says("I'm on, and I have no jobs yet."); await says("This laptop is paired with Wrecking Hymn."); await state("on"); await shot("2-on"); step("a wrong code and no internet say so; the right code pairs him");
+    assert.equal(hasKey(), true, "the key is in Windows' own store"); for (const file of fs.readdirSync(kept)) if (fs.statSync(path.join(kept, file)).isFile()) assert.doesNotMatch(fs.readFileSync(path.join(kept, file), "utf8"), /sgm1\./, "never in a file");
+    const again = startUp("HKCU"); assert.equal(again.toLowerCase(), `"${exe}" --quiet`.toLowerCase()); assert.equal(startUp("HKLM"), "");
+    assert.equal(shell("Get-Process sigmund-server | ForEach-Object { Get-NetTCPConnection -State Listen -OwningProcess $_.Id -ErrorAction SilentlyContinue } | Measure-Object | ForEach-Object Count"), "0"); step("the key is kept by Windows, he starts with Windows, and he opens no door");
+    await phone({ action: "stop" }); await says("Stopped from the phone at"); await state("stopped"); await shot("3-stopped"); await press("Start him again"); await says("I'm on, and I have no jobs yet."); await state("on");
+    await press("Stop"); await says("Stopped on the laptop"); await state("stopped"); await phone({ action: "start", rev: (await phone()).rev }); await says("I'm on, and I have no jobs yet."); step("Stop and Start work from the phone and the laptop");
+    deaf = true; await says("Check the wifi.", 90000); await shot("4-no-signal"); await press("Stop"); await says("Nothing goes out."); kill(); await until(() => running() === 0, "he is closed"); await browser.close().catch(() => {});
+    const [, file, flags] = /^"([^"]+)" (.*)$/.exec(again), had = beats; run(file, [flags]); await until(() => running() > 0, "he is back"); await pause(3000); deaf = false; await state("stopped"); assert.ok(beats > had); assert.equal((await phone()).by, "laptop"); step("a Stop without internet outlives a crash and reaches DanzStak later");
+    assert.equal(shell("(Get-Process sigmund-server | Where-Object MainWindowHandle -ne 0 | Measure-Object).Count"), "0", "started with Windows he shows no window"); run(exe, []); await look(); await says("Stopped on the laptop"); await until(() => running() === 1, "only one of him"); await press("Start him again"); await says("I'm on, and I have no jobs yet.");
+    assert.ok((await phone()).list.some(line => line.kind === "back")); step("he comes back by himself after a restart, once, and quietly");
+    await desk({ action: "act-hold", act: BAND }); await says("Someone told me this isn't the band"); await shot("5-not-the-band"); assert.equal(await page.locator("#main button").count(), 0); await desk({ action: "act-lift", act: BAND }); await says("I'm on, and I have no jobs yet."); step("this isn't the band: only DanzStak lets him go on");
+    level = 2; await says("DanzStak is closed for a while."); level = 0; await says("I'm on, and I have no jobs yet.");
+    await phone({ action: "remove" }); await says("This laptop was removed from your phone."); await until(() => !hasKey() && !startUp("HKCU"), "the key and the start-up line go"); await shot("6-removed"); await type(used); await says("That code doesn't work."); await type(await code()); await says("I'm on, and I have no jobs yet."); await state("on"); step("removed from the phone; a used code is dead, a new one brings him back");
+    await browser.close().catch(() => {}); const gone = spawnSync(path.join(home, "uninstall.exe"), ["/S"], { stdio: "inherit" }); assert.equal(gone.status, 0); await until(() => !fs.existsSync(exe) && !fs.existsSync(kept), "every file is gone", 60000); assert.equal(running(), 0); assert.equal(hasKey(), false); assert.equal(startUp("HKCU"), "");
+    const last = await phone(); assert.deepEqual([last.on, last.by], [false, "laptop"], "DanzStak heard the Stop"); step("taken off, nothing stays behind and DanzStak knows he stopped");
+    console.log("Sigmund Server on Windows: ok");
+  } catch (error) { if (page) { await shot("failed").catch(() => {}); console.error("the window said:", await page.textContent("#main").catch(() => "?")); } console.error("the phone said:", JSON.stringify(await phone())); throw error; }
+  finally { kill(); server.close(); server.closeAllConnections(); }
+})().then(() => process.exit(0), error => { console.error(error); process.exit(1); });

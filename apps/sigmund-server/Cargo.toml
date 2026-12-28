@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["link", "app"]
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1

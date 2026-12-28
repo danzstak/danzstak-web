@@ -615,7 +615,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownDesk = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -664,7 +664,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     // Download my data asks for every saved chat's words; a failed read fails the download's part, never drops a chat quietly.
     const saved = list && wanted === "all" ? await Promise.all(list.map(async chat => ({ ...chat, turns: await memory.savedChat(userId, chat.id) || [] }))) : list;
     const files = docs && await docs.onFor(userId) ? { ...docs.limits, leftToday: Math.max(0, docs.limits.perDay - await docs.usedToday(userId)) } : null;
-    return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, ...((await allowance(userId)).monthly ? { asksPeriod: "month" } : {}), ...(giftLeft(await row(userId, SIGMUND_KEYS.extra)) ? { asksGift: true } : {}), asksLeftToday: await asksLeft(userId), ...(memory ? { memory: true, history, notes, saved } : {}), ...(files ? { files } : {}), ...(userId && docs && await docs.paid?.(userId) ? { flyers: true } : {}) });
+    return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, ...((await allowance(userId)).monthly ? { asksPeriod: "month" } : {}), ...(giftLeft(await row(userId, SIGMUND_KEYS.extra)) ? { asksGift: true } : {}), asksLeftToday: await asksLeft(userId), ...(memory ? { memory: true, history, notes, saved } : {}), ...(files ? { files } : {}), ...(userId && docs && await docs.paid?.(userId) ? { flyers: true } : {}), ...(serverOpen(userId) ? { server: true } : {}) });
   }
 
   // The member clears one note, one saved chat, the chat alone, or every chat and note.

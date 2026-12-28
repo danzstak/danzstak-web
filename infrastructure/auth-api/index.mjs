@@ -106,6 +106,7 @@ import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./offic
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
+import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -572,7 +573,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
-  onPlan: async userId => isHouseAccount(userId),
+  onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId),
   lockdownLevel: () => lockdown.lockdownLevel(),
   accountCreatedAt: async userId => { const made = (await opsUserBy(`sub = "${userId}"`))?.UserCreateDate; return made ? new Date(made).toISOString() : ""; },
   // Open the box: what this member has, for the one next job (sigmund-first-job.mjs).
@@ -988,6 +989,13 @@ async function metaKey() {
   catch (error) { if (!["ResourceNotFoundException", "AccessDeniedException"].includes(error.name)) console.warn("Meta key unavailable", { reason: error.name || "error" }); }
   metaKeyCache = { value, at: Date.now() }; return value;
 }
+// Sigmund Server's link to a band's laptop (sigmund-machine.mjs, spec 88): the two house accounts only, until it is on sale.
+const sigmundMachine = createSigmundMachine({
+  store: createMachineStore({ db, commands: { DeleteItemCommand, PutItemCommand, QueryCommand }, tableName: toursTable }), authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
+  bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
+  audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
+  log: (message, details) => console.error(message, details)
+});
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
   closed: async language => await lockdown.mailClosed() ? lockdownWords(language) : "",
@@ -1007,7 +1015,7 @@ const facebook = createFacebook({
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
   house: {
     think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
-    resting: () => sigmundHandler().resting(), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
+    resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.actHeld(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
     tell: (n, key) => surroundings().todo("page_comments", key, "ops.html#sigmund", { n }),
     audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); }
   },
@@ -1474,7 +1482,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html" || path === "/sigmund-works.html" || path === "/post-gig.html" || path === "/flyer.html" || path === "/show-pack.html" || path === "/trademark.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html" || path === "/sigmund-works.html" || path === "/post-gig.html" || path === "/flyer.html" || path === "/show-pack.html" || path === "/trademark.html" || path === "/sigmund-server.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -9262,6 +9270,7 @@ async function routeRequest(event) {
     if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
     // Before the Ask Sigmund handler too (it answers 405 for any other /sigmund/* path).
     if (path === OUTREACH_PATH || path?.startsWith(UNSUBSCRIBE_PREFIX)) { const outreachResponse = await sigmundOutreach.handle(event, method, path); if (outreachResponse) return outreachResponse; }
+    if (path === "/machine" || path?.startsWith("/machine/")) return await sigmundMachine.handle(event, method, path);
     if (path === "/sigmund" || path?.startsWith("/sigmund/")) {
       const sigmundResponse = await sigmundHandler()(event);
       if (sigmundResponse) return sigmundResponse;
@@ -9316,6 +9325,7 @@ async function routeRequest(event) {
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
     if (path === EVAL_PATH) { const evalResponse = await sigmundEval()(event, method, path); if (evalResponse) return evalResponse; }
+    if (path === "/ops/sigmund") { const machineResponse = await sigmundMachine.desk(event, method, path); if (machineResponse) return machineResponse; }
     if (path === "/ops/sigmund") { const pageResponse = await facebook.ownPageDesk(event, method, path); if (pageResponse) return pageResponse; const ownResponse = await sigmundProfile.handle(event, method, path); if (ownResponse) return ownResponse; }
     if (path === "/ops/sigmund") { const publicityResponse = await publicity.handle(event, method, path); if (publicityResponse) return publicityResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
