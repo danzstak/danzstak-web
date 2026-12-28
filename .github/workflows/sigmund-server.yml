@@ -43,7 +43,8 @@ jobs:
         env:
           SIGMUND_API: http://127.0.0.1:8899
         run: |
-          node "$env:RUNNER_TEMP/tauri/node_modules/@tauri-apps/cli/tauri.js" build --bundles nsis -- --locked
+          node ../test/conf.cjs | Set-Content -Encoding utf8NoBOM "$env:RUNNER_TEMP/test.json"
+          node "$env:RUNNER_TEMP/tauri/node_modules/@tauri-apps/cli/tauri.js" build --bundles nsis --config "$env:RUNNER_TEMP/test.json" -- --locked
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/try" | Out-Null
           Move-Item ../target/release/bundle/nsis/*-setup.exe "$env:RUNNER_TEMP/try/setup.exe"
       - name: Keep what was built, also when the next step fails
@@ -59,6 +60,12 @@ jobs:
       - name: Build the real one
         working-directory: apps/sigmund-server/app
         run: node "$env:RUNNER_TEMP/tauri/node_modules/@tauri-apps/cli/tauri.js" build --bundles nsis -- --locked
+      - name: The real one calls DanzStak and has no way in
+        shell: bash
+        run: |
+          exe=apps/sigmund-server/target/release/sigmund-server.exe
+          grep -aq "https://api.danzstak.com" "$exe"
+          if grep -aqE "127\.0\.0\.1:8899|remote-debugging-port=9333" "$exe"; then echo "a test setting is in the real app"; exit 1; fi
       - name: Keep the real installer
         uses: actions/upload-artifact@v4
         with:
