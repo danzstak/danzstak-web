@@ -33,7 +33,7 @@ Gmail for sending (hidden until Google's check has passed), YouTube, Threads and
 `test-sigmund-setup.cjs`, `browser-checks/sigmund-server-setup.cjs` (the real server module behind both screens), `cargo test`, and the nine screens in the real app on Windows: `apps/sigmund-server/test/on-windows.cjs`.
 
 ## Going live
-1. The owner's OK on the words, and the three step 2 tests.
+1. The words: OK (owner, 28 Dec 2026, "yes"). Still needed: the three step 2 tests, and his yes to go live.
 2. **First** the reply function (`scripts/configure-booking-replies.sh`; `deploy.yml` doesn't cover it). Before that an answer to the note would not be read, so the note must not go out.
 3. Then the Auth API.
 4. A new app for the laptop, 0.2.0. Then the teacher's test: a common band name, a band with no pages, and somebody who isn't in the band.
