@@ -24,7 +24,8 @@ jobs:
         with:
           node-version: 24
       - name: Keep what was built before
-        uses: actions/cache@v4
+        id: before
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -45,6 +46,14 @@ jobs:
           node "$env:RUNNER_TEMP/tauri/node_modules/@tauri-apps/cli/tauri.js" build --bundles nsis -- --locked
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/try" | Out-Null
           Move-Item ../target/release/bundle/nsis/*-setup.exe "$env:RUNNER_TEMP/try/setup.exe"
+      - name: Keep what was built, also when the next step fails
+        if: steps.before.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            apps/sigmund-server/target
+          key: ${{ steps.before.outputs.cache-primary-key }}
       - name: Try it on this machine
         run: node apps/sigmund-server/test/on-windows.cjs "$env:RUNNER_TEMP/try/setup.exe"
       - name: Build the real one

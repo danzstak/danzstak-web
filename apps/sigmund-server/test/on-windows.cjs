@@ -21,7 +21,7 @@ const hasKey = () => /com\.danzstak\.sigmund-server/.test(spawnSync("cmdkey.exe"
   let browser = null, page = null; const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${WINDOW}` };
   const look = async () => { browser = await until(() => chromium.connectOverCDP(`http://127.0.0.1:${WINDOW}`), "the window"); page = await until(() => browser.contexts()[0].pages()[0], "its page"); await page.waitForLoadState(); };
   const says = (text, ms) => until(async () => (await page.textContent("#main")).includes(text), `the window says "${text}"`, ms), press = name => page.getByRole("button", { name, exact: true }).click(), shot = name => page.screenshot({ path: path.join(shots, `${name}.png`) }), code = async () => (await phone({ action: "code" })).code, type = async text => { await page.fill("#code", text); await press("Link"); };
-  const run = (file, args) => spawn(file, args, { env, detached: true, stdio: "ignore" }).unref();
+  const heard = path.join(shots, "what-the-app-said.txt"), run = (file, args) => { const out = fs.openSync(heard, "a"), child = spawn(file, args, { env: { ...env, RUST_BACKTRACE: "1" }, detached: true, stdio: ["ignore", out, out] }); child.on("exit", (code, signal) => console.log(`he closed: ${code ?? signal}`)); child.unref(); fs.closeSync(out); };
   try {
     const done = spawnSync(installer, ["/S"], { stdio: "inherit" }); assert.equal(done.status, 0); assert.ok(fs.existsSync(exe), "installed for this person"); assert.equal(startUp("HKCU"), "", "nothing starts with Windows before he is paired"); step("installs quietly, without an administrator's place");
     run(exe, []); await look(); await says("Let's link your phone."); await shot("1-link");
@@ -43,6 +43,11 @@ const hasKey = () => /com\.danzstak\.sigmund-server/.test(spawnSync("cmdkey.exe"
     await browser.close().catch(() => {}); const gone = spawnSync(path.join(home, "uninstall.exe"), ["/S"], { stdio: "inherit" }); assert.equal(gone.status, 0); await until(() => !fs.existsSync(exe) && !fs.existsSync(kept), "every file is gone", 60000); assert.equal(running(), 0); assert.equal(hasKey(), false); assert.equal(startUp("HKCU"), "");
     const last = await phone(); assert.deepEqual([last.on, last.by], [false, "laptop"], "DanzStak heard the Stop"); step("taken off, nothing stays behind and DanzStak knows he stopped");
     console.log("Sigmund Server on Windows: ok");
-  } catch (error) { if (page) { await shot("failed").catch(() => {}); console.error("the window said:", await page.textContent("#main").catch(() => "?")); } console.error("the phone said:", JSON.stringify(await phone())); throw error; }
+  } catch (error) {
+    // What a person would look at first: did he open, what did he say, what is on the screen.
+    console.error("running:", running(), "\nhe said:", fs.existsSync(heard) ? fs.readFileSync(heard, "utf8").slice(-3000) : "");
+    try { console.error(shell("Get-CimInstance Win32_Process | Where-Object Name -match 'sigmund|msedgewebview2' | ForEach-Object { $_.Name + ' ' + $_.CommandLine } | Select-Object -First 8; Get-NetTCPConnection -State Listen | Where-Object LocalPort -in 8899,9333 | Format-Table LocalAddress,LocalPort,OwningProcess; Get-WinEvent -FilterHashtable @{LogName='Application';Level=2;StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue | Select-Object -First 3 -ExpandProperty Message").slice(0, 6000)); } catch (reason) { console.error("no look at the machine:", reason.message.slice(0, 600)); }
+    try { shell(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[System.Windows.Forms.SystemInformation]::VirtualScreen; $b=New-Object System.Drawing.Bitmap $s.Width,$s.Height; [System.Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location,[System.Drawing.Point]::Empty,$s.Size); $b.Save('${path.join(shots, "screen.png")}')`); } catch { /* no screen to take */ }
+    if (page) { await shot("failed").catch(() => {}); console.error("the window said:", await page.textContent("#main").catch(() => "?")); } console.error("the phone said:", JSON.stringify(await phone())); throw error; }
   finally { kill(); server.close(); server.closeAllConnections(); }
 })().then(() => process.exit(0), error => { console.error(error); process.exit(1); });
