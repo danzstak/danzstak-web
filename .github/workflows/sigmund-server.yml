@@ -39,6 +39,7 @@ jobs:
           npm install --prefix "$env:RUNNER_TEMP/tauri" --no-save @tauri-apps/cli@2.13.1
           npm install --no-save --ignore-scripts playwright@1.56.1
       - name: Build the one to test with
+        id: built
         working-directory: apps/sigmund-server/app
         env:
           SIGMUND_API: http://127.0.0.1:8899
@@ -58,6 +59,7 @@ jobs:
       - name: Try it on this machine
         run: node apps/sigmund-server/test/on-windows.cjs "$env:RUNNER_TEMP/try/setup.exe"
       - name: Sign in as somebody new, twice, and see Windows start him
+        if: ${{ !cancelled() && steps.built.outcome == 'success' }} # also when the step before it fails: one run shows both
         run: node apps/sigmund-server/test/after-sign-in.cjs "$env:RUNNER_TEMP/try/setup.exe"
       - name: Build the real one
         working-directory: apps/sigmund-server/app
