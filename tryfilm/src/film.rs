@@ -20,14 +20,14 @@ mod here {
     use windows_future::AsyncStatus;
     use windows::{
         core::{Result as Win, HSTRING},
-        Foundation::{Rect, Size, TimeSpan},
+        Foundation::{Rect, TimeSpan},
         Media::{
-            Editing::{MediaClip, MediaComposition, MediaTrimmingPreference},
-            Effects::VideoTransformEffectDefinition,
+            Editing::{MediaClip, MediaComposition, MediaOverlay, MediaOverlayLayer, MediaTrimmingPreference},
             MediaProperties::{MediaEncodingProfile, VideoEncodingQuality},
             Transcoding::TranscodeFailureReason,
         },
         Storage::{CreationCollisionOption, StorageFile, StorageFolder},
+        UI::Color,
     };
 
     const TICKS: f64 = 10_000_000.0;
@@ -54,15 +54,12 @@ mod here {
 
     /// The plan it was made to, or nothing when a Stop came in between.
     pub fn make(film: &Film, files: &[PathBuf], part: &Path, on: &dyn Fn() -> bool) -> Result<Option<Plan>, &'static str> {
-        let seen: Vec<(StorageFile, Source)> = files.iter().map(|path| look(path)).collect::<Win<_>>().map_err(|e| { eprintln!("FILE {e:?}"); "FILE" })?;
+        let seen: Vec<(StorageFile, Source)> = files.iter().map(|path| look(path)).collect::<Win<_>>().map_err(|_| "FILE")?;
         let sources: Vec<Source> = seen.iter().map(|(_, source)| source.clone()).collect();
         let plan = plan(film, &sources)?;
         let render = || -> Win<_> {
             let composition = MediaComposition::new()?;
-            let mut sound = false;
-            let mut at = 0.0;
-            let layer = windows::Media::Editing::MediaOverlayLayer::new()?;
-            let _ = &mut at;
+            let (mut sound, mut at, layer) = (false, 0.0, MediaOverlayLayer::new()?);
             for piece in &plan.pieces {
                 let (file, source) = &seen[piece.source];
                 let clip = match source.long {
@@ -81,31 +78,24 @@ mod here {
                 if !film.whole {
                     let (x, y, wide, high) = middle(source, plan.wide, plan.high);
                     if (wide, high) != (source.wide, source.high) {
-                        let way = std::env::var("WAY").unwrap_or_default();
-                        eprintln!("way {way} cut {x} {y} {wide} {high} of {} {}", source.wide, source.high);
-                        if way == "over" {
-                            // Lies over the picture, larger than the frame: what sticks out is cut.
-                            let k = plan.wide as f32 / wide as f32;
-                            let put = Rect { X: -(x as f32) * k, Y: -(y as f32) * k, Width: source.wide as f32 * k, Height: source.high as f32 * k };
-                            let over = windows::Media::Editing::MediaOverlay::CreateWithPositionAndOpacity(&clip, put, 1.0)?;
-                            over.SetDelay(span(at))?;
-                            over.SetAudioEnabled(true)?;
-                            layer.Overlays()?.Append(&over)?;
-                            let ground = MediaClip::CreateFromColor(windows::UI::Color { A: 255, R: 0, G: 0, B: 0 }, span(piece.until - piece.from))?;
-                            composition.Clips()?.Append(&ground)?;
-                            at += piece.until - piece.from;
-                            continue;
-                        }
-                        let cut = VideoTransformEffectDefinition::new()?;
-                        if way != "size" { cut.SetCropRectangle(Rect { X: x as f32, Y: y as f32, Width: wide as f32, Height: high as f32 })?; }
-                        match way.as_str() { "crop" => {} "same" => cut.SetOutputSize(Size { Width: wide as f32, Height: high as f32 })?, _ => cut.SetOutputSize(Size { Width: plan.wide as f32, Height: plan.high as f32 })? }
-                        if way == "algo" { cut.SetProcessingAlgorithm(windows::Media::Transcoding::MediaVideoProcessingAlgorithm::MrfCrf444)?; }
-                        clip.VideoEffectDefinitions()?.Append(&cut)?;
+                        // It lies over a plain ground, larger than the frame, so what sticks out is cut. Windows' own crop effect fails on a machine without video hardware for it (0xC00DA7FC, seen 29 Dec 2026).
+                        let grow = plan.wide as f32 / wide as f32;
+                        let put = Rect { X: -(x as f32) * grow, Y: -(y as f32) * grow, Width: source.wide as f32 * grow, Height: source.high as f32 * grow };
+                        let over = MediaOverlay::CreateWithPositionAndOpacity(&clip, put, 1.0)?;
+                        over.SetDelay(span(at))?;
+                        over.SetAudioEnabled(!film.quiet)?;
+                        layer.Overlays()?.Append(&over)?;
+                        composition.Clips()?.Append(&MediaClip::CreateFromColor(Color { A: 255, R: 0, G: 0, B: 0 }, span(piece.until - piece.from))?)?;
+                        at += piece.until - piece.from;
+                        continue;
                     }
                 }
                 composition.Clips()?.Append(&clip)?;
+                at += piece.until - piece.from;
             }
-            if layer.Overlays()?.Size()? > 0 { composition.OverlayLayers()?.Append(&layer)?; }
+            if layer.Overlays()?.Size()? > 0 {
+                composition.OverlayLayers()?.Append(&layer)?;
+            }
             let profile = MediaEncodingProfile::CreateMp4(VideoEncodingQuality::HD1080p)?;
             let video = profile.Video()?;
             video.SetWidth(plan.wide)?;
@@ -120,9 +110,9 @@ mod here {
             let to = folder.CreateFileAsync(&HSTRING::from(part.file_name().unwrap_or_default()), CreationCollisionOption::ReplaceExisting)?.join()?;
             composition.RenderToFileWithProfileAsync(&to, MediaTrimmingPreference::Precise, &profile)
         };
-        let going = render().map_err(|e| { eprintln!("MAKE {e:?}"); "MAKE" })?;
+        let going = render().map_err(|_| "MAKE")?;
         loop {
-            match going.Status().map_err(|e| { eprintln!("MAKE {e:?}"); "MAKE" })? {
+            match going.Status().map_err(|_| "MAKE")? {
                 AsyncStatus::Started if on() => std::thread::sleep(Duration::from_millis(300)),
                 AsyncStatus::Started => {
                     let _ = going.Cancel();
@@ -136,10 +126,10 @@ mod here {
                     return Ok(None);
                 }
                 AsyncStatus::Completed => break,
-                now => { eprintln!("status {now:?} {:?}", going.ErrorCode()); return Err("MAKE") }
+                _ => return Err("MAKE"),
             }
         }
-        let why = going.GetResults().map_err(|e| { eprintln!("MAKE {e:?}"); "MAKE" })?; eprintln!("why {why:?}"); if why != TranscodeFailureReason::None {
+        if going.GetResults().map_err(|_| "MAKE")? != TranscodeFailureReason::None {
             return Err("MAKE");
         }
         Ok(Some(plan))
