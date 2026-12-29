@@ -1,11 +1,33 @@
-/* Friends screen on wider screens (owner 2026-12-12: "you could make this 2 or 3 columns as users grow").
-   Phones keep the one-column kit list (screen 4a). From 760px the page widens and every list of people flows into
-   as many columns as fit, each friend on a light card: 2 on a tablet or small laptop, 3 on a wide screen.
-   DOM order is unchanged, so tab order still reads row by row. */
+/* Friends screen layout (owner 2026-12-12: "you could make this 2 or 3 columns as users grow"; 2026-12-29: "you can make
+   the 3 rows for all sections of this page" and "you can do better on how the page looks").
+   Every list of people on the page (requests received, requests sent, Friends, Everyone, Following, Followers, Things in
+   common) is a .friends-list. Phones keep the one-column kit list (screen 4a). From 760px each person sits on a card:
+   2 columns on a tablet or small laptop, 3 from 1100px. DOM order is unchanged, so tab order still reads row by row. */
+
+/* A request's buttons sit at the right of the card, beside the name, on every width, not as a big pill under it. */
+.friends-page .ds .friends-row--actions{grid-template-columns:56px minmax(0,1fr) auto}
+.friends-page .ds .friends-row--actions>.ds-row__actions{position:relative;z-index:1;margin-top:0;flex-wrap:nowrap;gap:var(--ds-space-8)}
+.friends-page .ds .friends-row--actions>.ds-row__actions .ds-btn{min-height:44px;padding:0 16px;font-size:var(--ds-text-15);font-weight:700;white-space:nowrap}
+.friends-page .ds #friendsRequests .friends-list+.ds-section__title{margin-top:var(--ds-space-8)}
+.friends-page .ds .friends-list>.ds-empty{grid-column:1 / -1}
+
 @media (min-width:760px){
-  .friends-page .ds .ds-page__main{width:min(100% - 32px,1200px)}
-  .friends-page .ds .friends-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;padding:0 16px}
+  .friends-page .ds .ds-page__main{width:min(100% - 48px,1200px);margin-inline:auto}
+  .friends-page .ds .ds-section__title{padding:var(--ds-space-24) 0 var(--ds-space-12)}
+  .friends-page .ds .ds-pills{padding-inline:0}
+  .friends-page .ds .friends-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ds-space-12);padding:0}
   .friends-page .ds .friends-list:empty{display:none}
-  .friends-page .ds .friends-list>.ds-row{min-width:0;border:1px solid var(--ds-hairline);border-radius:var(--ds-radius-card);overflow:hidden}
+  .friends-page .ds .friends-list>.ds-row{min-width:0;min-height:0;padding:var(--ds-space-12) var(--ds-space-16);background:var(--ds-surface);border:1px solid var(--ds-hairline);border-radius:var(--ds-radius-card);overflow:hidden;transition:border-color var(--ds-motion-fade) ease,box-shadow var(--ds-motion-fade) ease}
+  .friends-page .ds .friends-list>.ds-row--more{padding-right:var(--ds-space-8)}
   .friends-page .ds .friends-list>.ds-row::before{display:none}
+  .friends-page .ds .friends-list>.ds-row:hover{border-color:var(--ds-ink-soft);box-shadow:0 4px 16px rgb(11 11 12 / 6%)}
+  .friends-page .ds .friends-list>.ds-row .ds-row__target{border-radius:inherit}
+  .friends-page .ds #friendsRequests:not([hidden])+.ds-pills{margin-top:var(--ds-space-16)}
+  .friends-page .ds #friendsFindRow>.ds-row{margin-bottom:var(--ds-space-12);border:1px dashed var(--ds-hairline);border-radius:var(--ds-radius-card)}
+  .friends-page .ds #friendsMore{padding:var(--ds-space-24) 0}
+  .friends-page .ds #friendsMore .ds-row__link{padding-left:0}
 }
+@media (min-width:1100px){
+  .friends-page .ds .friends-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ds-space-16)}
+}
+@media (prefers-reduced-motion:reduce){.friends-page .ds .friends-list>.ds-row{transition:none}}
