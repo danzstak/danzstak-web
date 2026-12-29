@@ -2,14 +2,15 @@
 // of posts, the same one the member has on DanzStak (post-week.mjs), and a talk with him. Nothing else: no other Facebook action has a way in from a laptop.
 //   POST /machine/work { do: show | set | next | who | write | picture | yes | back | made | skip | page | photo | say, ... }  (sigmund-machine.mjs lets it in)
 // Every rule of the week stays where it is: a photo first, one Yes for one post, Stop, the right Page. This only passes it on for the laptop's own band.
+import { POST_MOST, isPicture } from "./sigmund-files.mjs";
 import { HIDDEN, hideSecrets } from "./sigmund-safety.mjs";
-export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn"]);
-export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show"]); // may be asked while he is stopped or closed
+export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip"]);
+export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show", "clip"]); // may be asked while he is stopped or closed
 export const DOES = Object.freeze({ write: "wrote", yes: "posted", back: "took_back", put: "posted", drawn: "flyer" }), PHOTO_MOST = 3 * 1024 * 1024;
 const GIVEN = ["id", "text", "at", "facts", "credit", "file", "keep", "wordsOnly", "change", "said", "who", "point", "zone"];
 
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
-export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
+export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
   return async function work(userId, body, here = false) { // here: signed in on DanzStak itself, not a laptop's key
     const language = String(body.language || "en").slice(0, 2), ask = data => ({ ...as(userId), body: JSON.stringify({ ...data, language }) });
@@ -20,22 +21,28 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       const { status, data } = await sign(userId, [{ type: "image/jpeg", size: bytes.length }], language), to = data.uploads?.[0]; if (status !== 200 || !to) return { status, data };
       try { await put(to.url, bytes); } catch (error) { log("a laptop's photo wasn't kept", { reason: error?.name || "Error" }); return { status: 502, data: {} }; } return { status: 200, data: { file: to.key } };
     }
+    // Has the file from the Sigmund folder come? The phone asks until it has.
+    if (body.do === "clip") return !here ? { status: 403, data: { code: "THERE" } } : { status: 200, data: shelf ? await shelf.clipState(userId, body.id) : { state: "gone" } };
     // One door for what they type (sigmund-turn.mjs): he reads it, then the job that was already there does it. A post comes back to be looked at; only put, after their Yes, sends it. Phone only.
     if (body.do === "turn") {
       if (!here) return { status: 403, data: { code: "THERE" } }; const said = hideSecrets(body.said), secret = HIDDEN.test(said) ? { secret: true } : {}, file = String(body.file || ""), post = body.post && typeof body.post === "object" ? body.post : null, now = String(post?.text || "").slice(0, 1500);
       const { data: state } = read(await facebook(ask({ facebook: { action: "status" } }))), page = state.page && !state.page.check ? String(state.page.name || "") : "";
-      const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), picture: Boolean(file), instagram: Boolean(state.page?.instagram), talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
+      const inside = !file && shelf ? await shelf.inside(userId).catch(() => null) : null, folder = inside?.slice(0, 60).map(one => one.name) || null, talk = (Array.isArray(body.talk) ? body.talk : []).slice(-6);
+      const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), picture: Boolean(file), folder, instagram: Boolean(state.page?.instagram), talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
       if (turn.worried) return work(userId, { do: "say", question: said, zone: body.zone, language, worried: true }, here).then(({ status: code, data }) => ({ status: code, data: { next, worried: true, ...data } }));
       if (turn.names?.length && notOurs) await notOurs.add(userId, turn.names);
-      if (next === "talk") return work(userId, { do: "say", question: said, zone: body.zone, language, table: { post: now, card: String(body.card || ""), picture: Boolean(file) } }, here).then(({ status: code, data }) => ({ status: code, data: { next, ...data } }));
+      if (next === "talk") return work(userId, { do: "say", question: said, zone: body.zone, language, table: { post: now, card: String(body.card || ""), picture: Boolean(file), talk, ...(folder ? { folder } : {}), ...(file ? { file } : {}) } }, here).then(({ status: code, data }) => ({ status: code, data: { next, ...data } }));
       if (next === "drop") { if (!body.id) return { status: 200, data: { next, answer } }; const gone = await work(userId, { do: "skip", id: body.id, language }, here); return { status: gone.status, data: { next, answer, ...gone.data } }; }
       if (next === "time") return { status: 200, data: post ? { next, answer, ...secret, at: turn.at || (turn.late ? String(post.at || "") : ""), where: turn.where || post.where || "", ...(["instagram", "both"].includes(turn.where || post.where) && !state.page?.instagram ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer } };
       if (next === "week") { if (!page) return { status: 200, data: { next: "connect", answer } }; const laid = await work(userId, { do: "set", said, who: "sigmund", point: "", zone: body.zone, language }, here); return laid.status === 400 ? { status: 200, data: { next: "week", answer } } : { status: laid.status, data: { ...laid.data, next, answer } }; }
       if (!["post", "change"].includes(next)) return { status: 200, data: { next: next === "yes" && !post ? "ask" : next, answer, ...secret } }; if (!page) return { status: 200, data: { next: "connect", answer, ...secret } };
-      const want = ["One post.", file ? "It goes with this picture." : "Words only, no photo.", `What they typed: ${said}`, next === "change" && now ? `Your last words for it: ${now}\nChange them the way they say.` : "", "Use only what stands here and on the picture. Every day, place and phone number exactly as it stands there."].filter(Boolean).join("\n");
+      // One from the laptop's folder: a picture comes to the phone and goes on like one they sent; a video goes to Facebook as it is.
+      const found = turn.file && inside?.find(one => one.name === turn.file); if (found && !isPicture(found.name) && found.size > POST_MOST) return { status: 200, data: { next: "ask", answer: "", heavy: found.name } };
+      const bring = found ? await shelf.fetch(userId, found.name) : null; if (bring && isPicture(bring.name)) return { status: 200, data: { next, answer: "", bring } }; const clip = bring || (next === "change" && post?.clip ? { id: String(post.clip.id), name: String(post.clip.name || "").slice(0, 200) } : null);
+      const want = ["One post.", clip ? `Words only, no photo: a video goes with it. You can't see the video, so don't say what is in it. Its file is called "${clip.name.split("/").pop()}".` : file ? "It goes with this picture." : "Words only, no photo.", `What they typed: ${said}`, next === "change" && now ? `Your last words for it: ${now}\nChange them the way they say.` : "", "Use only what stands here and on the picture. Every day, place and phone number exactly as it stands there."].filter(Boolean).join("\n");
       const made = read(await facebook(ask({ facebook: { action: "plan", want, zone: body.zone, files: file ? [file] : [] } }))); if (made.status !== 200) return made; const one = made.data.posts?.[0];
-      const place = turn.where || (next === "change" ? String(post?.where || "") : "") || "facebook", missing = place !== "facebook" && !state.page.instagram; // a place that isn't joined yet is said with the post, never after the Yes
-      return { status: 200, data: one ? { next, answer, ...secret, post: { plan: made.data.plan, text: turn.words || one.text, picture: file ? 1 : 0, at: turn.at || (next === "change" ? String(post?.at || "") : ""), where: place }, ...(missing ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer: String(made.data.say || answer) } };
+      const place = turn.where || (next === "change" ? String(post?.where || "") : "") || "facebook", missing = place !== "facebook" && (clip || !state.page.instagram); // a place that isn't joined yet is said with the post, never after the Yes
+      return { status: 200, data: one ? { next, answer, ...secret, post: { plan: made.data.plan, text: turn.words || one.text, picture: file ? 1 : 0, at: turn.at || (next === "change" ? String(post?.at || "") : ""), where: place, ...(clip ? { clip } : {}) }, ...(missing ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer: String(made.data.say || answer) } };
     }
     // The flyer of the next gig on the calendar (sigmund-flyers.mjs): the laptop draws it, the phone shows it and answers.
     if (["due", "drawn", "flyer-show", "flyer-no"].includes(body.do)) {
@@ -51,7 +58,7 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       }
       const where = ["facebook", "instagram", "both"].includes(body.where) ? body.where : "facebook";
       const gig = flyers && body.id ? { id: String(body.id), zone: body.zone, where } : null; if (gig && !await flyers.ready(userId, gig)) return { status: 409, data: { code: "GONE" } };
-      const soonest = clock() + 12 * 60000, at = new Date(Math.max(soonest, Date.parse(body.at) || 0)).toISOString(), { status, data } = read(await facebook(ask({ facebook: { action: "schedule", plan: String(body.plan || ""), posts: [{ text: String(body.text || ""), at, picture: body.picture === 0 ? 0 : 1, where }] } }))); if (status !== 200) return { status, data };
+      const soonest = clock() + 12 * 60000, at = new Date(Math.max(soonest, Date.parse(body.at) || 0)).toISOString(), { status, data } = read(await facebook(ask({ facebook: { action: "schedule", plan: String(body.plan || ""), posts: [{ text: String(body.text || ""), at, picture: body.picture === 0 || body.clip ? 0 : 1, where, ...(body.clip ? { clip: String(body.clip) } : {}) }] } }))); if (status !== 200) return { status, data };
       // Up in one place and not in the other still counts as up; what missed is said, and only that place is tried again.
       const one = data.done?.[0], missed = one?.missed || "", landed = Boolean(one?.ok || where === "both" && ["facebook", "instagram"].includes(missed));
       if (flyers && (gig || body.gig) && landed) await (gig ? flyers.up(userId, { ...gig, missed: one.ok ? "" : missed }) : flyers.made(userId, { key: String(body.gig), zone: body.zone })).catch(error => log("a flyer's mark wasn't kept", { reason: error?.name || "Error" })); // the post is up whatever happens here

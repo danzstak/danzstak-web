@@ -1,7 +1,7 @@
 //! What belongs to this laptop: Windows' credential store, one small file, the way out to DanzStak, and staying awake while he works.
 
-use serde_json::Value;
-use sigmund_link::{file_name, Coming, Disk, Kept, Net, Vault};
+use serde_json::{json, Value};
+use sigmund_link::{file_name, media, Coming, Disk, Kept, Net, Vault};
 use std::{fs, io::{Read, Write}, path::PathBuf, time::Duration};
 use ureq::{tls::{RootCerts, TlsConfig, TlsProvider}, Agent};
 
@@ -78,6 +78,74 @@ impl Api {
         }
         to.sync_all().ok()?;
         (had == one.size).then_some(())
+    }
+}
+
+/// One picture or clip in the Sigmund folder, or one folder down in it.
+struct Found {
+    name: String,
+    size: u64,
+    at: u64,
+    path: PathBuf,
+}
+
+/// What lies there now, the newest first. Real files only: a link that leads out of the folder is left alone, and nothing is opened.
+fn found() -> Vec<Found> {
+    fn look(dir: &PathBuf, under: &str, all: &mut Vec<Found>) {
+        for one in fs::read_dir(dir).into_iter().flatten().flatten().take(5000) {
+            let (Ok(kind), Ok(name)) = (one.file_type(), one.file_name().into_string()) else { continue };
+            if kind.is_dir() && under.is_empty() && !name.starts_with('.') {
+                look(&one.path(), &format!("{name}/"), all);
+            } else if kind.is_file() && media(&name) {
+                let Ok(about) = one.metadata() else { continue };
+                let at = about.modified().ok().and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |at| at.as_secs());
+                if about.len() > 0 {
+                    all.push(Found { name: format!("{under}{name}"), size: about.len(), at, path: one.path() });
+                }
+            }
+        }
+    }
+    let mut all = Vec::new();
+    if let Some(dir) = sigmund_folder() {
+        look(&dir, "", &mut all);
+    }
+    all.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.name.cmp(&b.name)));
+    all.truncate(200);
+    all
+}
+pub fn inside() -> Value {
+    found().iter().map(|one| json!({ "name": one.name, "size": one.size, "at": one.at })).collect()
+}
+
+pub enum Went {
+    Whole,
+    Missing,
+    NotNow,
+}
+
+/// A file on its way out. A Stop ends it.
+struct Watched<'a>(fs::File, &'a dyn Fn() -> bool);
+impl Read for Watched<'_> {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        if (self.1)() { self.0.read(bytes) } else { Err(std::io::Error::other("stopped")) }
+    }
+}
+
+impl Api {
+    /// One file the band asked for goes to DanzStak's own store. Only one that is on the list above by this very name and size: no other place on the laptop can be named.
+    pub fn send(&self, one: &Coming, on: &dyn Fn() -> bool) -> Went {
+        let host = one.url.strip_prefix("https://").and_then(|rest| rest.split('/').next()).unwrap_or_default();
+        let Some(file) = found().into_iter().find(|file| file.name == one.name && file.size == one.size) else { return Went::Missing };
+        if !host.ends_with(".s3.us-west-1.amazonaws.com") && !(API.starts_with("http:") && one.url.starts_with(API)) {
+            return Went::Missing;
+        }
+        let Ok(open) = fs::File::open(&file.path) else { return Went::NotNow };
+        let (wait, mut body) = (|seconds| Some(Duration::from_secs(seconds)), Watched(open, on));
+        let got = self.0.put(&one.url).header("content-length", one.size.to_string()).config().timeout_global(None).timeout_connect(wait(20)).timeout_send_body(wait(6 * 3600)).timeout_recv_response(wait(60)).build().send(ureq::SendBody::from_reader(&mut body));
+        match got {
+            Ok(answer) if answer.status().as_u16() == 200 => Went::Whole,
+            _ => Went::NotNow,
+        }
     }
 }
 

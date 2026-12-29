@@ -15,7 +15,7 @@ export const houseName = name => /\bdanzstak\b/i.test(String(name || ""));
 const HOUR = 3600000, text = value => String(value ?? "").trim(), OLD = "This list is old. Ask Sigmund again.", NO_PICTURE = "Instagram needs a picture on every post.", TIME = "Facebook takes a post 10 minutes to 30 days ahead. Pick another time.";
 
 // graph and photo are Meta's calls (facebook-connect.mjs); pictures(userId, keys, language) → the member's own checked uploads.
-export function createPosts({ instagram, made = async () => {}, changed = async () => {}, offered = async () => "", store, graph, photo, pictures, write, reply, randomId, clock, log }) {
+export function createPosts({ instagram, made = async () => {}, changed = async () => {}, offered = async () => "", store, graph, photo, film = null, clips = null, pictures, write, reply, randomId, clock, log }) {
   const moment = value => { const at = typeof value === "number" || /^\d+$/.test(value || "") ? Number(value) * 1000 : Date.parse(value || ""); return Number.isFinite(at) ? at : 0; };
   const inTime = at => at >= clock() + SOONEST && at <= clock() + LATEST;
   async function all(userId, page, call) { const [there, here] = await Promise.all([coming(page, call), instagram.coming(userId, page)]); return [...there, ...here].sort((a, b) => a.at.localeCompare(b.at)); }
@@ -54,6 +54,8 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
     const there = post => post.where !== "instagram", here = post => ["instagram", "both"].includes(post.where);
     if (posts.some(post => post.where !== undefined && !["facebook", "instagram", "both"].includes(post.where)) || posts.some(here) && !page.instagram) return reply(event, 400, { error: "Add your Instagram on DanzStak first." });
     if (posts.some(post => here(post) && !post.picture && !page.house)) return reply(event, 400, { error: NO_PICTURE });
+    // A video from the laptop's folder (sigmund-files.mjs): one, on its own, to the Page.
+    const video = posts.find(post => post.clip); let reel = null; if (video) { if (posts.length > 1 || video.picture || here(video)) return reply(event, 400, { error: "One video, one post, on the Page." }); reel = clips && await clips.read(userId, video.clip); if (!reel) return reply(event, 409, { error: OLD }); }
     let files = []; if (posts.some(post => post.picture)) { const loaded = await pictures(userId, kept.files, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; }
     if (posts.some(post => here(post) && post.picture && !fitsInstagram(files[post.picture - 1]))) return reply(event, 400, { error: "Instagram can't take that picture. Add it again in Sigmund." });
     if (!own && !await store.take(userId, POSTS_KEY)) return reply(event, 409, { error: OLD });
@@ -62,24 +64,27 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
       const at = Math.floor(Date.parse(post.at) / 1000), message = text(post.text), told = { index, ok: false, at: post.at }; if (!there(post)) return;
       try {
         if (clock() > ends) { done.push(told); return; }
+        if (post.clip) { const put = await film({ page, app, file: reel, params: { description: message, published: "false", scheduled_publish_time: String(at) } }); done.push({ ...told, ok: true, post: String(put.id) }); return; }
         const params = { message, published: "false", scheduled_publish_time: String(at), unpublished_content_type: "SCHEDULED" };
         if (post.picture) params["attached_media[0]"] = JSON.stringify({ media_fbid: String((await photo(`/${page.id}/photos`, { token: page.token, app, file: files[post.picture - 1], params: { published: "false", temporary: "true" } })).id) });
         else if (page.house || own?.link) params.link = page.house ? GIG_CARD : own.link; // DanzStak's own posts always show the logo: the card carries it, a picture has it on it
         const put = await call(`/${page.id}/feed`, { method: "POST", params }); done.push({ ...told, ok: true, post: String(put.id || "") });
-      } catch (error) { log("facebook post not scheduled", { picture: Boolean(post.picture), code: Number(error?.code) || 0 }); done.push({ ...told, ...(error?.code === 190 ? { reconnect: true } : {}) }); }
+      } catch (error) { log("facebook post not scheduled", { picture: Boolean(post.picture), video: Boolean(post.clip), code: Number(error?.code) || 0 }); if (post.clip && !Number(error?.code)) told.unsure = true; // no answer: it may be there, so it isn't offered again
+        done.push({ ...told, ...(error?.code === 190 ? { reconnect: true } : {}) }); }
     };
     for (let at = 0; at < posts.length; at += 4) await Promise.all(posts.slice(at, at + 4).map((post, index) => one(post, at + index)));
     let later = await coming(page, call).catch(() => null);
     for (const item of done) if (!item.ok) { const there = later?.find(post => post.text === text(posts[item.index].text) && Math.abs(Date.parse(post.at) - Date.parse(item.at)) < 60000); if (there) { item.ok = true; item.post = there.id; } }
+    if (video && later && done[0]?.ok) { const there = later.find(post => post.text === text(video.text) && Math.abs(Date.parse(post.at) - Date.parse(video.at)) < 60000); if (there) done[0].post = there.id; } // the post it lies in, once Facebook lists it
     // What went up is noted, so Stop can take it off and put it back; and a Stop pressed meanwhile counts (posts-held.mjs).
-    const up = done.filter(item => item.ok && item.post).map(item => ({ id: item.post, text: posts[item.index].text, at: item.at, file: posts[item.index].picture ? keptFile(posts[item.index]) : "", link: page.house && !posts[item.index].picture ? GIG_CARD : "" })); if (!own) for (const item of done) delete item.post;
+    const up = done.filter(item => item.ok && item.post).map(item => ({ id: item.post, text: posts[item.index].text, at: item.at, file: posts[item.index].picture ? keptFile(posts[item.index]) : "", link: page.house && !posts[item.index].picture ? GIG_CARD : "", ...(posts[item.index].clip ? { clip: posts[item.index].clip } : {}) })); if (video && up.length) await clips.used(userId, video.clip, video.at); if (!own) for (const item of done) delete item.post;
     // Then Instagram, on DanzStak's own list. One that missed says where, so only that place is tried again.
     for (const [index, post] of posts.entries()) if (here(post)) {
       const ok = await instagram.schedule(userId, page, { text: text(post.text), at: post.at, file: post.picture ? keptFile(post) : "", house: page.house === true }).catch(error => { log("instagram post not kept", { reason: error?.name || "Error" }); return false; });
       const told = done.find(item => item.index === index); if (!told) done.push({ index, ok, at: post.at, ...(ok ? {} : { missed: "instagram" }) }); else if (!ok) { told.missed = told.ok ? "instagram" : "both"; told.ok = false; } else if (!told.ok) told.missed = "facebook";
     }
     if (!own) await made(userId, page, up); if (later) later = await all(userId, page, call).catch(() => null);
-    const missed = done.filter(item => !item.ok).length, again = missed && later && !own ? randomId() : ""; if (again) await store.put(userId, POSTS_KEY, { ...kept, plan: again, count: missed });
+    const missed = done.filter(item => !item.ok).length, again = missed && later && !own && !done.some(item => item.unsure) ? randomId() : ""; if (again) await store.put(userId, POSTS_KEY, { ...kept, plan: again, count: missed });
     return reply(event, 200, { done: done.sort((a, b) => a.index - b.index), ...(again ? { plan: again } : {}), ...(later ? { coming: later } : {}) });
   }
   // One post on Facebook's own list of what is coming. The rest stays as it is.

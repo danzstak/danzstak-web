@@ -63,6 +63,8 @@ pub struct Answer {
     pub setup: Value,
     /// Files the band sent from its phone (spec 92, "Files to the laptop"), each at an address that is good for an hour.
     pub files: Vec<Coming>,
+    /// Files in the Sigmund folder that the band asked for in the chat, each with the address it goes to (docs/tasks/95-sigmund-makes-the-media.md, 3c).
+    pub send: Vec<Coming>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -76,6 +78,12 @@ pub struct Coming {
 
 /// What a file may be: a picture, a clip, papers or a ZIP. Never a program, whatever DanzStak says.
 const KINDS: [&str; 17] = ["jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "mp4", "mov", "m4v", "webm", "pdf", "txt", "csv", "docx", "xlsx", "pptx"];
+
+/// What he may name to DanzStak, and send when the band asks for it: pictures and clips. Papers and ZIPs in the folder are never named.
+const MEDIA: [&str; 10] = ["jpg", "jpeg", "png", "webp", "heic", "gif", "mp4", "mov", "m4v", "webm"];
+pub fn media(name: &str) -> bool {
+    !name.starts_with('.') && name.rsplit_once('.').is_some_and(|(_, kind)| MEDIA.contains(&kind.to_ascii_lowercase().as_str()))
+}
 
 /// The name a file gets here: one plain name, no way into another folder and none of Windows' own words. Nothing at all when it isn't a kind he takes.
 pub fn file_name(sent: &str) -> Option<String> {
@@ -147,12 +155,18 @@ pub struct Link {
     taken: u64,
     /// Files that are here and that DanzStak hasn't been told of yet.
     got: Vec<String>,
+    /// The same for files that went to DanzStak, and for ones that aren't in the folder any more.
+    sent: Vec<String>,
+    lost: Vec<String>,
+    /// What is in the Sigmund folder now, and what DanzStak was last told.
+    folder: Value,
+    told: Value,
 }
 
 impl Link {
     pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str, by_windows: bool) -> Self {
         let (key, kept) = (vault.get(), disk.load());
-        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new() }
+        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new(), sent: Vec::new(), lost: Vec::new(), folder: Value::Null, told: Value::Null }
     }
 
     pub fn paired(&self) -> bool {
@@ -197,6 +211,16 @@ impl Link {
         if !self.got.is_empty() {
             body["got"] = json!(self.got);
         }
+        if !self.sent.is_empty() {
+            body["sent"] = json!(self.sent);
+        }
+        if !self.lost.is_empty() {
+            body["lost"] = json!(self.lost);
+        }
+        // Only once he is set up and at work, and only when something changed.
+        if !self.kept.stop && self.folder != self.told && self.answer.as_ref().is_some_and(|a| a.work) {
+            body["folder"] = self.folder.clone();
+        }
         self.asked += 1;
         Some(Ask { n: self.asked, path: "/machine/beat", key, body, stop: self.kept.stop })
     }
@@ -210,6 +234,24 @@ impl Link {
     /// It is here, whole. DanzStak hears it at the next call and deletes its copy.
     pub fn got(&mut self, id: &str) {
         self.got.push(id.into());
+    }
+
+    /// What is in the Sigmund folder. True when that is news.
+    pub fn inside(&mut self, folder: Value) -> bool {
+        let news = self.folder != folder;
+        self.folder = folder;
+        news
+    }
+
+    /// The next file the band asked for, while he may work.
+    pub fn going(&self, now: Instant) -> Option<Coming> {
+        let answer = self.answer.as_ref().filter(|_| self.may_work(now))?;
+        answer.send.iter().find(|one| !one.id.is_empty() && !self.sent.contains(&one.id) && !self.lost.contains(&one.id) && one.url.starts_with("http")).cloned()
+    }
+
+    /// It went out whole, or it isn't in the folder any more.
+    pub fn gone(&mut self, id: &str, whole: bool) {
+        if whole { &mut self.sent } else { &mut self.lost }.push(id.into());
     }
 
     /// One answer from the band while he is set up. Only these four words go along, whatever the window sends, and none while he is stopped.
@@ -228,7 +270,7 @@ impl Link {
     /// One job from the window: the week of posts, a photo, a word to him (spec 92). Only these words go along. Looking works while he is stopped; anything else needs the one yes.
     pub fn work(&mut self, job: &Value, now: Instant) -> Option<Ask> {
         let key = self.key.clone()?;
-        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show"));
+        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip"));
         if !looks && !self.may_work(now) {
             return None;
         }
@@ -257,8 +299,13 @@ impl Link {
                     self.start = None;
                 }
                 // Said and heard: these are done.
-                if let Some(told) = ask.body.get("got").and_then(Value::as_array) {
-                    self.got.retain(|id| !told.iter().any(|one| one == id.as_str()));
+                for (word, list) in [("got", &mut self.got), ("sent", &mut self.sent), ("lost", &mut self.lost)] {
+                    if let Some(told) = ask.body.get(word).and_then(Value::as_array) {
+                        list.retain(|id| !told.iter().any(|one| one == id.as_str()));
+                    }
+                }
+                if let Some(folder) = ask.body.get("folder") {
+                    self.told = folder.clone();
                 }
                 if ask.n < self.taken {
                     return QUICKEST;
@@ -304,6 +351,7 @@ impl Link {
                     self.answer = None;
                     self.heard = None;
                     self.removed = false;
+                    self.told = Value::Null;
                     Paired::Yes
                 }
                 Some(_) => Paired::NoVault,
@@ -534,6 +582,35 @@ mod tests {
         }
         for never in ["a.exe", "a.jpg.lnk", "a.docm", "a", "a.mp3", "a.jpg:x.exe", "a.jpg ::$DATA", ""] {
             assert_eq!(file_name(never), None, "{never}");
+        }
+    }
+
+    #[test]
+    fn the_folder_is_named_once_and_a_file_goes_only_when_asked_for() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        let list = json!([{ "name": "video/seven-judges.mp4", "size": 9, "at": 1 }]);
+        assert!(l.inside(list.clone()) && !l.inside(list.clone()));
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["folder"], list);
+        l.take(&ask, None, now);
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["folder"], list, "not heard: said again");
+        l.take(&ask, Some((200, json!({ "on": true, "work": true, "rev": 1, "next": 10, "send": [{ "id": "c1", "name": "video/seven-judges.mp4", "size": 9, "url": "https://x" }] }))), now);
+        assert!(l.ask().unwrap().body.get("folder").is_none(), "heard: said once");
+        assert_eq!(l.going(now).unwrap().id, "c1");
+        assert!(l.going(now + GOOD_FOR).is_none());
+        l.gone("c1", true);
+        assert!(l.going(now).is_none());
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["sent"], json!(["c1"]));
+        l.take(&ask, says(true, 1), now);
+        assert!(l.ask().unwrap().body.get("sent").is_none());
+        l.inside(json!([]));
+        l.stop();
+        assert!(l.ask().unwrap().body.get("folder").is_none(), "stopped, he names nothing");
+        for (name, yes) in [("a.MP4", true), ("b.jpg", true), ("tax.pdf", false), ("song.mp3", false), ("all.zip", false), (".hidden.jpg", false), ("x.part", false), ("jpg", false)] {
+            assert_eq!(media(name), yes, "{name}");
         }
     }
 
