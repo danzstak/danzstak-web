@@ -60,6 +60,15 @@
 .dk-drop .dk-btn:last-child { margin-top: auto; padding: 0; background: transparent; color: var(--mut); font-size: 15px; }
 .dk.is-over .dk-stage { box-shadow: inset 0 0 0 6px var(--acc); }
 .dk-more-page { padding: 28px 40px 40px; }
+.dk-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 28px 36px; align-items: start; padding: 28px 32px 40px; }
+.dk-board > h1 { grid-column: 1 / -1; }
+.srv .dk .dk-part h2 { padding: 0; margin: 0 0 8px; font-size: 20px; color: var(--ink); }
+.dk-part { min-width: 0; overflow-wrap: anywhere; }
+.dk-part > .dk-btn { margin: 12px 10px 0 0; }
+.srv .dk-need { display: block; width: 100%; min-height: 56px; margin: 0 0 8px; padding: 10px 14px; border: 0; border-left: 4px solid var(--acc); border-radius: 6px; background: #1c1c1f; color: var(--ink); text-align: left; font: inherit; }
+.dk-need b { display: block; line-height: 1.25; }
+.srv .dk-home { margin: 0 0 12px; }
+.srv .dk-home[aria-pressed="true"] { background: #1c1c1f; color: var(--ink); }
 .srv .dk .dk-more-page h2 { padding: 0; margin: 24px 0 8px; font-size: 20px; color: var(--ink); }
 .dk-talk { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 18px 14px; background: var(--sf); }
 .dk-lines { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }

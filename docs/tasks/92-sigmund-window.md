@@ -59,3 +59,9 @@ Owner, 28 Dec 2026: "Client opens to a chatbot", "With uploads open", "To send f
 - Needs the app 0.4.0. An older one is told so in the chat.
 - Later: straight from phone to laptop with nothing in between (the screen link, spec 93), which also lifts the size and carries music; then he looks in the folder and picks (spec 95).
 - Before it goes live: the privacy page says that a file waits at DanzStak for up to 7 days; the owner's OK of the words; a try on the HP.
+
+## The window opens on a dashboard
+
+Owner, 28 Dec 2026: "Server should should open to a dashboard or completed tasks and scheduled tasks", "Any other things that should be in the dashboard ?"
+- Built (app 0.8.0): Needs you (a post that waits for a Yes or a photo, one tap opens it), Working on now (a video he is making), Scheduled (what waits on their Page), Next shows (from their calendar), Done (his own list). The talk stays on the right. A Page that doesn't answer is said there and hides nothing else.
+- Next, with the security checks (spec 95 part 3d): This laptop: free space, tools that are missing, the last check.

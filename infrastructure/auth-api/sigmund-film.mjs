@@ -28,6 +28,7 @@ export function createSigmundFilm({ store, randomId, clock = Date.now }) {
       const clip = await fetch(name); await store.put(userId, FILM_ROW, { id: row.id, at: row.at, state: "made", name, ...(clip ? { clip: clip.id } : {}) }); return true;
     },
     state: async (userId, id) => { const row = await one(userId, FILM_ROW); return !row || row.id !== id || row.state === "coming" && late(row) ? { state: "gone" } : { state: row.state, ...(row.name ? { name: row.name } : {}), ...(row.clip ? { clip: row.clip } : {}), ...(row.why ? { why: row.why } : {}) }; },
+    making: async userId => { const row = await one(userId, FILM_ROW); return row?.state === "coming" && !late(row); },
     shut: userId => store.take(userId, FILM_ROW)
   };
 }

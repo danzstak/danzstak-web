@@ -368,7 +368,7 @@ impl Link {
     /// One job from the window: the week of posts, a photo, a word to him (spec 92). Only these words go along. Looking works while he is stopped; anything else needs the one yes.
     pub fn work(&mut self, job: &Value, now: Instant) -> Option<Ask> {
         let key = self.key.clone()?;
-        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip" | "opened" | "press-state" | "film-state"));
+        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip" | "opened" | "press-state" | "film-state" | "board"));
         if !looks && !self.may_work(now) {
             return None;
         }
