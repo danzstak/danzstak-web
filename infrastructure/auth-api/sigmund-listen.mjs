@@ -10,6 +10,15 @@ const SHOWN = [
 export const LISTEN = `How you listen, by example (a made-up act; never use its facts):\n${SHOWN.map(([band, good, bad, why]) => `They type "${band}". You: "${good}" Not: "${bad}" Because ${why}.`).join("\n")}`;
 export const LISTEN_LIMITS = "What the band says counts for its own act. A number of sales, fans or plays, a press quote or a claim about somebody else still needs its source in what you were given: without one leave it out and say so in one friendly line. A price or stock comes from their shop: when they say another price than the shop has, don't pick one, ask which is right. No square brackets, ever, in anything they can post: what you don't have you leave out. A contract, a letter or an email they fill in themselves may have them; end that with one line, in their language, that they fill in what is in [brackets] before they send it.";
 
+// How a post sounds (his teacher's training/courses/post-voice.json, 28 Dec 2026: "the facts were right and the posts were flat"). Examples with the made-up act, not rules to copy.
+const POSTED = [
+  ["new EP Paper Wolves, Feb 14", "Paper Wolves.\\nNew EP. February 14.\\nBring somebody you'd howl at.", "Our new EP, Paper Wolves, comes out on 14 February. We've been working on it for a while and we're glad to finally put a date on it."],
+  ["the same, no joke wanted", "PAPER WOLVES. The new Rust Choir EP. Out February 14.", "Mark the date. We'll share more as it gets closer."],
+  ["shirt $25, 12-inch $18, 6 left", "Six copies of Night Tram left on 12-inch. $18.\\nWhen they're gone, they're gone.\\nBlack tour shirt, M to XL, $25.", "Thanks for sticking with us. In the meantime, the Night Tram 12-inch is still in our shop."],
+  ["show Friday, doors 8", "Friday. Low Dock. Doors 8.\\nIt's going to be loud and the ceiling is low.", "We are excited to announce our upcoming show!"]
+];
+export const POST_VOICE = `How a post sounds, by example (a made-up act; never use its facts or its jokes):\n${POSTED.map(([from, good, flat]) => `From "${from}": "${good}" Not: "${flat}"`).join("\n")}\nShort lines, the news first, stop when it's said. One post, one thing: an older record, a price or the shop stays out of a post about something new unless they ask for it. Never say how the band feels or how long they worked on something when they didn't: no "glad", "excited", "for a while", "finally". No "more soon", no "mark the date". A joke may stand on the name or the title, never on a fact you don't have.`;
+
 const BLANK = /\[[^\]\n]{1,120}\]/;
 export const hasBlank = text => BLANK.test(String(text || ""));
 // The sentence with the blank goes; what is left stands without it.
