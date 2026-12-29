@@ -17,9 +17,11 @@ const POSTED = [
   ["shirt $25, 12-inch $18, 6 left", "Six copies of Night Tram left on 12-inch. $18.\\nWhen they're gone, they're gone.\\nBlack tour shirt, M to XL, $25.", "Thanks for sticking with us. In the meantime, the Night Tram 12-inch is still in our shop."],
   ["show Friday, doors 8", "Friday. Low Dock. Doors 8.\\nIt's going to be loud and the ceiling is low.", "We are excited to announce our upcoming show!"]
 ];
-export const POST_VOICE = `How a post sounds, by example (a made-up act; never use its facts or its jokes):\n${POSTED.map(([from, good, flat]) => `From "${from}": "${good}" Not: "${flat}"`).join("\n")}\nShort lines, the news first, stop when it's said. One post, one thing: an older record, a price or the shop stays out of a post about something new unless they ask for it. Never say how the band feels or how long they worked on something when they didn't: no "glad", "excited", "for a while", "finally". No "more soon", no "mark the date". A joke may stand on the name or the title, never on a fact you don't have.`;
+export const POST_VOICE = `How a post sounds, by example (a made-up act; never use its facts or its jokes):\n${POSTED.map(([from, good, flat]) => `From "${from}": "${good}" Not: "${flat}"`).join("\n")}\nShort lines, the news first, stop when it's said. One post, one thing: an older record, a price or the shop stays out of a post about something new unless they ask for it. Never say how the band feels or how long they worked on something when they didn't: no "glad", "excited", "for a while", "finally". When what the post is about has a day, that day is in the post, also when they said it as a holiday ("San Valentino" is 14 February). No "more soon", no "mark the date". A joke may stand on the name or the title, never on a fact you don't have.`;
 
 const BLANK = /\[[^\]\n]{1,120}\]/;
+// The same post again, however it is spaced or cased.
+export const samePost = (one, other) => { const line = words(one).join(" "); return Boolean(line) && line === words(other).join(" "); };
 export const hasBlank = text => BLANK.test(String(text || ""));
 // The sentence with the blank goes; what is left stands without it.
 export const withoutBlanks = text => String(text || "").split("\n").map(line => hasBlank(line) ? (line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).filter(part => !hasBlank(part)).join("").trim() : line).join("\n").replace(/\n{3,}/g, "\n\n").trim();

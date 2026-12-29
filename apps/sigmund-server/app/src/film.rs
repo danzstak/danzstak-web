@@ -5,7 +5,7 @@ use sigmund_link::film::{Film, Plan};
 use std::path::{Path, PathBuf};
 
 #[cfg(not(windows))]
-pub fn make(_: &Film, _: &[PathBuf], _: &Path, _: &dyn Fn() -> bool) -> Result<Option<Plan>, &'static str> {
+pub fn make(_: &Film, _: &[PathBuf], _: Option<&Path>, _: &Path, _: &dyn Fn() -> bool) -> Result<Option<Plan>, &'static str> {
     Err("HERE")
 }
 
@@ -15,14 +15,14 @@ pub use here::make;
 #[cfg(windows)]
 mod here {
     use super::*;
-    use sigmund_link::film::{middle, plan, Source};
+    use sigmund_link::film::{middle, plan, song, Source};
     use std::time::Duration;
     use windows_future::AsyncStatus;
     use windows::{
         core::{Result as Win, HSTRING},
         Foundation::{Rect, TimeSpan},
         Media::{
-            Editing::{MediaClip, MediaComposition, MediaOverlay, MediaOverlayLayer, MediaTrimmingPreference},
+            Editing::{BackgroundAudioTrack, MediaClip, MediaComposition, MediaOverlay, MediaOverlayLayer, MediaTrimmingPreference},
             MediaProperties::{MediaEncodingProfile, VideoEncodingQuality},
             Transcoding::TranscodeFailureReason,
         },
@@ -53,10 +53,24 @@ mod here {
     }
 
     /// The plan it was made to, or nothing when a Stop came in between.
-    pub fn make(film: &Film, files: &[PathBuf], part: &Path, on: &dyn Fn() -> bool) -> Result<Option<Plan>, &'static str> {
+    pub fn make(film: &Film, files: &[PathBuf], under: Option<&Path>, part: &Path, on: &dyn Fn() -> bool) -> Result<Option<Plan>, &'static str> {
         let seen: Vec<(StorageFile, Source)> = files.iter().map(|path| look(path)).collect::<Win<_>>().map_err(|_| "FILE")?;
         let sources: Vec<Source> = seen.iter().map(|(_, source)| source.clone()).collect();
         let plan = plan(film, &sources)?;
+        // The band's own song: read here, laid under it here, and only the finished video is ever sent.
+        let music = match under {
+            Some(path) => {
+                let read = || -> Win<_> {
+                    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path))?.join()?;
+                    let long = BackgroundAudioTrack::CreateFromFileAsync(&file)?.join()?.OriginalDuration()?.Duration as f64 / TICKS;
+                    Ok((file, long))
+                };
+                let (file, long) = read().map_err(|_| "SONG")?;
+                Some((file, long, song(film, plan.seconds, long)?))
+            }
+            None => None,
+        };
+        let quiet = film.quiet || music.is_some() && !film.both;
         let render = || -> Win<_> {
             let composition = MediaComposition::new()?;
             let (mut sound, mut at, layer) = (false, 0.0, MediaOverlayLayer::new()?);
@@ -72,7 +86,7 @@ mod here {
                     }
                     None => MediaClip::CreateFromImageFileAsync(file, span(piece.until - piece.from))?.join()?,
                 };
-                if film.quiet {
+                if quiet {
                     clip.SetVolume(0.0)?;
                 }
                 if !film.whole {
@@ -83,7 +97,7 @@ mod here {
                         let put = Rect { X: -(x as f32) * grow, Y: -(y as f32) * grow, Width: source.wide as f32 * grow, Height: source.high as f32 * grow };
                         let over = MediaOverlay::CreateWithPositionAndOpacity(&clip, put, 1.0)?;
                         over.SetDelay(span(at))?;
-                        over.SetAudioEnabled(!film.quiet)?;
+                        over.SetAudioEnabled(!quiet)?;
                         layer.Overlays()?.Append(&over)?;
                         composition.Clips()?.Append(&MediaClip::CreateFromColor(Color { A: 255, R: 0, G: 0, B: 0 }, span(piece.until - piece.from))?)?;
                         at += piece.until - piece.from;
@@ -96,6 +110,19 @@ mod here {
             if layer.Overlays()?.Size()? > 0 {
                 composition.OverlayLayers()?.Append(&layer)?;
             }
+            if let Some((file, long, line)) = &music {
+                let mut at = 0.0;
+                for (from, until) in line {
+                    let track = BackgroundAudioTrack::CreateFromFileAsync(file)?.join()?;
+                    track.SetTrimTimeFromStart(span(*from))?;
+                    track.SetTrimTimeFromEnd(span((long - until).max(0.0)))?;
+                    track.SetDelay(span(at))?;
+                    // With talk or a crowd over it, the song stays under them.
+                    track.SetVolume(if quiet { 1.0 } else { 0.4 })?;
+                    composition.BackgroundAudioTracks()?.Append(&track)?;
+                    at += until - from;
+                }
+            }
             let profile = MediaEncodingProfile::CreateMp4(VideoEncodingQuality::HD1080p)?;
             let video = profile.Video()?;
             video.SetWidth(plan.wide)?;
@@ -103,7 +130,7 @@ mod here {
             video.SetBitrate(plan.bitrate)?;
             video.FrameRate()?.SetNumerator(30)?;
             video.FrameRate()?.SetDenominator(1)?;
-            if !sound || film.quiet {
+            if music.is_none() && (!sound || quiet) {
                 profile.SetAudio(None)?;
             }
             let folder = StorageFolder::GetFolderFromPathAsync(&HSTRING::from(part.parent().unwrap_or(part)))?.join()?;

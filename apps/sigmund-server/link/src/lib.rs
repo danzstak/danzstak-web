@@ -129,6 +129,17 @@ pub fn media(name: &str) -> bool {
     !name.starts_with('.') && name.rsplit_once('.').is_some_and(|(_, kind)| MEDIA.contains(&kind.to_ascii_lowercase().as_str()))
 }
 
+/// Songs he may lay under a video here (docs/tasks/95-sigmund-makes-the-media.md, 3e). Their names go to DanzStak so the band can pick one; the song itself never does.
+const SONGS: [&str; 6] = ["mp3", "m4a", "wav", "flac", "wma", "aac"];
+pub fn song(name: &str) -> bool {
+    !name.starts_with('.') && name.rsplit_once('.').is_some_and(|(_, kind)| SONGS.contains(&kind.to_ascii_lowercase().as_str()))
+}
+/// A folder or a file that carries the act's name, the way music programs file them: "Rust Choir", or "Rust Choir - Night Tram". A laptop that plays out is full of other people's records: those are never named.
+pub fn by_act(name: &str, act: &str) -> bool {
+    let (name, act) = (name.trim().to_lowercase(), act.trim().to_lowercase());
+    act.chars().count() > 1 && name.strip_prefix(&act).is_some_and(|rest| rest.is_empty() || rest.starts_with(" - ") || rest.starts_with(" \u{2013} "))
+}
+
 /// The name a file gets here: one plain name, no way into another folder and none of Windows' own words. Nothing at all when it isn't a kind he takes.
 pub fn file_name(sent: &str) -> Option<String> {
     let plain: String = sent.chars().map(|c| if c.is_control() || r#"\/:*?"<>|"#.contains(c) { ' ' } else { c }).collect();
@@ -332,6 +343,11 @@ impl Link {
     /// It is here, whole. DanzStak hears it at the next call and deletes its copy.
     pub fn got(&mut self, id: &str) {
         self.got.push(id.into());
+    }
+
+    /// The act he works for, as DanzStak last said it.
+    pub fn band(&self) -> String {
+        self.answer.as_ref().map(|answer| answer.band.clone()).unwrap_or_default()
     }
 
     /// What is in the Sigmund folder. True when that is news.
@@ -712,6 +728,12 @@ mod tests {
         assert!(l.ask().unwrap().body.get("folder").is_none(), "stopped, he names nothing");
         for (name, yes) in [("a.MP4", true), ("b.jpg", true), ("tax.pdf", false), ("song.mp3", false), ("all.zip", false), (".hidden.jpg", false), ("x.part", false), ("jpg", false)] {
             assert_eq!(media(name), yes, "{name}");
+        }
+        for (name, yes) in [("a.MP3", true), ("b.wav", true), ("c.mp4", false), ("d.ogg", false), (".e.mp3", false), ("mp3", false)] {
+            assert_eq!(song(name), yes, "{name}");
+        }
+        for (name, act, yes) in [("Rust Choir", "rust choir ", true), ("Rust Choir - Night Tram.mp3", "Rust Choir", true), ("Rust Choirs", "Rust Choir", false), ("Big Star - Rust Choir Mix", "Rust Choir", false), ("anything", "", false), ("X", "X", false)] {
+            assert_eq!(by_act(name, act), yes, "{name}");
         }
     }
 

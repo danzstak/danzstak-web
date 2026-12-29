@@ -19,6 +19,29 @@ pub struct Film {
     /// How long it has to be. Nothing: as long as it is. Longer than there is: it goes round again.
     pub seconds: f64,
     pub quiet: bool,
+    /// One of the band's own songs to lay under it, by its name on the list (part 3e), and the second of the song it starts at. Nothing: no song.
+    pub song: String,
+    pub from: f64,
+    /// The video keeps its own sound under the song. Otherwise the song takes its place.
+    pub both: bool,
+}
+
+/// The song under a video of `want` seconds: stretches of the song, one after the other. One that is shorter goes round again from its beginning.
+pub fn song(film: &Film, want: f64, long: f64) -> Result<Vec<(f64, f64)>, &'static str> {
+    if !(film.from.is_finite() && film.from >= 0.0 && long.is_finite() && film.from + 0.5 <= long) {
+        return Err("SONG");
+    }
+    let (mut line, mut left, mut from) = (Vec::new(), want, film.from);
+    while left >= LEAST {
+        if line.len() == MOST_PIECES {
+            return Err("LONG");
+        }
+        let until = long.min(from + left);
+        line.push((from, until));
+        left -= until - from;
+        from = 0.0;
+    }
+    Ok(line)
 }
 
 /// One file as it lies there. A picture has no length.
@@ -122,7 +145,10 @@ pub fn called(film: &Film, plan: &Plan) -> String {
     let first = film.names.first().map(|name| name.rsplit('/').next().unwrap_or(name)).unwrap_or("video");
     let stem: String = first.rsplit_once('.').map_or(first, |(stem, _)| stem).chars().take(60).collect();
     let shape = if film.shape.is_empty() { String::new() } else { format!(" {}", film.shape.replace(':', "x")) };
-    format!("{stem}{shape} {}s.mp4", plan.seconds.round().max(1.0) as u64)
+    let song = film.song.rsplit('/').next().unwrap_or_default();
+    let song: String = song.rsplit_once('.').map_or(song, |(stem, _)| stem).chars().take(25).collect();
+    let song = if song.is_empty() { song } else { format!(" + {}", song.trim()) };
+    format!("{stem}{shape}{song} {}s.mp4", plan.seconds.round().max(1.0) as u64)
 }
 
 #[cfg(test)]
@@ -169,6 +195,16 @@ mod tests {
         let show = plan(&Film { seconds: 15.0, ..film(3) }, &[still.clone(), still.clone(), still.clone()]).unwrap();
         assert_eq!((show.wide, show.high, show.pieces.len(), show.pieces[2].until), (1920, 1440, 3, 5.0));
         assert_eq!(long(&plan(&Film { seconds: 20.0, ..film(2) }, &[still, upright(8.0)]).unwrap()), 20.0);
+    }
+
+    #[test]
+    fn a_song_covers_the_whole_video_and_goes_round_again() {
+        let with = Film { song: "Rust Choir/Night Tram.mp3".into(), from: 60.0, ..film(1) };
+        assert_eq!(song(&with, 15.0, 240.0).unwrap(), [(60.0, 75.0)]);
+        assert_eq!(song(&with, 15.0, 70.0).unwrap(), [(60.0, 70.0), (0.0, 5.0)]);
+        assert_eq!(song(&with, 15.0, 60.0), Err("SONG"));
+        assert_eq!(song(&Film { from: f64::NAN, ..with.clone() }, 15.0, 60.0), Err("SONG"));
+        assert_eq!(called(&with, &plan(&with, &[upright(15.0)]).unwrap()), "seven judges 0 + Night Tram 15s.mp4");
     }
 
     #[test]

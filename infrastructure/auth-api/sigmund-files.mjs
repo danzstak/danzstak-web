@@ -7,11 +7,16 @@ const KINDS = new Set("jpg jpeg png webp heic heif gif mp4 mov m4v webm pdf txt 
 const ending = name => name.toLowerCase().match(/\.([a-z0-9]{1,5})$/)?.[1] || "";
 export const cleanFile = value => String(value ?? "").normalize("NFC").replace(/[\p{C}\\/:*?"<>|]/gu, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "").replace(/^(.{1,100}).*?(\.[A-Za-z0-9]{1,5})$/u, "$1$2").slice(0, 110);
 
-// What lies in the laptop's Sigmund folder, as the app names it: pictures and clips, one folder down at most. It is only a list of names; what the app sends is looked at again when it comes.
+// What lies in the laptop's Sigmund folder, as the app names it: pictures and clips, one folder down at most, and the names of their own songs (docs/tasks/95-sigmund-makes-the-media.md, 3e), which never leave the laptop. It is only a list of names; what the app sends is looked at again when it comes.
 export function cleanFolder(list) {
-  return (Array.isArray(list) ? list : []).slice(0, 200).map(one => ({ name: String(one?.name ?? "").normalize("NFC"), size: Number(one?.size), at: Number(one?.at) || 0 }))
-    .filter(({ name, size }) => name.length <= 200 && !/[\p{C}\\:*?"<>|]/u.test(name) && name.split("/").length <= 2 && name.split("/").every(part => part.trim() && !/^\.+$/.test(part)) && (PICTURES.has(ending(name)) || CLIPKINDS.has(ending(name))) && Number.isSafeInteger(size) && size > 0);
+  return (Array.isArray(list) ? list : []).slice(0, 300).map(one => ({ name: String(one?.name ?? "").normalize("NFC"), size: Number(one?.size), at: Number(one?.at) || 0 }))
+    .filter(({ name, size }) => name.length <= 200 && !/[\p{C}\\:*?"<>|]/u.test(name) && name.split("/").length <= 2 && name.split("/").every(part => part.trim() && !/^\.+$/.test(part)) && (PICTURES.has(ending(name)) || CLIPKINDS.has(ending(name)) || isSong(name)) && Number.isSafeInteger(size) && size > 0);
 }
+const SONGS = new Set("mp3 m4a wav flac wma aac".split(" "));
+export const isSong = name => SONGS.has(ending(String(name)));
+// "Eroticon - More Machine - 03 Night Tram (Club Mix).mp3" is "Night Tram (Club Mix)". The same title twice, as an MP3 and a WAV, is one song.
+export const titleOf = name => { const stem = String(name).split("/").pop().replace(/\.[^.]+$/, "").trim(); return stem.match(/(?:^|\s-\s)\d{1,2}[ .-]+(\D.*)$/)?.[1].trim() || stem; };
+export function songsOf(list) { const had = new Set(); return (list || []).filter(one => isSong(one.name) && !had.has(titleOf(one.name).toLowerCase()) && had.add(titleOf(one.name).toLowerCase())).slice(0, 60).map(one => one.name); }
 export const isPicture = name => PICTURES.has(ending(name));
 
 // store: sigmund-machine.mjs. keyOf(userId, id): the object's place. head(key) → { size } or null. drop(key): deletes it.
@@ -36,7 +41,7 @@ export function createSigmundFiles({ store, keyOf, signPut, signGet, head, drop,
   const inside = async userId => (await store.list(userId, FOLDER, { limit: 1 }))[0]?.files || null, folder = (userId, list) => store.put(userId, FOLDER, { files: cleanFolder(list), at: new Date(clock()).toISOString() });
   const shut = async userId => { for (const one of await clips(userId)) await endClip(userId, one); await store.take(userId, FOLDER); };
   async function fetch(userId, name) {
-    const found = (await inside(userId))?.find(one => one.name === name); if (!found) return null; await sweep(userId); const all = await clips(userId), same = all.find(one => one.name === name && one.size === found.size && one.made === found.at && !one.used); if (same) return { id: same.key.slice(CLIPS.length), name };
+    const found = (await inside(userId))?.find(one => one.name === name); if (!found || isSong(name)) return null; await sweep(userId); const all = await clips(userId), same = all.find(one => one.name === name && one.size === found.size && one.made === found.at && !one.used); if (same) return { id: same.key.slice(CLIPS.length), name };
     const free = all.filter(one => !one.used).sort((a, b) => a.at.localeCompare(b.at)); if (free.length >= CLIPS_MOST) await endClip(userId, free[0]); const id = randomId(); await store.put(userId, CLIPS + id, { name, size: found.size, made: found.at, at: new Date(clock()).toISOString(), here: false }); return { id, name };
   }
   const wanted = async userId => Promise.all((await clips(userId)).filter(one => !one.here).slice(0, 3).map(async one => { const id = one.key.slice(CLIPS.length); return { id, name: one.name, size: one.size, url: signPut(await keyOf(userId, id), 3600) }; }));
