@@ -75,10 +75,10 @@ function installApi(page, state) {
       assert.ok(!confirmedOptions.includes("Played"), `${width}px Played must wait for the show date`);
       assert.ok(!confirmedOptions.includes("Date proposed"), `${width}px confirmed card cannot slide back`);
 
-      // Follow up? appears after 5 days with an editable draft; nothing sends on its own.
+      // Follow up? appears after 10 days with an editable draft; nothing sends on its own.
       const followUp = pitched.locator(".booking-follow-up");
       await followUp.waitFor({ state:"visible" });
-      assert.match(await followUp.textContent(), /Follow up\? No reply in 5 days/);
+      assert.match(await followUp.textContent(), /Follow up\? No reply in 10 days/);
       const draft = followUp.locator("textarea");
       assert.match(await draft.inputValue(), /https:\/\/danzstak\.com\/epk\.html\?id=pipeline-test/);
       await draft.fill(`${await draft.inputValue()}\nP.S. We can bring a local opener.`);

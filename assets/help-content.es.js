@@ -285,7 +285,7 @@
         "Un correo de contratación usa un crédito. Un crédito cuesta $3.65 con todo incluido ($2.50 más la comisión de DanzStak). Toca Comprar créditos arriba en el Escenario o en tu panel de contratación para comprar 1, 5, 10 o 20.",
         "Si la sala no abre tu EPK en 30 días, o la dirección rebota, el crédito vuelve a tu saldo." ] },
       { id: "limits", q: "¿Hay límites de envío?", a: [
-        { list: ["Como máximo 20 propuestas nuevas en 24 horas.", "El mismo contacto no puede recibir una propuesta nueva durante 30 días.", "Un recordatorio por propuesta, después de 5 días sin respuesta. Solo tú puedes enviarlo."] },
+        { list: ["Como máximo 20 propuestas nuevas en 24 horas.", "El mismo contacto no puede recibir una propuesta nueva durante 30 días.", "Un recordatorio por propuesta, después de 10 días sin respuesta. Solo tú puedes enviarlo."] },
         "Así el correo de DanzStak no acaba en las carpetas de spam, y eso ayuda a todos los artistas." ] },
       { id: "replies", q: "¿Dónde llegan las respuestas?", a: [
         "En SYNC, en Contrataciones. Music HQ también muestra cuántas respuestas están esperando. Las salas pueden responder sin tener una cuenta de DanzStak." ] },

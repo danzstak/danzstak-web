@@ -291,7 +291,7 @@
         "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee). Tap Buy credits at the top of The Stage or your booking dashboard to buy 1, 5, 10 or 20.",
         "If the club doesn't open your EPK within 30 days, or the address bounces, the credit comes back to your balance." ] },
       { id: "limits", q: "Are there limits on sending?", a: [
-        { list: ["At most 20 new pitches in 24 hours.", "The same contact can't get a new pitch for 30 days.", "One follow-up per pitch, after 5 days with no reply. Only you can send it."] },
+        { list: ["At most 20 new pitches in 24 hours.", "The same contact can't get a new pitch for 30 days.", "One follow-up per pitch, after 10 days with no reply. Only you can send it."] },
         "This keeps DanzStak's mail out of spam folders, which helps every artist." ] },
       { id: "replies", q: "Where do replies arrive?", a: [
         "In SYNC, under Bookings. Music HQ also shows how many replies are waiting. Venues can reply without having a DanzStak account." ] },

@@ -87,7 +87,7 @@ const request = (method, body, origin='https://danzstak.com') => context.booking
   assert.equal(loaded.epk.ready,false,'the workspace reports the EPK gate'); assert.equal(loaded.epk.total,6); assert.ok(Array.isArray(loaded.epk.missing));
   assert.equal(loaded.venues[0].booking.pipeline.stage,'pitched');
   assert.equal(loaded.venues[0].booking.pipeline.threadId,'pitch000000000001');
-  assert.equal(loaded.venues[0].booking.followUp,'2026-11-06','follow-up is due 5 days after the pitch');
+  assert.equal(loaded.venues[0].booking.followUp,'2026-11-11','follow-up is due 10 days after the pitch');
   sends[0].status={S:'replied'}; sends[0].repliedAt={S:'2026-11-03T09:00:00.000Z'};
   loaded=JSON.parse((await request('GET')).body);
   assert.equal(loaded.venues[0].booking.status,'Reply received','an inbound reply moves the card to replied');

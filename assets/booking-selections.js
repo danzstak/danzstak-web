@@ -938,7 +938,7 @@
       }
       else if (existingFollowUp) state.textContent = existingFollowUp.status === "delivered" ? "Your one follow-up was delivered." : "Your one follow-up was submitted. No additional reminder will be sent.";
       else {
-        state.textContent = `Follow up? No reply in 5 days. Due ${booking.followUp}. DanzStak allows one reminder, and only you can send it.`;
+        state.textContent = `Follow up? No reply in 10 days. Due ${booking.followUp}. DanzStak allows one reminder, and only you can send it.`;
         const followDraftLabel = document.createElement("label"), followDraft = document.createElement("textarea"), draftArtist = artist();
         followDraftLabel.textContent = "Edit the follow-up";
         followDraft.rows = 7; followDraft.maxLength = 4500; followDraft.setAttribute("aria-label", `Follow-up for ${venue.name}`);

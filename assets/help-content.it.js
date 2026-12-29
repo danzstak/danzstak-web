@@ -285,7 +285,7 @@
         "Un'email di booking usa un credito. Un credito costa $3.65 tutto incluso ($2.50 più la commissione DanzStak). Tocca Compra crediti in alto nel Palco o nella tua dashboard di booking per comprarne 1, 5, 10 o 20.",
         "Se il locale non apre il tuo EPK entro 30 giorni, o l'indirizzo non è raggiungibile, il credito torna nel tuo saldo." ] },
       { id: "limits", q: "Ci sono limiti agli invii?", a: [
-        { list: ["Al massimo 20 nuove proposte in 24 ore.", "Lo stesso contatto non può ricevere una nuova proposta per 30 giorni.", "Un solo sollecito per proposta, dopo 5 giorni senza risposta. Solo tu puoi inviarlo."] },
+        { list: ["Al massimo 20 nuove proposte in 24 ore.", "Lo stesso contatto non può ricevere una nuova proposta per 30 giorni.", "Un solo sollecito per proposta, dopo 10 giorni senza risposta. Solo tu puoi inviarlo."] },
         "Così le email di DanzStak restano fuori dalle cartelle spam, e questo aiuta ogni artista." ] },
       { id: "replies", q: "Dove arrivano le risposte?", a: [
         "In SYNC, sotto Booking. Anche Music HQ mostra quante risposte sono in attesa. I locali possono rispondere senza avere un account DanzStak." ] },
