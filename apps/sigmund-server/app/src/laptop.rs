@@ -162,6 +162,35 @@ pub fn press(one: &sigmund_link::paper::Paper) -> Option<()> {
     fs::write(dir.join(format!("{stem}.txt")), sigmund_link::paper::txt(one)).ok()
 }
 
+/// A video made from what lies in the Sigmund folder, by the names on the list. The new one goes into Sigmund\video next to it, never over a file that is there. A Stop ends it.
+/// None: stopped, to be made later. Err: it can't be made, and why.
+pub fn film(one: &sigmund_link::film::Film, on: &dyn Fn() -> bool) -> Option<Result<String, &'static str>> {
+    let all = found();
+    let files: Vec<PathBuf> = one.names.iter().filter_map(|name| all.iter().find(|file| file.name == *name).map(|file| file.path.clone())).collect();
+    if files.is_empty() || files.len() != one.names.len() {
+        return Some(Err("FILE"));
+    }
+    let Some(dir) = sigmund_folder().map(|dir| dir.join("video")) else { return Some(Err("DISK")) };
+    if fs::create_dir_all(&dir).is_err() {
+        return Some(Err("DISK"));
+    }
+    // It lands under its own name only when it is whole.
+    let part = dir.join(format!("{}.part", one.id.chars().filter(char::is_ascii_alphanumeric).collect::<String>()));
+    let made = crate::film::make(one, &files, &part, on);
+    let done = match made {
+        Ok(Some(plan)) => {
+            let name = file_name(&sigmund_link::film::called(one, &plan)).unwrap_or_else(|| "video.mp4".into());
+            let stem = name.trim_end_matches(".mp4");
+            let to = (1..1000).map(|n| if n == 1 { name.clone() } else { format!("{stem} ({n}).mp4") }).find(|name| !dir.join(name).exists());
+            Some(to.filter(|name| fs::rename(&part, dir.join(name)).is_ok()).map(|name| format!("video/{name}")).ok_or("DISK"))
+        }
+        Ok(None) => None,
+        Err(why) => Some(Err(why)),
+    };
+    let _ = fs::remove_file(&part);
+    done
+}
+
 /// The Sigmund folder on the desktop, wherever Windows keeps this person's desktop.
 fn sigmund_folder() -> Option<PathBuf> {
     #[cfg(windows)]

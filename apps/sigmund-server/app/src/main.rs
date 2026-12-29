@@ -1,6 +1,7 @@
 // Sigmund Server for Windows: the link and Stop (docs/tasks/88-sigmund-server-link.md), and setting him up (89-sigmund-server-setup.md). It calls DanzStak every few seconds and listens to nobody.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod film;
 mod laptop;
 
 use laptop::{Api, File, Store, Went};
@@ -203,6 +204,23 @@ fn main() {
                 } else {
                     // Not now: tried again, with the address the next call brings.
                     std::thread::sleep(Duration::from_secs(20));
+                }
+            });
+            // A video is made on a thread of its own: it can take a while, and nothing else waits for it.
+            let films = sigmund.clone();
+            std::thread::spawn(move || loop {
+                let next = films.link().filming(Instant::now());
+                let Some(one) = next else {
+                    std::thread::sleep(Duration::from_secs(2));
+                    continue;
+                };
+                if let Some(made) = laptop::film(&one, &|| films.link().may_work(Instant::now())) {
+                    // The folder goes with it, so DanzStak knows the new one the moment it hears of it.
+                    films.link().inside(laptop::inside());
+                    films.link().filmed(&one.id, made);
+                    films.hurry();
+                } else {
+                    std::thread::sleep(Duration::from_secs(5));
                 }
             });
             // What is in the Sigmund folder, and the file from it that the band asked for, on a thread of their own too.
