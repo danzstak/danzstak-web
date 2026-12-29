@@ -605,7 +605,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
-  onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId),
+  onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId), roomy: userId => isHouseAccount(userId),
   lockdownLevel: () => lockdown.lockdownLevel(),
   signupOpen: async () => (await signupCap.status()).open === true,
   accountCreatedAt: async userId => { const made = (await opsUserBy(`sub = "${userId}"`))?.UserCreateDate; return made ? new Date(made).toISOString() : ""; },

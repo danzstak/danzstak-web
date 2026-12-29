@@ -32,6 +32,9 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
 
   a.fails.on = true; assert.notEqual((await a.ask("ana")).status, 200); assert.equal((await a.state("ana")).asksLeftToday, 20, "a failed answer isn't counted"); a.fails.on = false;
   seen = await a.state("house"); assert.equal(seen.asksLeftToday, 30, "a house account keeps the day"); assert.equal(seen.asksPeriod, undefined);
+  // The owner's own two accounts don't run out in the middle of a post (28 Dec 2026); nobody else's day changes.
+  assert.equal((await make({ ...on, roomy: async who => who === "house" }).state("house")).asksLeftToday, 1000); assert.equal((await make({ ...on, roomy: async () => { throw new Error("x"); } }).state("house")).asksLeftToday, 30);
+  assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /roomy: userId => isHouseAccount\(userId\)/);
   const broken = make({ ...on, onPlan: async () => { throw new Error("x"); } }); assert.equal((await broken.state("ana")).asksLeftToday, 30, "a plan that can't be read never cuts anyone off");
 
   // A gift of 20 (owner 27 Dec 2026): used only after the free ones, given back when an answer fails, kept past the month.
