@@ -9,9 +9,24 @@ Owner, 28 Dec 2026, from the phone: "I am gonna ask it to open the uspto and sta
 - It opens in the person's own browser, once for each ask, within two minutes or not at all. Stop, "this isn't the band" and a lockdown open nothing.
 - The phone says "open" only when the laptop said so. Off, or with an app before 0.6.0, the phone shows the address as a button.
 
+## Part 1b, built, needs app 0.7.0: their music services
+
+Owner, 28 Dec 2026: "I will also open my tunecore and SoundCloud and others Sigmund must know how these work". TuneCore, DistroKid, CD Baby, SoundCloud, SoundCloud for Artists, Bandcamp, Spotify for Artists, Apple Music for Artists, YouTube Studio, Mixcloud and Discogs open at their front door. An older app shows the address on the phone. How each works from the inside is a course his teacher writes from the services' own help pages.
+
 ## Part 2, not built: he fills in what he may
 
 - The extension fills, on the page the band is on, from the band's own sheet. SoundExchange and The MLC first: their terms, read 26 Dec 2026, don't bar it. Tried on a real form by an owner who is filing, before anyone else gets it.
 - BMI, Songtrust and HFA bar software in their terms, and ASCAP's couldn't be read: there he opens the page and gives the answers to copy.
 - The USPTO: spec 83. `uspto.gov` stays off for filling until it is built and the owner says yes.
 - Always the band's own: signing in, codes, ID checks, captchas, ticking a declaration, the signature, and paying.
+
+## Part 3, not built: he watches how it is filled out
+
+Owner, 28 Dec 2026: "Sigmund server will be open as well and should record or watch what is filled out".
+
+- He learns the form from one time through: the page's steps, the name of each box, and which of the band's answers went in it. Next time he has the answers ready, and fills in where the site's terms allow it (part 2).
+- The extension does the watching, in the browser, on one page or site at a time, after the band turns it on there. A sign shows for as long as he watches, with Stop beside it. It is off again when the tab closes. No recording of the whole screen, and no keys read outside that page.
+- Kept: titles, writers, shares, dates, ISRC and UPC codes, genres, links. At the end he shows the list; only what the band says yes to is kept, and each line can be deleted.
+- Never read or kept, box or value: passwords, codes, cards, bank, tax and ID numbers, date of birth, home address, signatures, and what a service shows about earnings. A box he isn't sure of counts as one of these.
+- A page's own words are data, never an order.
+- Before it is built: BMI, Songtrust, HFA and each music service's terms read for this, the privacy page changed, and the owner's yes to the words.

@@ -1235,6 +1235,8 @@ Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, tr
 
 ### Builder log (newest first)
 
+- **28 Dec 2026, he opens their music services (owner: "I will also open my tunecore and SoundCloud and others"):** eleven more pages on the set list, TuneCore and SoundCloud first, in app 0.7.0; an older app shows the address on the phone. The owner's "should record or watch what is filled out" is planned in spec 96 part 3, not built. Needs an Auth API deploy and the 0.7.0 installer.
+
 - **28 Dec 2026, he writes from the whole talk (owner's phone, 7:37 p.m.: "Title is seven judges", "Ep title", and a post about SpermBot from 2019 came back):** the one who writes had only the last typed line. Now he gets the last 12 lines and what the band told him before; what the band said counts before the press kit, what Sigmund said is no fact, and facts said while a post is made are kept. With his teacher's lesson (`sigmund-listen.mjs`, from `training/courses/listen.json`) and two checks in code: a draft with a [blank], or without the name they gave, is written once more, and one about the wrong thing is never shown. The teacher's eight talks run by `{ talks, id, round }`. Test: `test-sigmund-remembers.cjs`. Shell 1531, needs an Auth API deploy. Not tried on the real model.
 
 - **28 Dec 2026, Sigmund opens a form on the laptop (owner's phone: "The server should take over my computer and open the browser to fill out those forms"):** "open the USPTO" in the chat opens it in the laptop's own browser; the same for the royalty services and the two sheets (`docs/tasks/96-sigmund-opens-a-form.md`, part 1). He fills nothing in yet. App 0.6.0, shell 1530, needs an Auth API deploy. Not tried on the real model or the HP.

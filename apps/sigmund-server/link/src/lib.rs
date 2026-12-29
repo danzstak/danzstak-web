@@ -86,7 +86,7 @@ pub struct Coming {
 }
 
 /// The only pages he can open in the browser here. The addresses are the app's own: DanzStak sends a short name, and a name that isn't here opens nothing.
-const PAGES: [(&str, &str); 10] = [
+const PAGES: [(&str, &str); 21] = [
     ("uspto-search", "https://tmsearch.uspto.gov/search/search-information"),
     ("uspto-apply", "https://trademarkcenter.uspto.gov/"),
     ("ascap", "https://www.ascap.com/join"),
@@ -97,6 +97,17 @@ const PAGES: [(&str, &str); 10] = [
     ("hfa", "https://account.harryfox.com/apply"),
     ("trademark-sheet", "https://danzstak.com/trademark.html"),
     ("royalty-sheet", "https://danzstak.com/royalties.html"),
+    ("tunecore", "https://www.tunecore.com/"),
+    ("distrokid", "https://distrokid.com/signin/"),
+    ("cdbaby", "https://members.cdbaby.com/"),
+    ("soundcloud", "https://soundcloud.com/"),
+    ("soundcloud-artists", "https://artists.soundcloud.com/"),
+    ("bandcamp", "https://bandcamp.com/login"),
+    ("spotify-artists", "https://artists.spotify.com/"),
+    ("apple-artists", "https://artists.apple.com/"),
+    ("youtube-studio", "https://studio.youtube.com/"),
+    ("mixcloud", "https://www.mixcloud.com/"),
+    ("discogs", "https://www.discogs.com/"),
 ];
 pub fn page(name: &str) -> Option<&'static str> {
     PAGES.iter().find(|(short, _)| *short == name).map(|(_, address)| *address)
