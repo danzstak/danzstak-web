@@ -586,7 +586,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
-  ownPosts: userId => facebook.story(userId), pictureOf: async (userId, key, language) => (await sigmundDocs().load(userId, [key], language)).files?.[0] || null,
+  ownPosts: userId => facebook.story(userId), ownAct: userId => sigmundMachine.act(userId), pictureOf: async (userId, key, language) => (await sigmundDocs().load(userId, [key], language)).files?.[0] || null,
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,

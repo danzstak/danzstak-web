@@ -639,7 +639,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -736,6 +736,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
 
   // The words of the member's published EPK, or else of their first: for the extension, which has no list to pick from.
+  // The act his laptop works for, as set up there, with that act's own kit: in his own chat he knows who he manages (owner's screen, 28 Dec 2026: he asked Eroticon for their name and town).
+  async function theAct(userId) {
+    const set = await ownAct?.(userId).catch(() => null) || {}, own = epks ? await epks.list(userId).catch(() => []) : [], pick = set.kit ? own.find(epk => epk.id === set.kit) : own.find(epk => epk.published) || own[0];
+    const kit = pick ? without((await epks.words(userId, pick.id).catch(() => null))?.text, await notOurs(userId).catch(() => [])).slice(0, 8000) : "", name = clean(set.band || pick?.artistName, 80);
+    return name || kit ? { name, kit, link: pick?.published && /^[\w-]{1,80}$/.test(pick.link || "") ? `https://danzstak.com/epk.html?id=${pick.link}` : "" } : null;
+  }
   async function ownKit(userId) { const own = epks ? await epks.list(userId).catch(() => []) : [], pick = own.find(epk => epk.published) || own[0]; return pick ? without((await epks.words(userId, pick.id).catch(() => null))?.text, await notOurs(userId)).slice(0, 12000) : ""; }
   // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
   async function facebookPage(event, userId, body, language, say, ai) {
@@ -999,7 +1005,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
     }
     // From the Sigmund Server chat: what lies between them, his own posts, and the picture they sent, which he looks at.
-    const table = event.fromDesk ? body.table : null, [did, look] = table ? await Promise.all([ownPosts ? ownPosts(userId).catch(() => null) : null, pictureOf && table.file ? pictureOf(userId, String(table.file), language).catch(() => null) : null]) : [], desk = { table, did, look };
+    const table = event.fromDesk ? body.table : null, [did, act, look] = table ? await Promise.all([ownPosts ? ownPosts(userId).catch(() => null) : null, theAct(userId).catch(() => null), pictureOf && table.file ? pictureOf(userId, String(table.file), language).catch(() => null) : null]) : [], desk = { table, did, act, look };
     const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger: danger || worried, ...desk });
     if (out.status !== 200) {
       await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
@@ -1022,7 +1028,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
-  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null, danger = false, table = null, did = null, look = null }) {
+  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null, danger = false, table = null, did = null, act = null, look = null }) {
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
     const small = files.length || danger || look ? null : smallTalk(question, { talking: history.length > 0 }), greeted = small ? await banter({ question, history, timeZone, brain, charge }) : null;
     if (greeted?.kind === "danger") danger = true;
@@ -1129,7 +1135,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         try { countLine = clean(await countOnDanzStak(siteAsk), 200); } catch { countLine = ""; }
       }
       // A writing job gets the member's own main EPK, so its facts are theirs.
-      const kit = writing && userId && epks?.words ? await epks.words(userId, "main").catch(() => null) : null, kitText = kit?.text ? fence(String(kit.text).slice(0, 5000)) : "";
+      const kit = act ? { text: act.kit } : writing && userId && epks?.words ? await epks.words(userId, "main").catch(() => null) : null, kitText = kit?.text ? fence(String(kit.text).slice(0, act ? 8000 : 5000)) : "";
       const sources = [
         ...helpList.map(item => ({ title: item.q, url: `https://danzstak.com/help.html#${item.id}`, kind: "help" })),
         ...webItems.map(item => ({ title: clean(item.title, 160) || item.site, url: normalUrl(item.url), kind: "web" })),
@@ -1146,6 +1152,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         conversation ? `<conversation>\n${conversation}\n</conversation>` : "",
         told.length ? `<member-notes>\nWhat the member told you before (use it, don't repeat it back):\n${told.map(note => `- ${fence(note.text)}`).join("\n")}\n</member-notes>` : "",
         askAbout.length ? `<ask-about>\n${askAbout.map((note, index) => `[${index + 1}] ${fence(note.text)} (from ${note.askOn})`).join("\n")}\n</ask-about>` : "",
+        act ? `<act>\nYou are talking with ${fence(act.name) || "the act"}, the act you manage${kitText ? "; their press kit is in <epk>" : ""}.${act.link ? ` Its public address: ${act.link}` : ""} You know them: answer for this act, not for any band. When you write something for them, fill in their name, town, sound and links from here yourself. Never ask for, or leave a [blank] for, what stands here. Ask only for what is really missing, one thing.\n</act>` : "",
         kitText ? `<epk>\n${kitText}\n</epk>` : "",
         `<help>\n${helpBlock || "(no matching Help answers)"}\n</help>`,
         `<web>\n${webBlock || (query ? "(no web results)" : "(no web search for this question)")}\n</web>`,
@@ -1212,7 +1219,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // The Sigmund connector's ask_sigmund (sigmund-mcp.mjs): signed out, so no memory and no member count.
   // signedIn: the owner's listing test (sigmund-eval.mjs) answers as a signed-in member would, counts included.
-  async function answer({ question: raw, language: lang, timeZone, signedIn = false, charge = null, brain = null, table = null, did = null, look = null } = {}) {
+  async function answer({ question: raw, language: lang, timeZone, signedIn = false, charge = null, brain = null, table = null, did = null, act = null, look = null } = {}) {
     const language = sigmundLanguage(lang), say = words(language);
     if (!enabled) return { status: 503, data: { error: say.off } };
     if (!await resolve(llm)) return { status: 503, data: { error: say.off } };
@@ -1220,7 +1227,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!question) return { status: 400, data: { error: say.ask } };
     // The nightly self-test (sigmund-self-test.mjs) counts its own cost and has its own stop, apart from the members' day.
     if (!charge && await spentToday() >= dailyCents) return { status: 503, data: { error: say.busy, resting: true } };
-    return respond({ userId: null, question, language, timeZone, signedIn: signedIn === true, table, did, look, ...(charge ? { charge } : {}), ...(charge && brain ? { brain } : {}) }); // brain: another model, for the model test alone (sigmund-model-test.mjs)
+    return respond({ userId: null, question, language, timeZone, signedIn: signedIn === true, table, did, act, look, ...(charge ? { charge } : {}), ...(charge && brain ? { brain } : {}) }); // brain: another model, for the model test alone (sigmund-model-test.mjs)
   }
 
   const handler = async function handler(event) {
