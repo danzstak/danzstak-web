@@ -5,7 +5,7 @@
 // A post can go to the linked Instagram account too, or only there (where: facebook, instagram, both): instagram-posts.mjs keeps and sends that one.
 //   { facebook: { action } }: plan (writes, changes nothing), schedule (after the Yes, once), coming, move, cancel, voice (how the member sounds: theirs to change or empty)
 import { fitsInstagram } from "./instagram-posts.mjs";
-import { WROTE_KEPT, WROTE_KEY } from "./sigmund-imagination.mjs";
+import { pastOf, WROTE_KEPT, WROTE_KEY } from "./sigmund-imagination.mjs";
 import { VOICE_KEY, VOICE_MOST, cleanVoice } from "./sigmund-voice.mjs";
 import { LATEST, PHOTO_OR_TYPED, POSTS_MOST, POST_WORDS, SOONEST, validZone, wordsOnly } from "./sigmund-posts.mjs";
 
@@ -39,7 +39,7 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
     // Media first: no photo and no "words only" gets one line back, and no question is spent.
     if (bare && !wordsOnly(body.want)) return reply(event, 200, { plan: "", say: PHOTO_OR_TYPED[language] || PHOTO_OR_TYPED.en, posts: [], voice: await voiceOf(userId), learned: false });
     const seen = await seenOf(userId, page, call), voice = house ? "" : await voiceOf(userId), wrote = house ? [] : ((await store.get(userId, WROTE_KEY))?.texts || []).map(text).slice(0, WROTE_KEPT);
-    const out = await write(event, userId, { posts: { want: body.want, ...(Array.isArray(body.talk) ? { talk: body.talk.slice(-12) } : {}), ...(Array.isArray(body.about) ? { about: body.about } : {}), ...(typeof body.was === "string" ? { was: body.was.slice(0, 2000) } : {}), now: seen, had: wrote, zone: body.zone, house, instagram: Boolean(page.instagram), voice, wordsOnly: bare, word: await offered(userId, page) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const out = await write(event, userId, { posts: { want: body.want, ...(Array.isArray(body.talk) ? { talk: body.talk.slice(-12) } : {}), ...(Array.isArray(body.about) ? { about: body.about } : {}), ...(typeof body.was === "string" ? { was: body.was.slice(0, 2000) } : {}), now: seen, had: house ? [] : [...wrote, ...pastOf(seen)], zone: body.zone, house, instagram: Boolean(page.instagram), voice, wordsOnly: bare, word: await offered(userId, page) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     if (!house && !bare) found.posts = found.posts.filter(post => post.picture);
     const learned = !house && !voice && cleanVoice(found.voice); if (learned) await store.put(userId, VOICE_KEY, { text: learned }); // kept once, then only the member changes it
     // What he wrote last, so that the next one doesn't open or end the same way; another try at the one on the table takes its place.

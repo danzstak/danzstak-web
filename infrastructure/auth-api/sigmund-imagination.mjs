@@ -32,9 +32,18 @@ const FILM = [
   "A film about DanzStak follows a person using it, not a list of features.",
   "One written out, for the made-up act Tin Astronaut and its single Low Battery, the object a battery light: A tiny robot in an empty club. One light left on its chest. / It looks for a socket. Every socket is painted on. / It gives up and leans on a speaker. / The bass kicks. The light jumps to two. / It turns the speaker up. Three. Four. / The whole club lights up from its chest. / Low Battery. Tin Astronaut. Friday."
 ];
+// Content, not notices (training/courses/content.json, 29 Dec 2026; owner that day: "Sigmund is getting better at scheduling posts on Facebook but needs to be better at creating content").
+const CONTENT = [
+  "A notice tells what is coming. Content gives something now: a look inside, a story, a laugh, a question worth answering. When they leave it to you what to post, write content; nobody stops for a notice after a notice.",
+  "The press kit is where facts come from, not lines.",
+  "Kinds to rotate: one sound or machine up close and what it does on the record; a true story from the road or the studio; the making of the cover; one line about one song; then and now; a question only their own people can answer; a small joke at the band's own cost.",
+  "The first line has to work alone, because that's all a phone shows. Don't start with the act's name; it stands above the post already. The words add what the picture can't show.",
+  "The best material is on the band's phone. When you have nothing true to make content from, ask in say for one small thing that takes ten seconds, chosen for this act, such as five seconds of the kick drum or the story behind a name.",
+  "No made-up story, crowd or quote. No bait: no \"tag a friend\", no \"comment YES\". Plain news stays plain."
+];
 export const imaginationForPosts = () => [
   "How you find an idea. In every post fill in ideas first: three different ones, a few words each, that nobody but you sees. Don't use the first: it's the one everybody has. pick is 2 or 3, the better one, and the post is written from it. For a post that has to be plain, ideas is empty and pick is 0.",
-  ...HOW, "Look at <page-now> and <had>: the same opening, closing line or joke doesn't come twice.",
+  ...HOW, ...CONTENT, "Look at <page-now> and <had>: the same opening, closing line or joke doesn't come twice, and a phrase out of <epk> that a post has had is used up: find something else that is true about them.",
   `By example (a made-up act; never use its facts, its lines or its jokes):\n${IMAGINED.map(([from, flat, good]) => `From "${from}": ${JSON.stringify(good)} Not: "${flat}"`).join("\n")}`
 ].join("\n");
 export const imaginationForFilms = () => `What you learned about imagination (ways of working; none of its sentences goes into a video):\n${[...HOW, ...FILM].join("\n")}`;
@@ -43,10 +52,15 @@ const words = value => String(value || "").toLowerCase().normalize("NFD").replac
 const parts = text => String(text || "").split("\n").flatMap(line => line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).map(part => part.trim()).filter(part => words(part).length);
 // Lines that fit every band and say nothing about this one. His teacher may add to it; a line the band typed itself is never one of them.
 export const ANYBODY = Object.freeze(["in a room built for it", "be there", "don't miss it", "don't miss this", "don't miss out", "you won't want to miss", "the wait is over", "while supplies last", "see you there", "see you on the floor", "come say hi", "save the date", "stay tuned", "non mancate", "non mancare", "ci vediamo li", "restate sintonizzati", "ne manquez pas", "ne ratez pas", "on se voit la bas", "restez a l'ecoute", "no te lo pierdas", "no os lo perdais", "nos vemos alli", "nos vemos ahi"].map(flat));
+// A phrase out of the kit is spent once a post has had it (his teacher, 29 Dec 2026: three posts in a row with "Drum machines"). Three words running, two of them plain ones, so that
+// the act's name, a label, a town or a title may stand in every post.
+const spentBy = (had, kit) => { const list = String(kit || "").match(/[\p{L}\p{N}]+/gu) || [], plain = word => word.length > 3 && /^\p{Ll}/u.test(word), before = had.map(flat), out = new Set(); for (let at = 0; at + 3 <= list.length; at += 1) { const run = list.slice(at, at + 3); if (run.filter(plain).length < 2) continue; const said = flat(run.join(" ")); if (before.some(one => one.includes(said))) out.add(said); } return [...out]; };
+// What stands on their Page and what waits there, line by line, out of what facebook-posts.mjs reads.
+export const pastOf = seen => String(seen || "").split("Newest posts:\n").slice(1).join("").split("\n").map(line => line.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z: /, "").trim()).filter(line => line && line !== "Already scheduled:").slice(0, 40);
 const DATED = /\d|(?<!\p{L})(?:mon|tues|wednes|thurs|fri|satur|sun)day(?!\p{L})/iu;
 // The first or the last line of one of the last ten again, or a line that is anybody's. A plain line of facts (a day, a price) may come again, and so may what the band said.
-export function worn(text, had = [], said = "") {
-  const own = flat(said), all = parts(text), edges = new Set([all[0], all.at(-1)]), before = new Set(had.flatMap(one => { const list = parts(one); return [list[0], list.at(-1)].map(flat); }));
-  return all.filter(part => { const line = flat(part); if (own.includes(line)) return false; return ANYBODY.some(one => line.includes(one) && !own.includes(one)) || edges.has(part) && words(part).length >= 3 && !DATED.test(part) && before.has(line); });
+export function worn(text, had = [], said = "", kit = "") {
+  const own = flat(said), spent = spentBy(had, kit), all = parts(text), edges = new Set([all[0], all.at(-1)]), before = new Set(had.flatMap(one => { const list = parts(one); return [list[0], list.at(-1)].map(flat); }));
+  return all.filter(part => { const line = flat(part); if (own.includes(line)) return false; if (spent.some(run => line.includes(run) && !own.includes(run))) return true; return ANYBODY.some(one => line.includes(one) && !own.includes(one)) || edges.has(part) && words(part).length >= 3 && !DATED.test(part) && before.has(line); });
 }
-export const withoutWorn = (text, had, said) => { const out = new Set(worn(text, had, said)); return String(text || "").split("\n").map(line => (line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).filter(part => !out.has(part.trim())).join("").trim()).filter((line, at, all) => line || at && all[at - 1]).join("\n").trim(); };
+export const withoutWorn = (text, had, said, kit) => { const out = new Set(worn(text, had, said, kit)); return String(text || "").split("\n").map(line => (line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).filter(part => !out.has(part.trim())).join("").trim()).filter((line, at, all) => line || at && all[at - 1]).join("\n").trim(); };
