@@ -100,12 +100,15 @@
       if (gone) return; if (state !== "open") return here("c_shut"); say(t("c_open", { name })); if (theirs) say(t("c_yours")); if (post) draw();
     }
     // A video made or changed on the laptop. The new one is shown here before anything can be posted; on a post that had a video it takes the old one's place.
-    async function filming({ making: id, long, app }) {
+    async function filming({ making: id, long, app, music, nosong, mine, wish, song, start }) {
+      if (nosong || app && music) { say(t(nosong ? "s_none" : "s_app")); return post && draw(); }
+      // His pick. The first time he asks if it is theirs; after that he knows.
+      if (mine) { if (post) draw(); say(t("s_ours", { song: mine })); return offer([t("s_mine"), async () => { offer(); say(t("s_mine"), true); const got = await ask({ do: "song", film: wish }); if (gone) return; if (got.status !== 200) return say(wrong(got)); void filming(got.data); }, "is-go"], [t("s_other"), () => void heard(t("s_other"))]); }
       if (long) { say(t("v_long")); return post && draw(); } if (app) { say(t("v_app")); return post && draw(); }
       const had = post?.clip || null, back = word => { if (had && post?.clip?.id === had.id) { post = { ...post, clip: had }; } say(t(word)); if (post) draw(); }; if (had) { post = { ...post, clip: { ...had, url: "" } }; draw(); } say(t("v_making"), false, false);
       const from = Date.now(); let got = { state: "coming" }; while (!gone && got.state === "coming" && Date.now() - from < 1800000) { await new Promise(done => setTimeout(done, 3000)); const seen = await work({ do: "film-state", id, language: lang }).catch(() => null); if (seen?.status === 200) got = seen.data; }
-      if (gone) return; if (got.state !== "made") return back(got.state === "coming" ? "v_later" : got.why === "SHORT" ? "v_short" : "v_cant"); if (!got.clip) { say(t("v_made", { name: got.name })); return back("v_big"); }
-      const url = await come({ id: got.clip, name: got.name }); if (gone) return; say(t("v_made", { name: got.name })); if (!url) return had && post && back("v_later"); const clip = { id: got.clip, name: got.name, url };
+      if (gone) return; if (got.state !== "made") return back(got.state === "coming" ? "v_later" : got.why === "SHORT" ? "v_short" : got.why === "SONG" ? "s_bad" : "v_cant"); if (!got.clip) { say(t("v_made", { name: got.name })); return back("v_big"); }
+      const url = await come({ id: got.clip, name: got.name }); if (gone) return; say(t("v_made", { name: got.name })); if (song && start) say(t("s_part", { song })); if (!url) return had && post && back("v_later"); const clip = { id: got.clip, name: got.name, url };
       if (had && post?.clip?.id === had.id) { post = { ...post, clip }; return draw(); }
       const card = el("article", "dk-card"), film = el("video"); Object.assign(film, { controls: true, muted: true, playsInline: true, preload: "metadata", src: `${url}#t=0.5` }); film.setAttribute("aria-label", got.name); film.addEventListener("loadedmetadata", down); card.append(film); lines.append(card); down(); if (post) return draw(); offer([t("v_post"), () => void heard(t("v_say", { name: got.name })), "is-go"]);
     }
