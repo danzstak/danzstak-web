@@ -30,6 +30,13 @@ Owner, 28 Dec 2026: "The band should use their machine to make flyers", "So ever
 - The laptop off or asleep: he says so and keeps the ask until it is back. He never draws a plain one on the phone instead.
 - `sigmund-server-flyer.js` reads the words, asks for what is missing and waits for the Yes. It isn't loaded on any page until the laptop draws.
 
+### 2b-2. What the first real flyer post taught
+The first one asked for in the chat went up on time on 28 Dec 2026, on Eroticon's Page. The number to call and the day to call stood only on the picture. His teacher's points, to build:
+- What people need to get in (date, town, number or ticket link) stands in the words too, where it can be tapped.
+- The picture's description is filled in from the flyer, for fans who can't see it.
+- He reads the flyer for these. What he can't read he asks for once: "What number do they call?"
+- The show isn't on the calendar: "Want me to put New Year's Eve in Oakley on your calendar?" Then the day-of post ("today's the day, call now") follows from it, with its own Yes.
+
 ### 2c. The calendar asks, not the band
 Owner, 28 Dec 2026: "Sigmund should see the date on the calendar and make the flyer and show the band. Want this flyer yes/no".
 - "Dates go on the calendar before the flyer" (owner, same day): a flyer always belongs to a gig on the calendar. Asked in the chat for a gig that isn't there, he puts it on the calendar first and says so, then makes the flyer. If it can't be saved, there is no flyer yet.
