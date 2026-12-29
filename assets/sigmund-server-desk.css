@@ -170,6 +170,10 @@
 .dk-press > .is-top { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #5f5d58; }
 .dk-press > .is-end { text-align: center; }
 .dk-press > .dk-small { margin-top: 14px; padding-top: 12px; border-top: 1px solid #dedbd3; font-size: 14px; color: #5f5d58; }
+.dk-story ol { margin: 0; padding: 4px 16px 0 42px; font-size: 17px; line-height: 1.4; font-weight: 600; }
+.dk-story li { padding: 5px 0; overflow-wrap: anywhere; }
+.dk-story li::marker { font-weight: 500; color: #5f5d58; }
+.dk-story > .dk-small { margin-top: 8px; font-size: 14px; color: #5f5d58; }
 .dk-card .dk-acts { margin: 0; padding: 14px 16px 16px; }
 .srv .dk-card .dk-btn { padding: 0 18px; background: #e9e7e1; color: #141414; }
 .srv .dk .dk-card .dk-btn--go { background: #15803d; color: #fff; }

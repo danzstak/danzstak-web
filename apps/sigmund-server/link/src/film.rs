@@ -1,9 +1,35 @@
 //! What a changed video is made of, worked out before anything is drawn (docs/tasks/95-sigmund-makes-the-media.md part 3d; owner 28 Dec 2026: "Sigmund has all the resources on the
 //! server to do this work"). DanzStak sends a few numbers and the names of files that lie in the Sigmund folder; there is no command, no path and no address in it.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+/// One line on the screen and what is drawn with it (part 3f). `n` is the picture in `names`, or -1; `logo` one of DanzStak's products; `clip` a piece of film from the app itself,
+/// before the scene or, when `draw` says so, as the scene.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Scene {
+    pub draw: String,
+    pub words: String,
+    pub n: i32,
+    pub logo: String,
+    pub clip: String,
+}
+
+/// Which colours, letters, places and moves this one has: numbers into the app's own lists.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Look {
+    pub colour: u32,
+    pub face: u32,
+    pub place: u32,
+    #[serde(rename = "move")]
+    pub moves: u32,
+    pub cut: u32,
+    pub style: u32,
+    pub seed: u32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Film {
     pub id: String,
@@ -24,6 +50,25 @@ pub struct Film {
     pub from: f64,
     /// The video keeps its own sound under the song. Otherwise the song takes its place.
     pub both: bool,
+    /// A video that tells something: what is drawn, one scene after the other. Empty: one made of the files alone.
+    pub scenes: Vec<Scene>,
+    pub look: Look,
+    pub title: String,
+    pub act: String,
+}
+
+/// What the app can draw. The same list as in ui/sigmund-story.js; a test holds them together.
+pub const DRAWS: [&str; 19] = ["type", "pulse", "wave", "city", "machine", "record", "kit", "map", "chat", "stage", "tunnel", "shop", "calendar", "radio", "road", "mixer", "photo", "logo", "clip"];
+/// The logos and the pieces of film that lie in the app (app/build.rs, ui/clips). Nothing else is ever opened by a name that came from outside.
+pub const LOGOS: [&str; 8] = ["epk", "stage", "sync", "newsletters", "bazaar", "signal", "sigmund", "danzstak"];
+pub const CLIPS: [&str; 15] = ["sleeves", "needle", "spin", "lathe", "shine", "desk", "horn", "ring", "fountains", "glow", "road", "city", "bay", "neon", "rays"];
+
+/// A story this app can draw: known drawings, short lines, pictures only, five seconds to three minutes.
+pub fn story(film: &Film) -> bool {
+    let picture = |name: &String| name.rsplit_once('.').is_some_and(|(_, kind)| ["jpg", "jpeg", "png", "webp", "gif"].contains(&kind.to_ascii_lowercase().as_str()));
+    (1..=20).contains(&film.scenes.len()) && (5.0..=180.0).contains(&film.seconds) && film.names.len() <= MOST_FILES && film.names.iter().all(picture)
+        && film.scenes.iter().all(|one| DRAWS.contains(&one.draw.as_str()) && one.words.chars().count() <= 120 && one.n < film.names.len() as i32
+            && (one.logo.is_empty() && one.draw != "logo" || LOGOS.contains(&one.logo.as_str())) && (one.clip.is_empty() && one.draw != "clip" || CLIPS.contains(&one.clip.as_str())))
 }
 
 /// The song under a video of `want` seconds: stretches of the song, one after the other. One that is shorter goes round again from its beginning.
@@ -84,6 +129,25 @@ pub fn middle(source: &Source, wide: u32, high: u32) -> (u32, u32, u32, u32) {
     ((source.wide - cw) / 2, (source.high - ch) / 2, cw, ch)
 }
 
+/// Filling the shape with this one would cut off more than a fifth of it: a name at the edge, half a poster. Among several files it is shown whole instead.
+pub fn cuts(source: &Source, wide: u32, high: u32) -> bool {
+    let (_, _, w, h) = middle(source, wide, high);
+    ((w as f64 / source.wide as f64) * (h as f64 / source.high as f64)) < 0.8
+}
+
+/// Everything they asked for gets its share of the seconds: the short ones whole, the long ones the same part each.
+fn shares(longs: &[f64], want: f64) -> Vec<f64> {
+    let (mut out, mut left, mut open) = (longs.to_vec(), want, longs.len());
+    let mut order: Vec<usize> = (0..longs.len()).collect();
+    order.sort_by(|a, b| longs[*a].total_cmp(&longs[*b]));
+    for one in order {
+        out[one] = longs[one].min(left / open as f64);
+        left -= out[one];
+        open -= 1;
+    }
+    out
+}
+
 pub fn plan(film: &Film, sources: &[Source]) -> Result<Plan, &'static str> {
     if sources.is_empty() || sources.len() > MOST_FILES || sources.len() != film.names.len() || sources.iter().any(|one| one.wide < 2 || one.high < 2 || one.long.is_some_and(|long| !(long.is_finite() && long > 0.0))) {
         return Err("FILE");
@@ -119,6 +183,13 @@ pub fn plan(film: &Film, sources: &[Source]) -> Result<Plan, &'static str> {
         at += long;
     }
     let had: f64 = line.iter().map(|one| one.until - one.from).sum();
+    if line.len() > 1 && film.seconds > 0.0 && film.seconds < had {
+        let longs: Vec<f64> = line.iter().map(|one| one.until - one.from).collect();
+        for (one, long) in line.iter_mut().zip(shares(&longs, film.seconds)) {
+            one.until = one.from + long;
+        }
+        line.retain(|one| one.until - one.from >= LEAST);
+    }
     if had < 0.5 {
         return Err("SHORT");
     }
@@ -143,7 +214,8 @@ pub fn plan(film: &Film, sources: &[Source]) -> Result<Plan, &'static str> {
 /// What the new one is called: the first one's name, its shape and its length. The one it was made from is never written over.
 pub fn called(film: &Film, plan: &Plan) -> String {
     let first = film.names.first().map(|name| name.rsplit('/').next().unwrap_or(name)).unwrap_or("video");
-    let stem: String = first.rsplit_once('.').map_or(first, |(stem, _)| stem).chars().take(60).collect();
+    let stem = if film.title.is_empty() { first.rsplit_once('.').map_or(first, |(stem, _)| stem) } else { film.title.as_str() };
+    let stem: String = stem.chars().take(60).collect();
     let shape = if film.shape.is_empty() { String::new() } else { format!(" {}", film.shape.replace(':', "x")) };
     let song = film.song.rsplit('/').next().unwrap_or_default();
     let song: String = song.rsplit_once('.').map_or(song, |(stem, _)| stem).chars().take(25).collect();
@@ -195,6 +267,34 @@ mod tests {
         let show = plan(&Film { seconds: 15.0, ..film(3) }, &[still.clone(), still.clone(), still.clone()]).unwrap();
         assert_eq!((show.wide, show.high, show.pieces.len(), show.pieces[2].until), (1920, 1440, 3, 5.0));
         assert_eq!(long(&plan(&Film { seconds: 20.0, ..film(2) }, &[still, upright(8.0)]).unwrap()), 20.0);
+    }
+
+    #[test]
+    fn every_file_they_asked_for_is_in_it() {
+        // 29 Dec 2026: "still9" was asked for and never came, because the ones before it filled the seconds.
+        let four = plan(&Film { seconds: 20.0, ..film(4) }, &[upright(15.0), upright(15.0), upright(3.0), upright(15.0)]).unwrap();
+        assert_eq!(four.pieces.iter().map(|one| one.source).collect::<Vec<_>>(), [0, 1, 2, 3]);
+        assert!((long(&four) - 20.0).abs() < 0.001 && four.pieces[2].until == 3.0);
+        let still = Source { wide: 1080, high: 1080, long: None };
+        let last = plan(&Film { seconds: 15.0, ..film(2) }, &[upright(15.0), still]).unwrap();
+        assert_eq!(last.pieces.len(), 2);
+        // The wide one on an upright film keeps the band's name: whole, with bars.
+        assert!(cuts(&Source { wide: 1920, high: 1080, long: None }, 1080, 1920) && !cuts(&upright(3.0), 1080, 1920) && !cuts(&Source { wide: 1080, high: 1350, long: None }, 1080, 1250));
+    }
+
+    #[test]
+    fn a_story_is_only_what_this_app_can_draw() {
+        let scene = |draw: &str| Scene { draw: draw.into(), words: "Out on the road.".into(), n: -1, ..Scene::default() };
+        let told: Film = serde_json::from_str(r#"{"id":"s1","names":[],"shape":"9:16","seconds":20,"title":"Out There","look":{"colour":3,"move":4,"seed":99},"scenes":[{"draw":"road","words":"Out on the road.","n":-1},{"draw":"stage","words":"Doors at eight.","n":-1}]}"#).unwrap();
+        assert!(story(&told) && told.look.moves == 4 && serde_json::to_value(&told).unwrap()["look"]["move"] == 4);
+        for bad in [Film { scenes: vec![scene("hologram")], ..told.clone() }, Film { scenes: vec![], ..told.clone() }, Film { seconds: 600.0, ..told.clone() }, Film { names: vec!["video/a.mp4".into()], ..told.clone() }, Film { scenes: vec![Scene { n: 0, ..scene("photo") }], ..told.clone() }] {
+            assert!(!story(&bad));
+        }
+        for (one, good) in [(Scene { logo: "epk".into(), clip: "needle".into(), ..scene("logo") }, true), (Scene { clip: "road".into(), ..scene("clip") }, true), (scene("logo"), false), (scene("clip"), false), (Scene { logo: "../x".into(), ..scene("logo") }, false), (Scene { clip: "https://x".into(), ..scene("road") }, false)] {
+            assert_eq!(story(&Film { scenes: vec![one], ..told.clone() }), good);
+        }
+        let plan = plan(&Film { names: vec!["x.mp4".into()], ..told.clone() }, &[upright(20.0)]).unwrap();
+        assert_eq!(called(&told, &plan), "Out There 9x16 20s.mp4");
     }
 
     #[test]

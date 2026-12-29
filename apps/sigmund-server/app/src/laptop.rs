@@ -216,12 +216,18 @@ pub fn press(one: &sigmund_link::paper::Paper) -> Option<()> {
     fs::write(dir.join(format!("{stem}.txt")), sigmund_link::paper::txt(one)).ok()
 }
 
+/// Draws a story into the file it is given, from the pictures it names, and says at which second of its song it starts when it heard the song.
+pub type Draw<'a> = dyn Fn(&sigmund_link::film::Film, Vec<PathBuf>, Option<PathBuf>, &Path) -> Option<Result<Option<f64>, &'static str>> + 'a;
 /// A video made from what lies in the Sigmund folder, by the names on the list. The new one goes into Sigmund\video next to it, never over a file that is there. A Stop ends it.
 /// None: stopped, to be made later. Err: it can't be made, and why.
-pub fn film(one: &sigmund_link::film::Film, act: &str, on: &dyn Fn() -> bool) -> Option<Result<String, &'static str>> {
+pub fn film(one: &sigmund_link::film::Film, act: &str, draw: &Draw, on: &dyn Fn() -> bool) -> Option<Result<String, &'static str>> {
     let all = found();
-    let files: Vec<PathBuf> = one.names.iter().filter_map(|name| all.iter().find(|file| file.name == *name).map(|file| file.path.clone())).collect();
-    if files.is_empty() || files.len() != one.names.len() {
+    let told = !one.scenes.is_empty();
+    let mut files: Vec<PathBuf> = one.names.iter().filter_map(|name| all.iter().find(|file| file.name == *name).map(|file| file.path.clone())).collect();
+    if told && !sigmund_link::film::story(one) {
+        return Some(Err("MAKE"));
+    }
+    if files.is_empty() && !told || files.len() != one.names.len() {
         return Some(Err("FILE"));
     }
     // Only a song that is on the list, by this very name.
@@ -235,7 +241,24 @@ pub fn film(one: &sigmund_link::film::Film, act: &str, on: &dyn Fn() -> bool) ->
     }
     // It lands under its own name only when it is whole.
     let part = dir.join(format!("{}.part", one.id.chars().filter(char::is_ascii_alphanumeric).collect::<String>()));
+    // A story is drawn first, next to nothing of theirs; then it goes the way of any other video: the song under it, and its place in the folder.
+    let id: String = one.id.chars().filter(char::is_ascii_alphanumeric).collect();
+    let drawn = told.then(|| std::env::temp_dir().join(format!("sigmund-{id}.mp4")));
+    let mut one = one.clone();
+    if let Some(drawn) = &drawn {
+        let got = draw(&one, std::mem::replace(&mut files, vec![drawn.clone()]), under.clone(), drawn);
+        let Some(Ok(from)) = got else {
+            let _ = fs::remove_file(drawn);
+            return got.map(|got| Err(got.err().unwrap_or("MAKE")));
+        };
+        one.from = from.unwrap_or(one.from);
+        one.names = vec!["story.mp4".into()];
+    }
+    let one = &one;
     let made = crate::film::make(one, &files, under.as_deref(), &part, on);
+    if let Some(drawn) = &drawn {
+        let _ = fs::remove_file(drawn);
+    }
     let done = match made {
         Ok(Some(plan)) => {
             let name = file_name(&sigmund_link::film::called(one, &plan)).unwrap_or_else(|| "video.mp4".into());

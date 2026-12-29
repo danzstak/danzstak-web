@@ -15,7 +15,7 @@ pub use here::make;
 #[cfg(windows)]
 mod here {
     use super::*;
-    use sigmund_link::film::{middle, plan, song, Source};
+    use sigmund_link::film::{cuts, middle, plan, song, Source};
     use std::time::Duration;
     use windows_future::AsyncStatus;
     use windows::{
@@ -89,7 +89,7 @@ mod here {
                 if quiet {
                     clip.SetVolume(0.0)?;
                 }
-                if !film.whole {
+                if !film.whole && !(seen.len() > 1 && cuts(source, plan.wide, plan.high)) {
                     let (x, y, wide, high) = middle(source, plan.wide, plan.high);
                     if (wide, high) != (source.wide, source.high) {
                         // It lies over a plain ground, larger than the frame, so what sticks out is cut. Windows' own crop effect fails on a machine without video hardware for it (0xC00DA7FC, seen 29 Dec 2026).
