@@ -28,7 +28,7 @@ assert.equal(say("en", "Where do you want to play?"), "Where do you want to play
 // Every page in this area loads the translations.
 for (const page of ["booking.html", "epk.html", "bazaar.html", "store.html", "record-stores.html", "booking-reply.html", "booking-opt-out.html", "booking-selections.html"]) {
   const html = read(page);
-  for (const script of ["assets/languages.js", "assets/i18n-music.js", "assets/i18n.js"]) assert.ok(html.includes(script), `${page} must load ${script}`);
-  assert.ok(html.indexOf("assets/i18n-music.js") < html.indexOf("assets/i18n.js"), `${page} loads music translations before i18n.js`);
+  for (const script of ["assets/languages.js", "assets/i18n-music.js", "assets/i18n-core.js"]) assert.ok(html.includes(script), `${page} must load ${script}`);
+  assert.ok(html.indexOf("assets/i18n-music.js") < html.indexOf("assets/i18n-pick.js"), `${page} loads music translations before i18n.js`);
 }
 console.log("Music-tool translations checks passed.");

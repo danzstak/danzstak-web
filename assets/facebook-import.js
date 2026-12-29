@@ -97,7 +97,7 @@
     // Every .zip over 64 MB is read by its table of contents (readAll), so a file this big here is no export.
     if(file.size>64*1024*1024){allowFileRetry();status('That file is not a social export. Choose the .zip file you downloaded.');return;}
     status('Reading your export on this device. Nothing has been uploaded.');
-    const worker=activeWorker=new Worker('assets/facebook-import-worker.js');
+    const worker=activeWorker=new Worker('assets/facebook-import-worker.js?v=2');
     const timeout=setTimeout(()=>{if(activeWorker===worker){worker.terminate();activeWorker=null;allowFileRetry();status('Reading took too long. Try a smaller export, then choose it again.');}},30000+Math.ceil(file.size/(4*1024*1024))*1000);
     worker.onerror=()=>{clearTimeout(timeout);if(activeWorker!==worker)return;worker.terminate();activeWorker=null;allowFileRetry();status('The export reader could not start. Update DanzStak, then choose the export again.');};
     worker.onmessage=event=>{clearTimeout(timeout);if(activeWorker!==worker)return;worker.terminate();activeWorker=null;if(!event.data.ok){allowFileRetry();status(event.data.error+' Choose the export again after fixing it.');return;}loaded=event.data.result;render();};

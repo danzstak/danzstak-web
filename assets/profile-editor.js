@@ -1742,7 +1742,7 @@ actions.insertAdjacentElement("afterend", panel);
   download?.addEventListener("click", async () => {
     download.disabled = true;
     try {
-      if (!window.danzstakDownloadAccountData) { await loadScript("assets/account-export-core.js?v=293"); await loadScript("assets/account-export.js?v=293"); }
+      if (!window.danzstakDownloadAccountData) { await loadScript("assets/account-export-core.js?v=296"); await loadScript("assets/account-export.js?v=295"); }
       await window.danzstakDownloadAccountData(message => { downloadStatus.textContent = profileTranslate(message); });
     } catch { downloadStatus.textContent = profileTranslate("Your data could not be downloaded. Try again."); }
     finally { download.disabled = false; }
