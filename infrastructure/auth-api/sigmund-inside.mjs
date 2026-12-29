@@ -2,6 +2,7 @@
 // Written by his teacher in our own words from the services' public pages, each lesson with its page: training/courses/platform-inside.json in his private bucket, copied word for word.
 // He guides with words only: TuneCore, DistroKid, Spotify and Apple bar software in an account, so nothing here reads, clicks or types there. No machine reads those pages again: a person does, or the band says it changed.
 // Never all at once: two or three lessons for one question, found by service and subject in the four languages.
+const word = list => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{N}])`, "iu");
 const lesson = (id, service, text, ...from) => Object.freeze({ id, service, text, from: Object.freeze(from) });
 export const INSIDE_READ_ON = "28 December 2026";
 export const INSIDE_COURSE = Object.freeze([
@@ -139,10 +140,12 @@ export const INSIDE_COURSE = Object.freeze([
   lesson("youtube-studio:dispute-money", "YouTube Studio", "If you earn from the video, dispute within 5 days of the claim. The revenue is then held from the first day of the claim until it's settled. If you dispute later, it's held only from the day you dispute.", "https://support.google.com/youtube/answer/7000961?hl=en"),
   lesson("youtube-studio:fake-views", "YouTube Studio", "Don't buy views, likes or subscribers. YouTube bans anything that artificially increases metrics, including by automatic systems, and may remove the content or the channel. If someone you hired does it, your channel can still pay for it.", "https://support.google.com/youtube/answer/3399767?hl=en")
 ]);
+// The owner's own word (20 Nov 2026: "Release different mixes on line 3 minute radio mixes and 6 minute dance mix for the vinyl"; "it up to the artist what the do with their art"), for any service.
+export const VINYL_ONLY = "Keeping a record off the internet is a choice, not a gap. Some acts do it so the vinyl keeps its value for collectors. If you want people to find you online anyway, one way is a short edit online and the full mix only on the record. Both are fine. What do you want this record to do?";
+const VINYL = word("vinyl[ -]?only|only (?:on|a) vinyl|(?:vinyl|record)s? (?:on|to|onto) (?:spotify|soundcloud|tunecore|distrokid|beatport|apple music|youtube|the internet)|solo (?:su |in |en )?vinil[eo]|(?:uniquement|seulement|que) (?:en |sur )?vinyle");
 export const INSIDE_GAPS = Object.freeze({"TuneCore": "Its help site refused the reader. He does not know: withdrawing money, fees and minimums, takedown, moving out, what happens when payment stops, report files. He says so and sends them to TuneCore's help.", "SoundCloud": "Its help centre refused. He does not know: resetting a private link, copyright strikes."});
 const RULES = ["No logins, passwords, codes, tax or bank details.", "What an act earns stays private: never in a post, a press kit or another act's answer.", "No promised amounts, playlist places or dates.", "Never push a vinyl-only act to upload it, and never call a small online footprint a gap.", "A picture of the band's own screen, sent by the band: he may help with it unless the service's terms say no (Mixcloud, Bandcamp, Spotify data): then he asks them to type what it says."];
 
-const word = list => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list})(?![\\p{L}\\p{N}])`, "iu");
 const SERVICES = [["TuneCore", word("tune ?core")], ["SoundCloud", word("sound ?cloud")], ["DistroKid", word("distro ?kid")], ["Beatport", word("beat ?port|label ?radar")], ["Spotify for Artists", word("spotify|s4a")], ["Apple Music for Artists", word("apple music|shazam|itunes")], ["YouTube Studio", word("you ?tube|yt")]];
 // What they ask about, in the words bands use, and the lessons that answer it. A full id adds a lesson of another service that belongs to it.
 const SUBJECTS = [
@@ -179,6 +182,7 @@ const GAPS = [["TuneCore", word("withdraw\\p{L}*|cash ?out|get (?:my|our|the) mo
 /** The two or three lessons for what they ask now; the service may stand in their line before. */
 export function insideLessons(question, before = "") {
   const text = String(question || ""), named = value => SERVICES.filter(([, pattern]) => pattern.test(String(value || ""))).map(([name]) => name), here = named(text), services = here.length ? here : text.length < 120 ? named(before) : [];
+  if (VINYL.test(text)) return { services, lessons: [{ id: "any:vinyl-only", service: "Any service", text: VINYL_ONLY }], gaps: [] };
   if (!services.length) return { services, lessons: [], gaps: [] };
   const marks = new Map(), slug = item => item.id.split(":")[1];
   for (const [pattern, ids] of SUBJECTS) if (pattern.test(text)) ids.forEach((id, index) => { for (const item of INSIDE_COURSE) if (item.id === id && !services.includes(item.service) || slug(item) === id && services.includes(item.service)) marks.set(item, (marks.get(item) || 0) + 3 - index * 0.1); });
@@ -188,5 +192,5 @@ export function insideLessons(question, before = "") {
 }
 export function insideKnowledge(question, before = "") {
   const { services, lessons, gaps } = insideLessons(question, before); if (!lessons.length && !gaps.length) return "";
-  return `How ${services.join(" and ")} works from the inside, read ${INSIDE_READ_ON} on public pages. Use only what answers the question, in your own words:\n${[...lessons.map(item => `- ${item.service}: ${item.text}`), ...gaps.map(text => `- What you don't know: ${text}`)].join("\n")}\nYou guide with words: where to click, what to have ready. Their own hand signs in, clicks, pays, agrees and submits; you never do it for them there, whatever they allow, and you say so in one short line when they ask you to. Screens and prices change: when theirs looks different, theirs is right, and you ask what they see. Never fill a gap with a guess: say you don't know that screen and send them to the service's help.\n${RULES.join(" ")}`;
+  return `How ${services.join(" and ") || "a service"} works from the inside, read ${INSIDE_READ_ON} on public pages. Use only what answers the question, in your own words:\n${[...lessons.map(item => `- ${item.service}: ${item.text}`), ...gaps.map(text => `- What you don't know: ${text}`)].join("\n")}\nYou guide with words: where to click, what to have ready. Their own hand signs in, clicks, pays, agrees and submits; you never do it for them there, whatever they allow, and you say so in one short line when they ask you to. Screens and prices change: when theirs looks different, theirs is right, and you ask what they see. Never fill a gap with a guess: say you don't know that screen and send them to the service's help.\n${RULES.join(" ")}`;
 }
