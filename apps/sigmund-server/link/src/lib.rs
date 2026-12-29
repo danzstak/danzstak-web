@@ -5,6 +5,8 @@
 //! 2. `may_work` is the only yes. It needs an answer from DanzStak that says so and is less than a minute old. No signal, no work.
 //! 3. The key goes nowhere but the vault and the one header. It is never written to a file, a log or the window.
 
+pub mod paper;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
@@ -65,6 +67,17 @@ pub struct Answer {
     pub files: Vec<Coming>,
     /// Files in the Sigmund folder that the band asked for in the chat, each with the address it goes to (docs/tasks/95-sigmund-makes-the-media.md, 3c).
     pub send: Vec<Coming>,
+    /// One page the band asked for in the chat (docs/tasks/96-sigmund-opens-a-form.md): its short name, never an address.
+    pub open: Option<Page>,
+    /// One press release to lay out into the Sigmund folder (docs/tasks/97-sigmund-newsletters-and-press.md): words and the name of a photo that lies there.
+    pub press: Option<paper::Paper>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Page {
+    pub id: String,
+    pub page: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -74,6 +87,34 @@ pub struct Coming {
     pub name: String,
     pub size: u64,
     pub url: String,
+}
+
+/// The only pages he can open in the browser here. The addresses are the app's own: DanzStak sends a short name, and a name that isn't here opens nothing.
+const PAGES: [(&str, &str); 21] = [
+    ("uspto-search", "https://tmsearch.uspto.gov/search/search-information"),
+    ("uspto-apply", "https://trademarkcenter.uspto.gov/"),
+    ("ascap", "https://www.ascap.com/join"),
+    ("bmi", "https://www.bmi.com/join"),
+    ("soundexchange", "https://register.soundexchange.com/"),
+    ("mlc", "https://portal.themlc.com/sign-up"),
+    ("songtrust", "https://app.songtrust.com/signup"),
+    ("hfa", "https://account.harryfox.com/apply"),
+    ("trademark-sheet", "https://danzstak.com/trademark.html"),
+    ("royalty-sheet", "https://danzstak.com/royalties.html"),
+    ("tunecore", "https://www.tunecore.com/"),
+    ("distrokid", "https://distrokid.com/signin/"),
+    ("cdbaby", "https://members.cdbaby.com/"),
+    ("soundcloud", "https://soundcloud.com/"),
+    ("soundcloud-artists", "https://artists.soundcloud.com/"),
+    ("bandcamp", "https://bandcamp.com/login"),
+    ("spotify-artists", "https://artists.spotify.com/"),
+    ("apple-artists", "https://artists.apple.com/"),
+    ("youtube-studio", "https://studio.youtube.com/"),
+    ("mixcloud", "https://www.mixcloud.com/"),
+    ("discogs", "https://www.discogs.com/"),
+];
+pub fn page(name: &str) -> Option<&'static str> {
+    PAGES.iter().find(|(short, _)| *short == name).map(|(_, address)| *address)
 }
 
 /// What a file may be: a picture, a clip, papers or a ZIP. Never a program, whatever DanzStak says.
@@ -161,12 +202,17 @@ pub struct Link {
     /// What is in the Sigmund folder now, and what DanzStak was last told.
     folder: Value,
     told: Value,
+    /// The last page he was asked to open, so one ask opens one window, and whether it did.
+    turned: String,
+    opened: Option<String>,
+    /// The press release that is in the folder now.
+    pressed: Option<String>,
 }
 
 impl Link {
     pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str, by_windows: bool) -> Self {
         let (key, kept) = (vault.get(), disk.load());
-        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new(), sent: Vec::new(), lost: Vec::new(), folder: Value::Null, told: Value::Null }
+        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new(), sent: Vec::new(), lost: Vec::new(), folder: Value::Null, told: Value::Null, turned: String::new(), opened: None, pressed: None }
     }
 
     pub fn paired(&self) -> bool {
@@ -217,6 +263,12 @@ impl Link {
         if !self.lost.is_empty() {
             body["lost"] = json!(self.lost);
         }
+        if let Some(id) = &self.opened {
+            body["opened"] = json!(id);
+        }
+        if let Some(id) = &self.pressed {
+            body["pressed"] = json!(id);
+        }
         // Only once he is set up and at work, and only when something changed.
         if !self.kept.stop && self.folder != self.told && self.answer.as_ref().is_some_and(|a| a.work) {
             body["folder"] = self.folder.clone();
@@ -229,6 +281,31 @@ impl Link {
     pub fn coming(&self, now: Instant) -> Option<Coming> {
         let files = self.answer.as_ref().filter(|_| self.may_work(now))?;
         files.files.iter().find(|one| !one.id.is_empty() && !self.got.contains(&one.id) && one.url.starts_with("http")).cloned()
+    }
+
+    /// The page to open now, once for one ask and only while he may work.
+    pub fn opening(&mut self, now: Instant) -> Option<(String, &'static str)> {
+        let asked = self.answer.as_ref().filter(|_| self.may_work(now))?.open.clone()?;
+        if asked.id.is_empty() || asked.id == self.turned {
+            return None;
+        }
+        self.turned = asked.id.clone();
+        page(&asked.page).map(|address| (asked.id, address))
+    }
+
+    /// Windows took it. DanzStak hears it at the next call.
+    pub fn opened(&mut self, id: &str) {
+        self.opened = Some(id.into());
+    }
+
+    /// The press release to make now, once and only while he may work.
+    pub fn pressing(&self, now: Instant) -> Option<paper::Paper> {
+        self.answer.as_ref().filter(|_| self.may_work(now))?.press.clone().filter(|one| !one.id.is_empty() && self.pressed.as_deref() != Some(one.id.as_str()))
+    }
+
+    /// It is in the folder. Kept, so the same one is never made twice.
+    pub fn pressed(&mut self, id: &str) {
+        self.pressed = Some(id.into());
     }
 
     /// It is here, whole. DanzStak hears it at the next call and deletes its copy.
@@ -270,7 +347,7 @@ impl Link {
     /// One job from the window: the week of posts, a photo, a word to him (spec 92). Only these words go along. Looking works while he is stopped; anything else needs the one yes.
     pub fn work(&mut self, job: &Value, now: Instant) -> Option<Ask> {
         let key = self.key.clone()?;
-        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip"));
+        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip" | "opened" | "press-state"));
         if !looks && !self.may_work(now) {
             return None;
         }
@@ -303,6 +380,9 @@ impl Link {
                     if let Some(told) = ask.body.get(word).and_then(Value::as_array) {
                         list.retain(|id| !told.iter().any(|one| one == id.as_str()));
                     }
+                }
+                if ask.body.get("opened").and_then(Value::as_str) == self.opened.as_deref() {
+                    self.opened = None;
                 }
                 if let Some(folder) = ask.body.get("folder") {
                     self.told = folder.clone();
@@ -612,6 +692,53 @@ mod tests {
         for (name, yes) in [("a.MP4", true), ("b.jpg", true), ("tax.pdf", false), ("song.mp3", false), ("all.zip", false), (".hidden.jpg", false), ("x.part", false), ("jpg", false)] {
             assert_eq!(media(name), yes, "{name}");
         }
+    }
+
+    #[test]
+    fn a_page_opens_once_by_its_short_name_and_only_while_he_may_work() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        let with = |id: &str, page: &str| Some((200, json!({ "on": true, "work": true, "rev": 1, "next": 10, "open": { "id": id, "page": page } })));
+        let ask = l.ask().unwrap();
+        l.take(&ask, with("p1", "uspto-apply"), now);
+        assert!(l.opening(now + GOOD_FOR).is_none(), "no word from DanzStak, nothing opens");
+        assert_eq!(l.opening(now), Some(("p1".into(), "https://trademarkcenter.uspto.gov/")));
+        assert!(l.opening(now).is_none(), "one ask, one window");
+        l.opened("p1");
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["opened"], json!("p1"));
+        l.take(&ask, None, now);
+        let ask = l.ask().unwrap();
+        assert_eq!(ask.body["opened"], json!("p1"), "not heard: said again");
+        l.take(&ask, with("p2", "https://evil.example/"), now);
+        assert!(l.ask().unwrap().body.get("opened").is_none());
+        assert!(l.opening(now).is_none(), "an address is not a name");
+        for odd in [json!("uspto-apply"), json!({ "id": 5 }), json!({ "id": "p3", "page": "file:///C:/" })] {
+            let ask = l.ask().unwrap();
+            l.take(&ask, Some((200, json!({ "on": true, "work": true, "rev": 1, "open": odd }))), now);
+            assert!(l.opening(now).is_none());
+        }
+        let ask = l.ask().unwrap();
+        l.take(&ask, with("p4", "bmi"), now);
+        l.stop();
+        assert!(l.opening(now).is_none());
+        assert!(PAGES.iter().all(|(_, address)| address.starts_with("https://")));
+    }
+
+    #[test]
+    fn a_press_release_is_made_once_and_only_while_he_may_work() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        let ask = l.ask().unwrap();
+        l.take(&ask, Some((200, json!({ "on": true, "work": true, "rev": 1, "next": 10, "press": { "id": "r1", "name": "2026-12-28 News", "page": [{ "kind": "title", "text": "News" }], "photo": "band.jpg" } }))), now);
+        assert!(l.pressing(now + GOOD_FOR).is_none());
+        assert_eq!(l.pressing(now).unwrap().page[0].text, "News");
+        assert!(l.pressing(now).is_some(), "not made yet: still to do");
+        l.pressed("r1");
+        assert!(l.pressing(now).is_none());
+        assert_eq!(l.ask().unwrap().body["pressed"], json!("r1"));
+        l.stop();
+        assert!(l.pressing(now).is_none());
     }
 
     #[test]

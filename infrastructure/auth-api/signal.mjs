@@ -750,5 +750,8 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     }
   }
 
-  return { handle, publishOfficial, officialState, removeOfficial, latest };
+  // A member's story that Sigmund wrote with them in his chat, after their Yes there (sigmund-bench.mjs). The same rules as the page's own Publish.
+  const publishFor = (userId, body) => publish({ headers: {} }, { userId }, body);
+
+  return { handle, publishFor, publishOfficial, officialState, removeOfficial, latest };
 }

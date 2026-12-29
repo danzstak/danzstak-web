@@ -149,6 +149,19 @@ impl Api {
     }
 }
 
+/// A press release into Sigmund\press on the desktop: a PDF and the plain words. Never over a file that is there. The photo is one that lies in the Sigmund folder, by its name on the list.
+pub fn press(one: &sigmund_link::paper::Paper) -> Option<()> {
+    let dir = sigmund_folder()?.join("press");
+    fs::create_dir_all(&dir).ok()?;
+    let photo = found().into_iter().find(|file| !one.photo.is_empty() && file.name == one.photo && file.size < 20 * 1024 * 1024).and_then(|file| fs::read(file.path).ok());
+    let stem = file_name(&format!("{}.txt", one.name))?.strip_suffix(".txt")?.to_string();
+    let stem = (1..1000).map(|n| if n == 1 { stem.clone() } else { format!("{stem} ({n})") }).find(|stem| !dir.join(format!("{stem}.txt")).exists() && !dir.join(format!("{stem}.pdf")).exists())?;
+    if let Some(pdf) = sigmund_link::paper::pdf(one, photo.as_deref()) {
+        fs::write(dir.join(format!("{stem}.pdf")), pdf).ok()?;
+    }
+    fs::write(dir.join(format!("{stem}.txt")), sigmund_link::paper::txt(one)).ok()
+}
+
 /// The Sigmund folder on the desktop, wherever Windows keeps this person's desktop.
 fn sigmund_folder() -> Option<PathBuf> {
     #[cfg(windows)]
@@ -224,14 +237,24 @@ impl Disk for File {
     }
 }
 
-/// DanzStak in the person's own browser, on the one page where they connect their Facebook Page. No other address can be opened from here.
+/// DanzStak in the person's own browser, on the one page where they connect their Facebook Page.
 pub fn open_danzstak() {
+    open_page("https://danzstak.com/facebook-page.html");
+}
+
+/// One page in the person's own browser. Only an address written in this app gets here (sigmund_link::page). True when Windows took it.
+pub fn open_page(address: &'static str) -> bool {
     #[cfg(windows)]
     {
         let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let (open, page) = (wide("open"), wide("https://danzstak.com/facebook-page.html"));
+        let (open, page) = (wide("open"), wide(address));
         // Both texts end in a zero and outlive the call.
-        unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), page.as_ptr(), std::ptr::null(), std::ptr::null(), windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
+        unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), page.as_ptr(), std::ptr::null(), std::ptr::null(), windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) as isize > 32 }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = address;
+        false
     }
 }
 
