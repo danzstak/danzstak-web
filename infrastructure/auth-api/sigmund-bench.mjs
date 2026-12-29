@@ -4,10 +4,11 @@
 // Every rule of the week stays where it is: a photo first, one Yes for one post, Stop, the right Page. This only passes it on for the laptop's own band.
 import { PAGES } from "./sigmund-opens.mjs";
 import { POST_MOST, isPicture } from "./sigmund-files.mjs";
+import { cleanPress, missingOf, pageOf, storyOf } from "./sigmund-press.mjs";
 import { HIDDEN, hideSecrets } from "./sigmund-safety.mjs";
-export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip", "opened"]);
-export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show", "clip", "opened"]); // may be asked while he is stopped or closed
-export const DOES = Object.freeze({ write: "wrote", yes: "posted", back: "took_back", put: "posted", drawn: "flyer" }), PHOTO_MOST = 3 * 1024 * 1024;
+export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip", "opened", "press-save", "press-state", "press-signal"]);
+export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show", "clip", "opened", "press-state"]); // may be asked while he is stopped or closed
+export const DOES = Object.freeze({ write: "wrote", yes: "posted", back: "took_back", put: "posted", drawn: "flyer", "press-signal": "signal" }), PHOTO_MOST = 3 * 1024 * 1024;
 const GIVEN = ["id", "text", "at", "facts", "credit", "file", "keep", "wordsOnly", "change", "said", "who", "point", "zone"];
 
 // The pages behind an answer, for buttons under it on the phone: the form he found first, then what he used. Https only, three at most.
@@ -21,7 +22,7 @@ export function pagesOf(data) {
 export const wantOf = ({ said, clip = null, file = "", now = "" }) => ["One post.", clip ? `Words only, no photo: a video goes with it. You can't see the video, so don't say what is in it. Its file is called "${clip.name.split("/").pop()}".` : file ? "It goes with this picture." : "Words only, no photo.", `What they typed: ${said}`, now ? `Your last words for it: ${now}\nChange them the way they say.` : "", "Use only what stands here, what they said before it and what is on the picture. Every day, place and phone number exactly as it stands there."].filter(Boolean).join("\n");
 
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
-export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
+export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, signal = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
   return async function work(userId, body, here = false) { // here: signed in on DanzStak itself, not a laptop's key
     const language = String(body.language || "en").slice(0, 2), ask = data => ({ ...as(userId), body: JSON.stringify({ ...data, language }) });
@@ -40,12 +41,16 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       if (!here) return { status: 403, data: { code: "THERE" } }; const said = hideSecrets(body.said), secret = HIDDEN.test(said) ? { secret: true } : {}, file = String(body.file || ""), post = body.post && typeof body.post === "object" ? body.post : null, now = String(post?.text || "").slice(0, 1500);
       const { data: state } = read(await facebook(ask({ facebook: { action: "status" } }))), page = state.page && !state.page.check ? String(state.page.name || "") : "";
       const inside = !file && shelf ? await shelf.inside(userId).catch(() => null) : null, folder = inside?.slice(0, 60).map(one => one.name) || null, talk = (Array.isArray(body.talk) ? body.talk : []).slice(-12);
-      const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), picture: Boolean(file), folder, instagram: Boolean(state.page?.instagram), talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
+      const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), press: String(body.press?.headline || "").slice(0, 200), picture: Boolean(file), folder, instagram: Boolean(state.page?.instagram), talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
       if (turn.worried) return work(userId, { do: "say", question: said, zone: body.zone, language, worried: true }, here).then(({ status: code, data }) => ({ status: code, data: { next, worried: true, ...data } }));
       if (turn.names?.length && notOurs) await notOurs.add(userId, turn.names);
       if (next === "talk") return work(userId, { do: "say", question: said, zone: body.zone, language, table: { post: now, card: String(body.card || ""), picture: Boolean(file), talk, ...(folder ? { folder } : {}), ...(file ? { file } : {}) } }, here).then(({ status: code, data }) => ({ status: code, data: { next, ...data } }));
       // A page in the laptop's own browser, by its short name. The phone gets the address too, for when the laptop is off or has an older app.
       if (next === "open") { const { name, url, theirs = false } = PAGES[turn.page], page = { name, url, theirs }, able = Boolean(opens) && await opens.ready(userId, turn.page); return { status: 200, data: { next, answer: "", ...secret, page, ...(able ? { opening: await opens.ask(userId, turn.page) } : { app: true }) } }; }
+      if (next === "press") {
+        const made = read(await chat({ ...ask({ press: { want: said, now: body.press, talk } }), fromDesk: true })); if (made.status !== 200) return made; const one = made.data, photo = turn.file && /\.jpe?g$/i.test(turn.file) ? turn.file : String(body.press?.photo || "").slice(0, 200);
+        return { status: 200, data: { next, answer: one.say, ...secret, press: { ...one.press, ...(photo ? { photo } : {}) }, page: pageOf(one.press, { language, zone: body.zone, now: clock() }), missing: one.missing } };
+      }
       if (next === "drop") { if (!body.id) return { status: 200, data: { next, answer } }; const gone = await work(userId, { do: "skip", id: body.id, language }, here); return { status: gone.status, data: { next, answer, ...gone.data } }; }
       if (next === "time") return { status: 200, data: post ? { next, answer, ...secret, at: turn.at || (turn.late ? String(post.at || "") : ""), where: turn.where || post.where || "", ...(["instagram", "both"].includes(turn.where || post.where) && !state.page?.instagram ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer } };
       if (next === "week") { if (!page) return { status: 200, data: { next: "connect", answer } }; const laid = await work(userId, { do: "set", said, who: "sigmund", point: "", zone: body.zone, language }, here); return laid.status === 400 ? { status: 200, data: { next: "week", answer } } : { status: laid.status, data: { ...laid.data, next, answer } }; }
@@ -57,6 +62,13 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       const made = read(await facebook(ask({ facebook: { action: "plan", want, talk, ...(turn.about?.length && !turn.words ? { about: turn.about } : {}), zone: body.zone, files: file ? [file] : [] } }))); if (made.status !== 200) return made; const one = made.data.posts?.[0];
       const place = turn.where || (next === "change" ? String(post?.where || "") : "") || "facebook", missing = place !== "facebook" && (clip || !state.page.instagram); // a place that isn't joined yet is said with the post, never after the Yes
       return { status: 200, data: one ? { next, answer, ...secret, post: { plan: made.data.plan, text: turn.words || one.text, picture: file ? 1 : 0, at: turn.at || (next === "change" ? String(post?.at || "") : ""), where: place, ...(clip ? { clip } : {}) }, ...(missing ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer: String(made.data.say || answer) } };
+    }
+    // The press release they saw: into the laptop's Sigmund folder, and with all the wire's parts and their Yes onto The Signal. Phone only.
+    if (["press-save", "press-state", "press-signal"].includes(body.do)) {
+      if (!here) return { status: 403, data: { code: "THERE" } }; if (body.do === "press-state") return { status: 200, data: { state: press ? await press.state(userId, String(body.id || "")) : "gone" } };
+      const one = cleanPress(body.press); if (!one) return { status: 400, data: { code: "BAD" } };
+      if (body.do === "press-save") { if (!press || !await press.ready(userId)) return { status: 200, data: { app: true } }; const photo = String(body.press.photo || ""), there = photo && shelf ? (await shelf.inside(userId).catch(() => null))?.some(file => file.name === photo) : false; return { status: 200, data: { saving: await press.ask(userId, one, { language, zone: body.zone, photo: there ? photo : "" }) } }; }
+      const missing = missingOf(one); if (!signal || missing.length) return { status: 409, data: { code: "PARTS", missing } }; const { status, data } = read(await signal(userId, storyOf(one, language))); return data.story ? { status: 200, data: { url: String(data.story.url || "") } } : { status, data };
     }
     // The flyer of the next gig on the calendar (sigmund-flyers.mjs): the laptop draws it, the phone shows it and answers.
     if (["due", "drawn", "flyer-show", "flyer-no"].includes(body.do)) {

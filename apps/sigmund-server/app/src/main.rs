@@ -215,6 +215,16 @@ fn main() {
                         folder.hurry();
                     }
                 }
+                // A press release from the chat: laid out here, then said back.
+                let paper = folder.link().pressing(Instant::now());
+                if let Some(one) = paper {
+                    if laptop::press(&one).is_some() {
+                        folder.link().pressed(&one.id);
+                        folder.hurry();
+                    } else {
+                        std::thread::sleep(Duration::from_secs(20));
+                    }
+                }
                 let next = folder.link().going(Instant::now());
                 let Some(one) = next else {
                     std::thread::sleep(Duration::from_secs(3));

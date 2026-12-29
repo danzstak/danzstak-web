@@ -5,6 +5,8 @@
 //! 2. `may_work` is the only yes. It needs an answer from DanzStak that says so and is less than a minute old. No signal, no work.
 //! 3. The key goes nowhere but the vault and the one header. It is never written to a file, a log or the window.
 
+pub mod paper;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
@@ -67,6 +69,8 @@ pub struct Answer {
     pub send: Vec<Coming>,
     /// One page the band asked for in the chat (docs/tasks/96-sigmund-opens-a-form.md): its short name, never an address.
     pub open: Option<Page>,
+    /// One press release to lay out into the Sigmund folder (docs/tasks/97-sigmund-newsletters-and-press.md): words and the name of a photo that lies there.
+    pub press: Option<paper::Paper>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -201,12 +205,14 @@ pub struct Link {
     /// The last page he was asked to open, so one ask opens one window, and whether it did.
     turned: String,
     opened: Option<String>,
+    /// The press release that is in the folder now.
+    pressed: Option<String>,
 }
 
 impl Link {
     pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str, by_windows: bool) -> Self {
         let (key, kept) = (vault.get(), disk.load());
-        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new(), sent: Vec::new(), lost: Vec::new(), folder: Value::Null, told: Value::Null, turned: String::new(), opened: None }
+        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new(), sent: Vec::new(), lost: Vec::new(), folder: Value::Null, told: Value::Null, turned: String::new(), opened: None, pressed: None }
     }
 
     pub fn paired(&self) -> bool {
@@ -260,6 +266,9 @@ impl Link {
         if let Some(id) = &self.opened {
             body["opened"] = json!(id);
         }
+        if let Some(id) = &self.pressed {
+            body["pressed"] = json!(id);
+        }
         // Only once he is set up and at work, and only when something changed.
         if !self.kept.stop && self.folder != self.told && self.answer.as_ref().is_some_and(|a| a.work) {
             body["folder"] = self.folder.clone();
@@ -287,6 +296,16 @@ impl Link {
     /// Windows took it. DanzStak hears it at the next call.
     pub fn opened(&mut self, id: &str) {
         self.opened = Some(id.into());
+    }
+
+    /// The press release to make now, once and only while he may work.
+    pub fn pressing(&self, now: Instant) -> Option<paper::Paper> {
+        self.answer.as_ref().filter(|_| self.may_work(now))?.press.clone().filter(|one| !one.id.is_empty() && self.pressed.as_deref() != Some(one.id.as_str()))
+    }
+
+    /// It is in the folder. Kept, so the same one is never made twice.
+    pub fn pressed(&mut self, id: &str) {
+        self.pressed = Some(id.into());
     }
 
     /// It is here, whole. DanzStak hears it at the next call and deletes its copy.
@@ -328,7 +347,7 @@ impl Link {
     /// One job from the window: the week of posts, a photo, a word to him (spec 92). Only these words go along. Looking works while he is stopped; anything else needs the one yes.
     pub fn work(&mut self, job: &Value, now: Instant) -> Option<Ask> {
         let key = self.key.clone()?;
-        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip" | "opened"));
+        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip" | "opened" | "press-state"));
         if !looks && !self.may_work(now) {
             return None;
         }
@@ -704,6 +723,22 @@ mod tests {
         l.stop();
         assert!(l.opening(now).is_none());
         assert!(PAGES.iter().all(|(_, address)| address.starts_with("https://")));
+    }
+
+    #[test]
+    fn a_press_release_is_made_once_and_only_while_he_may_work() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        let ask = l.ask().unwrap();
+        l.take(&ask, Some((200, json!({ "on": true, "work": true, "rev": 1, "next": 10, "press": { "id": "r1", "name": "2026-12-28 News", "page": [{ "kind": "title", "text": "News" }], "photo": "band.jpg" } }))), now);
+        assert!(l.pressing(now + GOOD_FOR).is_none());
+        assert_eq!(l.pressing(now).unwrap().page[0].text, "News");
+        assert!(l.pressing(now).is_some(), "not made yet: still to do");
+        l.pressed("r1");
+        assert!(l.pressing(now).is_none());
+        assert_eq!(l.ask().unwrap().body["pressed"], json!("r1"));
+        l.stop();
+        assert!(l.pressing(now).is_none());
     }
 
     #[test]

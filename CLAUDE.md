@@ -1235,6 +1235,8 @@ Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, tr
 
 ### Builder log (newest first)
 
+- **28 Dec 2026, press releases from Sigmund's chat (owner: "Press releases first", "Then distributed from the signal", "From the users computer"):** written in the chat, laid out as a PDF by the band's own laptop, on The Signal after their tap and only with the wire's parts. Spec 97 also plans the band's mailroom and fan list on the laptop. Needs an Auth API deploy, app 0.7.0 and the owner's yes to the words.
+
 - **28 Dec 2026, he opens their music services (owner: "I will also open my tunecore and SoundCloud and others"):** eleven more pages on the set list, TuneCore and SoundCloud first, in app 0.7.0; an older app shows the address on the phone. The owner's "should record or watch what is filled out" is planned in spec 96 part 3, not built. Needs an Auth API deploy and the 0.7.0 installer.
 
 - **28 Dec 2026, he writes from the whole talk (owner's phone, 7:37 p.m.: "Title is seven judges", "Ep title", and a post about SpermBot from 2019 came back):** the one who writes had only the last typed line. Now he gets the last 12 lines and what the band told him before; what the band said counts before the press kit, what Sigmund said is no fact, and facts said while a post is made are kept. With his teacher's lesson (`sigmund-listen.mjs`, from `training/courses/listen.json`) and two checks in code: a draft with a [blank], or without the name they gave, is written once more, and one about the wrong thing is never shown. The teacher's eight talks run by `{ talks, id, round }`. Test: `test-sigmund-remembers.cjs`. Shell 1531, needs an Auth API deploy. Not tried on the real model.

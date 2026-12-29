@@ -11,6 +11,7 @@
 // Part 1 does no site actions (they come with approval cards later): he says where in DanzStak to do it.
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
+import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
 import { asksAboutHimself, asksForCalls, asksForNumbers, asksHisLaptop, asksHisServer, asksWhatsNew } from "./sigmund-now.mjs";
 import { limitMessage } from "./ai-limits.mjs";
 import { checkFixes, cleanKit, fixPlan, fixRequest } from "./sigmund-epk-fix.mjs";
@@ -812,6 +813,17 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // The band's press release (sigmund-press.mjs). Only sigmund-bench.mjs sends it here, and nothing goes out from here.
+  async function onePress(event, userId, body, language, say, ai) {
+    const ask = body.press, want = hideSecrets(cleanNow(ask.want)).slice(0, SAID_MOST), now = cleanPress(ask.now); if (want.length < 3) return reply(event, 400, { error: "Type something first." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    const kit = await bandKit(userId), { talk, said } = talkOf(ask.talk), told = !memory ? "" : (await memory.notes(userId).catch(() => [])).filter(note => !note.askOn).slice(0, 20).map(note => cleanNow(note.text)).join("\n"); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    try {
+      const was = now ? JSON.stringify(now) : "", facts = [kit, told, said, want, now ? Object.values(now).join("\n") : ""].join("\n"), user = `<epk>\n${fence(kit) || "(none)"}\n</epk>\n<told>\n${fence(told) || "(nothing)"}\n</told>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<now>\n${fence(was) || "(none yet)"}\n</now>\n<ask>\n${fence(want)}\n</ask>`, started = clock();
+      for (const again of [false, true]) { const asked = ai.complete({ purpose: "write", system: pressSystem(language), user: again ? `${user}\n<again>Your last try had a number nobody gave you, a [blank], or a headline over 100 characters. Leave out what you don't have.</again>` : user, schema: PRESS_SCHEMA, maxTokens: 2500 }), result = again ? await inTime(asked, Math.max(1000, 22000 - (clock() - started))) : await asked; await addCost(costCents(result)).catch(() => {}); const found = checkPress(result.json, facts); if (found) return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) }); }
+      throw new Error("no release");
+    } catch (error) { log("sigmund press release not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+
   // What the band typed, read before anything is done with it (sigmund-turn.mjs). Only sigmund-bench.mjs sends it here. It costs no question of its own unless he asks one back: the job or the answer after it does.
   async function oneTurn(event, userId, body, language, say, ai) {
     const ask = body.turn, said = hideSecrets(String(ask.said || "").trim()); if (!said) return reply(event, 400, { error: "Type something first." }); if (said.length > SAID_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
@@ -822,7 +834,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   // One message read. His test (sigmund-turn-test.mjs) comes in here too, with nobody's account.
   async function readTurn(ask, said, language, ai, charge, counted = async () => {}) {
-    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`].join("\n"), { talk, said: talked } = talkOf(ask.talk), moment = clock(); const inside = ask.picture !== true && Array.isArray(ask.folder) ? ask.folder.map(String).slice(0, 60) : null;
+    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`, `The press release on the table: ${cleanNow(ask.press).slice(0, 200) || "(none)"}`].join("\n"), { talk, said: talked } = talkOf(ask.talk), moment = clock(); const inside = ask.picture !== true && Array.isArray(ask.folder) ? ask.folder.map(String).slice(0, 60) : null;
     const folder = ask.picture === true ? "" : `<folder>\n${inside ? inside.map(fence).join("\n") || "(no picture or video in it)" : "You can't see into it yet: the Sigmund app on their laptop is an older one. The new app, 0.5.0, lets you."}\n</folder>\n`;
     const result = await ai.complete({ purpose: "write", system: turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n${folder}<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
     await charge(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone, had: String(ask.at || ""), post: ask.post, folder: inside, talked }); if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
@@ -988,6 +1000,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
     if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
     if (body.posts && typeof body.posts === "object") return pagePosts(event, userId, body, language, say, ai);
+    if (event.fromDesk === true && body.press && typeof body.press === "object") return onePress(event, userId, body, language, say, ai);
     if (event.fromDesk === true && body.turn && typeof body.turn === "object") return oneTurn(event, userId, body, language, say, ai);
     if (event.fromFacebook === true && body.week && typeof body.week === "object") return planWeek(event, userId, body, language, say, ai);
     if (event.fromFacebook === true && body.answer && typeof body.answer === "object") return answerPost(event, userId, body, language, say, ai);

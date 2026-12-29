@@ -149,6 +149,19 @@ impl Api {
     }
 }
 
+/// A press release into Sigmund\press on the desktop: a PDF and the plain words. Never over a file that is there. The photo is one that lies in the Sigmund folder, by its name on the list.
+pub fn press(one: &sigmund_link::paper::Paper) -> Option<()> {
+    let dir = sigmund_folder()?.join("press");
+    fs::create_dir_all(&dir).ok()?;
+    let photo = found().into_iter().find(|file| !one.photo.is_empty() && file.name == one.photo && file.size < 20 * 1024 * 1024).and_then(|file| fs::read(file.path).ok());
+    let stem = file_name(&format!("{}.txt", one.name))?.strip_suffix(".txt")?.to_string();
+    let stem = (1..1000).map(|n| if n == 1 { stem.clone() } else { format!("{stem} ({n})") }).find(|stem| !dir.join(format!("{stem}.txt")).exists() && !dir.join(format!("{stem}.pdf")).exists())?;
+    if let Some(pdf) = sigmund_link::paper::pdf(one, photo.as_deref()) {
+        fs::write(dir.join(format!("{stem}.pdf")), pdf).ok()?;
+    }
+    fs::write(dir.join(format!("{stem}.txt")), sigmund_link::paper::txt(one)).ok()
+}
+
 /// The Sigmund folder on the desktop, wherever Windows keeps this person's desktop.
 fn sigmund_folder() -> Option<PathBuf> {
     #[cfg(windows)]
