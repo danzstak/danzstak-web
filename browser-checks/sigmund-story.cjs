@@ -1,14 +1,14 @@
 "use strict";
 // The videos Sigmund draws on the band's own laptop (docs/tasks/95-sigmund-makes-the-media.md part 3f), in his window's own page and rules, at 320 to 1280 wide. Two asked for one after the
 // other must not look alike (owner, 29 Dec 2026: "Same thing every time", "Just a different song"); every word stays inside, and a picture is seen whole.
-const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict"), { chromium } = require("playwright");
+const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict"), { pathToFileURL } = require("node:url"), { chromium } = require("playwright");
 const base = "https://review.danzstak.test", ui = path.resolve("apps/sigmund-server/ui"), output = path.resolve("docs/screenshots/sigmund-story"), types = { ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".css": "text/css" };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true }), widths = [320, 360, 390, 430, 1280];
 // Where the app takes the logos from (app/build.rs).
 const PICTURES = Object.fromEntries([...fs.readFileSync("apps/sigmund-server/app/build.rs", "utf8").matchAll(/\("([a-z]+)", "([a-z0-9/-]+\.png)"\)/g)].map(one => [one[1], one[2]]));
 const LINES = [["Most bands book shows by hand.", "Clubs get mail with no link in it.", "On DanzStak it is one page.", "Music, video and dates, one link.", "Sigmund writes the first draft.", "danzstak.com"], ["A drum machine and two voices.", "Four rooms in one weekend.", "The van is older than the record.", "Ask Sigmund where the next one is.", "He knows who books that room.", "Load in at five."]];
 (async () => {
-  fs.mkdirSync(output, { recursive: true }); const S = await import(path.resolve("infrastructure/auth-api/sigmund-story.mjs")), csp = JSON.parse(fs.readFileSync("apps/sigmund-server/app/tauri.conf.json", "utf8")).app.security.csp.replace(/ipc:[^\s;]*|http:\/\/ipc[^\s;]*/g, "").trim();
+  fs.mkdirSync(output, { recursive: true }); const S = await import(pathToFileURL(path.resolve("infrastructure/auth-api/sigmund-story.mjs")).href), csp = JSON.parse(fs.readFileSync("apps/sigmund-server/app/tauri.conf.json", "utf8")).app.security.csp.replace(/ipc:[^\s;]*|http:\/\/ipc[^\s;]*/g, "").trim();
   // Two asks in a row, the way the server does it: what the first had is kept from the second.
   const lately = [], films = LINES.map((lines, i) => { const kinds = S.kindsFor(lately), scenes = lines.map((words, k) => ({ draw: kinds[k], words, n: -1 })), look = S.nextLook(lately, () => 0.3); lately.unshift({ draws: scenes.map(one => one.draw), look }); return { names: [], scenes, look, seconds: 24, shape: "9:16", act: "Rust Choir" }; });
   const browser = await launch(), errors = [], open = async width => { const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: "block" }), page = await context.newPage(); page.on("pageerror", error => errors.push(error.message)); page.on("console", line => { if (line.type() === "error" && !/frame-ancestors/.test(line.text())) errors.push(line.text()); });
