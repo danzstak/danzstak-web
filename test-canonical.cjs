@@ -68,6 +68,8 @@ for (const [from, to] of [
   assert.deepEqual(moves, [to], `${from}: sent to danzstak.com`);
 }
 { const moves = []; run("https://danzstak.com/terms.html", fixedTag(false), moves); assert.deepEqual(moves, [], "never moves anyone on danzstak.com"); }
+// Sigmund's own app: its front door opens him, he stays there, and every other page is danzstak.com's.
+for (const [from, to] of [["https://sigmund.danzstak.com/", ["/sigmund-server.html?app=1"]], ["https://sigmund.danzstak.com/sigmund-server.html?app=1", []], ["https://sigmund.danzstak.com/epk.html?id=a#x", ["https://danzstak.com/epk.html?id=a#x"]], ["https://danzstak.com/", []]]) { const moves = []; run(from, fixedTag(false), moves); assert.deepEqual(moves, to, from); }
 { const moves = []; run("https://notgithub.io.example.com/epk.html?id=a", false, moves); assert.deepEqual(moves, [], "only github.io itself"); }
 assert.deepEqual(run("https://danzstak.com/epk.html?id=eroticon&src=share&utm_source=fb"), [["canonical", "https://danzstak.com/epk.html?id=eroticon"]], "keeps the id, drops tracking");
 assert.deepEqual(run("https://danzstak.com/event.html?id=abc123"), [["canonical", "https://danzstak.com/event.html?id=abc123"]]);

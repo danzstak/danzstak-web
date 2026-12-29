@@ -16,6 +16,12 @@
     location.replace(`https://danzstak.com${rest}${location.search}${location.hash}`);
     return;
   }
+  // Sigmund's own app on the phone lives at sigmund.danzstak.com and is one page there. Its front door opens him; every other
+  // page is DanzStak's and opens on danzstak.com.
+  if (location.hostname === "sigmund.danzstak.com" && !/\/sigmund-server(\.html)?$/.test(location.pathname)) {
+    location.replace(location.pathname === "/" ? "/sigmund-server.html?app=1" : `https://danzstak.com${location.pathname}${location.search}${location.hash}`);
+    return;
+  }
   const page = location.pathname.split("/").pop() || "";
   // store.html carries a fixed self-canonical for crawlers that run no script (Rampify spec b12e72ef, owner 19 Dec),
   // marked data-keep-query: a member's shop (store.html?member=…) gets its own query written into that tag, so it stays
