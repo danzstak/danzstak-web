@@ -82,6 +82,17 @@ His teacher's holes, 28 Dec, to close when it is built:
 - Made on the laptop with FFmpeg (the LGPL build, a fixed version, its checksum checked). Without sound: music from Facebook's library can only be added by hand in Facebook.
 - He shows it in the chat. One Yes puts it on the Page through the official connection. A video post is a new kind of post for `facebook-posts.mjs`: size, length, scheduling, Stop and Take back all need their own tests.
 
+## 3c. "Post the video in the Sigmund folder"
+
+Owner, 28 Dec, on the phone: "Post the video in the Sigmund folder to Facebook for the seven judges ep coming in feb", then "It's in the Sigmund folder on the server". Built 29 Dec (app 0.5.0).
+
+- The app names the pictures and videos in `Desktop\Sigmund` and one folder down: name, size, date. Nothing else is named, no other folder is looked in, and no file leaves the laptop until the band asks for it in the chat.
+- He picks by name. Two that fit equally: he asks. None: he says what he sees there. He never says what is in a video, because he can't see it.
+- The post shows at once with "Getting it from the laptop"; Yes appears when the video is there. A picture goes on like one they sent.
+- To Facebook as a scheduled video. 60 MB at most for now; bigger needs an upload in pieces. Instagram later, with its own connection.
+- Stop holds it like any other post, and it goes back only with its video.
+- Not built: he picks by looking at the pictures, and makes one when nothing fits (part 2).
+
 ## 4. Two machines
 One account, one laptop: DanzStak's account on one, Eroticon's on the other, each with its own Page. No act sees the other's folder, talk or Page. To test: both on at once, Stop on one leaves the other working.
 

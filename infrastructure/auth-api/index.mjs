@@ -1037,6 +1037,12 @@ const machineSetup = {
     await machineMail({ to, subject, text, replyTo: `${token}@reply.danzstak.com` }); return true;
   }
 };
+// What goes between the band's phone, DanzStak and the laptop's Sigmund folder.
+const sigmundFiles = createSigmundFiles({
+    store: machineStore, read: async key => { try { return Buffer.from(await (await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key }))).Body.transformToByteArray()); } catch (error) { if (error?.name === "NoSuchKey") return null; throw error; } }, randomId: () => randomUUID().replace(/-/g, ""), signPut: signedMediaPut, signGet: (key, seconds) => signedMediaUrl(key, seconds, { "response-content-type": "application/octet-stream" }),
+    keyOf: async (userId, id) => `users/${await mediaOwnerPrefixForUser(userId)}/laptop/sigmund/${id}`, drop: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+    head: async key => { try { return { size: Number((await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key }))).ContentLength || 0) }; } catch (error) { if (["NotFound", "NoSuchKey"].includes(error?.name)) return null; throw error; } }
+  });
 const sigmundMachine = createSigmundMachine({
   store: machineStore, setup: machineSetup,
   // Once for each time it goes quiet: the notice's own id holds the last moment it was heard.
@@ -1045,11 +1051,7 @@ const sigmundMachine = createSigmundMachine({
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
   posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
   work: (userId, body, here) => sigmundBench(userId, body, here),
-  files: createSigmundFiles({
-    store: machineStore, randomId: () => randomUUID().replace(/-/g, ""), signPut: signedMediaPut, signGet: (key, seconds) => signedMediaUrl(key, seconds, { "response-content-type": "application/octet-stream" }),
-    keyOf: async (userId, id) => `users/${await mediaOwnerPrefixForUser(userId)}/laptop/sigmund/${id}`, drop: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
-    head: async key => { try { return { size: Number((await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key }))).ContentLength || 0) }; } catch (error) { if (["NotFound", "NoSuchKey"].includes(error?.name)) return null; throw error; } }
-  }),
+  files: sigmundFiles,
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
   log: (message, details) => console.error(message, details)
@@ -1060,7 +1062,7 @@ const sigmundFlyers = createSigmundFlyers({
 });
 const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
 const sigmundBench = createSigmundBench({
-  flyers: sigmundFlyers, notOurs,
+  flyers: sigmundFlyers, notOurs, shelf: sigmundFiles,
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });
@@ -1087,7 +1089,7 @@ const facebook = createFacebook({
     due: async until => ((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :due AND tourId <= :until", ExpressionAttributeValues: { ":due": { S: "FACEBOOK#REMIND" }, ":until": { S: `${until}~` } }, ConsistentRead: true, Limit: 50 }))).Items || []).map(item => { const [, userId, id] = item.tourId.S.split("#"); return { key: item.tourId.S, userId, id }; })
   },
   tellMember: async (userId, said) => { const email = await accountForSub(userId), notice = weekNotice({ tableName: engagementNotificationsTable, email, language: await savedLanguage(String(email || "").trim().toLowerCase()).catch(() => "") || "en", at: new Date().toISOString(), ...said }); if (notice) await db.send(new PutItemCommand(notice)).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; }); },
-  pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language),
+  pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language), clips: { read: sigmundFiles.clipRead, used: sigmundFiles.clipUsed },
   house: {
     think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
     resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.stopped(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,

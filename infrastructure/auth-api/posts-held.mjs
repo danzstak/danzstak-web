@@ -15,7 +15,7 @@ export function createPostsHeld({ store, posts, week, instagram, reach, stopped,
   const put = (userId, prefix, { id, ...row }) => store.put(userId, prefix + id, row), soon = row => Date.parse(row.at) < clock() + SOONEST + 30000;
   async function note(userId, page, made) {
     for (const row of await rows(userId, OUT)) if (Date.parse(row.at) < clock() - TOLD) await store.take(userId, OUT + row.id); if (!made.length) return;
-    await store.put(HOLDERS, `U#${userId}`, {}); for (const { id, text: words, at, file = "", link = "" } of made) if (/^[\d_]{3,80}$/.test(id || "")) await put(userId, OUT, { id, page: page.id, text: text(words).slice(0, POST_WORDS), at: new Date(at).toISOString(), ...(file ? { file } : {}), ...(link ? { link } : {}) });
+    await store.put(HOLDERS, `U#${userId}`, {}); for (const { id, text: words, at, file = "", link = "", clip = "" } of made) if (/^[\d_]{3,80}$/.test(id || "")) await put(userId, OUT, { id, page: page.id, text: text(words).slice(0, POST_WORDS), at: new Date(at).toISOString(), ...(file ? { file } : {}), ...(link ? { link } : {}), ...(clip ? { clip } : {}) });
   }
   // Moved or taken off by hand: what is kept about it follows.
   async function changed(userId, id, at) { const row = await store.take(userId, OUT + id); if (row && at) await store.put(userId, OUT + id, { ...row, at }); }
@@ -28,10 +28,12 @@ export function createPostsHeld({ store, posts, week, instagram, reach, stopped,
     try {
       const cards = week ? await week.holdUp(userId, page, call, { deadline }) : { failed: false, ids: [] }; failed ||= cards.failed; const mine = new Map((await rows(userId, OUT, page)).map(row => [row.id, row]));
       for (const post of await posts.coming(page, call)) {
-        if (cards.ids.includes(post.id)) continue; const row = mine.get(post.id); if (!row) { left += 1; continue; } if (clock() > deadline) { failed = true; break; }
+        if (cards.ids.includes(post.id)) continue; const row = mine.get(post.id) || [...mine.values()].find(one => one.clip && one.text === post.text && Math.abs(Date.parse(one.at) - Date.parse(post.at)) < 60000); if (!row) { left += 1; continue; } mine.delete(row.id); if (clock() > deadline) { failed = true; break; }
         await put(userId, HELD, { ...row, text: post.text || row.text, at: post.at, ask: true, since: clock() }); // kept first, so nothing is lost if this stops halfway
-        try { await call(`/${post.id}`, { method: "DELETE" }); await store.take(userId, OUT + post.id); } catch (error) { await store.take(userId, HELD + post.id); failed = true; log("scheduled post not held", { code: Number(error?.code) || 0 }); }
+        try { await call(`/${post.id}`, { method: "DELETE" }); await store.take(userId, OUT + row.id); } catch (error) { await store.take(userId, HELD + row.id); failed = true; log("scheduled post not held", { code: Number(error?.code) || 0 }); }
       }
+      // A video Facebook is still working on isn't on its list yet: it comes off by its own number.
+      for (const row of mine.values()) if (row.clip && Date.parse(row.at) > clock()) { if (clock() > deadline) { failed = true; break; } await put(userId, HELD, { ...row, ask: true, since: clock() }); try { await call(`/${row.id}`, { method: "DELETE" }); await store.take(userId, OUT + row.id); } catch (error) { await store.take(userId, HELD + row.id); failed = true; log("scheduled video not held", { code: Number(error?.code) || 0 }); } }
     } catch (error) { failed = true; log("scheduled posts not held", { code: Number(error?.code) || 0 }); }
     return { held: await waiting(userId), left, failed };
   }
@@ -50,7 +52,7 @@ export function createPostsHeld({ store, posts, week, instagram, reach, stopped,
     const told = { back: 0, late: 0, failed: 0 }; if (await stopped(userId)) return told; const at = await reach(userId); if (!at) return told; const { page, app, call } = at, there = await posts.coming(page, call), made = [];
     for (const row of await rows(userId, HELD, page)) {
       if (id ? row.id !== id : !row.ask) continue; if (soon(row)) { told.late += 1; await put(userId, HELD, { ...row, ask: false }); continue; } if (!await store.take(userId, HELD + row.id)) continue;
-      let now = there.find(post => post.text === row.text && Math.abs(Date.parse(post.at) - Date.parse(row.at)) < 60000)?.id || ""; if (!now) { const out = JSON.parse((await posts.one(event, userId, page, call, { text: row.text, at: row.at, picture: row.file ? 1 : 0 }, row.file, language, app, row.link)).body).done?.[0]; now = out?.ok ? out.post : ""; }
+      let now = there.find(post => post.text === row.text && Math.abs(Date.parse(post.at) - Date.parse(row.at)) < 60000)?.id || ""; if (!now) { const out = JSON.parse((await posts.one(event, userId, page, call, { text: row.text, at: row.at, picture: row.file ? 1 : 0, ...(row.clip ? { clip: row.clip } : {}) }, row.file, language, app, row.link)).body).done?.[0]; now = out?.ok ? out.post : ""; }
       if (!now) { await put(userId, HELD, { ...row, ask: true }); told.failed += 1; continue; } told.back += 1; made.push({ ...row, id: now });
       for (const { key, old } of await undoRows(userId)) if (old.posts?.includes(row.id)) await store.put(userId, key, { ...old, posts: old.posts.map(one => one === row.id ? now : one) }); // Take back still finds it
     }

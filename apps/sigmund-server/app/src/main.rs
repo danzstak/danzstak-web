@@ -3,7 +3,7 @@
 
 mod laptop;
 
-use laptop::{Api, File, Store};
+use laptop::{Api, File, Store, Went};
 use serde_json::{json, Value};
 use sigmund_link::{clean_code, Link, Net, Paired, Shown};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -203,6 +203,29 @@ fn main() {
                 } else {
                     // Not now: tried again, with the address the next call brings.
                     std::thread::sleep(Duration::from_secs(20));
+                }
+            });
+            // What is in the Sigmund folder, and the file from it that the band asked for, on a thread of their own too.
+            let folder = sigmund.clone();
+            std::thread::spawn(move || loop {
+                let on = || folder.link().may_work(Instant::now());
+                if on() {
+                    let inside = laptop::inside();
+                    if folder.link().inside(inside) {
+                        folder.hurry();
+                    }
+                }
+                let next = folder.link().going(Instant::now());
+                let Some(one) = next else {
+                    std::thread::sleep(Duration::from_secs(3));
+                    continue;
+                };
+                match folder.api.send(&one, &on) {
+                    Went::NotNow => std::thread::sleep(Duration::from_secs(20)),
+                    went => {
+                        folder.link().gone(&one.id, matches!(went, Went::Whole));
+                        folder.hurry();
+                    }
                 }
             });
             std::thread::spawn(move || {
