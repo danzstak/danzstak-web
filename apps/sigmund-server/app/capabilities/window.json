@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "window",
-  "description": "The window can do eight things and nothing else: look, pair, stop, start, be set to start with Windows, answer the questions while he is set up, ask for one of his jobs, and open the page on DanzStak where the Facebook Page is connected.",
+  "description": "The window can do nine things and nothing else: look, pair, stop, start, be set to start with Windows, answer the questions while he is set up, ask for one of his jobs, open the page on DanzStak where the Facebook Page is connected, and draw the one video that waits, from its own pictures, and hand it back.",
   "windows": ["main"],
-  "permissions": ["allow-shown", "allow-pair", "allow-stop", "allow-start", "allow-startup", "allow-setup", "allow-work", "allow-danzstak"]
+  "permissions": ["allow-shown", "allow-pair", "allow-stop", "allow-start", "allow-startup", "allow-setup", "allow-work", "allow-danzstak", "allow-story", "allow-story-picture", "allow-story-song", "allow-story-drawn"]
 }

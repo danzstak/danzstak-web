@@ -1,3 +1,4 @@
+import { IMAGINED } from "./sigmund-imagination.mjs";
 // Listening like a publicist on the phone (owner 28 Dec 2026: "The teacher needs to educate Sigmund"). His teacher's examples, training/courses/listen.json in his private bucket:
 // examples, not rules, with a made-up act. The two checks under them are code: a blank never goes out, and the post is about what they named.
 const SHOWN = [
@@ -5,6 +6,7 @@ const SHOWN = [
   ["new EP is called Paper Wolves", "Paper Wolves, new EP. When's it out?", "I can't write about it, nothing here says what it is.", "the band just said what it is; one question, the one that's missing"],
   ["valentines day", "Paper Wolves out February 14. Here's the post.", "What is happening on 14 February, a show or a release?", "they told you two lines ago: put the lines together"],
   ["those are old, the new one is Paper Wolves", "Right, wrong record. Here's Paper Wolves.", "Got it! (then the old record again)", "\"Got it\" is only true if the next thing shows it"],
+  ["post something, right after our singer quit", "Sorry about your singer. What do you want people to know?", "What's it about?", "what it is about is one line up; what they want said about it is what's missing"],
   ["whats this", "Not what you asked for. Here it is with the shirts in it.", "This is a post written to lead with the hook...", "a short annoyed line is about the work: fix it, don't explain it"]
 ];
 export const LISTEN = `How you listen, by example (a made-up act; never use its facts):\n${SHOWN.map(([band, good, bad, why]) => `They type "${band}". You: "${good}" Not: "${bad}" Because ${why}.`).join("\n")}`;
@@ -25,7 +27,7 @@ export const samePost = (one, other) => { const line = words(one).join(" "); ret
 const words = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) || [];
 // A sentence out of the examples above is never a band's own post (his teacher, 29 Dec 2026): six words in a row that stand in one, and not in what the band said.
 const RUN = 6, runs = value => { const list = words(value); return list.slice(RUN - 1).map((_, at) => list.slice(at, at + RUN).join(" ")); };
-const LENT = new Set([...SHOWN, ...POSTED].flatMap(one => runs(one[1].replace(/\\n/g, "\n"))));
+const LENT = new Set([...[...SHOWN, ...POSTED].map(one => one[1].replace(/\\n/g, "\n")), ...IMAGINED.map(one => one[2])].flatMap(runs));
 const sentences = text => String(text || "").split("\n").map(line => line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []);
 export const lentBy = (text, said = "") => { const own = ` ${words(said).join(" ")} `; return sentences(text).flat().filter(part => runs(part).some(run => LENT.has(run) && !own.includes(` ${run} `))).map(part => part.trim()); };
 export const withoutLent = (text, said = "") => sentences(text).map(line => line.filter(part => !lentBy(part, said).length).join("").trim()).filter((line, at, all) => line || (at && all[at - 1])).join("\n").trim();

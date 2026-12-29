@@ -3,6 +3,7 @@
 
 mod film;
 mod laptop;
+mod story;
 
 use laptop::{Api, File, Store, Went};
 use serde_json::{json, Value};
@@ -19,6 +20,7 @@ struct Sigmund {
     now: Mutex<bool>,
     wake: Condvar,
     api: Api,
+    stage: story::Stage,
 }
 
 impl Sigmund {
@@ -134,6 +136,38 @@ fn work(app: App, job: Value) -> Value {
     }
 }
 
+/// The story that waits to be drawn, for the window (ui/sigmund-story.js).
+#[tauri::command]
+fn story(app: App) -> Option<sigmund_link::film::Film> {
+    app.stage.story()
+}
+
+/// One of the pictures that story names, by its number in the story.
+#[tauri::command(async)]
+fn story_picture(app: App, id: String, n: usize) -> Result<tauri::ipc::Response, ()> {
+    app.stage.picture(&id, n).map(tauri::ipc::Response::new).ok_or(())
+}
+
+/// The song that goes under it, so the window can hear its beat. It stays on this laptop.
+#[tauri::command(async)]
+fn story_song(app: App, id: String) -> Result<tauri::ipc::Response, ()> {
+    app.stage.song(&id).map(tauri::ipc::Response::new).ok_or(())
+}
+
+/// The drawn film, piece by piece. It answers whether to go on.
+#[tauri::command(async)]
+fn story_drawn(app: App, request: tauri::ipc::Request<'_>) -> bool {
+    let head = |name: &str| request.headers().get(name).and_then(|said| said.to_str().ok()).unwrap_or_default().to_string();
+    let bytes: std::borrow::Cow<[u8]> = match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => bytes.into(),
+        tauri::ipc::InvokeBody::Json(list) => serde_json::from_value::<Vec<u8>>(list.clone()).unwrap_or_default().into(),
+    };
+    match (head("x-piece").parse(), head("x-pieces").parse()) {
+        (Ok(piece), Ok(pieces)) => app.stage.drawn(&head("x-story"), piece, pieces, &bytes, head("x-from").parse().ok()),
+        _ => false,
+    }
+}
+
 #[tauri::command]
 fn danzstak() {
     laptop::open_danzstak();
@@ -151,7 +185,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let by_windows = args.iter().any(|arg| laptop::BY_WINDOWS.contains(&arg.as_str()));
     let link = Link::new(Box::new(Store), Box::new(File::new()), &laptop::random(), VERSION, by_windows);
-    let sigmund = Arc::new(Sigmund { link: Mutex::new(link), now: Mutex::new(false), wake: Condvar::new(), api: Api::new() });
+    let sigmund = Arc::new(Sigmund { link: Mutex::new(link), now: Mutex::new(false), wake: Condvar::new(), api: Api::new(), stage: story::Stage::default() });
 
     // The uninstaller asks for this: tell DanzStak he stopped, then leave nothing on the laptop. No window.
     if args.iter().any(|arg| arg == "--forget") {
@@ -169,7 +203,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open(app)))
         .manage(sigmund.clone())
-        .invoke_handler(tauri::generate_handler![shown, pair, stop, start, startup, setup, work, danzstak])
+        .invoke_handler(tauri::generate_handler![shown, pair, stop, start, startup, setup, work, danzstak, story, story_picture, story_song, story_drawn])
         .setup(move |app| {
             let words = laptop::tray_words();
             let menu = MenuBuilder::new(app).text("open", words[0]).text("stop", words[1]).separator().text("quit", words[2]).build()?;
@@ -208,6 +242,7 @@ fn main() {
             });
             // A video is made on a thread of its own: it can take a while, and nothing else waits for it.
             let films = sigmund.clone();
+            let window = app.handle().clone();
             std::thread::spawn(move || loop {
                 let next = films.link().filming(Instant::now());
                 let Some(one) = next else {
@@ -215,7 +250,15 @@ fn main() {
                     continue;
                 };
                 let act = films.link().band();
-                if let Some(made) = laptop::film(&one, &act, &|| films.link().may_work(Instant::now())) {
+                let on = || films.link().may_work(Instant::now());
+                // The window draws a story, also when it is put away. Only this one line is ever run in it from here.
+                let call = || {
+                    if let Some(window) = window.get_webview_window("main") {
+                        let _ = window.eval("window.sigmundStory?.start()");
+                    }
+                };
+                let draw = |film: &sigmund_link::film::Film, pictures: Vec<std::path::PathBuf>, song: Option<std::path::PathBuf>, to: &std::path::Path| films.stage.draw(film, pictures, song, to, &call, &on);
+                if let Some(made) = laptop::film(&one, &act, &draw, &on) {
                     // The folder goes with it, so DanzStak knows the new one the moment it hears of it.
                     let inside = laptop::inside(&act);
                     films.link().inside(inside);
