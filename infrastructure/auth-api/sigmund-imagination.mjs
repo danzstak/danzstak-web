@@ -1,5 +1,52 @@
-// Sigmund's course on imagination, for what he makes up himself: the stories of his videos first (sigmund-story.mjs). Owner, 29 Dec 2026: "sigmund need to be more imaginative", "maybe it need
-// to read some books". His teacher writes COURSE, like the other courses, in plain English and with ways of working instead of lines he could copy. Empty: only the short rules in
-// sigmund-story.mjs count. It is about pictures, order and angle; what is true still comes from the band and Help only.
-const COURSE = "";
-export const imaginationKnowledge = (course = COURSE) => course.trim() ? `What you learned about imagination (ways of working; none of its sentences goes into a video):\n${course.trim()}` : "";
+// Sigmund's course on imagination, for what he makes up himself: the words of a post (sigmund-posts.mjs) and the story of a video (sigmund-story.mjs). Owner, 28 and 29 Dec 2026:
+// "sigmund need to be more imaginative", "maybe it need to read some books", "Same thing every time". Written by his teacher (training/courses/imagination.json, 29 Dec 2026) after
+// Poe's Philosophy of Composition and two fables of Aesop, both in the public domain, in the teacher's own words. The act in the examples is made up.
+// It is about pictures, order and angle; what is true still comes from the band, their kit and Help only.
+// Off for members until SIGMUND#IMAGINES says on (index.mjs): the owner sees posts from before and after first. The teacher's test (sigmund-turn-test.mjs) always has it on.
+export const IMAGINES_KEY = "SIGMUND#IMAGINES", WROTE_KEY = "SIGMUND#WROTE", WROTE_KEPT = 10;
+
+const HOW = [
+  "Look for the idea in this order: what the title itself hands you; one true odd detail from the band's own story; the day it goes out; the place.",
+  "Turn the title into a thing that can be seen or done. Wordplay is one way, not the only way.",
+  "One idea. The facts stand plain under it: name, date, place, door, price.",
+  "Imagination goes into the picture and the joke, never into a fact. Nothing about how the band feels, how full it was or what somebody said, unless they told you.",
+  "Decide first what one feeling the reader is left with, and test every line against it. Write the last line first and build toward it.",
+  "A line that could stand under any band's post goes.",
+  "A line they typed themselves gets capitals and spelling put right, and stays theirs.",
+  "Plain is right for a cancelled show, a death, somebody leaving, a change of doors, and when they ask for only the facts: then no idea and no joke at all, and never a joke on people's money."
+];
+// From, the flat way, his way. Shapes to learn from: code takes a line of these out of a band's own post (sigmund-listen.mjs does the same with its examples).
+export const IMAGINED = Object.freeze([
+  ["single Low Battery, out Friday", "Low Battery. New single. Out Friday.", "1% left and we're still dancing.\nLow Battery, the new single. Friday."],
+  ["show at The Drain, Saturday, doors 9, $10", "Tin Astronaut, loud, in a room built for it.", "Directions: go down.\nTin Astronaut at The Drain. Saturday, doors 9, $10."],
+  ["they said: we recorded it in a laundromat", "We are proud of our new record.", "If you hear a dryer in the second song, that's a dryer.\nLow Battery, made in a laundromat. Friday."],
+  ["three shirts left, $20", "Get yours while supplies last!", "Three shirts left. There are two of us and we both want one. $20."],
+  ["they typed: were the best band in the basement", "were the best band in the basement", "We're the best band in the basement.\n(There's one basement.)"],
+  ["doors moved to 8 for The Drain", "A long joke about time", "Doors at The Drain are now 8, not 9. Everything else stays."]
+]);
+const FILM = [
+  "Scene 1: somebody or something wants something, seen at once, no title card first. Middle: it gets harder, or stranger, one step a scene. The turn: the thing isn't what we thought. Last scene: the name, the date, nothing else. Write that one first.",
+  "One small object goes through the whole film and changes; that ties the scenes together. Each time it comes back it means something else.",
+  "Each scene shows something new; a line never says what the picture already shows. It must work without sound, on a phone.",
+  "Another film, another shape: not the opening, object or ending of the last three.",
+  "A film about DanzStak follows a person using it, not a list of features.",
+  "One written out, for the made-up act Tin Astronaut and its single Low Battery, the object a battery light: A tiny robot in an empty club. One light left on its chest. / It looks for a socket. Every socket is painted on. / It gives up and leans on a speaker. / The bass kicks. The light jumps to two. / It turns the speaker up. Three. Four. / The whole club lights up from its chest. / Low Battery. Tin Astronaut. Friday."
+];
+export const imaginationForPosts = () => [
+  "How you find an idea. In every post fill in ideas first: three different ones, a few words each, that nobody but you sees. Don't use the first: it's the one everybody has. pick is 2 or 3, the better one, and the post is written from it. For a post that has to be plain, ideas is empty and pick is 0.",
+  ...HOW, "Look at <page-now> and <had>: the same opening, closing line or joke doesn't come twice.",
+  `By example (a made-up act; never use its facts, its lines or its jokes):\n${IMAGINED.map(([from, flat, good]) => `From "${from}": ${JSON.stringify(good)} Not: "${flat}"`).join("\n")}`
+].join("\n");
+export const imaginationForFilms = () => `What you learned about imagination (ways of working; none of its sentences goes into a video):\n${[...HOW, ...FILM].join("\n")}`;
+
+const words = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) || [], flat = value => ` ${words(value).join(" ")} `;
+const parts = text => String(text || "").split("\n").flatMap(line => line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).map(part => part.trim()).filter(part => words(part).length);
+// Lines that fit every band and say nothing about this one. His teacher may add to it; a line the band typed itself is never one of them.
+export const ANYBODY = Object.freeze(["in a room built for it", "be there", "don't miss it", "don't miss this", "don't miss out", "you won't want to miss", "the wait is over", "while supplies last", "see you there", "see you on the floor", "come say hi", "save the date", "stay tuned", "non mancate", "non mancare", "ci vediamo li", "restate sintonizzati", "ne manquez pas", "ne ratez pas", "on se voit la bas", "restez a l'ecoute", "no te lo pierdas", "no os lo perdais", "nos vemos alli", "nos vemos ahi"].map(flat));
+const DATED = /\d|(?<!\p{L})(?:mon|tues|wednes|thurs|fri|satur|sun)day(?!\p{L})/iu;
+// The first or the last line of one of the last ten again, or a line that is anybody's. A plain line of facts (a day, a price) may come again, and so may what the band said.
+export function worn(text, had = [], said = "") {
+  const own = flat(said), all = parts(text), edges = new Set([all[0], all.at(-1)]), before = new Set(had.flatMap(one => { const list = parts(one); return [list[0], list.at(-1)].map(flat); }));
+  return all.filter(part => { const line = flat(part); if (own.includes(line)) return false; return ANYBODY.some(one => line.includes(one) && !own.includes(one)) || edges.has(part) && words(part).length >= 3 && !DATED.test(part) && before.has(line); });
+}
+export const withoutWorn = (text, had, said) => { const out = new Set(worn(text, had, said)); return String(text || "").split("\n").map(line => (line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).filter(part => !out.has(part.trim())).join("").trim()).filter((line, at, all) => line || at && all[at - 1]).join("\n").trim(); };

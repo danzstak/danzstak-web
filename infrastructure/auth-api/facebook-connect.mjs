@@ -6,6 +6,7 @@
 // Off without the secret danzstak/meta/app-key {"appId","appSecret","tokenKey"}. Until Meta's review only DanzStak's owners and its two house accounts (house-accounts.mjs) see it ("open": true
 // opens it to everyone). The Page key is kept encrypted, on the server only; never in an answer, an address or a log.
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
+import { WROTE_KEY } from "./sigmund-imagination.mjs";
 import { VOICE_KEY, cleanVoice } from "./sigmund-voice.mjs";
 import { INTRO_MOST } from "./sigmund-page.mjs";
 import { createInstagram } from "./instagram-posts.mjs";
@@ -210,7 +211,7 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
     if (method !== "POST" || path !== "/sigmund/chat") return null;
     let body; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } const ask = body?.facebook; if (!ask || typeof ask !== "object") return null;
     if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(event, 403, { error: "Forbidden origin" }); const userId = await authenticate(event); if (!userId) return reply(event, 401, { error: "Authentication required." });
-    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); await ownPage?.forget(userId); await week?.forget(userId); await held.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY, ...(await undosOf(userId)).map(item => item.key)]) await store.take(userId, key); await store.take(LOGINS, `U#${userId}`); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
+    if (ask.action === "disconnect") { await instagram.forget(userId); await comments.forget(userId); await ownPage?.forget(userId); await week?.forget(userId); await held.forget(userId); for (const key of [PAGE_KEY, PLAN_KEY, POSTS_KEY, STATE_KEY, VOICE_KEY, WROTE_KEY, ...(await undosOf(userId)).map(item => item.key)]) await store.take(userId, key); await store.take(LOGINS, `U#${userId}`); return reply(event, 200, { available: Boolean(await keys(userId)) }); }
     const app = await keys(userId); if (!app) return reply(event, 200, { available: false });
     // Asked before anything is started, so a list of posts never stops halfway.
     const shut = ["apply", "undo", "schedule", "move"].includes(ask.action) || ask.action === "held" && ask.do === "back" || ask.action === "commenters" && ask.on === true || ask.action === "week" && ask.do === "yes" ? await closed(body.language) : ""; if (shut) return reply(event, 503, { error: shut, code: "LOCKDOWN" });

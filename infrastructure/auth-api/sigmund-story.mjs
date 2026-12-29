@@ -3,7 +3,7 @@
 // laptop draws them (apps/sigmund-server/ui/sigmund-story.js) and lays one of the band's own songs under it. What he made last is kept, so that the next one is another one.
 import { isPicture, isSong, titleOf } from "./sigmund-files.mjs";
 import { hasBlank } from "./sigmund-listen.mjs";
-import { imaginationKnowledge } from "./sigmund-imagination.mjs";
+import { imaginationForFilms, worn } from "./sigmund-imagination.mjs";
 
 // What the app can draw, and for the writer what each is good for. The names are the app's own: it draws nothing else.
 export const DRAWINGS = Object.freeze({
@@ -38,7 +38,7 @@ export const KINDS = Object.freeze(Object.keys(DRAWINGS)), WORDS_MOST = 80, STOR
 export const LOOK = Object.freeze({ colour: 10, face: 6, place: 4, move: 5, cut: 5, style: 3 });
 // style: everything drawn, mostly the short pieces of film, or both.
 export const STYLES = Object.freeze({ drawn: 0, clips: 1, both: 2 }), CLIP_STANDS = 1.25;
-export const FILMS_ROW = "SIGMUND#FILMS", FILMS_KEPT = 6;
+export const FILMS_ROW = "SIGMUND#FILMS", FILMS_KEPT = 10;
 
 const line = (value, most) => String(value ?? "").normalize("NFC").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, most), numbers = value => String(value || "").match(/\d+/g) || [], text = { type: "string" };
 export const countFor = seconds => ({ least: seconds < 9 ? 2 : 3, most: Math.min(12, Math.max(3, Math.round(seconds / 4))) });
@@ -48,13 +48,13 @@ export const kindsFor = (lately = [], now = null) => now ? [...KINDS] : KINDS.fi
 export const storySchema = kinds => ({ type: "object", additionalProperties: false, required: ["ideas", "obvious", "pick", "say", "about", "title", "scenes", "song"], properties: { ideas: { type: "array", items: { type: "object", additionalProperties: false, required: ["turn", "picture"], properties: { turn: text, picture: text } } }, obvious: { type: "integer", enum: [1, 2, 3] }, pick: { type: "integer", enum: [1, 2, 3] }, say: text, about: { type: "string", enum: ["act", "danzstak"] }, title: text, song: text, scenes: { type: "array", items: { type: "object", additionalProperties: false, required: ["words", "draw", "picture", "logo"], properties: { words: text, draw: { type: "string", enum: [...kinds, "photo", "logo"] }, picture: text, logo: { type: "string", enum: [...LOGOS, ""] } } } } } });
 // He thought of three before he wrote one, and didn't take the first that anybody would.
 export const thoughtOf = raw => Array.isArray(raw?.ideas) && new Set(raw.ideas.map(one => line(one?.turn, 300).toLowerCase()).filter(Boolean)).size >= 3 && [1, 2, 3].includes(raw.pick) && raw.pick !== raw.obvious;
-export function storySystem({ language = "en", seconds, kinds, photos = false, house = false, had = [] }) {
+export function storySystem({ language = "en", seconds, kinds, photos = false, house = false, had = [], imagine = false }) {
   const { least, most } = countFor(seconds), names = { en: "English", it: "Italian", fr: "French", es: "Spanish" };
   return [
     "You are Sigmund, a band's publicist. You write a short video that tells something: one line on the screen at a time, each with its own drawing. The laptop draws it and lays one of the band's songs under it. You decide; the band sees your lines before it is made.",
     "Before you write, think of three different ideas for the film: ideas, three of them, each one short sentence for turn and one for picture. The band never sees them. An idea is a point of view or a turn: something starts, changes and lands. Never a list of features. Take what they hand you and look at it from an odd side: what the title says when you take it literally, what else happens on that date, what the year, the town, the label or the way the record was made would look like. picture is the one thing somebody would still see with their eyes closed. The three must differ in who is looking or in what changes, not only in words. obvious: the number of the one any band's publicist would think of first; that one is dropped. pick: of the other two, the one with the best picture. Write every scene from it.",
     "One odd true detail beats every adjective. A line that would fit any other band is not good enough: put in what only this one has, or cut it. No stock closers (\"loud, in a room built for it\", \"the wait is over\", \"turn it up\"): the last line lands the idea you picked. Imagination goes into the pictures, the order and the angle, never into what is claimed: every fact is still one of theirs. On a change to the lines in <now>, the idea stays and only what they asked for moves.",
-    imaginationKnowledge(),
+    imagine && imaginationForFilms(),
     `The video is ${seconds} seconds: ${least} to ${most} scenes. It is one story: something is the case, something is in the way, something changes, and the last line says where that leads or what to do. Every line follows from the one before. Not a list of things.`,
     `words: what stands on the screen in that scene, under ${WORDS_MOST - 10} characters, at most 11 words, whole and right as it is, no hashtags, no emoji, no quotation marks. Plain and concrete, like somebody who loads the van, never like an advert. No exclamation marks.`,
     "Lines you wrote before in <talk> or <now> that they liked, or answered with \"make it\", stay word for word unless they ask for a change; only shorten one that is too long. When they turned one down, or say that it is always the same, write a new story from another side: another first line, another thing at its centre, other words.",
@@ -92,6 +92,8 @@ export function checkStory(raw, { facts = "", pictures = [], songs = [], kinds =
   if (scenes.length < least || new Set(scenes.map(one => one.words.toLowerCase())).size !== scenes.length) return null;
   const say = line(raw.say, 300), title = line(raw.title, 40).replace(/[^\p{L}\p{N} '-]+/gu, "").trim(); return { title: title || "Story", house: about, scenes, song: !quiet && songs.includes(raw.song) ? raw.song : "", say: hasBlank(say) ? "" : say };
 }
+// The first or the last line of a video he made before, again, or a line that is any band's (owner: "Same thing every time"). Written once more; a name or danzstak.com may end every one.
+export const seenBefore = (story, lately = [], said = "") => { const lines = story.scenes.map(scene => scene.words), had = lately.flatMap(film => film.words?.length ? [film.words[0], film.words.at(-1)] : []); return [lines[0], lines.at(-1)].some(line => worn(line, had, said).length); };
 // What comes back from the phone with their tap is looked at again: names of drawings, names of files that are there, short lines, a few numbers.
 export function cleanStory(raw, there = []) {
   if (!raw || !Array.isArray(raw.scenes)) return null; const seconds = Math.round(Number(raw.seconds) * 10) / 10; if (!(seconds >= STORY_SHORTEST && seconds <= STORY_LONGEST)) return null;

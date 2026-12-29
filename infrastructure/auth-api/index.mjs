@@ -94,6 +94,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { SETTINGS_ID as SIGMUND_SETTINGS_ID, createSigmundTasks, securityAnswers, securitySummary } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { IMAGINES_KEY } from "./sigmund-imagination.mjs";
 import { createTurnTest } from "./sigmund-turn-test.mjs";
 import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
 import { createModelTest, isModelTestInvoke } from "./sigmund-model-test.mjs";
@@ -608,6 +609,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
   onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId), roomy: userId => isHouseAccount(userId),
+  imagines: async () => (await machineStore.list("sigmund-global", IMAGINES_KEY)).some(row => row.key === IMAGINES_KEY && row.on === true), // his course on imagination: a row, on after the owner has seen it
   lockdownLevel: () => lockdown.lockdownLevel(),
   signupOpen: async () => (await signupCap.status()).open === true,
   accountCreatedAt: async userId => { const made = (await opsUserBy(`sub = "${userId}"`))?.UserCreateDate; return made ? new Date(made).toISOString() : ""; },
@@ -676,13 +678,14 @@ const selfTest = () => selfTestInstance ||= whenOpen(WORK_CLOSED, createSelfTest
   log: (message, details) => console.log(message, details)
 }));
 // His exam on another model (sigmund-model-test.mjs): only by a direct call to this function, never from the site.
+const testBrain = async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }; // another writing model, for the two tests only
 const examObjects = { putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })), getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString() };
 const examTest = whenOpen(WORK_CLOSED, createModelTest({
-  answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
+  answer: request => sigmundHandler().answer(request), brainFor: testBrain, costCents: result => sigmundHandler().costOf(result),
   ...examObjects, log: (message, details) => console.log(message, details)
 }));
-const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), ...examObjects })); // his teacher's lines for the one door
-const modelTest = () => event => (event.turns || event.talks ? turnTest : examTest)(event);
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
+const modelTest = () => event => (event.turns || event.talks || event.imagines ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
