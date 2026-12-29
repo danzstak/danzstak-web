@@ -28,7 +28,7 @@ import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
 import { COMICS, asksAboutComics } from "./sigmund-comics.mjs";
 import { lockdownKnowledge } from "./sigmund-lockdown.mjs";
-import { LISTEN, LISTEN_LIMITS, hasBlank, holds, withoutBlanks } from "./sigmund-listen.mjs";
+import { LISTEN, LISTEN_LIMITS, hasBlank, holds, isDraft, withoutBlanks } from "./sigmund-listen.mjs";
 import { HIDDEN_RULE, asksAboutSafety, hideSecrets, safetyKnowledge } from "./sigmund-safety.mjs";
 import { ADVICE_SCHEMA, ADVICE_SYSTEM, SENTENCES, TRADEMARK_RULE, adviceIn, asksAboutTrademarks, trademarkKnowledge, withoutAdvice } from "./sigmund-trademarks.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
@@ -1210,7 +1210,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       }
       out.answer = dropInventedPlaces(dropInsideNames(out.answer), siteItems, question, helpList);
       if (!out.answer) throw new Error("The answer was empty.");
-      if (table && hasBlank(out.answer)) out.answer = withoutBlanks(out.answer) || say.failed; // what he calls ready on the phone goes up as it is
+      if (table && hasBlank(out.answer) && !isDraft(`${question}\n${out.answer}`)) out.answer = withoutBlanks(out.answer) || say.failed; // what he calls ready on the phone goes up as it is
       if (files.length) out.answer = withNotLegal(out.answer, result.json?.deal === true, language);
       await charge(spent).catch(() => {});
       log("sigmund answer", { files: files.length, inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpList.length, pagesRead: webItems.filter(item => item.page).length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
