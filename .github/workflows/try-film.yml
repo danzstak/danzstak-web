@@ -8,6 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: cargo run --manifest-path tryfilm/Cargo.toml
-      - if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: film, path: out, retention-days: 3 }

@@ -14,15 +14,17 @@ fn main() {
         ("still", Film { shape: "9:16".into(), seconds: 6.0, ..Film::default() }, vec![here.join("apps").join("sigmund-server").join("ui").join("sigmund.png"), f("upright.mp4")]),
     ];
     std::fs::create_dir_all(here.join("out")).unwrap();
-    for (name, mut one, files) in all {
+    for way in ["both", "crop", "size", "same", "algo", "over"] { std::env::set_var("WAY", way);
+    for (name, mut one, files) in all.clone() { if !["shape", "still"].contains(&name) { continue; }
         one.id = name.into();
         one.names = files.iter().map(|x| x.file_name().unwrap().to_string_lossy().into_owned()).collect();
-        for end in ["part", "mp4"] {
-            let to = here.join("out").join(format!("{name}-{end}.{end}"));
+        for end in ["mp4"] {
+            let to = here.join("out").join(format!("{name}-{way}.{end}"));
             let at = std::time::Instant::now();
             let (o, i, t) = (one.clone(), files.clone(), to.clone());
             let got = std::thread::spawn(move || film::make(&o, &i, &t, &|| true)).join();
-            eprintln!("== {name} .{end}: {got:?} {} bytes, {:?}", std::fs::metadata(&to).map_or(0, |m| m.len()), at.elapsed());
+            eprintln!("== {way} {name} .{end}: {got:?} {} bytes, {:?}", std::fs::metadata(&to).map_or(0, |m| m.len()), at.elapsed());
         }
+    }
     }
 }

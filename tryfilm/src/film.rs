@@ -60,6 +60,9 @@ mod here {
         let render = || -> Win<_> {
             let composition = MediaComposition::new()?;
             let mut sound = false;
+            let mut at = 0.0;
+            let layer = windows::Media::Editing::MediaOverlayLayer::new()?;
+            let _ = &mut at;
             for piece in &plan.pieces {
                 let (file, source) = &seen[piece.source];
                 let clip = match source.long {
@@ -78,14 +81,31 @@ mod here {
                 if !film.whole {
                     let (x, y, wide, high) = middle(source, plan.wide, plan.high);
                     if (wide, high) != (source.wide, source.high) {
+                        let way = std::env::var("WAY").unwrap_or_default();
+                        eprintln!("way {way} cut {x} {y} {wide} {high} of {} {}", source.wide, source.high);
+                        if way == "over" {
+                            // Lies over the picture, larger than the frame: what sticks out is cut.
+                            let k = plan.wide as f32 / wide as f32;
+                            let put = Rect { X: -(x as f32) * k, Y: -(y as f32) * k, Width: source.wide as f32 * k, Height: source.high as f32 * k };
+                            let over = windows::Media::Editing::MediaOverlay::CreateWithPositionAndOpacity(&clip, put, 1.0)?;
+                            over.SetDelay(span(at))?;
+                            over.SetAudioEnabled(true)?;
+                            layer.Overlays()?.Append(&over)?;
+                            let ground = MediaClip::CreateFromColor(windows::UI::Color { A: 255, R: 0, G: 0, B: 0 }, span(piece.until - piece.from))?;
+                            composition.Clips()?.Append(&ground)?;
+                            at += piece.until - piece.from;
+                            continue;
+                        }
                         let cut = VideoTransformEffectDefinition::new()?;
-                        cut.SetCropRectangle(Rect { X: x as f32, Y: y as f32, Width: wide as f32, Height: high as f32 })?;
-                        cut.SetOutputSize(Size { Width: plan.wide as f32, Height: plan.high as f32 })?;
+                        if way != "size" { cut.SetCropRectangle(Rect { X: x as f32, Y: y as f32, Width: wide as f32, Height: high as f32 })?; }
+                        match way.as_str() { "crop" => {} "same" => cut.SetOutputSize(Size { Width: wide as f32, Height: high as f32 })?, _ => cut.SetOutputSize(Size { Width: plan.wide as f32, Height: plan.high as f32 })? }
+                        if way == "algo" { cut.SetProcessingAlgorithm(windows::Media::Transcoding::MediaVideoProcessingAlgorithm::MrfCrf444)?; }
                         clip.VideoEffectDefinitions()?.Append(&cut)?;
                     }
                 }
                 composition.Clips()?.Append(&clip)?;
             }
+            if layer.Overlays()?.Size()? > 0 { composition.OverlayLayers()?.Append(&layer)?; }
             let profile = MediaEncodingProfile::CreateMp4(VideoEncodingQuality::HD1080p)?;
             let video = profile.Video()?;
             video.SetWidth(plan.wide)?;
