@@ -68,6 +68,7 @@
 .srv .dk-need { display: block; width: 100%; min-height: 56px; margin: 0 0 8px; padding: 10px 14px; border: 0; border-left: 4px solid var(--acc); border-radius: 6px; background: #1c1c1f; color: var(--ink); text-align: left; font: inherit; }
 .dk-need b { display: block; line-height: 1.25; }
 .srv .dk-home { margin: 0 0 12px; }
+.dk-more-page .dk-board { padding: 12px 0 0; }
 .srv .dk-home[aria-pressed="true"] { background: #1c1c1f; color: var(--ink); }
 .srv .dk .dk-more-page h2 { padding: 0; margin: 24px 0 8px; font-size: 20px; color: var(--ink); }
 .dk-talk { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 18px 14px; background: var(--sf); }
