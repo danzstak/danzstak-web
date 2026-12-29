@@ -508,7 +508,7 @@ export function withHelpAsks(language, question, items) {
 }
 
 // The names of his own prompt parts never reach a member ("No <flyers> item shows open for you", 27 Dec 2026): the sentence goes, or only the name when nothing else is left.
-const INSIDE = "<\\/?(?:help|web|danzstak|flyers|epk|ask-about|member-notes|conversation|question|now|help-index|desk|brief|given|known|draft|tired|table)>";
+const INSIDE = "<\\/?(?:help|web|danzstak|flyers|epk|ask-about|member-notes|conversation|question|now|help-index|act|private|posts|folder|desk|brief|given|known|draft|tired|table)>";
 export function dropInsideNames(answer) {
   const text = String(answer || ""), inside = new RegExp(INSIDE, "i"); if (!inside.test(text)) return text;
   const left = text.split(/\n/).map(line => inside.test(line) ? (line.match(SENTENCES) || [line]).filter(part => !inside.test(part)).join("").trimEnd() : line).join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -585,8 +585,10 @@ export const noStars = text => String(text || "").replace(/\*\*(?=\S)([^\n]*?\S)
 const FULL_BOX = /Testing is full\.?\s*(?:Every place for this round is taken\.?\s*)?(?:Leave your email and we['\u2019]ll write once when new places open\.?\s*)?(?:(?:Email\s*)?Join the waitlist\.?)?/gi;
 export const doorsLine = open => open === true ? "DanzStak sign-up is open right now: anyone can join, free, at danzstak.com. This comes from the door itself and beats any page that says it is full or has a waitlist." : open === false ? "DanzStak sign-up is full right now; people can leave their email at danzstak.com for the waitlist." : "";
 export const withoutFullBox = (items, open) => open !== true ? items : items.map(item => /(^|\.)danzstak\.com$/.test(safeHost(item?.url)) ? { ...item, snippet: String(item.snippet || "").replace(FULL_BOX, " "), ...(item.page ? { page: item.page.replace(FULL_BOX, " ") } : {}) } : item);
-export function cleanAnswer(raw, sourceCount, given = []) {
-  const answer = clean(namedSources(noStars(keepAmounts(raw?.answer)).replace(/\r/g, ""), given.map(nameOf)), 4000).replace(/https?:\/\/\S+/g, "").replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
+// An address in an answer goes, unless DanzStak itself gave it to him for this band (their shop, their press kit, their own links): letter for letter, or not at all.
+export const ownLinksOnly = (text, own = "") => { const mine = new Set(String(own).match(/https?:\/\/[^\s]+/g) || []); return String(text || "").replace(/https?:\/\/\S+/g, found => { const bare = found.replace(/[)\].,;:!?"'\u201d\u2019]+$/u, ""); return mine.has(found) ? found : mine.has(bare) ? found : ""; }); };
+export function cleanAnswer(raw, sourceCount, given = [], own = "") {
+  const answer = ownLinksOnly(clean(namedSources(noStars(keepAmounts(raw?.answer)).replace(/\r/g, ""), given.map(nameOf)), 4000), own).replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   const sources = [...new Set((Array.isArray(raw?.sources) ? raw.sources : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= sourceCount))].slice(0, 6);
   // No cited source, no "checked": he is never surer than what he can show (Part 21, point 0).
   const said = CONFIDENCE.includes(raw?.confidence) ? raw.confidence : "guess";
@@ -639,7 +641,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -740,8 +742,11 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   async function theAct(userId) {
     const set = await ownAct?.(userId).catch(() => null) || {}, own = epks ? await epks.list(userId).catch(() => []) : [], pick = set.kit ? own.find(epk => epk.id === set.kit) : own.find(epk => epk.published) || own[0];
     const kit = pick ? without((await epks.words(userId, pick.id).catch(() => null))?.text, await notOurs(userId).catch(() => [])).slice(0, 8000) : "", name = clean(set.band || pick?.artistName, 80);
-    return name || kit ? { name, kit, link: pick?.published && /^[\w-]{1,80}$/.test(pick.link || "") ? `https://danzstak.com/epk.html?id=${pick.link}` : "" } : null;
+    const all = ownBand ? await ownBand(userId, pick?.id || "", own).catch(() => null) : null, skip = all ? await notOurs(userId).catch(() => []) : [];
+    return name || kit || all ? { name, kit, facts: without(all?.open || "", skip), own: without(all?.own || "", skip), link: pick?.published && /^[\w-]{1,80}$/.test(pick.link || "") ? `https://danzstak.com/epk.html?id=${pick.link}` : "" } : null;
   }
+  // For what he writes to be read by others: the act picked at setup, its kit and what may stand in public. What is private stays out.
+  async function bandKit(userId) { const act = await theAct(userId).catch(() => null); return act ? [act.kit, act.facts].filter(Boolean).join("\n\n").slice(0, 16000) : ""; }
   async function ownKit(userId) { const own = epks ? await epks.list(userId).catch(() => []) : [], pick = own.find(epk => epk.published) || own[0]; return pick ? without((await epks.words(userId, pick.id).catch(() => null))?.text, await notOurs(userId)).slice(0, 12000) : ""; }
   // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
   async function facebookPage(event, userId, body, language, say, ai) {
@@ -776,7 +781,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const ask = body.posts, want = cleanNow(ask.want), now = cleanNow(ask.now), keys = Array.isArray(body.files) ? body.files : []; if (want.length < 3) return reply(event, 400, { error: "Tell Sigmund what to post first." });
     if (now.length > NOW_MOST || want.length > WANT_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." }); if (!validZone(ask.zone)) return reply(event, 400, { error: "Unknown time zone." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     // DanzStak's own Page speaks for DanzStak, so no act's EPK. A member's Page: their published EPK, or else their first.
-    const kit = ask.house === true ? "" : await ownKit(userId); let files = [];
+    const kit = ask.house === true ? "" : await bandKit(userId); let files = [];
     if (keys.length) { if (!docs) return reply(event, 403, { error: docWords(language).off }); const loaded = await docs.load(userId, keys, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; if (files.some(file => !file.type.startsWith("image/"))) return reply(event, 415, { error: "Up to 3 pictures, JPG, PNG or WebP, 4.5 MB each." }); }
     if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
@@ -813,7 +818,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   async function planWeek(event, userId, body, language, say, ai) {
     const ask = body.week, now = cleanNow(ask.now).slice(0, NOW_MOST), point = cleanNow(ask.point).slice(0, 300), answered = cleanNow(ask.answered).slice(0, 2000), whole = value => Math.min(A_DAY, Math.max(1, Math.floor(Number(value)) || 1)), count = whole(ask.count), low = Math.min(count, whole(ask.low));
     if (!validZone(ask.zone)) return reply(event, 400, { error: "Unknown time zone." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
-    const kit = await ownKit(userId); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    const kit = await bandKit(userId); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try {
       const moment = clock(), words = `<when>\n${calendar(moment, ask.zone)}\n</when>\n<point>\n${fence(point) || "(empty)"}\n</point>\n<page-now>\n${fence(now) || "(nothing yet)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}\n<answered>\n${fence(answered) || "(empty)"}\n</answered>`;
       const result = await ai.complete({ purpose: "write", system: weekSystem(language, count, low), user: words, schema: WEEK_SCHEMA, maxTokens: 2500 });
@@ -1153,7 +1158,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         conversation ? `<conversation>\n${conversation}\n</conversation>` : "",
         told.length ? `<member-notes>\nWhat the member told you before (use it, don't repeat it back):\n${told.map(note => `- ${fence(note.text)}`).join("\n")}\n</member-notes>` : "",
         askAbout.length ? `<ask-about>\n${askAbout.map((note, index) => `[${index + 1}] ${fence(note.text)} (from ${note.askOn})`).join("\n")}\n</ask-about>` : "",
-        act ? `<act>\nYou are talking with ${fence(act.name) || "the act"}, the act you manage${kitText ? "; their press kit is in <epk>" : ""}.${act.link ? ` Its public address: ${act.link}` : ""} You know them: answer for this act, not for any band. When you write something for them, fill in their name, town, sound and links from here yourself. Never ask for, or leave a [blank] for, what stands here. Ask only for what is really missing, one thing.\n</act>` : "",
+        act ? `<act>\nYou are talking with ${fence(act.name) || "the act"}, the act you manage${kitText ? "; their press kit is in <epk>" : ""}.${act.link ? ` Its public address: ${act.link}` : ""} You know them: answer for this act, not for any band. When you write something for them, fill in their name, town, sound, shop, links, shows and contact from here yourself. Never ask for, or leave a [blank] for, what stands here. Ask only for what is really missing, one thing.${act.facts ? `\nWhat DanzStak has about them now; the addresses here are the one kind of link you may write in an answer, copied letter for letter, never one of your own making:\n${fence(act.facts)}` : ""}${act.own ? `\n<private>\nBetween you and them: fees, pitches and sales. Use it to answer them, never in a post or anything others will read:\n${fence(act.own)}\n</private>` : ""}\n</act>` : "",
         kitText ? `<epk>\n${kitText}\n</epk>` : "",
         `<help>\n${helpBlock || "(no matching Help answers)"}\n</help>`,
         `<web>\n${webBlock || (query ? "(no web results)" : "(no web search for this question)")}\n</web>`,
@@ -1170,12 +1175,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
         : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: look ? [...docBlocks([look]), { type: "text", text: user }] : user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
       spent += costCents(result);
-      const out = cleanAnswer(result.json, sources.length, sources);
+      const out = cleanAnswer(result.json, sources.length, sources, act?.facts || "");
       // The second look (sigmund-writing.mjs): facts nobody gave come out before the member sees the text. A file's facts
       // aren't in words here, so an answer about files keeps the rule alone.
       if (writing && out.answer && !files.length) {
         const tired = tiredIn(out.answer), given = [...history.filter(turn => turn.role === "member").map(turn => turn.text), question].map(fence).join("\n");
-        const check = await inTime(ai.complete({ purpose: "extract", system: CHECK_SYSTEM, user: `<given>\n${given}\n</given>\n<known>\n${[...told.map(note => fence(note.text)), kitText, siteBlock.slice(0, 5000), webBlock.slice(0, 4000)].filter(Boolean).join("\n")}\n</known>\n<tired>${tired.join("; ")}</tired>\n<draft>\n${out.answer}\n</draft>`, schema: CHECK_SCHEMA, maxTokens: WRITING_MAX_TOKENS }), LOOK_BY_MS - (clock() - started)).catch(error => { log("sigmund writing not checked", { reason: error?.name || "error" }); return null; });
+        const check = await inTime(ai.complete({ purpose: "extract", system: CHECK_SYSTEM, user: `<given>\n${given}\n</given>\n<known>\n${[...told.map(note => fence(note.text)), kitText, act?.facts ? fence(act.facts) : "", siteBlock.slice(0, 5000), webBlock.slice(0, 4000)].filter(Boolean).join("\n")}\n</known>\n<tired>${tired.join("; ")}</tired>\n<draft>\n${out.answer}\n</draft>`, schema: CHECK_SCHEMA, maxTokens: WRITING_MAX_TOKENS }), LOOK_BY_MS - (clock() - started)).catch(error => { log("sigmund writing not checked", { reason: error?.name || "error" }); return null; });
         if (check) { spent += costCents(check); const looked = applyCheck(out.answer, check.json); out.answer = looked.emptied ? "" : looked.text; log("sigmund writing checked", { removed: looked.removed, tired: tired.length }); }
       }
       // No tailored legal advice on trademarks (owner 26 Dec 2026): written again once, and what still slips through comes out.

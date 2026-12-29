@@ -18,7 +18,15 @@
     form.append(files, add, box, go); talk.append(lines, chips, form, el("p", "dk-ai", t("w_ai"))); root.append(rail, talk, behind);
 
     const down = () => requestAnimationFrame(() => { lines.scrollTop = lines.scrollHeight; }), keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(talked.slice(-KEEP))); } catch {} };
-    function say(text, me = false, kept = true) { if (!text) return; lines.append(el("p", me ? "is-me" : "", text)); if (kept) { talked.push({ me, text }); keep(); } while (lines.children.length > 80) lines.firstElementChild.remove(); down(); }
+    function say(text, me = false, kept = true) { if (!text) return; const line = el("p", me ? "is-me" : ""); line.append(...(me ? [text] : tappable(text))); lines.append(line); if (kept) { talked.push({ me, text }); keep(); } while (lines.children.length > 80) lines.firstElementChild.remove(); down(); }
+    // An address in what he says can be tapped. Under an answer: the pages it came from, and for a name to protect the USPTO's search and the sheet for the form.
+    const out = (word, url, kind) => { const link = el("a", kind, word); Object.assign(link, { href: url, target: "_blank", rel: "noopener noreferrer" }); return link; };
+    const tappable = text => String(text).split(/(https:\/\/[^\s]*[^\s.,;:!?)\]"'])/).map(part => /^https:\/\/\S/.test(part) ? out(part, part, "dk-link") : part).filter(Boolean);
+    function pages({ links, mark }) {
+      const row = el("div", "dk-pages"); if (mark) { const find = out(t("c_mark"), "https://tmsearch.uspto.gov/search/search-information", "dk-chip is-go"); find.addEventListener("click", () => { navigator.clipboard?.writeText(mark).catch(() => {}); }); row.append(find, out(t("c_sheet"), `https://danzstak.com/trademark.html#name=${encodeURIComponent(mark)}`, "dk-chip")); }
+      for (const one of Array.isArray(links) ? links : []) { let host = ""; try { const url = new URL(one.url); if (url.protocol !== "https:") continue; host = url.hostname.replace(/^www\./, ""); } catch { continue; } const link = out(one.title || host, one.url, "dk-chip dk-page"); if (one.title) link.append(el("small", "", host)); row.append(link); }
+      if (row.children.length) { lines.append(row); down(); }
+    }
     const offer = (...list) => { chips.replaceChildren(...list.map(([word, run, kind = ""]) => button(word, `dk-chip ${kind}`.trim(), () => { if (!busy) run(); }))); down(); };
     function side(on) { behind.hidden = !on; talk.hidden = on; other.textContent = t(on ? "back" : "w_more"); if (on) behind.replaceChildren(more()); else { behind.replaceChildren(); down(); } }
     async function ask(job) {
@@ -54,6 +62,7 @@
       if (data.next === "time" && post) { post = { ...post, ...(data.at ? { at: data.at } : {}), ...(data.where ? { where: data.where } : {}) }; return show({ ...post, missing: data.missing || "" }); }
       if (data.next === "drop") { if (post) clear(); card = null; return; }
       if (data.next === "week") { const cards = (data.cards || []).filter(one => one.who === "sigmund" && !one.past && ["open", "ready"].includes(one.state)); if (!cards.length) return say(data.answer ? "" : t("w_many")); say(cards.map(one => `${when(one.at)}: ${one.topic}`).join("\n")); card = cards[0]; say(t("w_shot", { topic: card.topic })); return; }
+      if (data.next === "talk") pages(data);
       if (data.next === "talk" && post) draw(); // the post stays the last thing they see
     }
     // One from the laptop's Sigmund folder. The laptop sends it at its next call; until it is here there is no Yes to press.

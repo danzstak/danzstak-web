@@ -75,6 +75,8 @@ import { createSigmund } from "./sigmund.mjs";
 import { CALLS_KEY, callsForMembers, gigsForAnyone } from "./sigmund-gigs.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
+import { createBand } from "./sigmund-band.mjs";
+import { ROYALTY_KEY } from "./royalty-sheet.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { isHouseAccount } from "./house-accounts.mjs";
 import { ANSWER_MODEL, answerBrain } from "./sigmund-answer-model.mjs";
@@ -571,6 +573,17 @@ const sigmundNow = () => createSigmundNow({
 // A request this server makes itself for the band whose laptop just showed its key (sigmund-bench.mjs). A mark no request from outside can carry: it isn't text.
 const LAPTOP = Symbol("laptop"), asLaptop = userId => ({ [LAPTOP]: userId, headers: { origin: "https://danzstak.com" }, rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } } });
 const bandOrMember = async event => event[LAPTOP] || getAuthenticatedUser(event);
+// What DanzStak knows about the band, for its own chat with Sigmund (sigmund-band.mjs). Read only, by the member's own keys.
+const sigmundBand = createBand({ load: {
+  kit: async (userId, id) => { const epkId = epkIdOf(id); if (!epkId) return null; const kit = epkKitOf((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } } }))).Item); return kit ? { kit, seen: epkForViewer(kit, true) } : null; },
+  shop: async userId => {
+    const rows = await queryAll({ TableName: marketplaceTable, KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: `SHOP#${userId}` } } }, 500), meta = rows.find(row => row.sk?.S === "META");
+    return { shop: meta ? { name: meta.name?.S || "", status: meta.status?.S || "" } : null, goods: rows.filter(row => row.sk?.S?.startsWith("PRODUCT#")).map(bazaarProductView) };
+  },
+  shows: async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } } })); const saved = JSON.parse(Item?.plan?.S || "{}"); return [...storedOwnShows(saved.ownShows), ...(Array.isArray(saved.venues) ? saved.venues : []).filter(venue => venue?.booking?.status === "Confirmed" && venue.booking.showDate).map(venue => ({ state: "Confirmed", date: String(venue.booking.showDate), venue: venue.name, town: venue.city || "" }))]; },
+  calls: userId => savedGigs.list(userId), desk: (userId, today) => sigmundDesk(userId, today), numbers: userId => myNumbers.forSigmund(userId),
+  royalties: async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: ROYALTY_KEY } } })); return Item?.plan?.S ? JSON.parse(Item.plan.S) : null; }
+} });
 const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
@@ -586,7 +599,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
-  ownPosts: userId => facebook.story(userId), ownAct: userId => sigmundMachine.act(userId), pictureOf: async (userId, key, language) => (await sigmundDocs().load(userId, [key], language)).files?.[0] || null,
+  ownPosts: userId => facebook.story(userId), ownAct: userId => sigmundMachine.act(userId), ownBand: sigmundBand, pictureOf: async (userId, key, language) => (await sigmundDocs().load(userId, [key], language)).files?.[0] || null,
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,

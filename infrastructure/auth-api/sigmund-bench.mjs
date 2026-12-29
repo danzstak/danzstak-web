@@ -9,6 +9,13 @@ export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-sho
 export const DOES = Object.freeze({ write: "wrote", yes: "posted", back: "took_back", put: "posted", drawn: "flyer" }), PHOTO_MOST = 3 * 1024 * 1024;
 const GIVEN = ["id", "text", "at", "facts", "credit", "file", "keep", "wordsOnly", "change", "said", "who", "point", "zone"];
 
+// The pages behind an answer, for buttons under it on the phone: the form he found first, then what he used. Https only, three at most.
+export function pagesOf(data) {
+  const list = [...(data.form ? [{ title: "", url: data.form }] : []), ...(Array.isArray(data.sources) ? data.sources : []), ...(Array.isArray(data.cards) ? data.cards : [])], seen = new Set(), out = [];
+  for (const one of list) { let url; try { url = new URL(String(one?.url || "")); } catch { continue; } if (url.protocol !== "https:" || seen.has(url.href)) continue; seen.add(url.href); out.push({ title: String(one.title || list.find(other => other.title && other.url === one.url)?.title || "").replace(/\s+/g, " ").trim().slice(0, 80), url: url.href }); if (out.length === 3) break; }
+  return out;
+}
+
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
 export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
@@ -65,7 +72,7 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       return { status, data: one?.ok ? { at } : { stuck: true, ...(landed ? { at, missed } : {}), ...(data.plan ? { plan: data.plan } : {}) } };
     }
     // The owner's own numbers never go to a laptop: DanzStak's account talks to him on DanzStak.
-    if (body.do === "say") { if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat({ ...ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone, ...(here && body.worried === true ? { worried: true } : {}), ...(here && body.table ? { table: body.table } : {}) }), ...(here && (body.worried === true || body.table) ? { fromDesk: true } : {}) })); return { status, data: { answer: String(data.answer || ""), ...(data.error ? { error: data.error } : {}) } }; }
+    if (body.do === "say") { if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat({ ...ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone, ...(here && body.worried === true ? { worried: true } : {}), ...(here && body.table ? { table: body.table } : {}) }), ...(here && (body.worried === true || body.table) ? { fromDesk: true } : {}) })); const links = here && body.table ? pagesOf(data) : []; return { status, data: { answer: String(data.answer || ""), ...(links.length ? { links } : {}), ...(here && body.table && data.mark ? { mark: String(data.mark).slice(0, 80) } : {}), ...(data.error ? { error: data.error } : {}) } }; }
     return { status: 400, data: { code: "BAD" } };
   };
 }

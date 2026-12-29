@@ -155,3 +155,8 @@
 .srv .dk-card .dk-btn { padding: 0 18px; background: #e9e7e1; color: #141414; }
 .srv .dk .dk-card .dk-btn--go { background: #15803d; color: #fff; }
 .dk--chat .dk-lines > .is-file { align-self: flex-end; max-width: 90%; padding: 4px 2px; background: none; color: var(--mut); font-size: 14px; text-align: right; }
+/* Pages under an answer, and an address inside one: big enough for a thumb. */
+.dk-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.dk-pages { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 90%; flex: none; }
+.srv .dk-pages .dk-chip { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; max-width: 100%; padding: 8px 16px; color: var(--ink); font-weight: 600; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
+.dk-pages small { color: var(--mut); font-size: 13px; font-weight: 500; }
