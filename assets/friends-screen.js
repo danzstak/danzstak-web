@@ -48,13 +48,14 @@
   }
   // One kit list row: the whole row opens `href`; the avatar is decoration (the row already opens the profile).
   function personRow(person, { href, sub = "", subClass = "", more = null, actions = null }) {
-    const row = el("article", `ds-row${more ? " ds-row--more" : ""} friends-row`);
+    const row = el("article", `ds-row${more ? " ds-row--more" : ""}${actions ? " friends-row--actions" : ""} friends-row`);
     const target = el("a", "ds-row__target"); target.href = href; target.setAttribute("aria-label", person.name);
     const face = el("span", "ds-row__avatar"); face.setAttribute("aria-hidden", "true"); face.append(photo(person, "ds-row__photo"));
     const body = el("span", "ds-row__body"); body.append(el("strong", "ds-row__name", person.name));
     if (sub) body.append(el("span", `ds-row__sub ${subClass}`.trim(), sub));
-    if (actions) { const holder = el("span", "ds-row__actions"); actions(holder); body.append(holder); }
     row.append(target, face, body);
+    // A request's buttons sit at the right of the card, beside the name (owner 2026-12-29).
+    if (actions) { const holder = el("span", "ds-row__actions"); actions(holder); row.append(holder); }
     if (more) row.append(more);
     return row;
   }
@@ -226,10 +227,12 @@
     box.hidden = !incoming.length && !outgoing.length;
     const group = (title, list, actions) => {
       if (!list.length) return;
-      box.append(el("h2", "ds-section__title", t(title)));
+      // Each group is its own grid of cards, like the lists below it (owner 2026-12-29: "make the 3 rows for all sections").
+      const rows = el("div", "friends-list friends-requests-list");
+      box.append(el("h2", "ds-section__title", t(title)), rows);
       for (const person of list) {
         const named = { ...person, name: person.name || t("DanzStak member") };
-        box.append(personRow(named, { href: MEMBER.test(person.memberId || "") ? profileUrl(person.memberId) : "#", actions: holder => actions(named, holder) }));
+        rows.append(personRow(named, { href: MEMBER.test(person.memberId || "") ? profileUrl(person.memberId) : "#", actions: holder => actions(named, holder) }));
       }
     };
     group("Friend requests", incoming, (person, holder) => {
