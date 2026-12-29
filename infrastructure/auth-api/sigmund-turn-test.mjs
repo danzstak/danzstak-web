@@ -3,15 +3,29 @@
 //   sigmund-eval/self-test/turns.json          { turns: [{ table, said, pass }] }, the teacher's
 //   sigmund-eval/self-test/picture.txt         a made-up flyer, JPEG in base64: what he sees when the table holds a picture
 //   sigmund-eval/self-test/turns-<run>.json    { run, cents, turns: [{ at, table, said, pass, got: [what he read, twice] }] }, for the teacher to judge
+import { wantOf } from "./sigmund-bench.mjs";
+export const TALKS = "sigmund-eval/self-test/listen-talks.json", TALK_TEST_CENTS = 200;
 export const TURNS = "sigmund-eval/self-test/turns.json", TURN_TEST_CENTS = 100, TURN_TEST_RESERVE = 15;
 // Made up: no real band, song or number.
 export const SAMPLE = "New Year's Eve in Oakley. We play Red Room and Glass Teeth. No drugs at the door. Call 510-555-0100 on the day for the spot.";
 // His record as the live one gives it (posts-held.mjs): one that went up this afternoon and one that is planned.
 export const samplePosts = now => ({ page: "Wrecking Hymn", instagram: false, posts: [{ place: "Facebook", text: SAMPLE, at: new Date(now - 3 * 3600000).toISOString(), state: "up" }, { place: "Facebook", text: "Red Room, live. First clip Friday.", at: new Date(now + 3 * 86400000).toISOString(), state: "planned" }] });
 const round = cents => Math.round(cents * 100) / 100;
-export function createTurnTest({ turn, answer = null, putObject, getObject, clock = Date.now }) {
+export function createTurnTest({ turn, answer = null, post = null, putObject, getObject, clock = Date.now }) {
   const read = async (key, empty) => { try { return JSON.parse(await getObject(key)); } catch (error) { if (empty && ["NoSuchKey", "AccessDenied"].includes(error?.name)) return empty; throw error; } };
-  return async function run({ turns: name, at }) {
+  // A whole talk (listen-talks.json): one typed line per call ({ talks: "<run>", id, round }), because a line takes two or three asks. What was said, the post on the table and what
+  // he was told stay in talks-<run>.json between the calls, with a made-up act and shop.
+  async function talkLine({ talks: name, id, round: nth = 1 }) {
+    if (!/^[a-z0-9-]{1,40}$/.test(String(name)) || ![1, 2].includes(nth)) return { stopped: "unknown" }; const given = await read(TALKS), one = given.talks?.find(talk => talk.id === id); if (!one) return { stopped: "none" };
+    const key = `sigmund-eval/self-test/talks-${name}.json`, kept = await read(key, { run: name, cents: 0, talks: {} }), talk = kept.talks[`${id}-${nth}`] ||= { pass: one.pass, post: "", told: [], lines: [] }, said = one.says?.[talk.lines.length]; if (!said) return { stopped: "done" }; if (kept.cents + TURN_TEST_RESERVE > TALK_TEST_CENTS) return { stopped: "cost" };
+    const set = given.setting || {}, zone = "America/Los_Angeles", kit = `${set.act}\n${set.kit}\nTheir shop:\n${(set.shop || []).join("\n")}`; let cents = 0; const charge = async spent => { cents += spent; }, before = talk.lines.flatMap(line => [{ me: true, text: line.said }, { me: false, text: line.told || line.answer }]).slice(-12);
+    const got = await turn({ said, page: String(set.act || ""), picture: false, post: talk.post, card: "", talk: before, zone }, charge), out = { said, next: got.next, answer: got.answer };
+    if (got.next === "talk") out.answer = await answer({ question: said, language: "en", signedIn: true, timeZone: zone, history: before.map(line => ({ role: line.me ? "member" : "sigmund", text: line.text })), table: { post: talk.post, talk: before }, act: { name: String(set.act || ""), kit, facts: "", own: "", link: "" }, charge }).then(({ data }) => String(data?.answer || data?.error || ""), error => `failed: ${String(error?.message || "error").slice(0, 120)}`);
+    if (["post", "change"].includes(got.next)) { const made = got.words ? { posts: [{ text: got.words }] } : await post({ want: wantOf({ said, now: got.next === "change" ? talk.post : "" }), talk: before, kit, told: talk.told.join("\n"), about: got.about, zone }, charge).catch(error => ({ say: `failed: ${String(error?.message || "error").slice(0, 120)}`, posts: [] })); out.post = String(made.posts?.[0]?.text || ""); if (out.post) talk.post = out.post; else out.told = out.answer = String(made.say || out.answer); }
+    talk.told.unshift(...(got.told || [])); talk.lines.push(out); kept.cents = round(kept.cents + cents); await putObject(key, JSON.stringify(kept, null, 1)); return { ...out, cents: round(cents), left: one.says.length - talk.lines.length };
+  }
+  return async function run(event) {
+    if (event.talks) return talkLine(event); const { turns: name, at } = event;
     if (!/^[a-z0-9-]{1,40}$/.test(String(name))) return { stopped: "unknown" }; const line = (await read(TURNS)).turns?.[at]; if (!line) return { stopped: "none" };
     const key = `sigmund-eval/self-test/turns-${name}.json`, kept = await read(key, { run: name, cents: 0, turns: [] }); if (kept.turns.some(one => one.at === at)) return { stopped: "done" }; if (kept.cents + TURN_TEST_RESERVE > TURN_TEST_CENTS) return { stopped: "cost" };
     let cents = 0; const table = String(line.table || ""), ask = { said: String(line.said || ""), page: "Wrecking Hymn", picture: /^picture/.test(table), post: /^post shown/.test(table) ? SAMPLE : "", card: "", talk: [], zone: "America/Los_Angeles" };

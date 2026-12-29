@@ -38,7 +38,7 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
     // Media first: no photo and no "words only" gets one line back, and no question is spent.
     if (bare && !wordsOnly(body.want)) return reply(event, 200, { plan: "", say: PHOTO_OR_TYPED[language] || PHOTO_OR_TYPED.en, posts: [], voice: await voiceOf(userId), learned: false });
     const seen = await seenOf(userId, page, call), voice = house ? "" : await voiceOf(userId);
-    const out = await write(event, userId, { posts: { want: body.want, now: seen, zone: body.zone, house, instagram: Boolean(page.instagram), voice, wordsOnly: bare, word: await offered(userId, page) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const out = await write(event, userId, { posts: { want: body.want, ...(Array.isArray(body.talk) ? { talk: body.talk.slice(-12) } : {}), ...(Array.isArray(body.about) ? { about: body.about } : {}), now: seen, zone: body.zone, house, instagram: Boolean(page.instagram), voice, wordsOnly: bare, word: await offered(userId, page) }, files: keys, language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     if (!house && !bare) found.posts = found.posts.filter(post => post.picture);
     const learned = !house && !voice && cleanVoice(found.voice); if (learned) await store.put(userId, VOICE_KEY, { text: learned }); // kept once, then only the member changes it
     const id = randomId(); if (found.posts.length) await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: found.posts.length, files: keys, until: clock() + HOUR });

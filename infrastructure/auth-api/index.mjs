@@ -75,6 +75,10 @@ import { createSigmund } from "./sigmund.mjs";
 import { CALLS_KEY, callsForMembers, gigsForAnyone } from "./sigmund-gigs.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
+import { createBand } from "./sigmund-band.mjs";
+import { createSigmundOpens } from "./sigmund-opens.mjs";
+import { createSigmundPress } from "./sigmund-press.mjs";
+import { ROYALTY_KEY } from "./royalty-sheet.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { isHouseAccount } from "./house-accounts.mjs";
 import { ANSWER_MODEL, answerBrain } from "./sigmund-answer-model.mjs";
@@ -571,6 +575,17 @@ const sigmundNow = () => createSigmundNow({
 // A request this server makes itself for the band whose laptop just showed its key (sigmund-bench.mjs). A mark no request from outside can carry: it isn't text.
 const LAPTOP = Symbol("laptop"), asLaptop = userId => ({ [LAPTOP]: userId, headers: { origin: "https://danzstak.com" }, rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } } });
 const bandOrMember = async event => event[LAPTOP] || getAuthenticatedUser(event);
+// What DanzStak knows about the band, for its own chat with Sigmund (sigmund-band.mjs). Read only, by the member's own keys.
+const sigmundBand = createBand({ load: {
+  kit: async (userId, id) => { const epkId = epkIdOf(id); if (!epkId) return null; const kit = epkKitOf((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } } }))).Item); return kit ? { kit, seen: epkForViewer(kit, true) } : null; },
+  shop: async userId => {
+    const rows = await queryAll({ TableName: marketplaceTable, KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: `SHOP#${userId}` } } }, 500), meta = rows.find(row => row.sk?.S === "META");
+    return { shop: meta ? { name: meta.name?.S || "", status: meta.status?.S || "" } : null, goods: rows.filter(row => row.sk?.S?.startsWith("PRODUCT#")).map(bazaarProductView) };
+  },
+  shows: async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } } })); const saved = JSON.parse(Item?.plan?.S || "{}"); return [...storedOwnShows(saved.ownShows), ...(Array.isArray(saved.venues) ? saved.venues : []).filter(venue => venue?.booking?.status === "Confirmed" && venue.booking.showDate).map(venue => ({ state: "Confirmed", date: String(venue.booking.showDate), venue: venue.name, town: venue.city || "" }))]; },
+  calls: userId => savedGigs.list(userId), desk: (userId, today) => sigmundDesk(userId, today), numbers: userId => myNumbers.forSigmund(userId),
+  royalties: async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: ROYALTY_KEY } } })); return Item?.plan?.S ? JSON.parse(Item.plan.S) : null; }
+} });
 const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
@@ -586,7 +601,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
-  ownPosts: userId => facebook.story(userId), ownAct: userId => sigmundMachine.act(userId), pictureOf: async (userId, key, language) => (await sigmundDocs().load(userId, [key], language)).files?.[0] || null,
+  ownPosts: userId => facebook.story(userId), ownAct: userId => sigmundMachine.act(userId), ownBand: sigmundBand, pictureOf: async (userId, key, language) => (await sigmundDocs().load(userId, [key], language)).files?.[0] || null,
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
@@ -664,8 +679,8 @@ const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
   ...examObjects, log: (message, details) => console.log(message, details)
 }));
-const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), ...examObjects })); // his teacher's lines for the one door
-const modelTest = () => event => (event.turns ? turnTest : examTest)(event);
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), ...examObjects })); // his teacher's lines for the one door
+const modelTest = () => event => (event.turns || event.talks ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
@@ -1043,7 +1058,10 @@ const sigmundFiles = createSigmundFiles({
     keyOf: async (userId, id) => `users/${await mediaOwnerPrefixForUser(userId)}/laptop/sigmund/${id}`, drop: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
     head: async key => { try { return { size: Number((await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key }))).ContentLength || 0) }; } catch (error) { if (["NotFound", "NoSuchKey"].includes(error?.name)) return null; throw error; } }
   });
+const sigmundOpens = createSigmundOpens({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
+const sigmundPress = createSigmundPress({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
 const sigmundMachine = createSigmundMachine({
+  opens: sigmundOpens, press: sigmundPress,
   store: machineStore, setup: machineSetup,
   // Once for each time it goes quiet: the notice's own id holds the last moment it was heard.
   quiet: (userId, seenAt) => surroundings().todo("laptop_quiet", `${userId}#${seenAt}`, "ops.html#sigmund"),
@@ -1062,7 +1080,7 @@ const sigmundFlyers = createSigmundFlyers({
 });
 const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
 const sigmundBench = createSigmundBench({
-  flyers: sigmundFlyers, notOurs, shelf: sigmundFiles,
+  flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, signal: (userId, story) => signalService().publishFor(userId, story),
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });
