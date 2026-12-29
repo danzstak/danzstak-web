@@ -104,6 +104,14 @@ Owner, 28 Dec 2026: "I want Sigmund go to do these fixes on the server machine",
 - Next: titles and text drawn on the laptop (draft 1574), and Sigmund working such a tool himself once it is installed, picked from set jobs like this one (spec 93: never an open command line).
 - Next, owner same day: "Sigmund server should also run security checks for the user". Read only, on the band's own laptop, in plain words with one next step each. It needs its own plan: what is looked at, what is told to DanzStak, and the owner's OK on both.
 
+### 3e. Their own song on a post
+Owner, 28 Dec 2026: "And Sigmund can add music to a post because it's on their server". Plan, not built.
+- They say it in the chat: "put Seven Judges on that". He takes the song from the Sigmund folder and lays it under the video on the laptop (`BackgroundAudioTracks`, the same maker as 3d). A photo with a song becomes a short video; he asks how long, as always.
+- He asks which part of the song when they don't say, and shows the video before anything goes out.
+- The song never leaves the laptop as a song: DanzStak hosts no music and the relay refuses audio files. Only the finished video passes through, as in 3d.
+- Only the band's own songs. The first time he asks once if the song is theirs. For somebody else's he says no, and why: the platform can mute or take down the post.
+- Facebook's own music catalogue can't be reached from an app: that one they add on Facebook.
+
 ## 4. Two machines
 One account, one laptop: DanzStak's account on one, Eroticon's on the other, each with its own Page. No act sees the other's folder, talk or Page. To test: both on at once, Stop on one leaves the other working.
 

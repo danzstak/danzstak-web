@@ -20,14 +20,14 @@ mod here {
     use windows_future::AsyncStatus;
     use windows::{
         core::{Result as Win, HSTRING},
-        Foundation::{Rect, Size, TimeSpan},
+        Foundation::{Rect, TimeSpan},
         Media::{
-            Editing::{MediaClip, MediaComposition, MediaTrimmingPreference},
-            Effects::VideoTransformEffectDefinition,
+            Editing::{MediaClip, MediaComposition, MediaOverlay, MediaOverlayLayer, MediaTrimmingPreference},
             MediaProperties::{MediaEncodingProfile, VideoEncodingQuality},
             Transcoding::TranscodeFailureReason,
         },
         Storage::{CreationCollisionOption, StorageFile, StorageFolder},
+        UI::Color,
     };
 
     const TICKS: f64 = 10_000_000.0;
@@ -59,7 +59,7 @@ mod here {
         let plan = plan(film, &sources)?;
         let render = || -> Win<_> {
             let composition = MediaComposition::new()?;
-            let mut sound = false;
+            let (mut sound, mut at, layer) = (false, 0.0, MediaOverlayLayer::new()?);
             for piece in &plan.pieces {
                 let (file, source) = &seen[piece.source];
                 let clip = match source.long {
@@ -78,13 +78,23 @@ mod here {
                 if !film.whole {
                     let (x, y, wide, high) = middle(source, plan.wide, plan.high);
                     if (wide, high) != (source.wide, source.high) {
-                        let cut = VideoTransformEffectDefinition::new()?;
-                        cut.SetCropRectangle(Rect { X: x as f32, Y: y as f32, Width: wide as f32, Height: high as f32 })?;
-                        cut.SetOutputSize(Size { Width: plan.wide as f32, Height: plan.high as f32 })?;
-                        clip.VideoEffectDefinitions()?.Append(&cut)?;
+                        // It lies over a plain ground, larger than the frame, so what sticks out is cut. Windows' own crop effect fails on a machine without video hardware for it (0xC00DA7FC, seen 29 Dec 2026).
+                        let grow = plan.wide as f32 / wide as f32;
+                        let put = Rect { X: -(x as f32) * grow, Y: -(y as f32) * grow, Width: source.wide as f32 * grow, Height: source.high as f32 * grow };
+                        let over = MediaOverlay::CreateWithPositionAndOpacity(&clip, put, 1.0)?;
+                        over.SetDelay(span(at))?;
+                        over.SetAudioEnabled(!film.quiet)?;
+                        layer.Overlays()?.Append(&over)?;
+                        composition.Clips()?.Append(&MediaClip::CreateFromColor(Color { A: 255, R: 0, G: 0, B: 0 }, span(piece.until - piece.from))?)?;
+                        at += piece.until - piece.from;
+                        continue;
                     }
                 }
                 composition.Clips()?.Append(&clip)?;
+                at += piece.until - piece.from;
+            }
+            if layer.Overlays()?.Size()? > 0 {
+                composition.OverlayLayers()?.Append(&layer)?;
             }
             let profile = MediaEncodingProfile::CreateMp4(VideoEncodingQuality::HD1080p)?;
             let video = profile.Video()?;
