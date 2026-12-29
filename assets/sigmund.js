@@ -303,7 +303,7 @@
   // "Clear this chat" (owner 23 Dec 2026: "Sigmund should know to erase the chat") isn't a question: nothing is sent and none of the
   // day's questions is used. The whole message has to be the ask, and one tap erases. His notes have their own buttons.
   const CLEAR_ASK = new RegExp("^(?:(?:ok|okay|hey|please|sigmund|can|could|you|puoi|peux|tu|puedes|per favore|s il te plait|por favor) )*(?:"
-    + "(?:clear|erase|delete|wipe|reset|empty|remove)(?: (?:out|this|the|my|our|all|whole|entire|of))* (?:chats?|conversations?)(?: (?:history|log|messages))?"
+    + "(?:clear|erase|delete|wipe|reset|empty|remove)(?: (?:out|this|the|my|our|all|whole|entire|of))* (?:chats?(?: ?box)?|conversations?)(?: (?:history|log|messages))?"
     + "|(?:cancella|cancellare|elimina|eliminare|svuota|svuotare|pulisci|azzera)(?: (?:questa|la|mia|nostra|tutta))* (?:chat|conversazione)"
     + "|(?:efface|effacer|supprime|supprimer|vide|vider)(?: (?:cette|ce|la|le|ma|mon|notre|toute|tout))* (?:chat|conversation|discussion)"
     + "|(?:borra|borrar|elimina|eliminar|limpia|limpiar|vacia|vaciar)(?: (?:este|esta|el|la|mi|nuestro|nuestra|todo|toda))* (?:chat|conversacion)"
