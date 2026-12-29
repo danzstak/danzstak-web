@@ -1,0 +1,9 @@
+[package]
+name = "tryfilm"
+version = "0.0.1"
+edition = "2021"
+[workspace]
+[dependencies]
+sigmund-link = { path = "../apps/sigmund-server/link" }
+windows-future = "0.3.2"
+windows = { version = "0.62.2", features = ["Foundation", "Foundation_Collections", "Media_Core", "Media_Editing", "Media_Effects", "Media_MediaProperties", "Media_Transcoding", "Storage", "Storage_FileProperties", "Storage_Search", "Storage_Streams", "UI"] }
