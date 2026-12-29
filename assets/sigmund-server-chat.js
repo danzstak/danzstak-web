@@ -5,6 +5,14 @@
 (() => {
   const { t, el, button, lang } = window.sigmundServer, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, KEY = "sigmund_talk", KEEP = 30;
   const when = at => new Intl.DateTimeFormat(lang, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(at)), place = where => t({ instagram: "f_ig", both: "f_both" }[where] || "f_fb");
+  // "Clear the chatbox" (owner's phone, 28 Dec 2026: he said to type "clear this chat", and then that it didn't take): done here, at once. The same ask as in assets/sigmund.js.
+  const CLEAR_ASK = new RegExp("^(?:(?:ok|okay|hey|please|sigmund|can|could|you|puoi|peux|tu|puedes|per favore|s il te plait|por favor) )*(?:"
+    + "(?:clear|erase|delete|wipe|reset|empty|remove)(?: (?:out|this|the|my|our|all|whole|entire|of))* (?:chats?(?: ?box)?|conversations?)(?: (?:history|log|messages))?"
+    + "|(?:cancella|cancellare|elimina|eliminare|svuota|svuotare|pulisci|azzera)(?: (?:questa|la|mia|nostra|tutta))* (?:chat|conversazione)"
+    + "|(?:efface|effacer|supprime|supprimer|vide|vider)(?: (?:cette|ce|la|le|ma|mon|notre|toute|tout))* (?:chat|conversation|discussion)"
+    + "|(?:borra|borrar|elimina|eliminar|limpia|limpiar|vacia|vaciar)(?: (?:este|esta|el|la|mi|nuestro|nuestra|todo|toda))* (?:chat|conversacion)"
+    + ")(?: (?:please|now|sigmund|per favore|ora|s il te plait|maintenant|por favor|ahora))*$");
+  const plainAsk = text => String(text).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   // work(job) → { status, data }; more(): the page behind More; stop(): the red button; open(): where a Page is connected.
   // send(file, step): a file to the laptop's own Sigmund folder → { id } or { code }.
   function mount({ work, more, stop, open, send }) {
@@ -67,7 +75,10 @@
       if (!got.data.url) return say(got.data.error || t("w_fail")); press = null; paper(); say(t("p_up")); pages({ links: [{ title: t("p_read"), url: got.data.url }] });
     }
 
+    // The talk goes, on the screen and in this visit, with a post or press release nobody said Yes to. What is planned on their Page stays, and so does a file on its way.
+    function wipe() { press = null; card = null; clear(); paper(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); }
     async function heard(text, again = false) {
+      if (CLEAR_ASK.test(plainAsk(text))) return wipe();
       const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file ? { file: shot.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}), ...(put && !card ? { sent: put } : {}) };
       if (!again) say(text, true); offer(); const got = await ask(job); if (gone) return; const { status, data } = got; if (status !== 200) return say(data?.code === "THERE_STILL" ? t("o_still") : wrong(got)); if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late"));
       if (data.press) { press = { parts: data.press, page: data.page, missing: data.missing || [] }; return paper(); }

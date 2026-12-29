@@ -103,7 +103,12 @@ const fs = require("node:fs");
   assert.match(client, /Email delivered by the provider/);
   assert.match(client, /This address bounced — find a newer contact. Your credit came back./);
   assert.match(client, /reported this email; this contact is now suppressed/);
+<<<<<<< HEAD
   assert.match(page, /booking-selections\.js\?v=51/);
 assert.match(worker, /danzstak-shell-v1536/);
+=======
+  assert.match(page, /booking-selections\.js\?v=50/);
+assert.match(worker, /danzstak-shell-v1537/);
+>>>>>>> origin/claude/sigmund-clears-his-chat
   console.log("Booking provider-event checks passed: delivery state, duplicate protection, permanent-bounce and complaint suppression, bounce credit restore (once), opt-out precedence, transient-bounce handling, private keys, and SES event infrastructure.");
 })().catch(error => { console.error(error); process.exit(1); });
