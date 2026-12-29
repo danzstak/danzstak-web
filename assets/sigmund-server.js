@@ -102,5 +102,13 @@
     if (first || !now) draw(null);
   }
   (async function look2() { if (!document.hidden && !busy) await load(!now && !main.children.length); setTimeout(look2, 4000); })();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !busy) void load(); });
+  // A phone keeps this page open for days, so it would go on with an old screen (owner's phone, 28 Dec 2026: the video fell out of a post that way). Coming back to it, and
+  // now and then, it asks which screen DanzStak has, and opens that one when nothing is on the table. The talk stays.
+  const parts = page => [...page.querySelectorAll("script[src*='sigmund-server']")].map(one => one.getAttribute("src")).join(" "), mineNow = parts(document); let asked = Date.now();
+  async function newer() {
+    if (!phone || document.hidden || Date.now() - asked < 60000) return; asked = Date.now();
+    const text = await fetch(location.pathname, { cache: "no-store" }).then(got => got.ok ? got.text() : "", () => ""), theirs = text && parts(new DOMParser().parseFromString(text, "text/html"));
+    if (theirs && theirs !== mineNow && !busy && !document.hidden && (!desk || desk.idle())) location.reload(); else if (theirs && theirs !== mineNow) asked = Date.now() - 50000;
+  }
+  setInterval(newer, 15000); document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (!busy) void load(); void newer(); });
 })();

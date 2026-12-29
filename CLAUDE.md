@@ -1235,6 +1235,7 @@ Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, tr
 
 ### Builder log (newest first)
 
+- **28 Dec 2026, Sigmund's chat from the owner's phone:** "stop that post" takes the planned post off Facebook and says so only then (`off` in `sigmund-bench.mjs`); the video fills the card; an open phone page fetches the newest screen by itself; the owner's two accounts get 1000 questions a day, the money cap stays. Shell 1533. Waits for his OK on four new lines and his go-live yes.
 - **28 Dec 2026, press releases from Sigmund's chat (owner: "Press releases first", "Then distributed from the signal", "From the users computer"):** written in the chat, laid out as a PDF by the band's own laptop, on The Signal after their tap and only with the wire's parts. Spec 97 also plans the band's mailroom and fan list on the laptop. Needs an Auth API deploy, app 0.7.0 and the owner's yes to the words.
 
 - **28 Dec 2026, he opens their music services (owner: "I will also open my tunecore and SoundCloud and others"):** eleven more pages on the set list, TuneCore and SoundCloud first, in app 0.7.0; an older app shows the address on the phone. The owner's "should record or watch what is filled out" is planned in spec 96 part 3, not built. Needs an Auth API deploy and the 0.7.0 installer.

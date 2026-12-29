@@ -55,7 +55,7 @@ import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from 
 // SIGMUND-DOCS part 1 (sigmund-docs.mjs): with `docs` and its connector on, the member attaches up to 3 files to a
 // question (POST /sigmund/upload signs them; /sigmund/chat reads them with the question).
 
-export const SIGMUND_DAILY_ASKS = 30;
+export const SIGMUND_DAILY_ASKS = 30, SIGMUND_HOUSE_ASKS = 1000; // the owner's own two accounts (28 Dec 2026: he ran out in the middle of a post): the day's money cap still holds
 // A free account's questions (owner 27 Dec 2026: "fee account give users 20 questions a month"). On with this update
 // (owner, same day: "With the next update"). The accounts that are never charged keep the daily number; a gift adds to it.
 export const SIGMUND_FREE_MONTH = Object.freeze({ asks: 20, on: true });
@@ -644,7 +644,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, roomy = () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -655,7 +655,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // Whose count: a free account's month, once that is on; the day for the accounts that pay or are never charged. If the plan can't be read, the day.
   async function allowance(userId) {
     const monthly = freeMonth?.on === true && !await Promise.resolve(onPlan(userId)).catch(() => true), at = day();
-    return monthly ? { cap: freeMonth.asks, monthly, used: SIGMUND_KEYS.usage(at.slice(0, 7)), ttl: { N: String(Math.floor(clock() / 1000) + 40 * 86400) } } : { cap: dailyAsks, monthly, used: SIGMUND_KEYS.usage(at), ttl: ttl() };
+    return monthly ? { cap: freeMonth.asks, monthly, used: SIGMUND_KEYS.usage(at.slice(0, 7)), ttl: { N: String(Math.floor(clock() / 1000) + 40 * 86400) } } : { cap: await Promise.resolve(roomy(userId)).catch(() => false) ? Math.max(dailyAsks, SIGMUND_HOUSE_ASKS) : dailyAsks, monthly, used: SIGMUND_KEYS.usage(at), ttl: ttl() };
   }
   const row = async (userId, slot) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, slot), ConsistentRead: true }))).Item || {};
   // The browser extension in the Chrome Web Store: told once to a new member (sigmund-store.mjs). An answer given is never overwritten by "phone".
@@ -834,7 +834,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   // One message read. His test (sigmund-turn-test.mjs) comes in here too, with nobody's account.
   async function readTurn(ask, said, language, ai, charge, counted = async () => {}) {
-    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`, `The press release on the table: ${cleanNow(ask.press).slice(0, 200) || "(none)"}`].join("\n"), { talk, said: talked } = talkOf(ask.talk), moment = clock(); const inside = ask.picture !== true && Array.isArray(ask.folder) ? ask.folder.map(String).slice(0, 60) : null;
+    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`, `Already planned from this talk, waiting to go up: ${cleanNow(ask.sent).slice(0, 300) || "(none)"}`, `The press release on the table: ${cleanNow(ask.press).slice(0, 200) || "(none)"}`].join("\n"), { talk, said: talked } = talkOf(ask.talk), moment = clock(); const inside = ask.picture !== true && Array.isArray(ask.folder) ? ask.folder.map(String).slice(0, 60) : null;
     const folder = ask.picture === true ? "" : `<folder>\n${inside ? inside.map(fence).join("\n") || "(no picture or video in it)" : "You can't see into it yet: the Sigmund app on their laptop is an older one. The new app, 0.5.0, lets you."}\n</folder>\n`;
     const result = await ai.complete({ purpose: "write", system: turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n${folder}<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
     await charge(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone, had: String(ask.at || ""), post: ask.post, folder: inside, talked }); if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();

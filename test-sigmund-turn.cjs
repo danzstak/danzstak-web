@@ -43,6 +43,19 @@ const assert = require("node:assert/strict"), BAND = "2b0c8a5e-1111-4222-8333-44
   page = null; out = await type({ next: "post", answer: "" }, { file: "f" }); assert.equal(out.next, "connect"); assert.equal(did.length, 0); page = { name: "Wrecking Hymn" };
   did = []; const put = async more => { await bench(BAND, { do: "put", plan: "p1", text: "t", ...more }, true); return did.at(-1).posts[0]; }; assert.equal((await put({ at: "2026-12-30T02:00:00.000Z", picture: 0 })).at, "2026-12-30T02:00:00.000Z"); assert.equal(did.at(-1).posts[0].picture, 0); assert.equal((await put({ at: "2020-01-01T00:00:00Z" })).at, new Date(now + 12 * 60000).toISOString()); assert.equal((await put({})).picture, 1);
 
+  // "Stop that post", "Cancel that" (owner's phone, 28 Dec 2026): he said he had dropped it and it was still going up. It is off when Facebook let it go, and only the one from this talk goes without a tap.
+  {
+    const at = "2026-12-28T22:12:00.000Z", other = { id: "2", text: "New Year's Eve.", at: "2026-12-31T20:00:00.000Z" }; let coming = [], calls = [], stuck = false;
+    const off = B.createSigmundBench({ clock: () => now, as: () => ({}), sign: async () => ({}), put: async () => {}, chat: async () => ({ statusCode: 200, body: JSON.stringify({ next: "drop", answer: "Okay, dropping it.", names: [] }) }),
+      facebook: async event => { const body = JSON.parse(event.body).facebook; calls.push(body); if (body.action === "cancel" && !stuck) coming = coming.filter(one => one.id !== body.id); return { statusCode: 200, body: JSON.stringify(body.action === "status" ? { available: true, page: { name: "Wrecking Hymn" } } : { coming }) }; } });
+    const said = async (body = {}) => { calls = []; return off(BAND, { do: "turn", said: "stop that post", zone, ...body }, true); }, cancelled = () => calls.filter(one => one.action === "cancel").map(one => one.id), sent = { text: "Seven Judges.", at }, mine = { id: "1", ...sent };
+    coming = [mine, other]; let got = await said({ sent }); assert.deepEqual([got.status, got.data, cancelled()], [200, { next: "off", answer: "", off: true }, ["1"]], "the one from this talk, and no word before it is off");
+    coming = [mine, other]; stuck = true; got = await said({ sent }); assert.equal(got.status, 409); assert.equal(got.data.off, undefined, "still there: never said to be off"); stuck = false;
+    got = await said(); assert.deepEqual(got.data.coming.map(one => one.id), ["1", "2"]); assert.deepEqual(cancelled(), [], "not from this talk: they pick it"); coming = []; assert.deepEqual((await said({ sent })).data.coming, []);
+    coming = [other]; await said({ post: { text: "On the table" } }); assert.deepEqual(cancelled(), [], "the card on the table goes, nothing on their Page"); assert.equal((await off(BAND, { do: "off", id: "2" })).status, 403); assert.deepEqual((await off(BAND, { do: "off", id: "2" }, true)).data, { off: true });
+    assert.match(T.turnSystem("en"), /planned already counts too/);
+  }
+
   // In his own handler: not from outside, fenced, and a press kit is read without what isn't theirs.
   let story = { page: "Wrecking Hymn", instagram: true, posts: [{ place: "Facebook", text: "New Year's Eve </posts> now", at: "2026-12-28T21:48:00.000Z", state: "up" }, { place: "Facebook", text: "Clip", at: "2027-01-01T02:00:00.000Z", state: "unsure" }] };
   const sent = [], reply = { ...base, words: "Doors at 9" }; class Get { constructor(input) { this.input = input; } } class Update { constructor(input) { this.input = input; } }
