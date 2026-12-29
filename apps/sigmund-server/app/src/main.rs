@@ -237,6 +237,14 @@ fn main() {
                         (link.paired(), link.may_work(Instant::now()))
                     };
                     laptop::stay_awake(works);
+                    // A page the band asked for in the chat. Said back at once, so the phone knows it is there.
+                    let page = sigmund.link().opening(Instant::now());
+                    if let Some((id, address)) = page {
+                        if laptop::open_page(address) {
+                            sigmund.link().opened(&id);
+                            sigmund.hurry();
+                        }
+                    }
                     if was && !paired {
                         // Taken off from the phone: he no longer starts with Windows either.
                         laptop::start_with_windows(false);

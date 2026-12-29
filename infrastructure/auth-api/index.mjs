@@ -76,6 +76,7 @@ import { CALLS_KEY, callsForMembers, gigsForAnyone } from "./sigmund-gigs.mjs";
 import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createBand } from "./sigmund-band.mjs";
+import { createSigmundOpens } from "./sigmund-opens.mjs";
 import { ROYALTY_KEY } from "./royalty-sheet.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { isHouseAccount } from "./house-accounts.mjs";
@@ -1056,7 +1057,9 @@ const sigmundFiles = createSigmundFiles({
     keyOf: async (userId, id) => `users/${await mediaOwnerPrefixForUser(userId)}/laptop/sigmund/${id}`, drop: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
     head: async key => { try { return { size: Number((await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key }))).ContentLength || 0) }; } catch (error) { if (["NotFound", "NoSuchKey"].includes(error?.name)) return null; throw error; } }
   });
+const sigmundOpens = createSigmundOpens({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
 const sigmundMachine = createSigmundMachine({
+  opens: sigmundOpens,
   store: machineStore, setup: machineSetup,
   // Once for each time it goes quiet: the notice's own id holds the last moment it was heard.
   quiet: (userId, seenAt) => surroundings().todo("laptop_quiet", `${userId}#${seenAt}`, "ops.html#sigmund"),
@@ -1075,7 +1078,7 @@ const sigmundFlyers = createSigmundFlyers({
 });
 const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
 const sigmundBench = createSigmundBench({
-  flyers: sigmundFlyers, notOurs, shelf: sigmundFiles,
+  flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens,
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });

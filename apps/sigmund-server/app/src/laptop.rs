@@ -224,14 +224,24 @@ impl Disk for File {
     }
 }
 
-/// DanzStak in the person's own browser, on the one page where they connect their Facebook Page. No other address can be opened from here.
+/// DanzStak in the person's own browser, on the one page where they connect their Facebook Page.
 pub fn open_danzstak() {
+    open_page("https://danzstak.com/facebook-page.html");
+}
+
+/// One page in the person's own browser. Only an address written in this app gets here (sigmund_link::page). True when Windows took it.
+pub fn open_page(address: &'static str) -> bool {
     #[cfg(windows)]
     {
         let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let (open, page) = (wide("open"), wide("https://danzstak.com/facebook-page.html"));
+        let (open, page) = (wide("open"), wide(address));
         // Both texts end in a zero and outlive the call.
-        unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), page.as_ptr(), std::ptr::null(), std::ptr::null(), windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) };
+        unsafe { windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), page.as_ptr(), std::ptr::null(), std::ptr::null(), windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL) as isize > 32 }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = address;
+        false
     }
 }
 

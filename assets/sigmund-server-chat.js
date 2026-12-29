@@ -62,8 +62,16 @@
       if (data.next === "time" && post) { post = { ...post, ...(data.at ? { at: data.at } : {}), ...(data.where ? { where: data.where } : {}) }; return show({ ...post, missing: data.missing || "" }); }
       if (data.next === "drop") { if (post) clear(); card = null; return; }
       if (data.next === "week") { const cards = (data.cards || []).filter(one => one.who === "sigmund" && !one.past && ["open", "ready"].includes(one.state)); if (!cards.length) return say(data.answer ? "" : t("w_many")); say(cards.map(one => `${when(one.at)}: ${one.topic}`).join("\n")); card = cards[0]; say(t("w_shot", { topic: card.topic })); return; }
+      if (data.next === "open") return void opening(data);
       if (data.next === "talk") pages(data);
       if (data.next === "talk" && post) draw(); // the post stays the last thing they see
+    }
+    // A page in the laptop's browser. It says "open" only once the laptop said so; otherwise the address is here to tap.
+    async function opening({ opening: id, page }) {
+      const { name, url, theirs } = page, here = word => { say(t(word, { name })); pages({ links: [{ title: name, url }] }); if (post) draw(); }; if (!id) return here("c_newapp");
+      say(t("c_opening", { name }), false, false); const from = Date.now(); let state = "coming";
+      while (!gone && state === "coming" && Date.now() - from < 60000) { await new Promise(done => setTimeout(done, 2000)); const got = await work({ do: "opened", id, language: lang }).catch(() => null); if (got?.status === 200) state = got.data.state; }
+      if (gone) return; if (state !== "open") return here("c_shut"); say(t("c_open", { name })); if (theirs) say(t("c_yours")); if (post) draw();
     }
     // One from the laptop's Sigmund folder. The laptop sends it at its next call; until it is here there is no Yes to press.
     async function come({ id, name }) {

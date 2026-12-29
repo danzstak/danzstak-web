@@ -2,10 +2,11 @@
 // of posts, the same one the member has on DanzStak (post-week.mjs), and a talk with him. Nothing else: no other Facebook action has a way in from a laptop.
 //   POST /machine/work { do: show | set | next | who | write | picture | yes | back | made | skip | page | photo | say, ... }  (sigmund-machine.mjs lets it in)
 // Every rule of the week stays where it is: a photo first, one Yes for one post, Stop, the right Page. This only passes it on for the laptop's own band.
+import { PAGES } from "./sigmund-opens.mjs";
 import { POST_MOST, isPicture } from "./sigmund-files.mjs";
 import { HIDDEN, hideSecrets } from "./sigmund-safety.mjs";
-export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip"]);
-export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show", "clip"]); // may be asked while he is stopped or closed
+export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip", "opened"]);
+export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show", "clip", "opened"]); // may be asked while he is stopped or closed
 export const DOES = Object.freeze({ write: "wrote", yes: "posted", back: "took_back", put: "posted", drawn: "flyer" }), PHOTO_MOST = 3 * 1024 * 1024;
 const GIVEN = ["id", "text", "at", "facts", "credit", "file", "keep", "wordsOnly", "change", "said", "who", "point", "zone"];
 
@@ -17,7 +18,7 @@ export function pagesOf(data) {
 }
 
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
-export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
+export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
   return async function work(userId, body, here = false) { // here: signed in on DanzStak itself, not a laptop's key
     const language = String(body.language || "en").slice(0, 2), ask = data => ({ ...as(userId), body: JSON.stringify({ ...data, language }) });
@@ -30,6 +31,7 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     }
     // Has the file from the Sigmund folder come? The phone asks until it has.
     if (body.do === "clip") return !here ? { status: 403, data: { code: "THERE" } } : { status: 200, data: shelf ? await shelf.clipState(userId, body.id) : { state: "gone" } };
+    if (body.do === "opened") return !here ? { status: 403, data: { code: "THERE" } } : { status: 200, data: { state: opens ? await opens.state(userId, String(body.id || "")) : "gone" } };
     // One door for what they type (sigmund-turn.mjs): he reads it, then the job that was already there does it. A post comes back to be looked at; only put, after their Yes, sends it. Phone only.
     if (body.do === "turn") {
       if (!here) return { status: 403, data: { code: "THERE" } }; const said = hideSecrets(body.said), secret = HIDDEN.test(said) ? { secret: true } : {}, file = String(body.file || ""), post = body.post && typeof body.post === "object" ? body.post : null, now = String(post?.text || "").slice(0, 1500);
@@ -39,6 +41,8 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       if (turn.worried) return work(userId, { do: "say", question: said, zone: body.zone, language, worried: true }, here).then(({ status: code, data }) => ({ status: code, data: { next, worried: true, ...data } }));
       if (turn.names?.length && notOurs) await notOurs.add(userId, turn.names);
       if (next === "talk") return work(userId, { do: "say", question: said, zone: body.zone, language, table: { post: now, card: String(body.card || ""), picture: Boolean(file), talk, ...(folder ? { folder } : {}), ...(file ? { file } : {}) } }, here).then(({ status: code, data }) => ({ status: code, data: { next, ...data } }));
+      // A page in the laptop's own browser, by its short name. The phone gets the address too, for when the laptop is off or has an older app.
+      if (next === "open") { const { name, url, theirs = false } = PAGES[turn.page], page = { name, url, theirs }, able = Boolean(opens) && await opens.ready(userId); return { status: 200, data: { next, answer: "", ...secret, page, ...(able ? { opening: await opens.ask(userId, turn.page) } : { app: true }) } }; }
       if (next === "drop") { if (!body.id) return { status: 200, data: { next, answer } }; const gone = await work(userId, { do: "skip", id: body.id, language }, here); return { status: gone.status, data: { next, answer, ...gone.data } }; }
       if (next === "time") return { status: 200, data: post ? { next, answer, ...secret, at: turn.at || (turn.late ? String(post.at || "") : ""), where: turn.where || post.where || "", ...(["instagram", "both"].includes(turn.where || post.where) && !state.page?.instagram ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer } };
       if (next === "week") { if (!page) return { status: 200, data: { next: "connect", answer } }; const laid = await work(userId, { do: "set", said, who: "sigmund", point: "", zone: body.zone, language }, here); return laid.status === 400 ? { status: 200, data: { next: "week", answer } } : { status: laid.status, data: { ...laid.data, next, answer } }; }

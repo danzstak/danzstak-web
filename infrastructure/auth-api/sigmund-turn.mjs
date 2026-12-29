@@ -3,16 +3,18 @@
 //   POST /sigmund/chat { turn: { said, page, post, card, picture, talk, zone }, language } -> { next, answer, words, at, where, names }
 // Nothing goes out from here: a post is only ever shown, and its Yes stays a tap.
 import { cleanNow } from "./sigmund-page.mjs";
+import { PAGES, isPage } from "./sigmund-opens.mjs";
 import { momentOf } from "./sigmund-posts.mjs";
 
-export const NEXT = Object.freeze(["post", "change", "time", "drop", "week", "yes", "ask", "talk"]), SAID_MOST = 1500, NAMES_MOST = 60;
+export const NEXT = Object.freeze(["post", "change", "time", "drop", "week", "yes", "ask", "talk", "open"]), SAID_MOST = 1500, NAMES_MOST = 60;
 const text = { type: "string" }, LANGUAGES = { en: "English", it: "Italian", fr: "French", es: "Spanish" }, PLACES = ["facebook", "instagram", "both"];
-export const TURN_SCHEMA = { type: "object", additionalProperties: false, required: ["next", "answer", "words", "date", "time", "where", "notOurs", "worried", "same", "file"], properties: { next: { type: "string", enum: [...NEXT] }, answer: text, words: text, date: text, time: text, where: { type: "string", enum: ["", ...PLACES] }, notOurs: { type: "array", items: text }, worried: { type: "boolean" }, same: { type: "boolean" }, file: text } };
+export const TURN_SCHEMA = { type: "object", additionalProperties: false, required: ["next", "answer", "words", "date", "time", "where", "notOurs", "worried", "same", "file", "page"], properties: { next: { type: "string", enum: [...NEXT] }, answer: text, words: text, date: text, time: text, where: { type: "string", enum: ["", ...PLACES] }, notOurs: { type: "array", items: text }, worried: { type: "boolean" }, same: { type: "boolean" }, file: text, page: { type: "string", enum: ["", ...Object.keys(PAGES)] } } };
 
 export const turnSystem = language => [
   "First of all, worried: true when they sound in danger, hopeless, or done with everything and not just with this post (\"im done with everything\", \"whats the point of any of it\"), also when you can't tell. Then next is talk and nothing on the table changes. A joke about dying laughing, or being sick of one post, is not that.",
   "You are Sigmund, a band's publicist, in a chat with the band. <said> is what they just typed. <table> is what lies between you: their Page, a picture they sent, the post or the planned post you showed them. Work out what they want and pick the one next step.",
   "post: they want something put up. One post, never a week. change: they want the words of the post on the table different. Not liking them (\"nah too cheesy\", \"boring\", \"try again\") is change too: a new version comes at once, no question first. time: only its day, hour or place changes. drop: they don't want that post or planned post at all: the show is off, \"leave it\", \"forget it\". Never because of its words. week: they ask for several posts or a plan. ask: they want one of these and you can't do it without one thing from them. yes: a post is on the table and they only agree to it (\"yeah\", \"go\", \"send it\"); that is not the Yes itself, they tap that. talk: anything else, a question about the post too, a question, a hello, a complaint, news.",
+  `open: they want a site or a form opened, or want to start on one now ("open the USPTO", "start my trademark application", "take me to BMI"), and it is one of these: ${Object.entries(PAGES).map(([page, one]) => `${page} (${one.name})`).join(", ")}. Then page is its short name, and it opens in the browser on their laptop. A trademark application is uspto-apply; looking up a name is uspto-search. A question about one ("what is BMI", "am I with ASCAP") is talk. Several at once: ask which one first. One that isn't on the list is talk. Otherwise page is empty. For open, answer is empty.`,
   "Two things in one line: neither gets lost. New words and a new time is change, with date and time filled in; the same for a new post. When they say this or it, there is no picture, no words for it and nothing on the table: ask for the picture or the words. When a show is off, drop it and ask in answer whether other posts for that show should go too.",
   "words: when they gave the words for the post, exactly those words, copied letter for letter from <said>, without the part that is an order to you. Empty when they gave none, or only told you what it is about.",
   "date is YYYY-MM-DD and time HH:MM on their own clock, from <when>, only when they said when it goes up. The day of the show itself is not that. A day without an hour is enough: fill in date, leave time empty and don't ask for the hour. Otherwise both are empty, which means now. where: only when they named a place.",
@@ -28,7 +30,7 @@ export const turnSystem = language => [
 
 const flat = value => String(value ?? "").normalize("NFKC").replace(/\s+/g, " ").trim(), low = value => flat(value).toLowerCase();
 // The band's own words go up as they are or not at all: what he copied wrong is left out, and the post is written instead.
-export const CARE = Object.freeze({ next: "talk", worried: true, answer: "", words: "", at: "", late: false, where: "", names: [], file: "" });
+export const CARE = Object.freeze({ next: "talk", worried: true, answer: "", words: "", at: "", late: false, where: "", names: [], file: "", page: "" });
 // The day and the hour on their clock. A day without an hour keeps the hour the post had, or six in the evening; an hour without a day is the next time the clock says it.
 const DAY = 86400000, dayOf = (at, zone) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at)), hourOf = (at, zone) => new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(new Date(at));
 function whenOf(raw, { now, zone, had }) {
@@ -41,9 +43,10 @@ export function checkTurn(raw, { said, table = "", act = "", now, zone, had = ""
   const seen = `${low(said)} ${low(table)}`, own = low(act), names = [...new Set((Array.isArray(raw.notOurs) ? raw.notOurs : []).map(flat).filter(name => name.length > 2 && name.length <= NAMES_MOST && seen.includes(low(name)) && !(own && own.includes(low(name)))))].slice(0, 10);
   const answer = cleanNow(raw.answer).replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 400); if (raw.next === "ask" && !answer) return null;
   if (raw.next === "yes") return { ...CARE, worried: false, next: "yes" }; // never "it's up": the page says where to tap
+  if (raw.next === "open") return { ...CARE, worried: false, next: isPage(raw.page) ? "open" : "talk", page: isPage(raw.page) ? raw.page : "" };
   // The post on the table moves, it isn't written again: read by the real model as "post" once and as "time" once, 28 Dec 2026.
   const moves = raw.same === true && !words && ["post", "change"].includes(raw.next) && Boolean(flat(post)) && Boolean(when.at || when.late || PLACES.includes(raw.where));
-  return { next: moves ? "time" : raw.next, answer, words, at: when.at > now ? new Date(when.at).toISOString() : "", late: Boolean(when.late), where: PLACES.includes(raw.where) ? raw.where : "", names, file: raw.next === "post" && folder?.includes(raw.file) ? raw.file : "" };
+  return { next: moves ? "time" : raw.next, answer, words, at: when.at > now ? new Date(when.at).toISOString() : "", late: Boolean(when.late), where: PLACES.includes(raw.where) ? raw.where : "", names, file: raw.next === "post" && folder?.includes(raw.file) ? raw.file : "", page: "" };
 }
 
 // What isn't theirs never comes back: every sentence of a press kit that names it is left out before he reads it.
