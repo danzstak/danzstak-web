@@ -625,7 +625,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       followUpSource = (await db.send(new GetItemCommand({ TableName: tableName, Key: sendKey(userId, followUpTo), ConsistentRead: true }))).Item;
       const pitchSentAt = followUpSource?.sentAt?.S || followUpSource?.providerAcceptedAt?.S || followUpSource?.createdAt?.S || "", due = followUpDate(String(venue.booking?.followUp || ""), pitchSentAt), today = new Date(preflightMs).toISOString().slice(0, 10);
       if (!followUpSource || followUpSource.venueKey?.S !== venueKey || followUpSource.recipient?.S !== to) return response(409, { error: "This follow-up does not match the saved venue thread." }, headers);
-      if (!due || due > today || !followUpEligible(pitchSentAt, preflightMs)) return response(409, { error: "This follow-up is not due yet. Give the venue 5 days to answer the first pitch." }, headers);
+      if (!due || due > today || !followUpEligible(pitchSentAt, preflightMs)) return response(409, { error: "This follow-up is not due yet. Give the venue 10 days to answer the first pitch." }, headers);
       if (followUpSource.repliedAt?.S) return response(409, { error: "This venue already replied. Continue the existing thread instead of sending a follow-up." }, headers);
       if (followUpSource.followUpSendId?.S) return response(409, { error: "The one allowed follow-up has already been prepared or sent." }, headers);
       if (!["sent", "delivered"].includes(followUpSource.status?.S || "")) return response(409, { error: "Only a successfully submitted booking pitch can be followed up." }, headers);

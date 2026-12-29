@@ -54,14 +54,14 @@ const fs = require('node:fs');
   assert.equal(venue.booking.pipeline.threadId, 'initialpitch0000001', 'the thread is the initial pitch, not the follow-up');
   assert.equal(venue.booking.pipeline.stage, 'replied');
 
-  // Follow-up: only after 5 days, never earlier than that even if the artist typed an earlier date.
-  assert.equal(server.followUpDate('', '2026-11-01T10:00:00.000Z'), '2026-11-06');
-  assert.equal(server.followUpDate('2026-11-02', '2026-11-01T10:00:00.000Z'), '2026-11-06');
+  // Follow-up: only after 10 days, never earlier than that even if the artist typed an earlier date.
+  assert.equal(server.followUpDate('', '2026-11-01T10:00:00.000Z'), '2026-11-11');
+  assert.equal(server.followUpDate('2026-11-02', '2026-11-01T10:00:00.000Z'), '2026-11-11');
   assert.equal(server.followUpDate('2026-11-20', '2026-11-01T10:00:00.000Z'), '2026-11-20');
   assert.equal(server.followUpDate('2026-11-20', ''), '2026-11-20');
   const sentAt = '2026-11-01T10:00:00.000Z', day = 86400000;
-  assert.ok(!server.followUpEligible(sentAt, Date.parse(sentAt) + 5 * day - 1));
-  assert.ok(server.followUpEligible(sentAt, Date.parse(sentAt) + 5 * day));
+  assert.ok(!server.followUpEligible(sentAt, Date.parse(sentAt) + 10 * day - 1));
+  assert.ok(server.followUpEligible(sentAt, Date.parse(sentAt) + 10 * day));
   assert.ok(!server.followUpEligible('', Date.now()));
 
   // EPK gate: name, photo, bio, music link, live video or photo, contact, and published.
@@ -82,7 +82,7 @@ const fs = require('node:fs');
 
   // Nothing auto-sends: the follow-up only sends from the artist's click, with an editable draft.
   const client = fs.readFileSync('assets/booking-selections.js', 'utf8');
-  assert.match(client, /Follow up\? No reply in 5 days/);
+  assert.match(client, /Follow up\? No reply in 10 days/);
   assert.match(client, /followDraft\.value\.trim\(\)[\s\S]*followButton\.addEventListener|followButton\.addEventListener\("click"[\s\S]*followDraft\.value\.trim\(\)/, 'the follow-up sends the edited draft');
   const followUpSends = client.match(/followUpTo:initialPitch\.id/g) || [];
   assert.equal(followUpSends.length, 1, 'exactly one follow-up send path');

@@ -25,7 +25,7 @@ export const NEXT_STAGES = {
   passed: ["passed"],
   no_reply: ["no_reply", "replied", "passed"]
 };
-export const FOLLOW_UP_DAYS = 5;
+export const FOLLOW_UP_DAYS = 10; // owner 28 Dec 2026: "10 days"
 const DAY_MS = 86400000;
 const PITCH_STATUSES = new Set(["provider_accepted", "sent", "delivered", "replied"]);
 
@@ -74,7 +74,7 @@ export function floorStatus(status, events) {
   return status;
 }
 
-// The follow-up date is never earlier than 5 days after the pitch.
+// The follow-up date is never earlier than 10 days after the pitch.
 export function followUpDate(saved, pitchedAt) {
   if (!pitchedAt) return saved || "";
   const earliest = addDays(pitchedAt, FOLLOW_UP_DAYS);
