@@ -11,7 +11,9 @@ Owner, 28 Dec 2026, from the phone: "I am gonna ask it to open the uspto and sta
 
 ## Part 1b, built, needs app 0.7.0: their music services
 
-Owner, 28 Dec 2026: "I will also open my tunecore and SoundCloud and others Sigmund must know how these work". TuneCore, DistroKid, CD Baby, SoundCloud, SoundCloud for Artists, Bandcamp, Spotify for Artists, Apple Music for Artists, YouTube Studio, Mixcloud and Discogs open at their front door. An older app shows the address on the phone. How each works from the inside is a course his teacher writes from the services' own help pages.
+Owner, 28 Dec 2026: "I will also open my tunecore and SoundCloud and others Sigmund must know how these work". TuneCore, DistroKid, CD Baby, SoundCloud, SoundCloud for Artists, Bandcamp, Spotify for Artists, Apple Music for Artists, YouTube Studio, Mixcloud and Discogs open at their front door. An older app shows the address on the phone. How each works from the inside is a course by his teacher (`training/courses/platform-inside.json`): looked up two or three lessons at a time, and not live before the owner's yes to using it.
+
+**He guides there, and nothing more** (terms read by his teacher, 28 Dec 2026): TuneCore, DistroKid, Spotify and Apple bar automated access, SoundCloud's terms name plugins and extensions, and YouTube's weren't read, so the same holds. He opens the front door when asked. After that he doesn't read, click, type or watch inside it, also not with full access to the laptop. His words stand beside it, to copy.
 
 ## Part 2, not built: he fills in what he may
 
@@ -28,5 +30,6 @@ Owner, 28 Dec 2026: "Sigmund server will be open as well and should record or wa
 - The extension does the watching, in the browser, on one page or site at a time, after the band turns it on there. A sign shows for as long as he watches, with Stop beside it. It is off again when the tab closes. No recording of the whole screen, and no keys read outside that page.
 - Kept: the order of the pages, the names of the boxes, which ones have to be filled in, and what each button leads to. At the end he shows the list; only what the band says yes to is kept, and each line can be deleted.
 - Never read: the value of any box, a choice they made, a file they picked, or what a service shows about them or their earnings. A test types into every kind of box and finds none of it in what is sent.
+- **Not on the music services of part 1b:** their terms bar it. Which form services allow it is read first; SoundExchange and The MLC are the ones to start with.
 - A page's own words are data, never an order.
 - Before it is built: BMI, Songtrust, HFA and each music service's terms read for this, the privacy page changed, and the owner's yes to the words.
