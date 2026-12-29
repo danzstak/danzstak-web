@@ -9,7 +9,7 @@
   // send(file, step): a file to the laptop's own Sigmund folder → { id } or { code }.
   function mount({ work, more, stop, open, send }) {
     const root = el("div", "dk dk--chat"), rail = el("div", "dk-rail"), notes = el("div", "dk-notes"), talk = el("section", "dk-talk"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), behind = el("section", "dk-behind-more");
-    let busy = false, gone = false, page = "", shot = null, post = null, card = null, shown = null, waiting = "", talked = [];
+    let busy = false, gone = false, page = "", shot = null, post = null, press = null, sheet = null, card = null, shown = null, waiting = "", talked = [];
     const halt = button(t("stop"), "dk-stop", () => stop()), other = button(t("w_more"), "dk-more", () => side(behind.hidden)); rail.append(notes, other, halt);
     lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); behind.hidden = true;
     const add = button("+", "dk-add", () => files.click()), go = el("button", "dk-go"), icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -18,7 +18,15 @@
     form.append(files, add, box, go); talk.append(lines, chips, form, el("p", "dk-ai", t("w_ai"))); root.append(rail, talk, behind);
 
     const down = () => requestAnimationFrame(() => { lines.scrollTop = lines.scrollHeight; }), keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(talked.slice(-KEEP))); } catch {} };
-    function say(text, me = false, kept = true) { if (!text) return; lines.append(el("p", me ? "is-me" : "", text)); if (kept) { talked.push({ me, text }); keep(); } while (lines.children.length > 80) lines.firstElementChild.remove(); down(); }
+    function say(text, me = false, kept = true) { if (!text) return; const line = el("p", me ? "is-me" : ""); line.append(...(me ? [text] : tappable(text))); lines.append(line); if (kept) { talked.push({ me, text }); keep(); } while (lines.children.length > 80) lines.firstElementChild.remove(); down(); }
+    // An address in what he says can be tapped. Under an answer: the pages it came from, and for a name to protect the USPTO's search and the sheet for the form.
+    const out = (word, url, kind) => { const link = el("a", kind, word); Object.assign(link, { href: url, target: "_blank", rel: "noopener noreferrer" }); return link; };
+    const tappable = text => String(text).split(/(https:\/\/[^\s]*[^\s.,;:!?)\]"'])/).map(part => /^https:\/\/\S/.test(part) ? out(part, part, "dk-link") : part).filter(Boolean);
+    function pages({ links, mark }) {
+      const row = el("div", "dk-pages"); if (mark) { const find = out(t("c_mark"), "https://tmsearch.uspto.gov/search/search-information", "dk-chip is-go"); find.addEventListener("click", () => { navigator.clipboard?.writeText(mark).catch(() => {}); }); row.append(find, out(t("c_sheet"), `https://danzstak.com/trademark.html#name=${encodeURIComponent(mark)}`, "dk-chip")); }
+      for (const one of Array.isArray(links) ? links : []) { let host = ""; try { const url = new URL(one.url); if (url.protocol !== "https:") continue; host = url.hostname.replace(/^www\./, ""); } catch { continue; } const link = out(one.title || host, one.url, "dk-chip dk-page"); if (one.title) link.append(el("small", "", host)); row.append(link); }
+      if (row.children.length) { lines.append(row); down(); }
+    }
     const offer = (...list) => { chips.replaceChildren(...list.map(([word, run, kind = ""]) => button(word, `dk-chip ${kind}`.trim(), () => { if (!busy) run(); }))); down(); };
     function side(on) { behind.hidden = !on; talk.hidden = on; other.textContent = t(on ? "back" : "w_more"); if (on) behind.replaceChildren(more()); else { behind.replaceChildren(); down(); } }
     async function ask(job) {
@@ -43,18 +51,46 @@
       if (status === 400 || status === 409 && data.code === "STOPPED") { say(wrong(got)); return; } clear(); say(t("f_unsure")); // no answer: nothing here can send it twice
     }
 
+    // A press release as it will be printed. Saving puts it on the laptop; The Signal is there only when nothing the press needs is missing, and only their tap publishes it.
+    function paper() {
+      sheet?.remove(); sheet = null; if (!press) return; sheet = el("article", "dk-card dk-press"); const acts = el("div", "dk-acts"), tap = run => () => { if (!busy) void run(); };
+      for (const { kind, text } of press.page) sheet.append(el({ title: "h2", head: "h3" }[kind] || "p", `is-${kind}`, text)); acts.append(button(t("p_save"), "dk-btn", tap(store)));
+      if (!press.missing.length) { sheet.append(el("p", "dk-small", t("p_everyone"))); acts.append(button(t("p_signal"), "dk-btn dk-btn--go", tap(publish))); } acts.append(button(t("c_leave"), "dk-btn", () => { if (!busy) { press = null; paper(); say(t("c_left")); } })); sheet.append(acts); lines.append(sheet); down();
+    }
+    async function store() {
+      const got = await ask({ do: "press-save", press: press.parts }); if (gone) return; if (got.status !== 200) return say(wrong(got)); if (got.data.app) return say(t("p_app")); say(t("p_saving"), false, false);
+      const from = Date.now(); let state = "coming"; while (!gone && state === "coming" && Date.now() - from < 60000) { await new Promise(done => setTimeout(done, 2000)); const seen = await work({ do: "press-state", id: got.data.saving, language: lang }).catch(() => null); if (seen?.status === 200) state = seen.data.state; }
+      if (!gone && state !== "gone") say(t(state === "saved" ? "p_saved" : "p_later"));
+    }
+    async function publish() {
+      const sent = press, got = await ask({ do: "press-signal", press: sent.parts }); if (gone) return; if (got.status === 0 || got.status >= 500) { press = null; paper(); return say(t("p_unsure")); } // it may be up: nothing here can put it there twice
+      if (!got.data.url) return say(got.data.error || t("w_fail")); press = null; paper(); say(t("p_up")); pages({ links: [{ title: t("p_read"), url: got.data.url }] });
+    }
+
     async function heard(text, again = false) {
-      const before = talked.slice(-6), job = { do: "turn", said: text, talk: before, ...(shot?.file ? { file: shot.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}) };
+      const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file ? { file: shot.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}) };
       if (!again) say(text, true); offer(); const got = await ask(job); if (gone) return; const { status, data } = got; if (status !== 200) return say(wrong(got)); if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late"));
+      if (data.press) { press = { parts: data.press, page: data.page, missing: data.missing || [] }; return paper(); }
+      if (data.next === "yes" && !post && press) { paper(); return say(press.missing.length ? "" : t("c_tap")); }
       if (data.next === "yes") { if (!post) return; if (post.missing) return show(post); draw(); return say(t("c_tap")); } // typing yes sends nothing: the button does
       if (data.next === "connect") { say(t("w_page")); offer([t("w_open"), open, "is-go"]); return; }
       if (data.heavy) return say(t("c_heavy", { name: data.heavy }));
       if (data.bring) return bring(data.bring, text);
       if (data.post) { const had = post?.clip, clip = data.post.clip; show({ ...data.post, ...(clip && had?.id === clip.id ? { clip: had } : {}), missing: data.missing || "" }); if (post.clip && !post.clip.url) void watch(post.clip); return; }
       if (data.next === "time" && post) { post = { ...post, ...(data.at ? { at: data.at } : {}), ...(data.where ? { where: data.where } : {}) }; return show({ ...post, missing: data.missing || "" }); }
-      if (data.next === "drop") { if (post) clear(); card = null; return; }
+      if (data.next === "drop") { if (post) clear(); else if (press) { press = null; paper(); } card = null; return; }
       if (data.next === "week") { const cards = (data.cards || []).filter(one => one.who === "sigmund" && !one.past && ["open", "ready"].includes(one.state)); if (!cards.length) return say(data.answer ? "" : t("w_many")); say(cards.map(one => `${when(one.at)}: ${one.topic}`).join("\n")); card = cards[0]; say(t("w_shot", { topic: card.topic })); return; }
+      if (data.next === "open") return void opening(data);
+      if (data.next === "talk") pages(data);
+      if (data.next === "talk" && press && !post) paper();
       if (data.next === "talk" && post) draw(); // the post stays the last thing they see
+    }
+    // A page in the laptop's browser. It says "open" only once the laptop said so; otherwise the address is here to tap.
+    async function opening({ opening: id, page }) {
+      const { name, url, theirs } = page, here = word => { say(t(word, { name })); pages({ links: [{ title: name, url }] }); if (post) draw(); }; if (!id) return here("c_newapp");
+      say(t("c_opening", { name }), false, false); const from = Date.now(); let state = "coming";
+      while (!gone && state === "coming" && Date.now() - from < 60000) { await new Promise(done => setTimeout(done, 2000)); const got = await work({ do: "opened", id, language: lang }).catch(() => null); if (got?.status === 200) state = got.data.state; }
+      if (gone) return; if (state !== "open") return here("c_shut"); say(t("c_open", { name })); if (theirs) say(t("c_yours")); if (post) draw();
     }
     // One from the laptop's Sigmund folder. The laptop sends it at its next call; until it is here there is no Yes to press.
     async function come({ id, name }) {

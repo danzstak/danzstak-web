@@ -11,10 +11,11 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { DOES, LOOKS, WORK } from "./sigmund-bench.mjs";
 import { NOTE_ROW } from "./sigmund-note-core.mjs";
+import { OPEN_ROW, PAGES } from "./sigmund-opens.mjs";
 import { createSigmundSetup } from "./sigmund-setup.mjs";
 
 const ROW = "SIGMUND#MACHINE"; // every row of the link starts with this, so one read has the whole state
-export const MACHINE_KEYS = Object.freeze({ laptop: ROW, seen: `${ROW}-SEEN`, on: `${ROW}-ON`, code: `${ROW}-CODE`, held: `${ROW}-HELD`, setup: `${ROW}-SETUP`, posts: `${ROW}-POSTS`, note: NOTE_ROW });
+export const MACHINE_KEYS = Object.freeze({ laptop: ROW, seen: `${ROW}-SEEN`, on: `${ROW}-ON`, code: `${ROW}-CODE`, held: `${ROW}-HELD`, setup: `${ROW}-SETUP`, posts: `${ROW}-POSTS`, note: NOTE_ROW, open: OPEN_ROW });
 export const DID = "SIGMUND#DID#", CODES = "sigmund-machine-code", ACTS = "sigmund-acts";
 export const CODE_MS = 10 * 60000, CHECKING_MS = 25000, OFFLINE_MS = 60000, QUIET_MS = 10 * 60000, BEAT_S = 10, LIST_MOST = 50, RETRY_MS = 30000;
 export const ACT_ACTIONS = Object.freeze(["act-hold", "act-lift"]);
@@ -53,7 +54,7 @@ export function machineState({ laptop, seen, on, held }, now) {
   return Number(seen.heard) >= Number(on?.rev || 0) ? "stopped" : "stopping";
 }
 
-export function createSigmundMachine({ store, authenticate, isOwner, isOpen, bandName, lockdownLevel, corsHeaders, allowedOrigin, audit = async () => {}, setup: flowParts = null, posts: out = null, work: bench = null, files = null, said = async () => {}, quiet = async () => {}, clock = Date.now, log = () => {} }) {
+export function createSigmundMachine({ store, authenticate, isOwner, isOpen, bandName, lockdownLevel, corsHeaders, allowedOrigin, audit = async () => {}, setup: flowParts = null, posts: out = null, work: bench = null, files = null, opens = null, press = null, said = async () => {}, quiet = async () => {}, clock = Date.now, log = () => {} }) {
   const iso = () => new Date(clock()).toISOString();
   const takes = seen => { const [major, minor] = String(seen?.version || "0.0").split(".").map(Number); return major > 0 || minor >= 4; }; // apps before 0.4.0 can't fetch a file
   const rowsOf = async userId => { const rows = Object.fromEntries((await store.list(userId, ROW)).map(row => [row.key, row])); return Object.fromEntries(Object.entries(MACHINE_KEYS).map(([name, key]) => [name, rows[key] || null])); };
@@ -137,7 +138,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     if (!now.held) for (let n = 0; n < 3; n += 1) { const { on } = await load(userId); if (on?.on || await store.swap(userId, MACHINE_KEYS.on, { on: true, by: "paired", at: iso() }, on?.rev || 0)) break; }
     return { token, band };
   }
-  async function remove(userId) { if (!await store.take(userId, MACHINE_KEYS.laptop)) return; await stop(userId, "phone"); await files?.shut(userId); await store.take(userId, MACHINE_KEYS.seen); await did(userId, "removed"); }
+  async function remove(userId) { if (!await store.take(userId, MACHINE_KEYS.laptop)) return; await stop(userId, "phone"); await files?.shut(userId); await opens?.shut(userId); await press?.shut(userId); await store.take(userId, MACHINE_KEYS.seen); await did(userId, "removed"); }
 
   async function laptopOf(event) {
     const token = String(event.headers?.authorization || event.headers?.Authorization || "").replace(/^Bearer /, ""), userId = ownerOf(token); if (!userId || !isOpen(userId)) return null;
@@ -149,14 +150,16 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     const now = body.stop === true || body.start !== undefined ? await load(userId) : before, boot = cleanBoot(body.boot);
     await store.put(userId, MACHINE_KEYS.seen, { at: iso(), version: cleanVersion(body.version), boot, heard: now.on?.rev || 0 }); if (files && Array.isArray(body.got) && body.got.length) for (let n = await files.got(userId, body.got); n > 0; n -= 1) await did(userId, "file");
     if (files) { if (Array.isArray(body.folder)) await files.folder(userId, body.folder); if (Array.isArray(body.sent) && body.sent.length) await files.came(userId, body.sent); if (Array.isArray(body.lost) && body.lost.length) await files.lost(userId, body.lost); }
+    if (opens && typeof body.opened === "string" && await opens.came(userId, body.opened)) await did(userId, "page");
+    if (press && typeof body.pressed === "string" && await press.came(userId, body.pressed)) await did(userId, "press");
     if (before.seen?.boot && boot && before.seen.boot !== boot) await did(userId, body.how === "hand" ? "opened" : "back"); // versions before 0.2.1 don't say
-    return [200, await told(userId, now, problem)];
+    return [200, await told(userId, now, problem, cleanVersion(body.version))];
   }
-  async function told(userId, now, problem) {
+  async function told(userId, now, problem, version = "") {
     const level = await lockdownLevel(), held = Boolean(now.held), on = Boolean(now.on?.on) && !held;
     // work: the only word that lets anything leave the laptop, good for one minute. Never before the band has set him up.
-    const work = on && level < 2 && Boolean(now.setup?.doneAt), coming = work && files && takes(now.seen) ? await files.waiting(userId).catch(() => []) : [], send = work && files ? await files.wanted(userId).catch(() => []) : [];
-    return { band: bandOf(now), on, held, closed: level >= 2, work, ...(coming.length ? { files: coming } : {}), ...(send.length ? { send } : {}), rev: now.on?.rev || 0, by: held ? "himself" : now.on?.by || "", at: now.held?.at || now.on?.at || "", next: on && flow && !now.setup?.seen ? 3 : BEAT_S, list: await list(userId), setup: await setupOf(userId, now), posts: await settle(userId, now), ...(problem ? { problem } : {}) };
+    const work = on && level < 2 && Boolean(now.setup?.doneAt), coming = work && files && takes(now.seen) ? await files.waiting(userId).catch(() => []) : [], send = work && files ? await files.wanted(userId).catch(() => []) : [], page = work && opens ? await opens.waiting(userId, version).catch(() => null) : null, paper = work && press ? await press.waiting(userId, version).catch(() => null) : null;
+    return { band: bandOf(now), on, held, closed: level >= 2, work, ...(coming.length ? { files: coming } : {}), ...(send.length ? { send } : {}), ...(page ? { open: page } : {}), ...(paper ? { press: paper } : {}), rev: now.on?.rev || 0, by: held ? "himself" : now.on?.by || "", at: now.held?.at || now.on?.at || "", next: on && flow && !now.setup?.seen ? 3 : BEAT_S, list: await list(userId), setup: await setupOf(userId, now), posts: await settle(userId, now), ...(problem ? { problem } : {}) };
   }
   async function laptopSetup(event, body) { const known = await laptopOf(event); if (!known) return [401, { code: "REMOVED" }]; const problem = await setUp(known.userId, body); return [200, await told(known.userId, await load(known.userId), problem)]; }
 
@@ -227,7 +230,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     const say = { none: "No laptop is linked. Next: tap Get a code on the Sigmund Server page on the phone, and type it into the Sigmund app on the laptop.", held: "Someone said this isn't the band, so all work is stopped. A person at DanzStak has to look before it starts again. Never say who said it.", offline: `The laptop is linked but doesn't answer right now${now.on?.on ? "" : ", and he is stopped"}. Next: check that it is plugged in, open and on the wifi. If it restarted, somebody has to sign in to Windows first.`, checking: "The laptop is linked and he is on, but it went quiet a moment ago. It may be restarting. Look again in a minute.", stopping: "Stop was pressed on the phone. The laptop hasn't answered yet.", stopped: "The laptop is linked and he is stopped. Next: press Start him again, on the phone or the laptop.", on: "The laptop is linked and he is on." }[state];
     const lines = ["This is this member's own Sigmund Server, read just now.", say], posts = out && await settle(userId, now).catch(() => null);
     if (posts && isStopped(now)) lines.push(posts.working ? "He is still taking their planned posts off Facebook, so don't say yet that nothing goes out." : `Nothing of his goes out: no planned post, no reminder. ${posts.held ? `${posts.held} planned posts are off and kept with their words.` : ""}${posts.left ? ` ${posts.left} planned posts on their Facebook Page aren't ones he can take off, so those still go up unless they delete them on Facebook.` : ""}`); else if (posts?.held) lines.push(`${posts.held} planned posts are still off from when he was stopped. He asks on the phone page whether to put them back.`); if (closed && state !== "held") lines.push("DanzStak is closed for a while, so nothing goes out.");
-    if (!["none", "held"].includes(state)) lines.push(done ? `Setup is done. How he works: ${setup.mode === "run" ? "Run it for me" : "Ask me first"}. His first job there is the week of posts: open him on the laptop, drop a photo on his window, answer his one question, and say yes to the post. Nothing goes out without that yes. No other job runs there yet: he writes to no club.` : `He has no jobs there yet. Setup comes first: ${Math.max(0, (setup?.step || 1) - 1)} of 9 done. The question is on the laptop and on the phone.`);
+    if (!["none", "held"].includes(state)) lines.push(done ? `Setup is done. How he works: ${setup.mode === "run" ? "Run it for me" : "Ask me first"}. His first job there is the week of posts: open him on the laptop, drop a photo on his window, answer his one question, and say yes to the post. Nothing goes out without that yes. Asked in the chat on the phone, he also opens one of these in the laptop's browser: ${Object.values(PAGES).map(page => page.name).join(", ")}. He only opens it: he fills in, signs and pays nothing there. No other job runs there yet: he writes to no club.` : `He has no jobs there yet. Setup comes first: ${Math.max(0, (setup?.step || 1) - 1)} of 9 done. The question is on the laptop and on the phone.`);
     lines.push("Stop is on the phone page and on the laptop."); return item(lines);
   }
   return { handle, desk, act, stopped, hold, lift, look, forSigmund };
