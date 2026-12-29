@@ -117,3 +117,6 @@ export function withClips(scenes, { style, seconds, lately = [], random = Math.r
 // What the writer sees of the last few, and what the next one keeps from: their songs go to the end of the list.
 export const beforeOf = (lately = []) => lately.slice(0, 3).map((one, i) => `${i ? "Before that" : "Last time"}: ${(one.words || []).join(" / ")}${one.song ? ` (song: ${one.song})` : ""}`).join("\n");
 export const songsFor = (songs, lately = []) => { const had = lately.slice(0, 3).map(one => one.song).filter(Boolean), fresh = songs.filter(song => !had.includes(titleOf(song))); return fresh.length ? fresh : songs; };
+// "2027-03-13" on a film (his teacher's test, 29 Dec 2026): a day the way people say it.
+const SPOKEN = { en: "en-US", it: "it", fr: "fr", es: "es" };
+export const spokenDates = (words, language) => String(words || "").replace(/(?<!\d)(20\d\d)-(\d\d)-(\d\d)(?!\d)/g, (found, year, month, day) => { const at = new Date(Date.UTC(+year, +month - 1, +day)); return at.getUTCMonth() !== +month - 1 || at.getUTCDate() !== +day ? found : new Intl.DateTimeFormat(SPOKEN[language] || SPOKEN.en, { timeZone: "UTC", month: "long", day: "numeric" }).format(at); });
