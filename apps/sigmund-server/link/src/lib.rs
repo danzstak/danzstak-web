@@ -5,6 +5,7 @@
 //! 2. `may_work` is the only yes. It needs an answer from DanzStak that says so and is less than a minute old. No signal, no work.
 //! 3. The key goes nowhere but the vault and the one header. It is never written to a file, a log or the window.
 
+pub mod film;
 pub mod paper;
 
 use serde::{Deserialize, Serialize};
@@ -71,6 +72,8 @@ pub struct Answer {
     pub open: Option<Page>,
     /// One press release to lay out into the Sigmund folder (docs/tasks/97-sigmund-newsletters-and-press.md): words and the name of a photo that lies there.
     pub press: Option<paper::Paper>,
+    /// One video to make or change here (docs/tasks/95-sigmund-makes-the-media.md, 3d): numbers and the names of files in the Sigmund folder.
+    pub film: Option<film::Film>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -207,12 +210,14 @@ pub struct Link {
     opened: Option<String>,
     /// The press release that is in the folder now.
     pressed: Option<String>,
+    /// The last video he was asked for: its id, its name in the folder, or why there is none.
+    filmed: Option<(String, Result<String, &'static str>)>,
 }
 
 impl Link {
     pub fn new(vault: Box<dyn Vault>, disk: Box<dyn Disk>, boot: &str, version: &str, by_windows: bool) -> Self {
         let (key, kept) = (vault.get(), disk.load());
-        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new(), sent: Vec::new(), lost: Vec::new(), folder: Value::Null, told: Value::Null, turned: String::new(), opened: None, pressed: None }
+        Link { vault, disk, key, kept, boot: boot.into(), version: version.into(), by_windows, answer: None, heard: None, start: None, removed: false, asked: 0, taken: 0, got: Vec::new(), sent: Vec::new(), lost: Vec::new(), folder: Value::Null, told: Value::Null, turned: String::new(), opened: None, pressed: None, filmed: None }
     }
 
     pub fn paired(&self) -> bool {
@@ -269,6 +274,12 @@ impl Link {
         if let Some(id) = &self.pressed {
             body["pressed"] = json!(id);
         }
+        if let Some((id, made)) = &self.filmed {
+            body["filmed"] = match made {
+                Ok(name) => json!({ "id": id, "name": name }),
+                Err(why) => json!({ "id": id, "why": why }),
+            };
+        }
         // Only once he is set up and at work, and only when something changed.
         if !self.kept.stop && self.folder != self.told && self.answer.as_ref().is_some_and(|a| a.work) {
             body["folder"] = self.folder.clone();
@@ -306,6 +317,16 @@ impl Link {
     /// It is in the folder. Kept, so the same one is never made twice.
     pub fn pressed(&mut self, id: &str) {
         self.pressed = Some(id.into());
+    }
+
+    /// The video to make now, once and only while he may work.
+    pub fn filming(&self, now: Instant) -> Option<film::Film> {
+        self.answer.as_ref().filter(|_| self.may_work(now))?.film.clone().filter(|one| !one.id.is_empty() && self.filmed.as_ref().is_none_or(|(id, _)| *id != one.id))
+    }
+
+    /// It is in the folder under this name, or it can't be made and why. Said to DanzStak at the next call.
+    pub fn filmed(&mut self, id: &str, made: Result<String, &'static str>) {
+        self.filmed = Some((id.into(), made));
     }
 
     /// It is here, whole. DanzStak hears it at the next call and deletes its copy.
@@ -347,7 +368,7 @@ impl Link {
     /// One job from the window: the week of posts, a photo, a word to him (spec 92). Only these words go along. Looking works while he is stopped; anything else needs the one yes.
     pub fn work(&mut self, job: &Value, now: Instant) -> Option<Ask> {
         let key = self.key.clone()?;
-        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip" | "opened" | "press-state"));
+        let looks = matches!(job.get("do").and_then(Value::as_str), Some("show" | "page" | "picture" | "due" | "flyer-show" | "clip" | "opened" | "press-state" | "film-state"));
         if !looks && !self.may_work(now) {
             return None;
         }
@@ -739,6 +760,23 @@ mod tests {
         assert_eq!(l.ask().unwrap().body["pressed"], json!("r1"));
         l.stop();
         assert!(l.pressing(now).is_none());
+    }
+
+    #[test]
+    fn a_video_is_made_once_and_only_while_he_may_work() {
+        let (b, now) = (Box1::default(), Instant::now());
+        let mut l = on(&b, now);
+        let ask = l.ask().unwrap();
+        l.take(&ask, Some((200, json!({ "on": true, "work": true, "rev": 1, "next": 10, "film": { "id": "v1", "names": ["video/a.mp4"], "shape": "4:5", "seconds": 15 } }))), now);
+        assert!(l.filming(now + GOOD_FOR).is_none());
+        assert_eq!(l.filming(now).unwrap().seconds, 15.0);
+        l.filmed("v1", Ok("video/a 4x5 15s.mp4".into()));
+        assert!(l.filming(now).is_none());
+        assert_eq!(l.ask().unwrap().body["filmed"], json!({ "id": "v1", "name": "video/a 4x5 15s.mp4" }));
+        l.filmed("v0", Err("FILE"));
+        assert_eq!(l.ask().unwrap().body["filmed"], json!({ "id": "v0", "why": "FILE" }));
+        l.stop();
+        assert!(l.filming(now).is_none());
     }
 
     #[test]

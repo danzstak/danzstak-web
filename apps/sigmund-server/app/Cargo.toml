@@ -1,6 +1,6 @@
 [package]
 name = "sigmund-server"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2021"
 publish = false
 description = "Sigmund Server for Windows: Sigmund on the band's own laptop, run from the band's phone."
@@ -20,5 +20,7 @@ ureq = { version = "3.6.1", default-features = false, features = ["json", "nativ
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+windows = { version = "0.62.2", features = ["Foundation", "Foundation_Collections", "Media_Core", "Media_Editing", "Media_Effects", "Media_MediaProperties", "Media_Transcoding", "Storage", "Storage_FileProperties", "Storage_Search", "Storage_Streams", "UI"] }
+windows-future = "0.3.2"
 windows-registry = "0.6.1"
 windows-sys = { version = "0.61", features = ["Win32_Globalization", "Win32_System_Power", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

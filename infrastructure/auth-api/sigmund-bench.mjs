@@ -6,8 +6,8 @@ import { PAGES } from "./sigmund-opens.mjs";
 import { POST_MOST, isPicture } from "./sigmund-files.mjs";
 import { cleanPress, missingOf, pageOf, storyOf } from "./sigmund-press.mjs";
 import { HIDDEN, hideSecrets } from "./sigmund-safety.mjs";
-export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip", "opened", "off", "press-save", "press-state", "press-signal"]);
-export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show", "clip", "opened", "press-state"]); // may be asked while he is stopped or closed
+export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip", "opened", "off", "press-save", "press-state", "press-signal", "film-state"]);
+export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show", "clip", "opened", "press-state", "film-state"]); // may be asked while he is stopped or closed
 export const DOES = Object.freeze({ write: "wrote", yes: "posted", back: "took_back", put: "posted", drawn: "flyer", "press-signal": "signal", off: "took_back" }), PHOTO_MOST = 3 * 1024 * 1024;
 const GIVEN = ["id", "text", "at", "facts", "credit", "file", "keep", "wordsOnly", "change", "said", "who", "point", "zone"];
 
@@ -22,7 +22,7 @@ export function pagesOf(data) {
 export const wantOf = ({ said, clip = null, file = "", now = "" }) => ["One post.", clip ? `Words only, no photo: a video goes with it. You can't see the video, so don't say what is in it. Its file is called "${clip.name.split("/").pop()}".` : file ? "It goes with this picture." : "Words only, no photo.", `What they typed: ${said}`, now ? `Your last words for it: ${now}\nChange them the way they say.` : "", "Use only what stands here, what they said before it and what is on the picture. Every day, place and phone number exactly as it stands there."].filter(Boolean).join("\n");
 
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
-export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, signal = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
+export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, film = null, signal = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
   return async function work(userId, body, here = false) { // here: signed in on DanzStak itself, not a laptop's key
     const language = String(body.language || "en").slice(0, 2), ask = data => ({ ...as(userId), body: JSON.stringify({ ...data, language }) });
@@ -36,17 +36,20 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     // Has the file from the Sigmund folder come? The phone asks until it has.
     if (body.do === "clip") return !here ? { status: 403, data: { code: "THERE" } } : { status: 200, data: shelf ? await shelf.clipState(userId, body.id) : { state: "gone" } };
     if (body.do === "opened") return !here ? { status: 403, data: { code: "THERE" } } : { status: 200, data: { state: opens ? await opens.state(userId, String(body.id || "")) : "gone" } };
+    if (body.do === "film-state") return !here ? { status: 403, data: { code: "THERE" } } : { status: 200, data: film ? await film.state(userId, String(body.id || "")) : { state: "gone" } };
     // One door for what they type (sigmund-turn.mjs): he reads it, then the job that was already there does it. A post comes back to be looked at; only put, after their Yes, sends it. Phone only.
     if (body.do === "turn") {
       if (!here) return { status: 403, data: { code: "THERE" } }; const said = hideSecrets(body.said), secret = HIDDEN.test(said) ? { secret: true } : {}, file = String(body.file || ""), post = body.post && typeof body.post === "object" ? body.post : null, now = String(post?.text || "").slice(0, 1500);
       const { data: state } = read(await facebook(ask({ facebook: { action: "status" } }))), page = state.page && !state.page.check ? String(state.page.name || "") : "";
       const inside = !file && shelf ? await shelf.inside(userId).catch(() => null) : null, folder = inside?.slice(0, 60).map(one => one.name) || null, talk = (Array.isArray(body.talk) ? body.talk : []).slice(-12);
-      const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), press: String(body.press?.headline || "").slice(0, 200), sent: String(body.sent?.text || "").slice(0, 300), picture: Boolean(file), folder, instagram: Boolean(state.page?.instagram), talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
+      const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), press: String(body.press?.headline || "").slice(0, 200), sent: String(body.sent?.text || "").slice(0, 300), clip: String(post?.clip?.name || "").slice(0, 200), picture: Boolean(file), folder, instagram: Boolean(state.page?.instagram), talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
       if (turn.worried) return work(userId, { do: "say", question: said, zone: body.zone, language, worried: true }, here).then(({ status: code, data }) => ({ status: code, data: { next, worried: true, ...data } }));
       if (turn.names?.length && notOurs) await notOurs.add(userId, turn.names);
       if (next === "talk") return work(userId, { do: "say", question: said, zone: body.zone, language, table: { post: now, card: String(body.card || ""), picture: Boolean(file), talk, ...(folder ? { folder } : {}), ...(file ? { file } : {}) } }, here).then(({ status: code, data }) => ({ status: code, data: { next, ...data } }));
       // A page in the laptop's own browser, by its short name. The phone gets the address too, for when the laptop is off or has an older app.
       if (next === "open") { const { name, url, theirs = false } = PAGES[turn.page], page = { name, url, theirs }, able = Boolean(opens) && await opens.ready(userId, turn.page); return { status: 200, data: { next, answer: "", ...secret, page, ...(able ? { opening: await opens.ask(userId, turn.page) } : { app: true }) } }; }
+      // The laptop makes or changes a video, and the band looks at it before anything is posted.
+      if (next === "film") { if (turn.film.length) return { status: 200, data: { next, answer: "", long: true } }; if (!film || !await film.ready(userId)) return { status: 200, data: { next, answer: "", app: true } }; return { status: 200, data: { next, answer: "", ...secret, making: await film.ask(userId, turn.film) } }; }
       if (next === "press") {
         const made = read(await chat({ ...ask({ press: { want: said, now: body.press, talk } }), fromDesk: true })); if (made.status !== 200) return made; const one = made.data, photo = turn.file && /\.jpe?g$/i.test(turn.file) ? turn.file : String(body.press?.photo || "").slice(0, 200);
         return { status: 200, data: { next, answer: one.say, ...secret, press: { ...one.press, ...(photo ? { photo } : {}) }, page: pageOf(one.press, { language, zone: body.zone, now: clock() }), missing: one.missing } };
