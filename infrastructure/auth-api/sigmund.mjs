@@ -26,6 +26,7 @@ import { DESK_RULE, LATER_RULE, LATER_SCHEMA, MANAGER_RULES, asksForWeek, cleanL
 import { BANTER_SCHEMA, BANTER_SYSTEM, banterSaid } from "./sigmund-banter.mjs";
 import { TALK_RULE, CHECK_SCHEMA, CHECK_SYSTEM, WRITING_MAX_TOKENS, WRITING_RULE, LOOK_BY_MS, applyCheck, asksToWrite, inTime, tiredIn, writingKnowledge } from "./sigmund-writing.mjs";
 import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
+import { insideKnowledge } from "./sigmund-inside.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
 import { COMICS, asksAboutComics } from "./sigmund-comics.mjs";
 import { lockdownKnowledge } from "./sigmund-lockdown.mjs";
@@ -1093,7 +1094,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const said = [question, history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""], needs = Array.isArray(classify.json?.courses) ? classify.json.courses : [];
       const writing = needs.includes("writing") || asksToWrite(question);
       const starting = needs.includes("start") || asksToStart(question), nextUp = starting && first && userId ? await first.next(userId).catch(() => null) : null;
-      let courses = [lockdownKnowledge(await lockdownLevel().catch(() => 0)), starting && startKnowledge(nextUp), (needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, (needs.includes("security") || said.some(asksAboutSafety)) && safetyKnowledge(), (danger || needs.includes("life") || said.some(text => BAND_LIFE.test(text) || soundsInDanger(text))) && lifeKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
+      let courses = [lockdownKnowledge(await lockdownLevel().catch(() => 0)), starting && startKnowledge(nextUp), (needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), userId && roomy(userId) && insideKnowledge(question, said[1]), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, (needs.includes("security") || said.some(asksAboutSafety)) && safetyKnowledge(), (danger || needs.includes("life") || said.some(text => BAND_LIFE.test(text) || soundsInDanger(text))) && lifeKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
       // What's happening on DanzStak (SIGMUND-NOW): public news for anyone; the owner's numbers only for an owner.
       const happening = Boolean(siteNow) && (asksWhatsNew(question) || classify.json?.now === true);
       // The open calls themselves, for a question about them or the short one after it ("and in Canada?").
