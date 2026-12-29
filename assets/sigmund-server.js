@@ -53,7 +53,7 @@
   const away = () => { if (!desk) return; desk.away(); desk = null; document.body.classList.remove("is-desk"); };
   function more() { const page = el("div", "dk-more-page"); page.append(el("h1", "", t("w_more")), el("h2", "", t("did")), list(now.list), settled(now.setup), ...(phone && !fromIcon ? [homeScreen()] : []), unlink()); return page; }
   function atWork(data, problem) {
-    if (!desk) { desk = window.sigmundChat.mount({ more, open: () => { location.href = `${HOME}/facebook-page.html`; }, stop: () => send({ action: "stop" }), send: pass, work: job => call({ action: "work", job }, AbortSignal.timeout(35000)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
+    if (!desk) { desk = window.sigmundChat.mount({ more, open: () => { location.href = `${HOME}/social-pages.html`; }, stop: () => send({ action: "stop" }), send: pass, work: job => call({ action: "work", job }, AbortSignal.timeout(35000)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
     const note = el("div"); note.append(data.state === "on" ? line(t("onSince", { time: time(data.at) }), "srv-dot--on") : line(data.seenAt ? t("lastSeen", { time: time(data.seenAt) }) : t("notYet"), data.state === "offline" ? "srv-dot--no" : ""), ...(problem ? [warn(problem)] : []), ...(data.posts?.held ? [askPosts()] : [])); desk.tell({ band: data.band, note, files: data.files });
   }
   // A file for the laptop: DanzStak gives it a private place, the phone puts it there, the laptop fetches it and the place is emptied (sigmund-files.mjs).

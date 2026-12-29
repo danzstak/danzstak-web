@@ -980,7 +980,7 @@
       contacts.append(locked);
     }
     // Promoter social pages read from their own site (owner 2026-11-17: get all the info).
-    for (const [label, key] of [["Instagram", "instagram"], ["Facebook", "facebook"], ["Resident Advisor", "residentAdvisor"], ["Bandcamp", "bandcamp"], ["SoundCloud", "soundcloud"]]) {
+    for (const [label, key] of [["Instagram", "instagram"], ["Social page", "facebook"], ["Resident Advisor", "residentAdvisor"], ["Bandcamp", "bandcamp"], ["SoundCloud", "soundcloud"]]) {
       const value = place.social?.[key];
       if (typeof value === "string" && /^https:\/\//.test(value)) contacts.append(contactLink(label, value.replace(/^https:\/\/(?:www\.)?/, ""), value));
     }

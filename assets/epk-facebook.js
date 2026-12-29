@@ -1,7 +1,7 @@
 "use strict";
 // Fill the EPK from your own Facebook download (owner 2026-12-02: "i have downloaded my data from facebook i now want to
 // scan the data and add things to the epk. users should be able to do this", "its in json format").
-// Builder, step 1: "Bring it from Facebook". The member picks the download (one or more .zip files in JSON format, or the
+// Builder, step 1: "Import social data". The member picks the download (one or more .zip files in JSON format, or the
 // .json files). This phone reads it, never uploading it; only a short text of the member's own profile, events and posts
 // goes to the AI (POST /epk/facebook, 3 a day, free), which picks out shows, releases, the line-up and a bio. Links,
 // videos and photos are found on the phone. A sheet lists everything; the member ticks what to add. Nothing is written
@@ -102,10 +102,10 @@
   // posts usually are (owner 2026-12-04, the same "only photos and videos" line twice: "Not working").
   const partNote = seen => " " + say("Folders in it: {folders}. Your posts and events are usually in the smallest .zip file of the download.").replace("{folders}", [...seen.folders].filter(Boolean).join(", ") || "-");
   function nothingFound(seen) {
-    if (seen.tooBig) return say("Each file must be smaller than 2 GB. Ask Facebook for fewer years or lower media quality, then choose the files again.");
-    if (!seen.zips && !seen.json && !seen.html) return say("That isn't a Facebook download. Pick the .zip files Facebook sent.");
-    if (!seen.json && !seen.html) return say("This part of your download has only photos and videos ({n} files). Facebook splits big downloads into several .zip files: pick all of them.").replace("{n}", seen.photos) + partNote(seen);
-    return say("Read {n} files, but none held your posts or events. Pick all the .zip files Facebook sent, and make sure the download includes Posts.").replace("{n}", seen.json + seen.html);
+    if (seen.tooBig) return say("Each file must be smaller than 2 GB. Ask for fewer years or lower media quality, then choose the files again.");
+    if (!seen.zips && !seen.json && !seen.html) return say("That isn't a social download. Pick the .zip files you downloaded.");
+    if (!seen.json && !seen.html) return say("This part of your download has only photos and videos ({n} files). Big downloads come in several .zip files: pick all of them.").replace("{n}", seen.photos) + partNote(seen);
+    return say("Read {n} files, but none held your posts or events. Pick all the .zip files you downloaded, and make sure the download includes Posts.").replace("{n}", seen.json + seen.html);
   }
   // A part with only photos and videos (owner 2026-12-04, his personal account: "show how many files but I can't select
   // any"): its photos are offered to tick all the same. Profile and cover pictures first, then albums whose name sounds
@@ -206,7 +206,7 @@
   function sheet(kit, scanned, photos, aiPicks = {}, zips = [], filled = null, mediaOnly = 0) {
     document.querySelector(".epk-fb-sheet")?.remove();
     const dialog = el("dialog", "epk-fb-sheet"); dialog.setAttribute("aria-labelledby", "epkFbTitle");
-    const title = el("h2", "", say("From your Facebook")); title.id = "epkFbTitle";
+    const title = el("h2", "", say("From your social download")); title.id = "epkFbTitle";
     const lead = el("p", "hint", mediaOnly ? say("This part of your download has only photos and videos ({n} files). Here are {shown} of them: tick the ones that are yours to use. Pick the part with your posts too, to fill in the words.").replace("{n}", mediaOnly).replace("{shown}", photos.length) : say(filled ? "{posts} posts and {events} events read on this device." : "{posts} posts and {events} events read on this device. Tick what goes in your EPK.").replace("{posts}", scanned.posts).replace("{events}", scanned.events.length));
     const list = el("div", "epk-fb-list");
     // Owner 2026-12-02 ("need a way to pick out videos to add and a way to not add all the tracks put select tracks"): a list
@@ -369,7 +369,7 @@
       // Never silent (owner 2026-12-03: "Add from Facebook download added nothing"): what didn't go in says why, and the
       // public EPK changes only after Publish.
       const missed = chosen.length - added + chosenVideos.length - videosAdded, why = (byId("epkUploadStatus")?.textContent || "").trim();
-      const done = sections || added || videosAdded ? (videosAdded ? say("Added from Facebook: {n} sections, {p} photos, {v} videos. Check them, then Save.").replace("{v}", videosAdded) : say("Added from Facebook: {n} sections, {p} photos. Check them, then Save.")).replace("{n}", sections).replace("{p}", added) : missed ? "" : say("Your EPK already has all of that.");
+      const done = sections || added || videosAdded ? (videosAdded ? say("Imported from social: {n} sections, {p} photos, {v} videos. Check them, then Save.").replace("{v}", videosAdded) : say("Imported from social: {n} sections, {p} photos. Check them, then Save.")).replace("{n}", sections).replace("{p}", added) : missed ? "" : say("Your EPK already has all of that.");
       const failed = missed ? `${say("{n} photos or videos could not be added.").replace("{n}", missed)}${why ? ` ${why}` : ""}` : "";
       status.textContent = [aiProblem, done === say("Your EPK already has all of that.") && aiProblem ? "" : done, failed, sections || added || videosAdded ? say("Publish to update your public EPK.") : ""].filter(Boolean).join(" ");
       if (sections && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
@@ -472,14 +472,14 @@
         if (response.ok) for (const [field, value] of Object.entries(data.kit || {})) {
           if (Array.isArray(value) && Array.isArray(kit[field])) { const seen = new Set(kit[field].map(item => item.url)); for (const item of value.filter(item => !seen.has(item.url))) { picks[field]?.add(kit[field].length); kit[field].push(item); } }
           else kit[field] = value;
-        } else serverError = say(data.error || "We couldn't read your Facebook download. Try again, or fill the builder by hand.");
+        } else serverError = say(data.error || "We couldn't read your social download. Try again, or fill the builder by hand.");
         aiProblem = serverError;
         // The AI found nothing at all: say what was read and for which act, never an empty sheet with no word why
         // (owner 2026-12-04: "nothing shows from the fb download").
         const actName = byId("artistName")?.value.trim() || "";
         if (response.ok && !Object.keys(data.kit || {}).length) aiProblem = (actName && scanned.posts && !scanned.actPosts
-          ? say("The AI read {posts} posts and none of them name {act}. Check the act name at the top, or pick every .zip file Facebook sent.")
-          : say("The AI read {posts} posts and found no shows, releases or line-up in them. Pick every .zip file Facebook sent, or fill the builder by hand.")).replace("{posts}", scanned.postsRead || scanned.posts).replace("{act}", actName);
+          ? say("The AI read {posts} posts and none of them name {act}. Check the act name at the top, or pick every .zip file you downloaded.")
+          : say("The AI read {posts} posts and found no shows, releases or line-up in them. Pick every .zip file you downloaded, or fill the builder by hand.")).replace("{posts}", scanned.postsRead || scanned.posts).replace("{act}", actName);
       } catch { /* offline: links and photos still offered */ }
       const photos = zips.length && scanned.photos.length ? await photosFrom(zips, scanned.photos) : [];
       // A frame from the member's own videos is offered with the photos (owner 2026-12-03): the gigs the AI picked first,
@@ -489,9 +489,9 @@
       const filled = aiRead ? autoFill(kit, picks) : null;
       sheet(kit, scanned, [...photos, ...frames], picks, zips, filled);
       // the links and photos are still offered when the AI part couldn't run
-      status.textContent = aiProblem || (filled?.fields.length ? say("The AI filled {n} sections from Facebook. Check them, then Save.").replace("{n}", filled.fields.length) : "");
+      status.textContent = aiProblem || (filled?.fields.length ? say("The AI filled {n} sections from your social download. Check them, then Save.").replace("{n}", filled.fields.length) : "");
       if (filled?.fields.length && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
-    } catch { status.textContent = say("That download couldn't be read. Pick the .zip files Facebook sent."); }
+    } catch { status.textContent = say("That download couldn't be read. Pick the .zip files you downloaded."); }
     finally { busy = false; button.disabled = false; }
   }
 
@@ -499,9 +499,9 @@
     const own = byId("epkOwn"); if (!own || byId("epkFacebook")) return;
     const box = el("div", "epk-own epk-facebook"); box.id = "epkFacebook";
     const picker = el("input"); picker.type = "file"; picker.accept = ".zip,.json,application/zip,application/x-zip-compressed,application/json,application/octet-stream"; picker.multiple = true; picker.hidden = true; picker.setAttribute("data-no-scale", "");
-    button = el("button", "ds-btn-tonal epk-fb-btn", say("Fill from my Facebook download")); button.type = "button"; button.id = "epkFacebookPick";
+    button = el("button", "ds-btn-tonal epk-fb-btn", say("Fill from my social download")); button.type = "button"; button.id = "epkFacebookPick";
     status = el("p", "hint epk-fb-status"); status.setAttribute("aria-live", "polite");
-    box.append(el("p", "epk-own__title", say("Bring it from Facebook")), el("p", "hint", say("Download your information from Facebook (JSON or HTML), then pick all the .zip files here. This device reads them; only your own posts and events are read by the AI, to find your shows, releases and line-up.")), el("p", "hint epk-fb-limit", `${say("Each file must be smaller than 2 GB.")} ${say("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`), button, picker, status);
+    box.append(el("p", "epk-own__title", say("Import social data")), el("p", "hint", say("Download your information from your social app (JSON or HTML), then pick all the .zip files here. This device reads them; only your own posts and events are read by the AI, to find your shows, releases and line-up.")), el("p", "hint epk-fb-limit", `${say("Each file must be smaller than 2 GB.")} ${say("Ask for 3 to 5 years of data. If you post a lot, choose fewer years.")}`), button, picker, status);
     own.after(box);
     button.addEventListener("click", () => picker.click());
     picker.addEventListener("change", () => { const files = [...picker.files]; picker.value = ""; run(files); });

@@ -178,10 +178,10 @@
     const links = Object.assign(el("textarea"), { name: "links", rows: 3, value: (d.links || []).join("\n"), placeholder: "https://yourband.bandcamp.com" });
     // The member's own Facebook download (optional): read on this device; only a short text and the links go to the AI.
     let social = null;
-    const fb = el("div", "epk-ai-social"), fbPick = button("Add my Facebook download", "tonal"), fbNote = el("p", "epk-ai-note");
+    const fb = el("div", "epk-ai-social"), fbPick = button("Add my social download", "tonal"), fbNote = el("p", "epk-ai-note");
     const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/x-zip-compressed,application/json,application/octet-stream", multiple: true, hidden: true });
     fbNote.textContent = t("Optional. Makes it better: your shows, releases and links from your own posts. Read on this device; the download is never uploaded.");
-    fb.append(fbPick, fbInput, fbNote, el("p", "epk-ai-note", `${t("Each file must be smaller than 2 GB.")} ${t("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`));
+    fb.append(fbPick, fbInput, fbNote, el("p", "epk-ai-note", `${t("Each file must be smaller than 2 GB.")} ${t("Ask for 3 to 5 years of data. If you post a lot, choose fewer years.")}`));
     fbPick.addEventListener("click", () => fbInput.click());
     fbInput.addEventListener("change", async () => {
       const files = [...fbInput.files]; fbInput.value = "";
@@ -189,9 +189,9 @@
       fbPick.disabled = true;
       try {
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; }, { actName: name.value.trim() });
-        if (social) fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length); // otherwise the reader has said why
-        if (social) { fbPick.textContent = t("Facebook download added ✓"); socialFiles = files; try { localStorage.setItem(SOCIAL_KEY, "1"); } catch {} }
-      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent."); }
+        if (social) fbNote.textContent = t("Social download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length); // otherwise the reader has said why
+        if (social) { fbPick.textContent = t("Social download added ✓"); socialFiles = files; try { localStorage.setItem(SOCIAL_KEY, "1"); } catch {} }
+      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files you downloaded."); }
       finally { fbPick.disabled = false; }
     });
     const more = el("details", "epk-ai-extra"); more.append(el("summary", "", t("More about you (optional)")), field("Genre", genre), field("Band or DJ", act), field("Your links (one per line)", links));
@@ -228,7 +228,7 @@
   // 2b. Ready: what the AI picked, then Build (or Pay). The list stays one tap away, only to take a wrong page out.
   function screenReady() {
     const draft = offer.draft || {}, found = (draft.confirmed || []).length;
-    const summary = note(t("The AI picked {n} pages and videos that are you.").replace("{n}", found) + (draft.social ? ` ${t("It will also read your Facebook download.")}` : ""));
+    const summary = note(t("The AI picked {n} pages and videos that are you.").replace("{n}", found) + (draft.social ? ` ${t("It will also read your social download.")}` : ""));
     const status = statusLine();
     const go = offer.credits > 0 ? button("Build my EPK") : button(`${t("Pay")} ${money(offer.totalCents)}`);
     go.addEventListener("click", () => { if (offer.credits > 0) { go.disabled = true; startBuild(status, go); } else show("pay"); });
@@ -567,9 +567,9 @@
     const facebook = window.danzstakEpkFacebook; if (!wanted || !facebook?.run) return;
     if (socialFiles) { const files = socialFiles; socialFiles = null; setTimeout(() => facebook.run(files), 0); return; }
     const guide = byId("epkGuide"); if (!guide || guide.querySelector(".epk-ai-facebook")) return;
-    const card = el("div", "epk-ai-facebook"), pick = button("Add photos and videos from my Facebook download", "primary");
+    const card = el("div", "epk-ai-facebook"), pick = button("Add photos and videos from my social download", "primary");
     const input = Object.assign(el("input"), { type: "file", accept: ".zip,.json,.html,application/zip,application/x-zip-compressed,application/json,application/octet-stream", multiple: true, hidden: true });
-    card.append(el("p", "", "The AI read your Facebook posts. Pick the download again to add its photos, gig videos and links."), el("p", "", `${t("Each file must be smaller than 2 GB.")} ${t("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`), pick, input);
+    card.append(el("p", "", "The AI read your social posts. Pick the download again to add its photos, gig videos and links."), el("p", "", `${t("Each file must be smaller than 2 GB.")} ${t("Ask for 3 to 5 years of data. If you post a lot, choose fewer years.")}`), pick, input);
     pick.addEventListener("click", () => input.click());
     input.addEventListener("change", () => { const files = [...input.files]; input.value = ""; if (files.length) { card.remove(); facebook.run(files); } });
     guide.prepend(card);

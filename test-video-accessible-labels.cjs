@@ -13,7 +13,7 @@ assert.match(feed, /media\.setAttribute\("aria-label", storyDisplayCaption\(stor
 assert.match(feed, /Video shared by " \+ authorName/, "late-loaded feed videos need an accessible name");
 assert.match(enhancements, /Video in The Roll from /, "Roll videos need an accessible name");
 assert.match(sharing, /Video by ' \+ source\.authorName/, "shared-post videos need an accessible name");
-assert.match(facebookImport, /Selected Facebook export video/, "Facebook import previews need an accessible name");
+assert.match(facebookImport, /Selected export video/, "Facebook import previews need an accessible name");
 assert.match(profileEditor, /post\.content \? "Video: " \+ post\.content : "Profile post video"/, "profile-post videos need a content-based accessible name");
 
 console.log("Video accessibility checks passed: posts, profiles, Dailies, The Roll, shares, and import previews are named.");

@@ -10,6 +10,8 @@ const { execFileSync } = require("node:child_process");
 const vm = require("node:vm");
 
 const DYNAMIC = new Set(["epk.html", "event.html", "product.html"]);
+// A page that moved keeps its old address only to send people on; it names the new one (owner 28 Dec 2026: "never facebook").
+const MOVED = { "facebook-page.html": "/social-pages.html" };
 // store.html has a fixed self-canonical too (Rampify spec b12e72ef, 19 Dec), marked data-keep-query so a member's shop keeps its own query.
 // apps/ holds the windows of apps people install (Sigmund Server), as extensions/ does for the browser.
 // closet/ holds a holiday's pages kept whole, unlinked, for next year (finder.md Part 14 point 7); they aren't the site's pages.
@@ -33,7 +35,7 @@ for (const file of pages) {
   const href = tags[0].match(/href="([^"]+)"/)?.[1] || "";
   assert.match(href, /^https:\/\/danzstak\.com\//, `${file}: canonical on https://danzstak.com (${href})`);
   const path = new URL(href).pathname;
-  const expected = file === "index.html" ? ["/"] : file === "signal.html" ? ["/signal"] : file === "sync/index.html" ? ["/sync/"] : [`/${file}`];
+  const expected = file === "index.html" ? ["/"] : file === "signal.html" ? ["/signal"] : file === "sync/index.html" ? ["/sync/"] : MOVED[file] ? [MOVED[file]] : [`/${file}`];
   assert.ok(expected.includes(path), `${file}: names itself (${path})`);
   const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
   if (ogUrl) assert.equal(new URL(ogUrl).origin + new URL(ogUrl).pathname, new URL(href).origin + new URL(href).pathname, `${file}: og:url and canonical agree`);

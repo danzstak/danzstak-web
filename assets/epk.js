@@ -318,7 +318,7 @@
       if (host === "bandcamp.com" || host.endsWith(".bandcamp.com")) return "Bandcamp";
       if (host === "tiktok.com" || host.endsWith(".tiktok.com")) return "TikTok";
       if (host === "instagram.com" || host.endsWith(".instagram.com")) return "Instagram";
-      if (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.watch") return "Facebook";
+      if (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.watch") return "Social";
       // Owner 2026-11-30, his printed EPK: Discogs showed as "External media".
       const named = [["discogs.com","Discogs"],["mixcloud.com","Mixcloud"],["beatport.com","Beatport"],["ra.co","Resident Advisor"],["residentadvisor.net","Resident Advisor"],["music.apple.com","Apple Music"],["deezer.com","Deezer"],["tidal.com","Tidal"],["audiomack.com","Audiomack"],["traxsource.com","Traxsource"],["juno.co.uk","Juno"],["x.com","X"],["twitter.com","X"],["threads.net","Threads"],["bsky.app","Bluesky"]];
       for (const [domain, label] of named) if (host === domain || host.endsWith(`.${domain}`)) return label;
@@ -327,7 +327,7 @@
     return "External media";
   }
   function providerMark(provider) {
-    return ({YouTube:"YT",Vimeo:"VM",Spotify:"SP",SoundCloud:"SC",Bandcamp:"BC",TikTok:"TT",Instagram:"IG",Facebook:"FB",Discogs:"DG",Mixcloud:"MC",Beatport:"BP","Resident Advisor":"RA","Apple Music":"AM",Deezer:"DZ",Tidal:"TI"})[provider] || "↗";
+    return ({YouTube:"YT",Vimeo:"VM",Spotify:"SP",SoundCloud:"SC",Bandcamp:"BC",TikTok:"TT",Instagram:"IG",Social:"SO",Discogs:"DG",Mixcloud:"MC",Beatport:"BP","Resident Advisor":"RA","Apple Music":"AM",Deezer:"DZ",Tidal:"TI"})[provider] || "↗";
   }
   function stopProviderEmbeds(except = null) {
     document.querySelectorAll(".epk-media-card[data-player-active='true']").forEach(card => {

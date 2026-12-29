@@ -1649,7 +1649,7 @@ function renderWorkspace(name) {
             : kind === "sales_jump" ? { href: "numbers.html" }
             : kind === "release" ? { href: `royalties.html?sigmund=royalties&song=${encodeURIComponent(String(notice.title || ""))}` }
             : kind === "gig_pitch" ? { href: "post-gig.html" }
-            : ["sigmund_todo", "sigmund_news"].includes(kind) ? { href: /^(?:ops\.html(?:#[a-z]+)?|facebook-page\.html#week|https:\/\/chromewebstore\.google\.com\/detail\/[a-z\/-]+|https:\/\/github\.com\/danzstak\/danzstak-web\/actions\/runs\/\d+)$/.test(String(notice.place || "")) ? notice.place : "ops.html" }
+            : ["sigmund_todo", "sigmund_news"].includes(kind) ? { href: /^(?:ops\.html(?:#[a-z]+)?|(?:facebook-page|social-pages)\.html#week|https:\/\/chromewebstore\.google\.com\/detail\/[a-z\/-]+|https:\/\/github\.com\/danzstak\/danzstak-web\/actions\/runs\/\d+)$/.test(String(notice.place || "")) ? notice.place : "ops.html" }
             : kind === "set_list" ? { href: notice.gig ? `setlists.html?gig=${encodeURIComponent(notice.gig)}` : "setlists.html" }
             : kind === "gift" ? { href: GIFT_NOTICE_PAGES[notice.product] || "feed.html" }
             : kind === "referral" ? { href: "dashboard.html#dashInvite" }
@@ -4640,7 +4640,7 @@ async function loadInternalReels(posts = []) {
 function reelPlatform(hostname) {
   const host = hostname.replace(/^www\./, "").toLowerCase();
   if (host.includes("tiktok.com")) return "TikTok";
-  if (host.includes("facebook.com") || host === "fb.watch") return "Facebook";
+  if (host.includes("facebook.com") || host === "fb.watch") return "Social";
   if (host.includes("instagram.com")) return "Instagram";
   if (host.includes("youtube.com") || host === "youtu.be") return "YouTube";
   if (host.includes("vimeo.com")) return "Vimeo";

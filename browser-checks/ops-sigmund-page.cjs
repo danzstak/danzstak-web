@@ -65,7 +65,7 @@ async function one(browser, width, lang) {
   const wide = async (page, where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: ${where} stays on the screen`);
   const none = await open(browser, { width, lang, start: { ...OFF, page: null } });
   await none.page.waitForSelector("#opsSigPage:not([hidden])"); assert.equal(await none.page.textContent("#opsSigPageSummary"), say("Not connected", "Non collegata"));
-  assert.equal(await none.page.locator("#opsSigPageBox a").getAttribute("href"), "/facebook-page.html"); assert.equal(await none.page.locator("#opsSigPageBox button").count(), 0); await none.context.close();
+  assert.equal(await none.page.locator("#opsSigPageBox a").getAttribute("href"), "/social-pages.html"); assert.equal(await none.page.locator("#opsSigPageBox button").count(), 0); await none.context.close();
 
   const { context, page, errors, posts } = await open(browser, { width, lang, start: OFF });
   await page.waitForSelector("#opsSigPage:not([hidden])");

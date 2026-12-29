@@ -46,7 +46,7 @@
   const random = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
   const shuffle = list => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; };
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
-  const SITES = [["soundcloud.com", "SoundCloud"], ["bandcamp.com", "Bandcamp"], ["mixcloud.com", "Mixcloud"], ["instagram.com", "Instagram"], ["facebook.com", "Facebook"], ["youtube.com", "YouTube"], ["spotify.com", "Spotify"], ["discogs.com", "Discogs"], ["residentadvisor.net", "Resident Advisor"], ["ra.co", "Resident Advisor"]];
+  const SITES = [["soundcloud.com", "SoundCloud"], ["bandcamp.com", "Bandcamp"], ["mixcloud.com", "Mixcloud"], ["instagram.com", "Instagram"], ["facebook.com", "Social"], ["youtube.com", "YouTube"], ["spotify.com", "Spotify"], ["discogs.com", "Discogs"], ["residentadvisor.net", "Resident Advisor"], ["ra.co", "Resident Advisor"]];
   const siteName = url => { const h = host(url); for (const [domain, label] of SITES) if (h === domain || h.endsWith(`.${domain}`)) return label; return h; };
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 

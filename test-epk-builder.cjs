@@ -56,7 +56,7 @@ assert.doesNotMatch(client, /allow = "autoplay/, "EPK provider frames must not a
 assert.match(client, /function activateProvider[\s\S]*video = button\.classList\.contains\("epk-video-face"\)[\s\S]*play:video[\s\S]*frame\.allow = `\$\{video \? "autoplay; " : ""\}/, "autoplay only for the player a tap on the video's picture starts");
 assert.doesNotMatch(client.slice(client.indexOf("function videoFace"), client.indexOf("document.addEventListener(\"visibilitychange\"")), /createElement\("iframe"\)/, "no player is made before the visitor taps");
 assert.match(client, /if \(video\) button\.before\(frame\); else card\.append\(frame\)/, "a video's player takes its picture's place; other players span the card");
-for (const provider of ["SoundCloud","Bandcamp","TikTok","Instagram","Facebook"]) assert.match(client, new RegExp(`return "${provider}"`), `${provider} links should receive a recognizable safe preview`);
+for (const provider of ["SoundCloud","Bandcamp","TikTok","Instagram","Social"]) assert.match(client, new RegExp(`return "${provider}"`), `${provider} links should receive a recognizable safe preview`);
 assert.match(client, /section\("Follow", links\(kit\.socialLinks\)\)/, "social links should render on the public EPK");
 assert.match(client, /mailto:\$\{publicEmail\}/, "the artist-approved public booking email should be actionable");
 assert.match(api, /socialLinks: links\(data\.socialLinks\)/, "social links should persist through server validation");

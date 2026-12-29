@@ -159,10 +159,10 @@
     const bring = el("div", "profile-ai-bring"), bringGo = button("Bring in my posts and photos");
     bring.hidden = true; bring.append(note("This writes your words only. Your posts, photos and videos come in separately."), bringGo);
     bringGo.addEventListener("click", () => openImport(bringGo));
-    const fb = el("div", "epk-ai-social"), fbPick = button("Add my Facebook download", "tonal"), fbNote = el("p", "epk-ai-note");
+    const fb = el("div", "epk-ai-social"), fbPick = button("Add my social download", "tonal"), fbNote = el("p", "epk-ai-note");
     const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/x-zip-compressed,application/json,application/octet-stream", multiple: true, hidden: true });
     fbNote.textContent = t("Optional. The AI picks what fits your profile from your own posts and events, and leaves your private life out. Read on this device; the download is never uploaded.");
-    fb.append(fbPick, fbInput, fbNote, bring, el("p", "epk-ai-note", `${t("Each file must be smaller than 2 GB.")} ${t("Ask Facebook for 3 to 5 years of data. If you post a lot, choose fewer years.")}`));
+    fb.append(fbPick, fbInput, fbNote, bring, el("p", "epk-ai-note", `${t("Each file must be smaller than 2 GB.")} ${t("Ask for 3 to 5 years of data. If you post a lot, choose fewer years.")}`));
     fbPick.addEventListener("click", () => fbInput.click());
     fbInput.addEventListener("change", async () => {
       const files = [...fbInput.files]; fbInput.value = "";
@@ -175,11 +175,11 @@
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
         if (social) {
           download = files; bring.hidden = false;
-          fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length);
-          fbPick.textContent = t("Facebook download added ✓");
+          fbNote.textContent = t("Social download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length);
+          fbPick.textContent = t("Social download added ✓");
           if (!city.value.trim()) city.value = social.profile?.city || social.profile?.hometown || "";
         }
-      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent."); }
+      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files you downloaded."); }
       finally { fbPick.disabled = false; }
     });
     const status = statusLine(), go = button("Draft it with AI", "primary", "submit");
@@ -187,11 +187,11 @@
     const leftText = () => state.draftsLeftToday > 0 ? t(state.draftsLeftToday === 1 ? "1 of 3 drafts left" : "{n} of 3 drafts left").replace("{n}", state.draftsLeftToday) : t(window.danzstakAiWait(state.nextDraftAt));
     const left = note(leftText()), wait = () => { go.disabled = !(state.draftsLeftToday > 0); }; wait(); // none left: the line says when, once
     form.append(fb, field("What do you do?", role), field("Scene or genres", genres), field("City", city), field("One line about you", oneLine), field("Your links (one per line)", links),
-      note("Your answers, your EPK text and what's read from your Facebook download are sent to our AI provider to write the draft. They are never used to train AI."), left, status, actions(go));
+      note("Your answers, your EPK text and what's read from your social download are sent to our AI provider to write the draft. They are never used to train AI."), left, status, actions(go));
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const answers = { role: role.value, genres: genres.value.trim(), city: city.value.trim(), oneLine: oneLine.value.trim(), links: links.value.split(/\s+/).filter(Boolean) };
-      if (!answers.role && !answers.oneLine && !social) { status.textContent = t("Tell us what you do, or one line about you, or add your Facebook download."); role.focus(); return; }
+      if (!answers.role && !answers.oneLine && !social) { status.textContent = t("Tell us what you do, or one line about you, or add your social download."); role.focus(); return; }
       go.disabled = true; status.textContent = t("Writing your profile…");
       const asLinks = list => list.map(link => ({ url: link.url, title: link.title || "" }));
       const res = await post("/profile/ai/draft", { answers, ...(social ? { social: { digest: social.digest, music: asLinks(social.music), video: asLinks(social.video), other: asLinks(social.other || []) } } : {}) });
@@ -224,7 +224,7 @@
       chips.append(chip);
     }
     if (chips.children.length) box.append(note("@username ideas"), chips);
-    if (Array.isArray(d.picked) && d.picked.length) { box.append(note("Picked from your Facebook download")); const ul = el("ul"); for (const item of d.picked) ul.append(Object.assign(el("li"), { textContent: item })); box.append(ul); }
+    if (Array.isArray(d.picked) && d.picked.length) { box.append(note("Picked from your social download")); const ul = el("ul"); for (const item of d.picked) ul.append(Object.assign(el("li"), { textContent: item })); box.append(ul); }
     if (download.length && !imported) { const go = button("Bring in my posts and photos", "tonal"); go.addEventListener("click", () => openImport(go)); box.append(go); }
     box.append(note(state.disclaimer, "epk-ai-disclaimer"));
     sheet.showModal(); body("", box);
@@ -245,7 +245,7 @@
     // What the AI took from the Facebook download, so the member sees what it picked.
     let fromFacebook = null;
     if (Array.isArray(d.picked) && d.picked.length) {
-      fromFacebook = el("div", "profile-ai-picked"); fromFacebook.append(el("p", "epk-ai-note", "Picked from your Facebook download"));
+      fromFacebook = el("div", "profile-ai-picked"); fromFacebook.append(el("p", "epk-ai-note", "Picked from your social download"));
       const ul = el("ul"); for (const item of d.picked) ul.append(Object.assign(el("li"), { textContent: item })); fromFacebook.append(ul);
     }
     const use = button("Use this"), again = button("Redraft", "text");
