@@ -1,8 +1,8 @@
 //! What belongs to this laptop: Windows' credential store, one small file, the way out to DanzStak, and staying awake while he works.
 
 use serde_json::{json, Value};
-use sigmund_link::{file_name, media, Coming, Disk, Kept, Net, Vault};
-use std::{fs, io::{Read, Write}, path::PathBuf, time::Duration};
+use sigmund_link::{by_act, file_name, media, song, Coming, Disk, Kept, Net, Vault};
+use std::{fs, io::{Read, Write}, path::{Path, PathBuf}, sync::Mutex, time::{Duration, Instant}};
 use ureq::{tls::{RootCerts, TlsConfig, TlsProvider}, Agent};
 
 /// DanzStak's own address. Another one can only be built in, for the test on GitHub; nothing on the laptop can change it.
@@ -91,12 +91,15 @@ struct Found {
 
 /// What lies there now, the newest first. Real files only: a link that leads out of the folder is left alone, and nothing is opened.
 fn found() -> Vec<Found> {
-    fn look(dir: &PathBuf, under: &str, all: &mut Vec<Found>) {
+    lying(media)
+}
+fn lying(wanted: fn(&str) -> bool) -> Vec<Found> {
+    fn look(dir: &PathBuf, under: &str, wanted: fn(&str) -> bool, all: &mut Vec<Found>) {
         for one in fs::read_dir(dir).into_iter().flatten().flatten().take(5000) {
             let (Ok(kind), Ok(name)) = (one.file_type(), one.file_name().into_string()) else { continue };
             if kind.is_dir() && under.is_empty() && !name.starts_with('.') {
-                look(&one.path(), &format!("{name}/"), all);
-            } else if kind.is_file() && media(&name) {
+                look(&one.path(), &format!("{name}/"), wanted, all);
+            } else if kind.is_file() && wanted(&name) {
                 let Ok(about) = one.metadata() else { continue };
                 let at = about.modified().ok().and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |at| at.as_secs());
                 if about.len() > 0 {
@@ -107,14 +110,65 @@ fn found() -> Vec<Found> {
     }
     let mut all = Vec::new();
     if let Some(dir) = sigmund_folder() {
-        look(&dir, "", &mut all);
+        look(&dir, "", wanted, &mut all);
     }
     all.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.name.cmp(&b.name)));
     all.truncate(200);
     all
 }
-pub fn inside() -> Value {
-    found().iter().map(|one| json!({ "name": one.name, "size": one.size, "at": one.at })).collect()
+
+/// Their own songs: those in the Sigmund folder, and those that music programs filed under the act's name in Music, on the desktop and in Downloads. Nobody else's is named, and none is ever sent (part 3e).
+fn songs(act: &str) -> Vec<Found> {
+    fn take(dir: &Path, deep: u8, all: &mut Vec<Found>) {
+        let under = dir.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_string();
+        for one in fs::read_dir(dir).into_iter().flatten().flatten().take(2000) {
+            let (Ok(kind), Ok(name)) = (one.file_type(), one.file_name().into_string()) else { continue };
+            if kind.is_dir() && deep > 0 && !name.starts_with('.') {
+                take(&one.path(), deep - 1, all);
+            } else if kind.is_file() && song(&name) {
+                add(&one, format!("{under}/{name}"), all);
+            }
+        }
+    }
+    fn add(one: &fs::DirEntry, name: String, all: &mut Vec<Found>) {
+        let Ok(about) = one.metadata() else { return };
+        let at = about.modified().ok().and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |at| at.as_secs());
+        if about.len() > 0 && !all.iter().any(|had| had.name == name) {
+            all.push(Found { name, size: about.len(), at, path: one.path() });
+        }
+    }
+    fn look(dir: &Path, act: &str, deep: u8, all: &mut Vec<Found>) {
+        for one in fs::read_dir(dir).into_iter().flatten().flatten().take(5000) {
+            let (Ok(kind), Ok(name)) = (one.file_type(), one.file_name().into_string()) else { continue };
+            if kind.is_dir() && by_act(&name, act) {
+                take(&one.path(), 2, all);
+            } else if kind.is_dir() && deep > 0 && !name.starts_with('.') {
+                look(&one.path(), act, deep - 1, all);
+            } else if kind.is_file() && song(&name) && by_act(&name, act) {
+                add(&one, name, all);
+            }
+        }
+    }
+    let mut all = lying(song);
+    for dir in music_folders() {
+        look(&dir, act, 1, &mut all);
+    }
+    all.truncate(100);
+    all
+}
+
+pub fn inside(act: &str) -> Value {
+    // The music folders can be big and the disk slow: looked at once in five minutes, or when the act has another name.
+    static HAD: Mutex<Option<(Instant, String, Vec<Value>)>> = Mutex::new(None);
+    let mut had = HAD.lock().unwrap_or_else(|broken| broken.into_inner());
+    if had.as_ref().is_none_or(|(at, name, _)| name != act || at.elapsed() > Duration::from_secs(300)) {
+        *had = Some((Instant::now(), act.into(), songs(act).iter().map(said).collect()));
+    }
+    let music = had.as_ref().map(|(_, _, songs)| songs.clone()).unwrap_or_default();
+    found().iter().map(said).chain(music).collect()
+}
+fn said(one: &Found) -> Value {
+    json!({ "name": one.name, "size": one.size, "at": one.at })
 }
 
 pub enum Went {
@@ -164,11 +218,16 @@ pub fn press(one: &sigmund_link::paper::Paper) -> Option<()> {
 
 /// A video made from what lies in the Sigmund folder, by the names on the list. The new one goes into Sigmund\video next to it, never over a file that is there. A Stop ends it.
 /// None: stopped, to be made later. Err: it can't be made, and why.
-pub fn film(one: &sigmund_link::film::Film, on: &dyn Fn() -> bool) -> Option<Result<String, &'static str>> {
+pub fn film(one: &sigmund_link::film::Film, act: &str, on: &dyn Fn() -> bool) -> Option<Result<String, &'static str>> {
     let all = found();
     let files: Vec<PathBuf> = one.names.iter().filter_map(|name| all.iter().find(|file| file.name == *name).map(|file| file.path.clone())).collect();
     if files.is_empty() || files.len() != one.names.len() {
         return Some(Err("FILE"));
+    }
+    // Only a song that is on the list, by this very name.
+    let under = if one.song.is_empty() { None } else { songs(act).into_iter().find(|file| file.name == one.song).map(|file| file.path) };
+    if under.is_none() && !one.song.is_empty() {
+        return Some(Err("SONG"));
     }
     let Some(dir) = sigmund_folder().map(|dir| dir.join("video")) else { return Some(Err("DISK")) };
     if fs::create_dir_all(&dir).is_err() {
@@ -176,7 +235,7 @@ pub fn film(one: &sigmund_link::film::Film, on: &dyn Fn() -> bool) -> Option<Res
     }
     // It lands under its own name only when it is whole.
     let part = dir.join(format!("{}.part", one.id.chars().filter(char::is_ascii_alphanumeric).collect::<String>()));
-    let made = crate::film::make(one, &files, &part, on);
+    let made = crate::film::make(one, &files, under.as_deref(), &part, on);
     let done = match made {
         Ok(Some(plan)) => {
             let name = file_name(&sigmund_link::film::called(one, &plan)).unwrap_or_else(|| "video.mp4".into());
@@ -189,6 +248,19 @@ pub fn film(one: &sigmund_link::film::Film, on: &dyn Fn() -> bool) -> Option<Res
     };
     let _ = fs::remove_file(&part);
     done
+}
+
+/// Where this person's music lies, wherever Windows keeps those folders.
+fn music_folders() -> Vec<PathBuf> {
+    let home = std::env::var_os("USERPROFILE").map(PathBuf::from);
+    let named = |_key: &str, plain: &str| {
+        #[cfg(windows)]
+        if let Ok(at) = windows_registry::CURRENT_USER.open(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders").and_then(|folders| folders.get_string(_key)) {
+            return Some(PathBuf::from(at));
+        }
+        home.as_ref().map(|home| home.join(plain))
+    };
+    [named("My Music", "Music"), named("Desktop", "Desktop"), named("{374DE290-123F-4565-9164-39C4925E467B}", "Downloads")].into_iter().flatten().collect()
 }
 
 /// The Sigmund folder on the desktop, wherever Windows keeps this person's desktop.

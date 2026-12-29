@@ -214,9 +214,11 @@ fn main() {
                     std::thread::sleep(Duration::from_secs(2));
                     continue;
                 };
-                if let Some(made) = laptop::film(&one, &|| films.link().may_work(Instant::now())) {
+                let act = films.link().band();
+                if let Some(made) = laptop::film(&one, &act, &|| films.link().may_work(Instant::now())) {
                     // The folder goes with it, so DanzStak knows the new one the moment it hears of it.
-                    films.link().inside(laptop::inside());
+                    let inside = laptop::inside(&act);
+                    films.link().inside(inside);
                     films.link().filmed(&one.id, made);
                     films.hurry();
                 } else {
@@ -228,7 +230,8 @@ fn main() {
             std::thread::spawn(move || loop {
                 let on = || folder.link().may_work(Instant::now());
                 if on() {
-                    let inside = laptop::inside();
+                    let act = folder.link().band();
+                    let inside = laptop::inside(&act);
                     if folder.link().inside(inside) {
                         folder.hurry();
                     }
