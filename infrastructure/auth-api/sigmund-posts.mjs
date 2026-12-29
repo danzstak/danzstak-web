@@ -3,6 +3,7 @@
 // (facebook-posts.mjs). DanzStak's own Page is Sigmund's (owner 2026-12-26: "sigmund should take over the danzstak facebook account and make it
 // sigmunds"): there he writes as himself.
 //   POST /sigmund/chat { posts: { want, now, zone, house, voice }, files, language } -> { say, voice, posts: [{ text, at, picture }], asksLeftToday }
+import { LISTEN, LISTEN_LIMITS } from "./sigmund-listen.mjs";
 import { lessons } from "./sigmund-publicist.mjs";
 import { cleanVoice, learnRule, voiceRule } from "./sigmund-voice.mjs";
 import { HOUSE_VOICE, cleanNow, known } from "./sigmund-page.mjs";
@@ -51,7 +52,7 @@ export const postsSystem = (language, house, pictures, instagram = false, bare =
   ...(house ? [`This is DanzStak's own Page, and you, Sigmund, run it (owner: "make it sigmunds"): write as yourself, "I", DanzStak's music business genius, talking straight to bands and DJs. Say who you are in at most one post of the set, and never pretend to be a person: you are DanzStak's AI. ${HOUSE_VOICE} Every post gives a working artist something to use today: a real open call, how to pitch a club, writer, station or playlist, or a trap to avoid. <danzstak> has what may be said and today's open calls. A post about an open call gives its town, the last day to apply and any fee plainly. Take each other subject from its list there, a different one each time.`] : []),
   ...(house ? ["voice is always empty."] : [voiceRule, learnRule(LANGUAGES[language] || "English")]),
   "say: one short sentence to the artist: anything in <ask> you couldn't do or had to guess. Empty when there is nothing. When <ask> isn't about posts for this Page, give no posts and say so.",
-  ...(talk ? ["<talk> is what you and the artist just said, oldest first; <ask> goes on from it and may only answer your last question. Read them as one: \"Ep title\" after \"Title is seven judges\" means that the post is about the new EP, Seven Judges. What the Band says there is true and is what the post is about. It counts before <epk>: never write about an older record or show from <epk> in its place. Never ask again for what they said there. Lines from You are not facts."] : []),
+  ...(talk ? ["<talk> is what you and the artist just said, oldest first; <ask> goes on from it and may only answer your last question. Read them as one: \"Ep title\" after \"Title is seven judges\" means that the post is about the new EP, Seven Judges. What the Band says there is true and is what the post is about. It counts before <epk>: never write about an older record or show from <epk> in its place. Never ask again for what they said there. Lines from You are not facts.", LISTEN, LISTEN_LIMITS] : []),
   ...(told ? ["<told> is what the artist told you before, with the day they said it. It is true; the newest line counts when two differ, and it counts before <epk>. Use it only where it fits what they ask for now."] : []),
   `From your publicist course: ${lessons("angle", "honest")}`
 ].join("\n");

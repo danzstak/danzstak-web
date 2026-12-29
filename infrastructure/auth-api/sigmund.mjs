@@ -28,6 +28,7 @@ import { asksAboutPlatforms, platformKnowledge } from "./sigmund-platforms.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
 import { COMICS, asksAboutComics } from "./sigmund-comics.mjs";
 import { lockdownKnowledge } from "./sigmund-lockdown.mjs";
+import { LISTEN, LISTEN_LIMITS, hasBlank, holds, withoutBlanks } from "./sigmund-listen.mjs";
 import { HIDDEN_RULE, asksAboutSafety, hideSecrets, safetyKnowledge } from "./sigmund-safety.mjs";
 import { ADVICE_SCHEMA, ADVICE_SYSTEM, SENTENCES, TRADEMARK_RULE, adviceIn, asksAboutTrademarks, trademarkKnowledge, withoutAdvice } from "./sigmund-trademarks.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
@@ -314,7 +315,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|posts?|voice|folder|when|job|act|did|point|answered|said|table|talk|told)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|posts?|voice|folder|when|job|act|did|point|answered|said|table|talk|told|again|listen)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -525,8 +526,9 @@ const plainWords = value => String(value || "").toLowerCase().normalize("NFD").r
 // `help`: the Help answers he was given: a button they name ("What's on your mind?") is no invented place.
 export function dropInventedPlaces(answer, siteItems = [], question = "", help = []) {
   const known = plainWords(`${help.map(item => `${item?.q || ""} ${item?.a || ""}`).join(" ")} ${siteItems.map(item => `${item?.title || ""} ${item?.subtitle || ""} ${item?.facts || ""}`).join(" ")} ${question}`);
-  const keep = sentence => {
-    if (!ON_DANZSTAK.test(sentence)) return true;
+  // "Use the Royalties page on DanzStak." names a screen of ours, not a place (W37, 28 Dec 2026).
+  const keep = whole => {
+    if (!ON_DANZSTAK.test(whole)) return true; const sentence = whole.replace(/^(\s*)(?:Use|Open|Try|Fill|See|Go)\b/, "$1").replace(/\b(?:Royalties|Trademarks?|Shop|Menu|Open Calls|Settings|Set Lists?|Music HQ)(?=\s+(?:page|sheet|screen|tab)\b)/g, "");
     const names = (sentence.match(/\b[A-Z][\p{L}0-9'&.-]*(?:\s+[A-Z][\p{L}0-9'&.-]*)*/gu) || [])
       .map(name => name.split(/\s+/).filter(word => !NOT_NAMES.has(word.replace(/[.']+$/, ""))).join(" "))
       .filter(name => name.length > 1);
@@ -776,6 +778,18 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // Written, then read by code: a blank in it, or not a word of what they named, and he writes once more. Still wrong is not shown (his teacher, 28 Dec 2026).
+  async function writePosts({ words, facts, names = [], moment, zone, files = [], system, ai, charge }) {
+    const started = clock(); let wrong = "", found = null;
+    for (const again of [false, true]) {
+      const user = again ? `${words}\n<again>${wrong}</again>` : words, asked = ai.complete({ purpose: "write", system, user: files.length ? [...docBlocks(files), { type: "text", text: user }] : user, schema: POSTS_SCHEMA, maxTokens: 3500 });
+      const result = again ? await inTime(asked, Math.max(1000, 16000 - (clock() - started))) : await asked; await charge(costCents(result)).catch(() => {});
+      found = checkPosts(result.json, facts, { now: moment, zone, pictures: files.length }); const blank = (result.json?.posts || []).some(post => hasBlank(post?.text)), off = names.length > 0 && found?.posts.length > 0 && !found.posts.some(post => holds(post.text, names)); if (!found && !blank) throw new Error("no posts"); if (!off && found && (!blank || again)) return found; // the sentence with the blank is out of it by now
+      wrong = [blank ? "Your last try had a [blank] in it. Leave out what you don't have; no square brackets." : "", off ? `Your last try wasn't about what they asked for. It has to be about, and name: ${names.map(fence).join(", ")}.` : ""].filter(Boolean).join(" ");
+    }
+    throw new Error("not what they asked for");
+  }
+
   // Posts for the member's Facebook Page with their days and times (sigmund-posts.mjs). facebook-posts.mjs asks; nothing goes up from here.
   async function pagePosts(event, userId, body, language, say, ai) {
     const ask = body.posts, want = cleanNow(ask.want), now = cleanNow(ask.now), keys = Array.isArray(body.files) ? body.files : []; if (want.length < 3) return reply(event, 400, { error: "Tell Sigmund what to post first." });
@@ -790,8 +804,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     try {
       const about = ask.house === true ? `${/^[\p{L}\p{N}]{2,20}$/u.test(ask.word || "") ? `${wordOffer(ask.word)}\n\n` : ""}${HOUSE_SUBJECTS}\n\n${gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || [])}` : "", moment = clock(), voice = ask.house === true ? "" : cleanVoice(ask.voice);
       const words = `<when>\n${calendar(moment, ask.zone)}\n</when>\n<page-now>\n${fence(now) || "(nothing yet)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}${voice ? `\n<voice>\n${fence(voice)}\n</voice>` : ""}${told ? `\n<told>\n${fence(told)}\n</told>` : ""}${talk ? `\n<talk>\n${fence(talk)}\n</talk>` : ""}\n<ask>\n${fence(want)}\n</ask>`;
-      const result = await ai.complete({ purpose: "write", system: postsSystem(language, ask.house === true, files.length, ask.instagram === true, ask.wordsOnly === true, { talk: Boolean(talk), told: Boolean(told) }), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: POSTS_SCHEMA, maxTokens: 3500 });
-      await addCost(costCents(result)).catch(() => {}); const found = checkPosts(result.json, `${now}\n${kit}\n${about}\n${told}\n${said}\n${want}`, { now: moment, zone: ask.zone, pictures: files.length }); if (!found) throw new Error("no posts");
+      const found = await writePosts({ words, facts: `${now}\n${kit}\n${about}\n${told}\n${said}\n${want}`, names: Array.isArray(ask.about) ? ask.about.map(String).slice(0, 2) : [], moment, zone: ask.zone, files, system: postsSystem(language, ask.house === true, files.length, ask.instagram === true, ask.wordsOnly === true, { talk: Boolean(talk), told: Boolean(told) }), ai, charge: addCost });
       if (voice || ask.house === true) found.voice = ""; return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) });
     } catch (error) {
       log("sigmund posts not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); if (files.length) await docs.giveBack(userId, files.length);
@@ -809,10 +822,10 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   // One message read. His test (sigmund-turn-test.mjs) comes in here too, with nobody's account.
   async function readTurn(ask, said, language, ai, charge, counted = async () => {}) {
-    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`].join("\n"), { talk } = talkOf(ask.talk), moment = clock(); const inside = ask.picture !== true && Array.isArray(ask.folder) ? ask.folder.map(String).slice(0, 60) : null;
+    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`].join("\n"), { talk, said: talked } = talkOf(ask.talk), moment = clock(); const inside = ask.picture !== true && Array.isArray(ask.folder) ? ask.folder.map(String).slice(0, 60) : null;
     const folder = ask.picture === true ? "" : `<folder>\n${inside ? inside.map(fence).join("\n") || "(no picture or video in it)" : "You can't see into it yet: the Sigmund app on their laptop is an older one. The new app, 0.5.0, lets you."}\n</folder>\n`;
     const result = await ai.complete({ purpose: "write", system: turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n${folder}<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
-    await charge(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone, had: String(ask.at || ""), post: ask.post, folder: inside }); if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
+    await charge(costCents(result)).catch(() => {}); const found = checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone, had: String(ask.at || ""), post: ask.post, folder: inside, talked }); if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
     if (ask.instagram !== true && ["instagram", "both"].includes(found.where) && ["post", "change", "time"].includes(found.next)) found.answer = ""; // "On it" over a place he can't get to says two things: the page's own line says it
     return found;
   }
@@ -1169,6 +1182,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         userId && docs && await docs.paid?.(userId) ? "<flyers>The flyer maker is open for this member.</flyers>" : "",
         postsBlock(did, memberTimeZone(timeZone)),
         tableBlock(table, Boolean(look)),
+        table ? `<listen>\n${LISTEN}\n${LISTEN_LIMITS}\n</listen>` : "",
         `<question>\n${fence(question)}\n</question>`
       ].filter(Boolean).join("\n\n");
       // Files (SIGMUND-DOCS): read before the question, with his rules for documents; the answer also says whether one
@@ -1196,6 +1210,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       }
       out.answer = dropInventedPlaces(dropInsideNames(out.answer), siteItems, question, helpList);
       if (!out.answer) throw new Error("The answer was empty.");
+      if (table && hasBlank(out.answer)) out.answer = withoutBlanks(out.answer) || say.failed; // what he calls ready on the phone goes up as it is
       if (files.length) out.answer = withNotLegal(out.answer, result.json?.deal === true, language);
       await charge(spent).catch(() => {});
       log("sigmund answer", { files: files.length, inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpList.length, pagesRead: webItems.filter(item => item.page).length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
@@ -1296,6 +1311,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
   handler.answer = answer;
+  // The words of a post for his talk test: the same writer, with nobody's account.
+  handler.post = async ({ want, talk: lines, kit, told = "", about = [], zone }, charge) => { const { talk, said } = talkOf(lines), moment = clock(), words = `<when>\n${calendar(moment, zone)}\n</when>\n<page-now>\n(nothing yet)\n</page-now>\n<epk>\n${fence(kit)}\n</epk>${told ? `\n<told>\n${fence(told)}\n</told>` : ""}${talk ? `\n<talk>\n${fence(talk)}\n</talk>` : ""}\n<ask>\n${fence(want)}\n</ask>`; return writePosts({ words, facts: `${kit}\n${told}\n${said}\n${want}`, names: about, moment, zone, system: postsSystem("en", false, 0, false, true, { talk: Boolean(talk), told: Boolean(told) }), ai: await resolve(llm), charge }); };
   handler.turn = async (ask, charge) => { const said = hideSecrets(String(ask.said || "").trim()); return soundsInDanger(said) ? { ...CARE } : readTurn(ask, said, "en", await resolve(llm), charge); }; // his turn test only
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
   handler.draft = draft;

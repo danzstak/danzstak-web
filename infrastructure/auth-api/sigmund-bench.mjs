@@ -17,6 +17,9 @@ export function pagesOf(data) {
   return out;
 }
 
+// What the one who writes is asked for one post. What was said before it goes beside this, not in it.
+export const wantOf = ({ said, clip = null, file = "", now = "" }) => ["One post.", clip ? `Words only, no photo: a video goes with it. You can't see the video, so don't say what is in it. Its file is called "${clip.name.split("/").pop()}".` : file ? "It goes with this picture." : "Words only, no photo.", `What they typed: ${said}`, now ? `Your last words for it: ${now}\nChange them the way they say.` : "", "Use only what stands here, what they said before it and what is on the picture. Every day, place and phone number exactly as it stands there."].filter(Boolean).join("\n");
+
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
 export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
@@ -50,8 +53,8 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       // One from the laptop's folder: a picture comes to the phone and goes on like one they sent; a video goes to Facebook as it is.
       const found = turn.file && inside?.find(one => one.name === turn.file); if (found && !isPicture(found.name) && found.size > POST_MOST) return { status: 200, data: { next: "ask", answer: "", heavy: found.name } };
       const bring = found ? await shelf.fetch(userId, found.name) : null; if (bring && isPicture(bring.name)) return { status: 200, data: { next, answer: "", bring } }; const clip = bring || (next === "change" && post?.clip ? { id: String(post.clip.id), name: String(post.clip.name || "").slice(0, 200) } : null);
-      const want = ["One post.", clip ? `Words only, no photo: a video goes with it. You can't see the video, so don't say what is in it. Its file is called "${clip.name.split("/").pop()}".` : file ? "It goes with this picture." : "Words only, no photo.", `What they typed: ${said}`, next === "change" && now ? `Your last words for it: ${now}\nChange them the way they say.` : "", "Use only what stands here, what they said before it and what is on the picture. Every day, place and phone number exactly as it stands there."].filter(Boolean).join("\n");
-      const made = read(await facebook(ask({ facebook: { action: "plan", want, talk, zone: body.zone, files: file ? [file] : [] } }))); if (made.status !== 200) return made; const one = made.data.posts?.[0];
+      const want = wantOf({ said, clip, file, now: next === "change" ? now : "" });
+      const made = read(await facebook(ask({ facebook: { action: "plan", want, talk, ...(turn.about?.length && !turn.words ? { about: turn.about } : {}), zone: body.zone, files: file ? [file] : [] } }))); if (made.status !== 200) return made; const one = made.data.posts?.[0];
       const place = turn.where || (next === "change" ? String(post?.where || "") : "") || "facebook", missing = place !== "facebook" && (clip || !state.page.instagram); // a place that isn't joined yet is said with the post, never after the Yes
       return { status: 200, data: one ? { next, answer, ...secret, post: { plan: made.data.plan, text: turn.words || one.text, picture: file ? 1 : 0, at: turn.at || (next === "change" ? String(post?.at || "") : ""), where: place, ...(clip ? { clip } : {}) }, ...(missing ? { missing: "instagram" } : {}), ...(turn.late ? { late: true } : {}) } : { next: "ask", answer: String(made.data.say || answer) } };
     }
