@@ -131,7 +131,7 @@ const projectionFields = expression => expression.split(",").map(part => part.tr
   // only a signed-in member.
   const sigmund = source("infrastructure/auth-api/sigmund.mjs");
   assert.match(sigmund, /enum: \["none", \.\.\.SIGMUND_DATA_KINDS\]/);
-  assert.match(sigmund, /\$\{RULES\}\\n\\n\$\{dataKnowledge\(\)\}/);
+  assert.match(sigmund, /\$\{table \? phoneRules\(\) : RULES\}\\n\\n\$\{dataKnowledge\(\)\}/);
   assert.match(sigmund, /DanzStak's own database first/);
   assert.match(sigmund, /if \(siteAsk && signedIn && countOnDanzStak\)/);
   const projection = index.match(/const directoryRows = [\s\S]*?ProjectionExpression: "([^"]+)"/)[1];
