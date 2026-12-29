@@ -85,7 +85,7 @@ His teacher's holes, 28 Dec, to close when it is built:
 
 ## 3. "Post a video of my tour"
 - He finds the tour by its name in the band's booked shows on DanzStak and shows cities and dates in the chat. More than one match: he asks which. None: he says so and asks for the dates; he never fills one in.
-- "Right?" first, then he makes the video: an upright one of about 15 seconds, each city and date in turn, over the band's own photos from the folder.
+- "Right?" first, then he makes the video: an upright one as long as the band says (he asks), each city and date in turn, over the band's own photos from the folder.
 - Made on the laptop with FFmpeg (the LGPL build, a fixed version, its checksum checked). Without sound: music from Facebook's library can only be added by hand in Facebook.
 - He shows it in the chat. One Yes puts it on the Page through the official connection. A video post is a new kind of post for `facebook-posts.mjs`: size, length, scheduling, Stop and Take back all need their own tests.
 
@@ -93,6 +93,7 @@ His teacher's holes, 28 Dec, to close when it is built:
 Owner, 28 Dec 2026: "Sigmund needs to be able to make media used in posts", "Sigmund can use the server machines to do the work". Asked on the phone to "make video for seven judges and post it in Instagram", he said he can't make video, then offered an Instagram post although Instagram isn't connected.
 
 - Asked for a video, he makes one. The facts come from the band's own press kit, releases and calendar; Seven Judges, its month and its label were all there. He asks only for what isn't.
+- **He asks how long before he makes it** (owner, 28 Dec: "it didn't ask me how long a video"), unless they already said. One question, "How long do you want it?", and he never picks a length himself. The maker refuses to start without one. A long one needs more of the band's photos and clips, so he asks for those next.
 - The band's laptop draws and packs it with the app's own web view (`assets/sigmund-video.js`): nothing to install, so FFmpeg isn't needed for this or for the tour video in part 3. Tried on the owner's laptop, 29 Dec: ten seconds at 1080 x 1920, made in 6 seconds.
 - No sound. The band adds a track in the app where it posts, and he says so.
 - Shown in the chat with the post's words, the place and the time. One Yes for exactly that.
