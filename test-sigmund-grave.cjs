@@ -21,6 +21,8 @@ const at = name => import(`./infrastructure/auth-api/${name}.mjs`);
   assert.ok(T.turnSystem("en").includes(G.GRAVE_TURN)); assert.ok(P.postsSystem("en", false, 0).includes(G.GRAVE_POST)); assert.ok(!P.postsSystem("en", true, 0).includes(G.GRAVE_POST));
   assert.match(require("node:fs").readFileSync("./infrastructure/auth-api/sigmund.mjs", "utf8"), /if \(table && !files\.length && !danger && onlyGrave\(question\)\) return/, "and the chat answers with the same few words");
 
+  // The offer alone sounds like an office: the sorry comes first, also when "he" had to go because nobody said it.
+  assert.equal(G.human("Whatever is planned can come off.", "our bass player had a bad crash", "en"), "I'm so sorry. Whatever is planned can come off."); assert.equal(G.human("I'm so sorry about your bass player, I hope he's okay.", "our bass player had a bad crash, hes in the hospital", "en"), "I'm so sorry about your bass player, I hope he's okay.");
   // The same line about the band rests for two posts; facts, names and what they ask for may always come again.
   const kit = "Cold Harbor Saint\ndoom metal duo, Duluth", old = "Saturday, March 13. The Ore Dock Room, Duluth.\nDoors 7. $10.\nOne bare light bulb. No other light.", show = "Duluth. The Ore Dock Room.\nMarch 13. Doors 7. $10.";
   assert.deepEqual(I.stale(`${show}\nOne light bulb, no other light.`, [old], "post our show", kit), ["One light bulb, no other light."]); assert.equal(I.withoutStale(`${show}\nOne bare light bulb. No other light.`, [old], "post our show", kit), show);

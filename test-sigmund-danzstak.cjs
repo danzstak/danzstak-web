@@ -10,9 +10,9 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   let copies = [], made = [], says = { status: 201, data: { postId: uuid(900) } }, broken = false;
   const home = H.createSigmundHome({ store, clip: shelf.clipThere, used: shelf.clipUsed, folderOf: async () => dir, copy: async (...given) => { if (broken) throw new Error("copy"); copies.push(given); }, signPicture: key => `see:${key}`, randomId: () => uuid(m += 1), clock: () => now,
     publish: async (who, body) => { made.push([who, body]); return says; } });
-  let turn = {}, page = { name: "Eroticon" }, turns = [], fb = [];
+  let mute = false, turn = {}, page = { name: "Eroticon" }, turns = [], fb = [];
   const bench = B.createSigmundBench({ home, shelf, clock: () => now, as: who => ({ who }), sign: async () => ({}), put: async () => {}, chat: async event => { turns.push(JSON.parse(event.body).turn); return { statusCode: 200, body: JSON.stringify({ names: [], ...turn }) }; },
-    facebook: async event => { const body = JSON.parse(event.body).facebook; if (body.action !== "status") fb.push(body); return { statusCode: 200, body: JSON.stringify(body.action === "status" ? { available: true, page } : body.action === "plan" ? { plan: "fb1", posts: [{ text: "His words." }] } : body.action === "schedule" ? { done: [{ ok: true }] } : { coming: [] }) }; } });
+    facebook: async event => { const body = JSON.parse(event.body).facebook; if (body.action !== "status") fb.push(body); return { statusCode: 200, body: JSON.stringify(body.action === "status" ? { available: true, page } : body.action === "plan" ? { plan: "fb1", say: "What does it show?", posts: mute ? [] : [{ text: "His words." }] } : body.action === "schedule" ? { done: [{ ok: true }] } : { coming: [] }) }; } });
   const type = async (read, body = {}) => { turn = { answer: "", words: "", where: "", ...read }; turns = []; fb = []; return (await bench(BAND, { do: "turn", said: "x", zone, ...body }, true)).data; }, yes = post => bench(BAND, { do: "put", ...post, clip: post.clip?.id }, true);
 
   // The night before, as the record holds it: a video on their Page, kept without its file's name. One still to come is not "posted".
@@ -41,6 +41,11 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   out = await type({ next: "time", where: "facebook" }, { post: { text: "Old words.", where: "danzstak" } }); assert.deepEqual([out.next, out.post.where, out.post.text, out.post.plan], ["post", "facebook", "Old words.", "fb1"]);
   out = await type({ next: "time", at: "2026-12-31T02:00:00.000Z" }, { post: { text: "Old words.", where: "danzstak" } }); assert.deepEqual([out.next, out.atOnce, out.at], ["time", true, undefined]);
   out = await type({ next: "change" }, { post: { text: "Old words.", where: "danzstak" } }); assert.deepEqual([out.post.where, out.post.text], ["danzstak", "His words."]); assert.notEqual(out.post.plan, "fb1");
+  // A video they named, and the writer still asks what it shows: the song its file is named for and the act are enough. A file that names no song leaves his question.
+  const spare = "video/danzstak-logo + SpermBot 30s.mp4"; await shelf.folder(BAND, [{ name: spare, size: 5, at: 1 }, { name: "video/holiday.mp4", size: 5, at: 1 }, { name: "Eroticon - 02 SpermBot.mp3", size: 5, at: 1 }]); mute = true;
+  out = await type({ next: "post", where: "danzstak", file: spare }, { said: "danzstak-logo + SpermBot 30s.mp4" }); assert.deepEqual([out.next, out.post?.text, out.post?.clip.name, out.answer], ["post", "SpermBot.\nEroticon.", spare, ""]); assert.match(fb[0].want, /never ask them what it shows/);
+  out = await type({ next: "post", where: "danzstak", file: "video/holiday.mp4" }); assert.deepEqual([out.next, out.answer], ["ask", "What does it show?"]); mute = false;
+  assert.deepEqual([B.namedFor("video/seven-judges + 01 The Delta 30s.mp4", ["The Delta"], "Eroticon"), B.namedFor("video/danzstak-logo + SpermBot 30s 30s.mp4", ["SpermBot"]), B.namedFor("video/danzstak-logo.mp4", ["SpermBot"], "Eroticon"), B.namedFor("video/a.mp4", [], "Eroticon")], ["The Delta.\nEroticon.", "SpermBot.", "", ""]);
   // It is up at once, so "stop that post" shows where it stands. No Page is needed when the words are there.
   const url = `https://danzstak.com/p/${uuid(900)}`; assert.equal((await type({ next: "drop" }, { sent: { text: "x", at: "", url } })).there, url); assert.equal((await type({ next: "drop" }, { sent: { text: "x", at: "", url: "https://evil.example/p/1" } })).there, "");
   page = null; assert.equal((await type({ next: "post", where: "danzstak", words: "Doors at 9." })).post.text, "Doors at 9."); assert.equal((await type({ next: "post", where: "facebook", words: "Doors at 9." })).next, "connect"); page = { name: "Eroticon" };
