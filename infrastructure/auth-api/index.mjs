@@ -82,7 +82,7 @@ import { createSigmundFilm } from "./sigmund-film.mjs";
 import { ROYALTY_KEY } from "./royalty-sheet.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { isHouseAccount } from "./house-accounts.mjs";
-import { ANSWER_MODEL, answerBrain } from "./sigmund-answer-model.mjs";
+import { ANSWER_MODEL, POST_MODEL, answerBrain } from "./sigmund-answer-model.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { pushEveryNotice } from "./notice-push.mjs";
@@ -594,6 +594,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   answerLlm: async () => { await aiEpkHandler(); return aiLlmClient && answerBrain({ before: aiLlmClient, next: aiLlmFor?.(ANSWER_MODEL), log: (message, details) => console.warn(message, details) }); },
+  postLlm: async () => { const next = await testBrain(POST_MODEL).catch(() => null); return aiLlmClient && answerBrain({ before: aiLlmClient, next, log: (message, details) => console.warn(message, details) }); }, // posts and stories, while his course on imagination is on
   search: async () => { await aiEpkHandler(); return sigmundSearch; },
   // Like llm and search: a function that gives the reader. Given the reader itself, Sigmund called it with no address and never opened a page (8 to 23 Dec 2026).
   readPage: () => sigmundPages ||= withDanzstakEpks(safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }), publishedKit),
@@ -678,7 +679,7 @@ const selfTest = () => selfTestInstance ||= whenOpen(WORK_CLOSED, createSelfTest
   log: (message, details) => console.log(message, details)
 }));
 // His exam on another model (sigmund-model-test.mjs): only by a direct call to this function, never from the site.
-const testBrain = async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }; // another writing model, for the two tests only
+const testBrain = async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }; // another writing model: the two tests, and his posts (POST_MODEL)
 const examObjects = { putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })), getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString() };
 const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: testBrain, costCents: result => sigmundHandler().costOf(result),
