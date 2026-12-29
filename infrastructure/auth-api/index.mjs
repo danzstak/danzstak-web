@@ -292,7 +292,9 @@ const mediaCdn = createMediaCdn({
 const callbackUrl = "https://api.danzstak.com/auth/callback";
 const allowedOrigin = "https://danzstak.com";
 const reviewOrigin = "https://review.danzstak.com";
-const allowedOrigins = new Set([allowedOrigin, "https://www.danzstak.com", reviewOrigin]);
+// Sigmund's own app on the phone (owner, 28 Dec 2026: "The client need to be its own app"): same site, same sign-in, its own address.
+const sigmundOrigin = "https://sigmund.danzstak.com";
+const allowedOrigins = new Set([allowedOrigin, "https://www.danzstak.com", reviewOrigin, sigmundOrigin]);
 const securityHeaders = {
   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
   "x-content-type-options": "nosniff",
@@ -661,7 +663,7 @@ const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: async setup => { await aiEpkHandler(); return aiLlmFor?.(setup) || null; }, costCents: result => sigmundHandler().costOf(result),
   ...examObjects, log: (message, details) => console.log(message, details)
 }));
-const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), ...examObjects })); // his teacher's lines for the one door
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), ...examObjects })); // his teacher's lines for the one door
 const modelTest = () => event => (event.turns ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
@@ -1557,7 +1559,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html" || path === "/sigmund-works.html" || path === "/post-gig.html" || path === "/flyer.html" || path === "/show-pack.html" || path === "/trademark.html" || path === "/sigmund-server.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html" || path === "/numbers.html" || path === "/royalties.html" || path === "/social.html" || path === "/facebook-page.html" || path === "/sigmund-works.html" || path === "/post-gig.html" || path === "/flyer.html" || path === "/show-pack.html" || path === "/trademark.html" || path === "/sigmund-app" || path === "/sigmund-server.html") return path; // /sigmund-app is no page here: his own address (sigmundOrigin)
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
@@ -3346,6 +3348,7 @@ async function completeLogin(event) {
   }
 
   const returnPath = safeReturnPath(pending.returnPath?.S);
+  if (returnPath === "/sigmund-app") return redirect(sigmundOrigin + "/sigmund-server.html?app=1", responseCookies);
   return redirect(pending.reauthentication?.BOOL && !returnPath ? siteUrl + "/feed.html?view=settings&security=1" : siteUrl + (returnPath || "/"), responseCookies);
 }
 

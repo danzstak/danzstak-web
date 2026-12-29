@@ -2,7 +2,7 @@
 // Keeps the last track list, act and release in the browser's session memory: gone when the browser closes, never sent
 // anywhere, and never kept before the member agreed (welcome.html).
 importScripts("agreed.js", "list.js", "facts.js", "desk.js");
-const FROM = { "track-list": /^https:\/\/danzstak\.com\/setlists\.html([?#]|$)/, act: /^https:\/\/danzstak\.com\/(epk|booking)\.html([?#]|$)/, release: /^https:\/\/danzstak\.com\/signal(\.html)?([?#]|$)/, royalty: /^https:\/\/danzstak\.com\/royalties\.html([?#]|$)/, message: /^https:\/\/danzstak\.com\/social\.html([?#]|$)/, makeover: /^https:\/\/danzstak\.com\/facebook-page\.html([?#]|$)/ };
+const FROM = { "track-list": /^https:\/\/danzstak\.com\/setlists\.html([?#]|$)/, act: /^https:\/\/danzstak\.com\/(epk|booking)\.html([?#]|$)/, release: /^https:\/\/danzstak\.com\/signal(\.html)?([?#]|$)/, royalty: /^https:\/\/danzstak\.com\/royalties\.html([?#]|$)/, message: /^https:\/\/danzstak\.com\/social\.html([?#]|$)/, makeover: /^https:\/\/danzstak\.com\/(?:facebook-page|social-pages)\.html([?#]|$)/ };
 const welcome = () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
 chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => { if (reason === "install") void welcome(); else if (reason === "update" && previousVersion && previousVersion !== chrome.runtime.getManifest().version) void chrome.storage.session.set({ updated: true }); });
 // A new version is here. Chrome puts it in once he is idle, never while his window, his side panel or an answer is open; update.js says it is ready.
@@ -21,7 +21,7 @@ async function take(message, from) {
 // What was read from a page waits here for the one DanzStak page that takes it (a gig: Open calls; the act's own page, or an article: My EPK;
 // what the member filled in for their Facebook Page: that page). That
 // page asks for it, and says when the artist saved or cancelled it.
-const TAKES = { gig: /^https:\/\/danzstak\.com\/booking\.html([?#]|$)/, page: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/, press: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/, pageask: /^https:\/\/danzstak\.com\/facebook-page\.html([?#]|$)/ };
+const TAKES = { gig: /^https:\/\/danzstak\.com\/booking\.html([?#]|$)/, page: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/, press: /^https:\/\/danzstak\.com\/epk\.html([?#]|$)/, pageask: /^https:\/\/danzstak\.com\/(?:facebook-page|social-pages)\.html([?#]|$)/ };
 async function waiting(message, from) {
   const [kind, step] = message.type.split("-");
   if (!TAKES[kind].test(from) || !await sigmundAgreed.has()) return { ok: false, found: null };

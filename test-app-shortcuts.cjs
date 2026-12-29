@@ -85,6 +85,6 @@ for (const file of ["/assets/shop-icon-96.png", "/assets/shop-icon-192.png"]) as
 
 // Sigmund's icon opens the band's remote. No laptop to run: his chat, never a closed page. On its own the remote is its own app.
 const remote = fs.readFileSync("assets/sigmund-server.js", "utf8"), own = JSON.parse(fs.readFileSync("sigmund-server.webmanifest", "utf8"));
-assert.equal(manifest.shortcuts[2].url, "/sigmund-server.html?app=1"); assert.match(remote, /status === 403 && fromIcon\) \{ location\.replace\("\/feed\.html#ask-sigmund"\)/);
+assert.equal(manifest.shortcuts[2].url, "/sigmund-server.html?app=1"); assert.match(remote, /status === 403 && fromIcon\) \{ location\.replace\(`\$\{HOME\}\/feed\.html#ask-sigmund`\)/);
 assert.match(fs.readFileSync("assets/sigmund.js", "utf8"), /\^#ask-sigmund/); assert.equal(own.start_url, "/sigmund-server.html?app=1"); assert.equal(own.scope, "/sigmund-server.html"); assert.match(fs.readFileSync("sigmund-server.html", "utf8"), /rel="manifest" href="sigmund-server\.webmanifest"/);
 console.log("App shortcut checks passed: SYNC, My shop and Sigmund, each with its own icon.");

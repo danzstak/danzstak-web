@@ -89,7 +89,7 @@ Resources:
         CorsRules:
           - AllowedHeaders: ['content-type']
             AllowedMethods: [GET, PUT]
-            AllowedOrigins: ['https://danzstak.com', 'https://www.danzstak.com', 'https://review.danzstak.com']
+            AllowedOrigins: ['https://danzstak.com', 'https://www.danzstak.com', 'https://review.danzstak.com', 'https://sigmund.danzstak.com']
             ExposedHeaders: [ETag]
             MaxAge: 3600
   MediaBucketPolicy:
