@@ -137,7 +137,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     if (!now.held) for (let n = 0; n < 3; n += 1) { const { on } = await load(userId); if (on?.on || await store.swap(userId, MACHINE_KEYS.on, { on: true, by: "paired", at: iso() }, on?.rev || 0)) break; }
     return { token, band };
   }
-  async function remove(userId) { if (!await store.take(userId, MACHINE_KEYS.laptop)) return; await stop(userId, "phone"); await store.take(userId, MACHINE_KEYS.seen); await did(userId, "removed"); }
+  async function remove(userId) { if (!await store.take(userId, MACHINE_KEYS.laptop)) return; await stop(userId, "phone"); await files?.shut(userId); await store.take(userId, MACHINE_KEYS.seen); await did(userId, "removed"); }
 
   async function laptopOf(event) {
     const token = String(event.headers?.authorization || event.headers?.Authorization || "").replace(/^Bearer /, ""), userId = ownerOf(token); if (!userId || !isOpen(userId)) return null;
@@ -148,14 +148,15 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     let problem = ""; if (body.stop === true) await stop(userId, "laptop"); else if (body.start !== undefined) problem = await start(userId, "laptop", body.start);
     const now = body.stop === true || body.start !== undefined ? await load(userId) : before, boot = cleanBoot(body.boot);
     await store.put(userId, MACHINE_KEYS.seen, { at: iso(), version: cleanVersion(body.version), boot, heard: now.on?.rev || 0 }); if (files && Array.isArray(body.got) && body.got.length) for (let n = await files.got(userId, body.got); n > 0; n -= 1) await did(userId, "file");
+    if (files) { if (Array.isArray(body.folder)) await files.folder(userId, body.folder); if (Array.isArray(body.sent) && body.sent.length) await files.came(userId, body.sent); if (Array.isArray(body.lost) && body.lost.length) await files.lost(userId, body.lost); }
     if (before.seen?.boot && boot && before.seen.boot !== boot) await did(userId, body.how === "hand" ? "opened" : "back"); // versions before 0.2.1 don't say
     return [200, await told(userId, now, problem)];
   }
   async function told(userId, now, problem) {
     const level = await lockdownLevel(), held = Boolean(now.held), on = Boolean(now.on?.on) && !held;
     // work: the only word that lets anything leave the laptop, good for one minute. Never before the band has set him up.
-    const work = on && level < 2 && Boolean(now.setup?.doneAt), coming = work && files && takes(now.seen) ? await files.waiting(userId).catch(() => []) : [];
-    return { band: bandOf(now), on, held, closed: level >= 2, work, ...(coming.length ? { files: coming } : {}), rev: now.on?.rev || 0, by: held ? "himself" : now.on?.by || "", at: now.held?.at || now.on?.at || "", next: on && flow && !now.setup?.seen ? 3 : BEAT_S, list: await list(userId), setup: await setupOf(userId, now), posts: await settle(userId, now), ...(problem ? { problem } : {}) };
+    const work = on && level < 2 && Boolean(now.setup?.doneAt), coming = work && files && takes(now.seen) ? await files.waiting(userId).catch(() => []) : [], send = work && files ? await files.wanted(userId).catch(() => []) : [];
+    return { band: bandOf(now), on, held, closed: level >= 2, work, ...(coming.length ? { files: coming } : {}), ...(send.length ? { send } : {}), rev: now.on?.rev || 0, by: held ? "himself" : now.on?.by || "", at: now.held?.at || now.on?.at || "", next: on && flow && !now.setup?.seen ? 3 : BEAT_S, list: await list(userId), setup: await setupOf(userId, now), posts: await settle(userId, now), ...(problem ? { problem } : {}) };
   }
   async function laptopSetup(event, body) { const known = await laptopOf(event); if (!known) return [401, { code: "REMOVED" }]; const problem = await setUp(known.userId, body); return [200, await told(known.userId, await load(known.userId), problem)]; }
 

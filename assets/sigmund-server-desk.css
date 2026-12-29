@@ -146,7 +146,8 @@
 .dk-behind-more { flex: 1; min-height: 0; overflow-y: auto; }
 .dk--chat .dk-more-page { padding: 0 16px 24px; }
 .dk-card { width: 100%; max-width: 420px; overflow: hidden; border-radius: 14px; background: #fff; color: #141414; }
-.dk-card img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; background: #000; }
+.dk-card video[hidden] { display: none; }
+.dk-card img, .dk-card video { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; background: #000; }
 .dk-card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px 16px 0; font-size: 14px; color: #5f5d58; }
 .dk-card header b { font-size: 16px; color: #141414; }
 .dk-card > p { padding: 8px 16px 0; font-size: 18px; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
