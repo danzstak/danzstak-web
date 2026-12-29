@@ -1235,6 +1235,8 @@ Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, tr
 
 ### Builder log (newest first)
 
+- **29 Dec 2026, no magic words on the phone** (owner's phone; his teacher: "a member never has to know a magic word"): in the chat that goes with the laptop he no longer says "type roast my EPK", which did nothing there; he gives the one page (`phoneRules`). Next: he starts the job from what they mean. Server only. Waits for the owner's go-live yes.
+
 - **29 Dec 2026, his own words in a post** (his teacher's check): a line out of his examples never lands in a band's post (`lentBy` in `sigmund-listen.mjs`: written once more, then cut); a claim without a source gets one friendly offer, never homework; the talk test remembers as he does and reads the second set. Server only. Waits for the owner's go-live yes.
 
 - **29 Dec 2026, a song of their own under a video or photo** (owner: "Sigmund can add music to a post because it's on their server"): laid under it on the laptop, shown before the Yes (`sigmund-film.mjs`, app 0.9.0, spec 95 part 3e). He finds the act's own songs by its name and names nobody else's; the song file never leaves the laptop. A post they turn down comes back different, with its date. Shell 1535. Waits for his OK on seven lines and the privacy text, and his go-live yes.
