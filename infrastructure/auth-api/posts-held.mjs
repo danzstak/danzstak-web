@@ -15,7 +15,7 @@ export function createPostsHeld({ store, posts, week, instagram, reach, stopped,
   const put = (userId, prefix, { id, ...row }) => store.put(userId, prefix + id, row), soon = row => Date.parse(row.at) < clock() + SOONEST + 30000;
   async function note(userId, page, made) {
     for (const row of await rows(userId, OUT)) if (Date.parse(row.at) < clock() - TOLD) await store.take(userId, OUT + row.id); if (!made.length) return;
-    await store.put(HOLDERS, `U#${userId}`, {}); for (const { id, text: words, at, file = "", link = "", clip = "" } of made) if (/^[\d_]{3,80}$/.test(id || "")) await put(userId, OUT, { id, page: page.id, text: text(words).slice(0, POST_WORDS), at: new Date(at).toISOString(), ...(file ? { file } : {}), ...(link ? { link } : {}), ...(clip ? { clip } : {}) });
+    await store.put(HOLDERS, `U#${userId}`, {}); for (const { id, text: words, at, file = "", link = "", clip = "", name = "" } of made) if (/^[\d_]{3,80}$/.test(id || "")) await put(userId, OUT, { id, page: page.id, text: text(words).slice(0, POST_WORDS), at: new Date(at).toISOString(), ...(file ? { file } : {}), ...(link ? { link } : {}), ...(clip ? { clip, ...(name ? { name } : {}) } : {}) });
   }
   // Moved or taken off by hand: what is kept about it follows.
   async function changed(userId, id, at) { const row = await store.take(userId, OUT + id); if (row && at) await store.put(userId, OUT + id, { ...row, at }); }
