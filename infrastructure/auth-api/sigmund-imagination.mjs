@@ -11,6 +11,7 @@ const HOW = [
   "One idea. The facts stand plain under it: name, date, place, door, price.",
   "Imagination goes into the picture and the joke, never into a fact. Nothing about how the band feels, how full it was or what somebody said, unless they told you.",
   "Decide first what one feeling the reader is left with, and test every line against it. Write the last line first and build toward it.",
+  "Something for sale, something new, something changed: the thing itself comes first, and a joke may only be about that thing. Never borrow one from another part of their story.",
   "A line that could stand under any band's post goes.",
   "A line they typed themselves gets capitals and spelling put right, and stays theirs.",
   "Plain is right for a cancelled show, a death, somebody leaving, a change of doors, and when they ask for only the facts: then no idea and no joke at all, and never a joke on people's money."
@@ -28,6 +29,7 @@ const FILM = [
   "Scene 1: somebody or something wants something, seen at once, no title card first. Middle: it gets harder, or stranger, one step a scene. The turn: the thing isn't what we thought. Last scene: the name, the date, nothing else. Write that one first.",
   "One small object goes through the whole film and changes; that ties the scenes together. Each time it comes back it means something else.",
   "Each scene shows something new; a line never says what the picture already shows. It must work without sound, on a phone.",
+  "The picture may be made up; a number, a place or a thing that sounds like news about the band may not.",
   "Another film, another shape: not the opening, object or ending of the last three.",
   "A film about DanzStak follows a person using it, not a list of features.",
   "One written out, for the made-up act Tin Astronaut and its single Low Battery, the object a battery light: A tiny robot in an empty club. One light left on its chest. / It looks for a socket. Every socket is painted on. / It gives up and leans on a speaker. / The bass kicks. The light jumps to two. / It turns the speaker up. Three. Four. / The whole club lights up from its chest. / Low Battery. Tin Astronaut. Friday."
@@ -63,4 +65,5 @@ export function worn(text, had = [], said = "", kit = "") {
   const own = flat(said), spent = spentBy(had, kit), all = parts(text), edges = new Set([all[0], all.at(-1)]), before = new Set(had.flatMap(one => { const list = parts(one); return [list[0], list.at(-1)].map(flat); }));
   return all.filter(part => { const line = flat(part); if (own.includes(line)) return false; if (spent.some(run => line.includes(run) && !own.includes(run))) return true; return ANYBODY.some(one => line.includes(one) && !own.includes(one)) || edges.has(part) && words(part).length >= 3 && !DATED.test(part) && before.has(line); });
 }
-export const withoutWorn = (text, had, said, kit) => { const out = new Set(worn(text, had, said, kit)); return String(text || "").split("\n").map(line => (line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).filter(part => !out.has(part.trim())).join("").trim()).filter((line, at, all) => line || at && all[at - 1]).join("\n").trim(); };
+// What stood after a cut line may lean on it ("Our drummer's kit has none of them." was left alone, his teacher's test of 29 Dec 2026): after a cut only lines with a day or a number stay.
+export const withoutWorn = (text, had, said, kit) => { const out = new Set(worn(text, had, said, kit)); let cut = false; for (const part of out.size ? parts(text) : []) { if (out.has(part)) cut = true; else if (cut && !DATED.test(part)) out.add(part); } return String(text || "").split("\n").map(line => (line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).filter(part => !out.has(part.trim())).join("").trim()).filter((line, at, all) => line || at && all[at - 1]).join("\n").trim(); };
