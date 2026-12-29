@@ -41,5 +41,7 @@ const assert = require("node:assert/strict"), BAND = "11111111-1111-4111-8111-11
   // Nothing to do, or a file that isn't there: his question, or a talk. The phone alone may ask.
   const turn = (raw, more = {}) => T.checkTurn({ next: "film", answer: "", film: none, ...raw }, { said: "x", now: clock, zone, folder: there, ...more }); assert.equal(turn({ answer: "Which one?" }).next, "ask"); assert.equal(turn({}).next, "talk"); assert.equal(turn({ film: { ...none, files: [CLIP], shape: "1:1" }, worried: true }).film, null); assert.equal(turn({ film: { ...none, files: [CLIP], shape: "1:1" } }, { folder: null }).next, "talk");
   assert.equal((await bench(BAND, { do: "film-state", id })).status, 403); await phone({ action: "remove" }); assert.equal((await store.list(BAND, V.FILM_ROW)).length, 0);
+  // From his teacher's talks on the live server (29 Dec 2026): he knows that the writer has the shop, reads the talk as one story, and an Italian line gets an Italian post on an English phone.
+  assert.match(T.turnSystem("en"), /Never ask what they sell, what it costs or which one/); assert.match(T.turnSystem("en"), /Read <talk> as one story/); assert.match(B.wantOf({ said: "fammi il post" }), /Write the post in the language they typed that in/);
   console.log("Videos are made and changed on the band's own laptop, shown first, and never posted by themselves.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
