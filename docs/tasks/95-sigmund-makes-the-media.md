@@ -82,6 +82,21 @@ His teacher's holes, 28 Dec, to close when it is built:
 - Made on the laptop with FFmpeg (the LGPL build, a fixed version, its checksum checked). Without sound: music from Facebook's library can only be added by hand in Facebook.
 - He shows it in the chat. One Yes puts it on the Page through the official connection. A video post is a new kind of post for `facebook-posts.mjs`: size, length, scheduling, Stop and Take back all need their own tests.
 
+## 3b. A picture or a short video for any post
+Owner, 28 Dec 2026: "Sigmund needs to be able to make media used in posts", "Sigmund can use the server machines to do the work". Asked on the phone to "make video for seven judges and post it in Instagram", he said he can't make video, then offered an Instagram post although Instagram isn't connected.
+
+- Asked for a video, he makes one. The facts come from the band's own press kit, releases and calendar; Seven Judges, its month and its label were all there. He asks only for what isn't.
+- The band's laptop draws and packs it with the app's own web view (`assets/sigmund-video.js`): nothing to install, so FFmpeg isn't needed for this or for the tour video in part 3. Tried on the owner's laptop, 29 Dec: ten seconds at 1080 x 1920, made in 6 seconds.
+- No sound. The band adds a track in the app where it posts, and he says so.
+- Shown in the chat with the post's words, the place and the time. One Yes for exactly that.
+
+To build, in this order:
+1. The app (0.5.0): the job "make a video", the band's art from its press kit or the Sigmund folder, the finished file handed over. The band's name and picture must be found by the app; the trial cut them out by hand.
+2. The chat: `video` as a kind of ask, "I'm making it on your laptop", the video in the chat, change or Yes. Laptop off: he keeps the ask and says so.
+3. The server: takes one finished video from the laptop, keeps it only until the post is up, and posts it to the Page (a new kind of post: size, length, scheduling, Stop and Take back each with a test).
+4. Instagram, once Eroticon's is connected.
+5. More than one look: another arrangement each time, inside the band's own look. One layout for everybody is what the owner turned down for flyers.
+
 ## 4. Two machines
 One account, one laptop: DanzStak's account on one, Eroticon's on the other, each with its own Page. No act sees the other's folder, talk or Page. To test: both on at once, Stop on one leaves the other working.
 
