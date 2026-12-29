@@ -114,6 +114,7 @@ import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDL
 import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
 import { createSigmundBench } from "./sigmund-bench.mjs";
+import { createSigmundHome } from "./sigmund-danzstak.mjs";
 import { createNotOurs } from "./sigmund-turn.mjs";
 import { createSigmundFlyers } from "./sigmund-flyers.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
@@ -605,7 +606,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
-  ownPosts: userId => facebook.story(userId), ownAct: userId => sigmundMachine.act(userId), ownBand: sigmundBand, pictureOf: async (userId, key, language) => (await sigmundDocs().load(userId, [key], language)).files?.[0] || null,
+  ownPosts: async userId => { const [there, here] = await Promise.all([facebook.story(userId), sigmundHome.story(userId).catch(() => [])]); return { ...there, posts: [...here, ...there.posts].slice(0, 20) }; }, ownAct: userId => sigmundMachine.act(userId), ownBand: sigmundBand, pictureOf: async (userId, key, language) => (await sigmundDocs().load(userId, [key], language)).files?.[0] || null,
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
@@ -1086,8 +1087,15 @@ const sigmundFlyers = createSigmundFlyers({
   picture: async (userId, file, language) => { const got = file ? (await sigmundDocs().load(userId, [file], language)).files?.[0] : null; return got?.type?.startsWith("image/") && got.bytes.length < 4e6 ? got : null; }
 });
 const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
+// A post on DanzStak itself, made the way the member's own posts are.
+const sigmundHome = createSigmundHome({
+  store: machineStore, clip: sigmundFiles.clipThere, used: sigmundFiles.clipUsed, randomId: () => randomUUID(), signPicture: key => signedMediaUrl(key, 3600), log: (message, details) => console.warn(message, details),
+  folderOf: async userId => { const prefix = await mediaOwnerPrefixForUser(userId); if (!prefix) throw new Error("no folder"); return `users/${prefix}/`; },
+  copy: (from, to, type) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: type, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
+  publish: async (userId, body) => { const out = await createSecurePost({ headers: { origin: "https://danzstak.com", "content-type": "application/json" }, body: JSON.stringify(body) }, userId); return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; }
+});
 const sigmundBench = createSigmundBench({
-  flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
+  home: sigmundHome, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });
@@ -4712,7 +4720,8 @@ async function clearEngagementNotifications(event) {
 }
 
 // CREATE SECURE POST
-async function createSecurePost(event) {
+// member: only this server gives it, for a post the member said Yes to in the chat with Sigmund (sigmund-danzstak.mjs).
+async function createSecurePost(event, member = "") {
   const headers = corsHeaders(event.headers?.origin);
 
   if (!allowedOrigins.has(event.headers?.origin) && !/^Bearer\s+[a-f0-9]{64}$/i.test(event.headers?.authorization || event.headers?.Authorization || "")) {
@@ -4738,7 +4747,7 @@ async function createSecurePost(event) {
     };
   }
 
-  const userId = await getAuthenticatedUser(event);
+  const userId = member || await getAuthenticatedUser(event);
 
   if (!userId) {
     return {

@@ -4,7 +4,7 @@
 // A post goes out only when they press Yes under it.
 (() => {
   const { t, el, button, lang } = window.sigmundServer, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, KEY = "sigmund_talk", KEEP = 30;
-  const when = at => new Intl.DateTimeFormat(lang, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(at)), place = where => t({ instagram: "f_ig", both: "f_both" }[where] || "f_fb");
+  const when = at => new Intl.DateTimeFormat(lang, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(at)), place = where => where === "danzstak" ? "DanzStak" : t({ instagram: "f_ig", both: "f_both" }[where] || "f_fb");
   // "Clear the chatbox" (owner's phone, 28 Dec 2026: he said to type "clear this chat", and then that it didn't take): done here, at once. The same ask as in assets/sigmund.js.
   const CLEAR_ASK = new RegExp("^(?:(?:ok|okay|hey|please|sigmund|can|could|you|puoi|peux|tu|puedes|per favore|s il te plait|por favor) )*(?:"
     + "(?:clear|erase|delete|wipe|reset|empty|remove)(?: (?:out|this|the|my|our|all|whole|entire|of))* (?:chats?(?: ?box)?|conversations?)(?: (?:history|log|messages))?"
@@ -17,7 +17,7 @@
   // send(file, step): a file to the laptop's own Sigmund folder → { id } or { code }.
   function mount({ work, more, stop, open, send }) {
     const root = el("div", "dk dk--chat"), rail = el("div", "dk-rail"), notes = el("div", "dk-notes"), talk = el("section", "dk-talk"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), behind = el("section", "dk-behind-more");
-    let busy = false, gone = false, page = "", shot = null, post = null, press = null, sheet = null, story = null, board = null, theirs = false, card = null, shown = null, waiting = "", talked = [], put = null; // put: the post they last said Yes to, so "stop that post" is that one
+    let busy = false, gone = false, page = "", shot = null, post = null, press = null, sheet = null, story = null, board = null, theirs = false, card = null, shown = null, waiting = "", talked = [], put = null, ratio = 0; // ratio: the shape of the video on the card. put: the post they last said Yes to, so "stop that post" is that one
     const halt = button(t("stop"), "dk-stop", () => stop()), other = button(t("w_more"), "dk-more", () => side(behind.hidden)); rail.append(notes, other, halt);
     lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); behind.hidden = true;
     const add = button("+", "dk-add", () => files.click()), go = el("button", "dk-go"), icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -45,15 +45,18 @@
 
     // The post as it will look, with Yes under it. Words, day and place change by telling him.
     function draw() {
-      shown?.remove(); shown = null; if (!post) return; shown = el("article", "dk-card"); const head = el("header"), acts = el("div", "dk-acts");
-      if (post.clip) { const film = el("video"); Object.assign(film, { controls: true, muted: true, playsInline: true, preload: "metadata", hidden: !post.clip.url }); film.setAttribute("aria-label", post.clip.name); film.addEventListener("loadedmetadata", down); film.addEventListener("error", down); if (post.clip.url) film.src = `${post.clip.url}#t=0.5`; /* a frame to look at, not a black box */ shown.append(film); }
-      if (shot && post.picture) { const image = el("img"); image.src = shot.url; image.alt = t("w_photo"); shown.append(image); } head.append(el("b", "", page), el("span", "", `${place(post.where)} · ${post.at ? when(post.at) : t("c_soon")}`)); shown.append(head, el("p", "", post.text));
+      shown?.remove(); shown = null; if (!post) return; shown = el("article", "dk-card"); ratio = 0; const home = post.where === "danzstak", head = el("header"), acts = el("div", "dk-acts");
+      if (post.clip) { const film = el("video"); Object.assign(film, { controls: true, muted: true, playsInline: true, preload: "metadata", hidden: !post.clip.url }); film.setAttribute("aria-label", post.clip.name); film.addEventListener("loadedmetadata", () => { ratio = film.videoWidth / film.videoHeight || 0; down(); }); film.addEventListener("error", down); if (post.clip.url) film.src = `${post.clip.url}#t=0.5`; /* a frame to look at, not a black box */ shown.append(film); }
+      if (post.picture && (post.image || shot)) { const image = el("img"); image.src = post.image || shot.url; image.alt = t("w_photo"); shown.append(image); } head.append(el("b", "", page), el("span", "", `${place(post.where)} · ${home ? t("d_now") : post.at ? when(post.at) : t("c_soon")}`)); shown.append(head, el("p", "", post.text)); if (home) shown.append(el("p", "dk-small", t("d_who")));
       if (!post.missing && (!post.clip || post.clip.url)) acts.append(button(t("w_yes"), "dk-btn dk-btn--go", () => { if (!busy) void yes(); })); acts.append(button(t("c_leave"), "dk-btn", () => { if (!busy) { clear(); say(t("c_left")); } })); shown.append(acts); lines.append(shown); down();
     }
     const clear = () => { post = null; shot = null; waiting = ""; draw(); offer(); };
     function show(next) { post = next; draw(); if (!post.missing) return offer(); say(t("c_noig")); offer([t("c_fb"), () => { post = { ...post, where: "facebook", missing: "" }; draw(); offer(); }, "is-go"]); }
     async function yes() {
-      const sent = post, had = card; const got = await ask({ do: "put", plan: sent.plan, text: sent.text, at: sent.at, where: sent.where, picture: sent.picture, ...(sent.clip ? { clip: sent.clip.id } : {}) }); if (gone) return; const { status, data } = got;
+      const sent = post, had = card; const got = await ask({ do: "put", plan: sent.plan, text: sent.text, at: sent.at, where: sent.where, picture: sent.picture, ...(sent.where === "danzstak" && ratio ? { ratio } : {}), ...(sent.clip ? { clip: sent.clip.id } : {}) }); if (gone) return; const { status, data } = got;
+      if (sent.where === "danzstak") { // up at once, or still here to try again; without an answer it is never offered a second time
+        if (status === 200 && data.url) { put = { text: sent.text, at: data.at, url: data.url }; card = null; clear(); say(t("d_up")); return pages({ links: [{ title: t("d_see"), url: data.url }] }); } if (status === 200 && data.plan) { post = { ...sent, plan: data.plan }; say(t("w_fail")); return draw(); } clear(); return say(status === 0 || status >= 500 && !data.code ? t("d_unsure") : wrong(got));
+      }
       if (status === 200 && data.at) { const missed = data.missed || ""; if (had?.id) void work({ do: "skip", id: had.id, language: lang, zone }); card = null; if (missed) { say(t("f_half", { up: place(missed === "instagram" ? "facebook" : "instagram"), left: place(missed) })); if (data.plan) { post = { ...sent, plan: data.plan, where: missed }; draw(); return; } } else say(t("f_up", { place: place(sent.where), time: when(data.at) })); put = missed ? null : { text: sent.text, at: data.at }; clear(); return; }
       if (status === 200 && data.plan) { post = { ...sent, plan: data.plan }; say(t("w_fail")); draw(); return; } // he said no, and the post is still here to try again
       if (status === 400 || status === 409 && data.code === "STOPPED") { say(wrong(got)); return; } clear(); say(t("f_unsure")); // no answer: nothing here can send it twice
@@ -85,8 +88,8 @@
     function wipe() { press = null; card = null; story = null; clear(); paper(); lay(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); }
     async function heard(text, again = false, more = {}) {
       if (CLEAR_ASK.test(plainAsk(text))) return wipe();
-      const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file ? { file: shot.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}), ...(story ? { story } : {}), ...(put && !card ? { sent: put } : {}), ...more };
-      if (!again) say(text, true); offer(); const got = await ask(job); if (gone) return; const { status, data } = got; if (status !== 200) return say(data?.code === "THERE_STILL" ? t("o_still") : wrong(got)); if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late"));
+      const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file || post?.file ? { file: shot?.file || post.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}), ...(story ? { story } : {}), ...(put && !card ? { sent: put } : {}), ...more };
+      if (!again) say(text, true); offer(); const got = await ask(job); if (gone) return; const { status, data } = got; if (status !== 200) return say(data?.code === "THERE_STILL" ? t("o_still") : wrong(got)); if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late")); if (data.atOnce) say(t("d_once")); if (data.lost) return say(t("d_lost"));
       if (data.press) { press = { parts: data.press, page: data.page, missing: data.missing || [] }; return paper(); }
       if (data.story) { story = data.story; theirs = false; return lay(); }
       if (data.next === "yes" && story) return void film(); // making it on their own laptop sends nothing out, so a typed yes is enough
@@ -95,8 +98,9 @@
       if (data.next === "connect") { say(t("w_page")); offer([t("w_open"), open, "is-go"]); return; }
       if (data.heavy) return say(t("c_heavy", { name: data.heavy }));
       if (data.bring) return bring(data.bring, text);
-      if (data.post) { const had = post?.clip, clip = data.post.clip; show({ ...data.post, ...(clip && had?.id === clip.id ? { clip: had } : {}), missing: data.missing || "" }); if (post.clip && !post.clip.url) void watch(post.clip); return; }
+      if (data.post) { const had = post?.clip, clip = data.post.clip; if (data.post.image && !(data.post.image = await seenHere(data.post.image))) return gone ? undefined : say(t("w_fail")); if (gone) return; show({ ...data.post, ...(data.post.picture && !shot && post?.image ? { image: post.image, file: post.file } : {}), ...(clip && had?.id === clip.id ? { clip: had } : {}), missing: data.missing || "" }); if (post.clip && !post.clip.url) void watch(post.clip); return; }
       if (data.next === "time" && post) { post = { ...post, ...(data.at ? { at: data.at } : {}), ...(data.where ? { where: data.where } : {}) }; return show({ ...post, missing: data.missing || "" }); }
+      if (data.next === "off" && data.there) { say(t("d_there")); return pages({ links: [{ title: t("d_see"), url: data.there }] }); }
       if (data.next === "off") return offPage(data);
       if (data.next === "drop" && story) { story = null; return lay(); }
       if (data.next === "drop") { if (post) clear(); else if (press) { press = null; paper(); } card = null; return; }
@@ -110,6 +114,9 @@
       if (data.next === "talk" && story) return lay();
       if (data.next === "talk" && post) draw(); // the post stays the last thing they see
     }
+    // A picture he already put up once, as the page may show it: this page draws no picture from another address.
+    const asData = blob => new Promise(done => { const read = new FileReader(); read.onload = () => done(String(read.result)); read.onerror = () => done(""); read.readAsDataURL(blob); });
+    const seenHere = url => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" }).then(got => got.ok ? got.blob() : null).then(blob => blob && asData(new Blob([blob], { type: { png: "image/png", webp: "image/webp" }[new URL(url).pathname.split(".").pop()] || "image/jpeg" })), () => "");
     // A planned post comes off their Page. One from this talk is off already; any other they pick here, and only the tap takes it off.
     function offPage({ off, coming = [] }) {
       if (off) { put = null; return say(t("o_off")); } if (!coming.length) return say(t("o_none")); say(t("o_which"));
@@ -149,7 +156,7 @@
     // A picture goes as it is: a flyer is never straightened or cut. With no words yet he asks what it is for.
     async function picture(file) {
       while (busy && !gone) await new Promise(done => setTimeout(done, 200)); if (gone || !file) return; const seen = /^image\//.test(file.type) ? await window.danzstakPhotoFix.look(file) : null; if (!seen) return say(t("w_cant")); const { canvas } = seen.paint({ fix: false, whole: true }), blob = await window.danzstakPhotoFix.file(canvas); seen.close(); if (!blob) return say(t("w_cant"));
-      const url = await new Promise(done => { const read = new FileReader(); read.onload = () => done(String(read.result)); read.onerror = () => done(""); read.readAsDataURL(blob); }), line = el("p", "is-me is-pic"), image = el("img"); image.src = url; image.alt = t("w_photo"); line.append(image); lines.append(line); down();
+      const url = await asData(blob), line = el("p", "is-me is-pic"), image = el("img"); image.src = url; image.alt = t("w_photo"); line.append(image); lines.append(line); down();
       const got = await ask({ do: "photo", data: url.split(",")[1] || "" }); if (gone) return; if (got.status !== 200 || !got.data.file) return say(wrong(got)); shot = { file: got.data.file, url }; if (post) { post = null; draw(); }
       const words = box.value.trim(), before = waiting; if (words) { box.value = ""; return heard(words); } if (before) return heard(before, true); // they said what it is for before they sent it
       say(t("c_pic"));

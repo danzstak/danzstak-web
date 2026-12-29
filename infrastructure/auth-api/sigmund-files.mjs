@@ -50,9 +50,10 @@ export function createSigmundFiles({ store, keyOf, signPut, signGet, head, drop,
   async function lost(userId, ids) { for (const id of (Array.isArray(ids) ? ids : []).slice(0, 10)) { const one = await clip(userId, String(id)); if (one && !one.here) await endClip(userId, one); } }
   async function clipState(userId, id) { const one = await clip(userId, String(id)); return !one ? { state: "gone" } : { state: one.here ? "here" : "coming", name: one.name, ...(one.here ? { url: signGet(await keyOf(userId, id), 3600) } : {}) }; }
   async function clipRead(userId, id) { const one = await clip(userId, String(id)); if (!one?.here || one.size > POST_MOST) return null; const bytes = await read(await keyOf(userId, id)); return bytes?.length === one.size ? { name: one.name.split("/").pop(), bytes } : null; }
+  async function clipThere(userId, id) { const one = await clip(userId, String(id)); return one?.here ? { name: one.name.split("/").pop(), key: await keyOf(userId, id) } : null; }
   async function clipUsed(userId, id, at) { const one = await clip(userId, String(id)); if (!one) return; const { key, rev, ...data } = one; await store.put(userId, key, { ...data, used: at }); }
   async function sweep(userId) {
     for (const one of await clips(userId)) if (clock() - Date.parse(one.at) > KEEP_MS || one.used && clock() - Date.parse(one.used) > 3600000) await endClip(userId, one);
     for (const one of await rows(userId)) if (clock() - Date.parse(one.at) > (one.here ? KEEP_MS : HALF_MS)) await end(userId, one); }
-  return { open, sent, shown, waiting, got, sweep, inside, folder, fetch, wanted, came, lost, clipState, clipRead, clipUsed, shut };
+  return { open, sent, shown, waiting, got, sweep, inside, folder, fetch, wanted, came, lost, clipState, clipRead, clipThere, clipUsed, shut };
 }
