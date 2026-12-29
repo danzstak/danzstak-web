@@ -8,7 +8,7 @@ const SHOWN = [
   ["whats this", "Not what you asked for. Here it is with the shirts in it.", "This is a post written to lead with the hook...", "a short annoyed line is about the work: fix it, don't explain it"]
 ];
 export const LISTEN = `How you listen, by example (a made-up act; never use its facts):\n${SHOWN.map(([band, good, bad, why]) => `They type "${band}". You: "${good}" Not: "${bad}" Because ${why}.`).join("\n")}`;
-export const LISTEN_LIMITS = "What the band says counts for its own act. A number of sales, fans or plays, a press quote or a claim about somebody else still needs its source in what you were given: without one leave it out and say so in one friendly line. A price or stock comes from their shop: when they say another price than the shop has, don't pick one, ask which is right. No square brackets, ever, in anything they can post: what you don't have you leave out. A contract, a letter or an email they fill in themselves may have them; end that with one line, in their language, that they fill in what is in [brackets] before they send it.";
+export const LISTEN_LIMITS = "What the band says counts for its own act. A number of sales, fans or plays, a press quote or a claim about somebody else still needs its source in what you were given: without one leave it out and say so in one friendly line, and offer the post without it (\"Ha. Want one about Paper Wolves without the number?\"). Never send them off to find a report or a statement. A price or stock comes from their shop: when they say another price than the shop has, don't pick one, ask which is right. No square brackets, ever, in anything they can post: what you don't have you leave out. A contract, a letter or an email they fill in themselves may have them; end that with one line, in their language, that they fill in what is in [brackets] before they send it.";
 
 // How a post sounds (his teacher's training/courses/post-voice.json, 28 Dec 2026: "the facts were right and the posts were flat"). Examples with the made-up act, not rules to copy.
 const POSTED = [
@@ -22,13 +22,19 @@ export const POST_VOICE = `How a post sounds, by example (a made-up act; never u
 const BLANK = /\[[^\]\n]{1,120}\]/;
 // The same post again, however it is spaced or cased.
 export const samePost = (one, other) => { const line = words(one).join(" "); return Boolean(line) && line === words(other).join(" "); };
+const words = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) || [];
+// A sentence out of the examples above is never a band's own post (his teacher, 29 Dec 2026): six words in a row that stand in one, and not in what the band said.
+const RUN = 6, runs = value => { const list = words(value); return list.slice(RUN - 1).map((_, at) => list.slice(at, at + RUN).join(" ")); };
+const LENT = new Set([...SHOWN, ...POSTED].flatMap(one => runs(one[1].replace(/\\n/g, "\n"))));
+const sentences = text => String(text || "").split("\n").map(line => line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []);
+export const lentBy = (text, said = "") => { const own = ` ${words(said).join(" ")} `; return sentences(text).flat().filter(part => runs(part).some(run => LENT.has(run) && !own.includes(` ${run} `))).map(part => part.trim()); };
+export const withoutLent = (text, said = "") => sentences(text).map(line => line.filter(part => !lentBy(part, said).length).join("").trim()).filter((line, at, all) => line || (at && all[at - 1])).join("\n").trim();
 export const hasBlank = text => BLANK.test(String(text || ""));
 // The sentence with the blank goes; what is left stands without it.
 export const withoutBlanks = text => String(text || "").split("\n").map(line => hasBlank(line) ? (line.match(/[^.!?]*(?:[.!?]+(?=\s|$)|$)\s*/g) || []).filter(part => !hasBlank(part)).join("").trim() : line).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 // A contract, a letter or an email to fill in may have a blank: cutting its sentence would take a clause out without a word (his teacher, 28 Dec 2026).
 export const isDraft = text => /\b(?:contracts?|agreements?|(?:e-?)?mails?|letters?|invoices?|riders?|contratt[oi]|accord[oi]|letter[ae]|fattur[ae]|contrats?|lettres?|courriels?|factures?|contratos?|acuerdos?|cartas?|correos?|facturas?)\b/i.test(String(text || ""));
 // Is the thing they named in it? A name of one or two words whole, one slip of the keyboard allowed ("Paper Tigers" is not "Paper Wolves"); a longer one by half of its words.
-const words = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) || [];
 function near(a, b) {
   if (a === b) return true; if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
   let at = 0; while (a[at] === b[at] && at < a.length) at += 1; const [x, y] = [a.slice(at), b.slice(at)];

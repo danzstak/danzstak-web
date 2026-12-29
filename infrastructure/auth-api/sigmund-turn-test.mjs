@@ -4,7 +4,8 @@
 //   sigmund-eval/self-test/picture.txt         a made-up flyer, JPEG in base64: what he sees when the table holds a picture
 //   sigmund-eval/self-test/turns-<run>.json    { run, cents, turns: [{ at, table, said, pass, got: [what he read, twice] }] }, for the teacher to judge
 import { wantOf } from "./sigmund-bench.mjs";
-export const TALKS = "sigmund-eval/self-test/listen-talks.json", TALK_TEST_CENTS = 200;
+import { newDate } from "./sigmund-memory.mjs";
+export const TALKS = "sigmund-eval/self-test/listen-talks.json", TALKS_2 = "sigmund-eval/self-test/listen-talks-2.json", TALK_TEST_CENTS = 200;
 export const TURNS = "sigmund-eval/self-test/turns.json", TURN_TEST_CENTS = 100, TURN_TEST_RESERVE = 15;
 // Made up: no real band, song or number.
 export const SAMPLE = "New Year's Eve in Oakley. We play Red Room and Glass Teeth. No drugs at the door. Call 510-555-0100 on the day for the spot.";
@@ -15,14 +16,16 @@ export function createTurnTest({ turn, answer = null, post = null, putObject, ge
   const read = async (key, empty) => { try { return JSON.parse(await getObject(key)); } catch (error) { if (empty && ["NoSuchKey", "AccessDenied"].includes(error?.name)) return empty; throw error; } };
   // A whole talk (listen-talks.json): one typed line per call ({ talks: "<run>", id, round }), because a line takes two or three asks. What was said, the post on the table and what
   // he was told stay in talks-<run>.json between the calls, with a made-up act and shop.
-  async function talkLine({ talks: name, id, round: nth = 1 }) {
-    if (!/^[a-z0-9-]{1,40}$/.test(String(name)) || ![1, 2].includes(nth)) return { stopped: "unknown" }; const given = await read(TALKS), one = given.talks?.find(talk => talk.id === id); if (!one) return { stopped: "none" };
+  async function talkLine({ talks: name, id, round: nth = 1, set: which = 1 }) {
+    if (!/^[a-z0-9-]{1,40}$/.test(String(name)) || ![1, 2].includes(nth) || ![1, 2].includes(which)) return { stopped: "unknown" }; const given = await read(which === 2 ? TALKS_2 : TALKS), one = given.talks?.find(talk => talk.id === id); if (!one) return { stopped: "none" };
     const key = `sigmund-eval/self-test/talks-${name}.json`, kept = await read(key, { run: name, cents: 0, talks: {} }), talk = kept.talks[`${id}-${nth}`] ||= { pass: one.pass, post: "", told: [], lines: [] }, said = one.says?.[talk.lines.length]; if (!said) return { stopped: "done" }; if (kept.cents + TURN_TEST_RESERVE > TALK_TEST_CENTS) return { stopped: "cost" };
-    const set = given.setting || {}, zone = "America/Los_Angeles", kit = `${set.act}\n${set.kit}\nTheir shop:\n${(set.shop || []).join("\n")}`; let cents = 0; const charge = async spent => { cents += spent; }, before = talk.lines.flatMap(line => [{ me: true, text: line.said }, { me: false, text: line.told || line.answer }]).slice(-12);
+    const set = given.setting || {}, zone = "America/Los_Angeles", kit = `${set.act}\n${set.kit}\nTheir shop:\n${(set.shop || []).join("\n")}${set.shows?.length ? `\nTheir shows:\n${set.shows.join("\n")}` : ""}`; let cents = 0; const charge = async spent => { cents += spent; }, before = talk.lines.flatMap(line => [{ me: true, text: line.said }, { me: false, text: line.told || line.answer }]).slice(-12);
     const got = await turn({ said, page: String(set.act || ""), picture: false, post: talk.post, card: "", talk: before, told: talk.told.join("\n"), zone }, charge), out = { said, next: got.next, answer: got.answer };
     if (got.next === "talk") out.answer = await answer({ question: said, language: "en", signedIn: true, timeZone: zone, history: before.map(line => ({ role: line.me ? "member" : "sigmund", text: line.text })), table: { post: talk.post, talk: before }, act: { name: String(set.act || ""), kit, facts: "", own: "", link: "" }, charge }).then(({ data }) => String(data?.answer || data?.error || ""), error => `failed: ${String(error?.message || "error").slice(0, 120)}`);
+    // As the live memory does it: what this very line told him is there for its own post, and a new day takes the old one's place.
+    if (got.told?.length) talk.told = [...got.told, ...talk.told.filter(old => !got.told.some(line => line === old || newDate(line, old)))]; if (got.next === "drop") talk.post = "";
     if (["post", "change"].includes(got.next)) { const made = got.words ? { posts: [{ text: got.words }] } : await post({ want: wantOf({ said, now: got.next === "change" ? talk.post : "" }), talk: before, kit, told: talk.told.join("\n"), about: got.about, was: talk.post, zone }, charge).catch(error => ({ say: `failed: ${String(error?.message || "error").slice(0, 120)}`, posts: [] })); out.post = String(made.posts?.[0]?.text || ""); if (out.post) talk.post = out.post; else out.told = out.answer = String(made.say || out.answer); }
-    talk.told.unshift(...(got.told || [])); talk.lines.push(out); kept.cents = round(kept.cents + cents); await putObject(key, JSON.stringify(kept, null, 1)); return { ...out, cents: round(cents), left: one.says.length - talk.lines.length };
+    talk.lines.push(out); kept.cents = round(kept.cents + cents); await putObject(key, JSON.stringify(kept, null, 1)); return { ...out, cents: round(cents), left: one.says.length - talk.lines.length };
   }
   return async function run(event) {
     if (event.talks) return talkLine(event); const { turns: name, at } = event;
