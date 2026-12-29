@@ -78,6 +78,7 @@ import { epkWords, withDanzstakEpks } from "./epk-words.mjs";
 import { createBand } from "./sigmund-band.mjs";
 import { createSigmundOpens } from "./sigmund-opens.mjs";
 import { createSigmundPress } from "./sigmund-press.mjs";
+import { createSigmundFilm } from "./sigmund-film.mjs";
 import { ROYALTY_KEY } from "./royalty-sheet.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { isHouseAccount } from "./house-accounts.mjs";
@@ -576,13 +577,14 @@ const sigmundNow = () => createSigmundNow({
 const LAPTOP = Symbol("laptop"), asLaptop = userId => ({ [LAPTOP]: userId, headers: { origin: "https://danzstak.com" }, rawPath: "/sigmund/chat", requestContext: { http: { method: "POST" } } });
 const bandOrMember = async event => event[LAPTOP] || getAuthenticatedUser(event);
 // What DanzStak knows about the band, for its own chat with Sigmund (sigmund-band.mjs). Read only, by the member's own keys.
+const showsOf = async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } } })); const saved = JSON.parse(Item?.plan?.S || "{}"); return [...storedOwnShows(saved.ownShows), ...(Array.isArray(saved.venues) ? saved.venues : []).filter(venue => venue?.booking?.status === "Confirmed" && venue.booking.showDate).map(venue => ({ state: "Confirmed", date: String(venue.booking.showDate), venue: venue.name, town: venue.city || "" }))]; };
 const sigmundBand = createBand({ load: {
   kit: async (userId, id) => { const epkId = epkIdOf(id); if (!epkId) return null; const kit = epkKitOf((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } } }))).Item); return kit ? { kit, seen: epkForViewer(kit, true) } : null; },
   shop: async userId => {
     const rows = await queryAll({ TableName: marketplaceTable, KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: `SHOP#${userId}` } } }, 500), meta = rows.find(row => row.sk?.S === "META");
     return { shop: meta ? { name: meta.name?.S || "", status: meta.status?.S || "" } : null, goods: rows.filter(row => row.sk?.S?.startsWith("PRODUCT#")).map(bazaarProductView) };
   },
-  shows: async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } } })); const saved = JSON.parse(Item?.plan?.S || "{}"); return [...storedOwnShows(saved.ownShows), ...(Array.isArray(saved.venues) ? saved.venues : []).filter(venue => venue?.booking?.status === "Confirmed" && venue.booking.showDate).map(venue => ({ state: "Confirmed", date: String(venue.booking.showDate), venue: venue.name, town: venue.city || "" }))]; },
+  shows: userId => showsOf(userId),
   calls: userId => savedGigs.list(userId), desk: (userId, today) => sigmundDesk(userId, today), numbers: userId => myNumbers.forSigmund(userId),
   royalties: async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: ROYALTY_KEY } } })); return Item?.plan?.S ? JSON.parse(Item.plan.S) : null; }
 } });
@@ -1060,8 +1062,9 @@ const sigmundFiles = createSigmundFiles({
   });
 const sigmundOpens = createSigmundOpens({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
 const sigmundPress = createSigmundPress({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
+const sigmundFilm = createSigmundFilm({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
 const sigmundMachine = createSigmundMachine({
-  opens: sigmundOpens, press: sigmundPress,
+  opens: sigmundOpens, press: sigmundPress, film: sigmundFilm,
   store: machineStore, setup: machineSetup,
   // Once for each time it goes quiet: the notice's own id holds the last moment it was heard.
   quiet: (userId, seenAt) => surroundings().todo("laptop_quiet", `${userId}#${seenAt}`, "ops.html#sigmund"),
@@ -1080,7 +1083,7 @@ const sigmundFlyers = createSigmundFlyers({
 });
 const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
 const sigmundBench = createSigmundBench({
-  flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, signal: (userId, story) => signalService().publishFor(userId, story),
+  flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });

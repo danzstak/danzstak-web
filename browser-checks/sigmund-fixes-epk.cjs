@@ -92,7 +92,7 @@ async function tap(locator, label = "") {
     }
     { // No paid AI EPK: the roast is there, the fixing isn't, and asking says what it comes with.
       const { ctx, page, state } = await open(width, lang, { owned: false, history: [roast[0], { ...roast[1], epk: { id: SECOND, name: "Night Shift" } }] });
-      await page.goto(`${baseUrl}/profile.html`, { waitUntil: "domcontentloaded" }); await panel(page, label); assert.match(await page.locator(".sigmund-panel").textContent(), /Newest first/); assert.equal(await page.locator(".sigmund-fix-now").count(), 0);
+      await page.goto(`${baseUrl}/profile.html`, { waitUntil: "domcontentloaded" }); await panel(page, label); await page.locator(".sigmund-panel").getByText("Newest first").first().waitFor({ state: "attached" }); assert.match(await page.locator(".sigmund-panel").textContent(), /Newest first/); assert.equal(await page.locator(".sigmund-fix-now").count(), 0);
       await type(page, w.ask, label); const see = page.locator(".sigmund-roast-pick .sigmund-join"); await see.waitFor(); assert.match(await page.locator(".sigmund-panel").textContent(), w.paid); assert.equal(await see.getAttribute("href"), "/epk.html?sigmund=drive"); assert.equal(state.fixes.length, 0);
       if (snap) await page.screenshot({ path: path.join(output, `4-paid-${lang}-${width}.png`), animations: "disabled" });
       await page.goto(`${baseUrl}/epk.html?epk=main&sigmund=fix`, { waitUntil: "domcontentloaded" }); await says(page, w.price, label); assert.equal(await box(page, "shortBio"), KIT.shortBio); assert.deepEqual(state.errors, []); await ctx.close();

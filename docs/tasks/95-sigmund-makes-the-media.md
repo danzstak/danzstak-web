@@ -93,6 +93,25 @@ Owner, 28 Dec, on the phone: "Post the video in the Sigmund folder to Facebook f
 - Stop holds it like any other post, and it goes back only with its video.
 - Not built: he picks by looking at the pictures, and makes one when nothing fits (part 2).
 
+## 3d. Videos made and changed on the band's laptop
+
+Owner, 28 Dec 2026: "I want Sigmund go to do these fixes on the server machine", "Sigmund has all the resources on the server to do this work", "Everyehere Sigmund can put the work load on the server it does it", "It the server doesn't have the tools Sigmund tells the user install these free tools like py and blender", "Or other tools Sigmund can use to create media".
+- Built (app 0.8.0): another shape, cut at the front or the back, shorter, longer (it goes round again), silent, several clips one after the other, pictures turned into a video. `sigmund-film.mjs` holds the job, `link/src/film.rs` works out the plan, `app/src/film.rs` makes it with Windows' own Windows.Media.Editing: nothing to install.
+- DanzStak sends numbers and names of files that lie in the Sigmund folder. No command, no path, no address. The old file is never touched; the new one lands in `Sigmund\video` when it is whole.
+- The new one is shown on the phone first. It takes the old one's place on a post that is on the table; nothing is posted without the Yes. Over 60 MB it stays on the laptop.
+- How long is asked before a new video is made, with a suggestion. Any length goes.
+- What Windows can't do yet (titles, effects, photo editing, sound, 3D): he names the one free tool that fits and its own site (Shotcut, GIMP, Inkscape, Audacity, Blender) and says the band works it themselves for now.
+- Next: titles and text drawn on the laptop (draft 1574), and Sigmund working such a tool himself once it is installed, picked from set jobs like this one (spec 93: never an open command line).
+- Next, owner same day: "Sigmund server should also run security checks for the user". Read only, on the band's own laptop, in plain words with one next step each. It needs its own plan: what is looked at, what is told to DanzStak, and the owner's OK on both.
+
+### 3e. Their own song on a post
+Owner, 28 Dec 2026: "And Sigmund can add music to a post because it's on their server". Plan, not built.
+- They say it in the chat: "put Seven Judges on that". He takes the song from the Sigmund folder and lays it under the video on the laptop (`BackgroundAudioTracks`, the same maker as 3d). A photo with a song becomes a short video; he asks how long, as always.
+- He asks which part of the song when they don't say, and shows the video before anything goes out.
+- The song never leaves the laptop as a song: DanzStak hosts no music and the relay refuses audio files. Only the finished video passes through, as in 3d.
+- Only the band's own songs. The first time he asks once if the song is theirs. For somebody else's he says no, and why: the platform can mute or take down the post.
+- Facebook's own music catalogue can't be reached from an app: that one they add on Facebook.
+
 ## 4. Two machines
 One account, one laptop: DanzStak's account on one, Eroticon's on the other, each with its own Page. No act sees the other's folder, talk or Page. To test: both on at once, Stop on one leaves the other working.
 

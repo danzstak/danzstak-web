@@ -34,6 +34,8 @@ export function cleanNote(value) {
 }
 const sameNote = (a, b) => a.toLowerCase().replace(/[^a-z0-9]+/g, "") === b.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
+const DAYS = /\b(?:\d{1,4}(?:st|nd|rd|th|er|°|º)?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|d[eé]cembre|enero|febrero|abril|mayo|junio|julio|septiembre|octubre|noviembre|diciembre)(?![\p{L}\p{N}])/giu;
+export function newDate(next, old) { const bare = text => String(text).replace(DAYS, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase(), month = text => (String(text).match(DAYS) || []).some(part => /\p{L}{3}/u.test(part)); return month(next) && month(old) && bare(next).length > 4 && bare(next) === bare(old); }
 export function createSigmundMemory({ db, commands, tableName, clock = Date.now }) {
   const { GetItemCommand, PutItemCommand, DeleteItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
@@ -58,11 +60,12 @@ export function createSigmundMemory({ db, commands, tableName, clock = Date.now 
     await db.send(new PutItemCommand({ TableName: tableName, Item: { ...key(userId, MEMORY_KEYS.notes), notes: { S: JSON.stringify(list) }, updatedAt: { S: new Date(clock()).toISOString() } } }));
   }
   // New notes go first; the same fact said again replaces the old one; the oldest go past NOTES_MAX.
+  // "Paper Wolves is out 6 March" takes the place of "... 14 February": the same words with another day (his teacher, 29 Dec 2026).
   async function addNotes(userId, raw) {
     const added = [...new Set((Array.isArray(raw) ? raw : []).slice(0, 6).map(cleanNote).filter(Boolean))].slice(0, 3);
     if (!added.length) return [];
     const at = new Date(clock()).toISOString();
-    const kept = (await notes(userId)).filter(note => !added.some(text => sameNote(text, note.text)));
+    const kept = (await notes(userId)).filter(note => note.askOn || !added.some(text => sameNote(text, note.text) || newDate(text, note.text)));
     const list = [...added.map(text => ({ id: randomBytes(6).toString("hex"), text, at })), ...kept].slice(0, NOTES_MAX);
     await writeNotes(userId, list);
     return list;

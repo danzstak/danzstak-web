@@ -35,7 +35,7 @@
   const startNote = now => { if (now.starts) return null; const box = el("div"), text = el("p", "srv-warn", t("startOff")); text.setAttribute("role", "status"); box.append(text, button(t("startOn"), "srv-btn--quiet", async node => { node.disabled = true; try { draw(await invoke("startup")); } catch { node.disabled = false; } })); return box; };
   const more = () => { const page = el("div", "dk-more-page"); page.append(el("h1", "", t("w_more")), el("h2", "", t("did")), list(last.list), el("h2", "", t("plan")), setup.planList(last.setup.plan)); return page; };
   function atWork(now) {
-    if (!desk) { desk = window.sigmundDesk.mount({ work: job => invoke("work", { job }), open: () => { void invoke("danzstak"); }, stop: async () => draw(await invoke("stop")), more }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
+    if (!desk) { desk = window.sigmundDesk.mount({ work: job => invoke("work", { job }), open: () => { void invoke("danzstak"); }, stop: async () => draw(await invoke("stop")), more, done: () => list(last.list.slice(0, 12)) }); document.body.classList.add("is-desk"); main.replaceChildren(desk.root); }
     desk.tell({ band: now.band, note: startNote(now) });
   }
   const away = () => { if (!desk) return; desk.away(); desk = null; document.body.classList.remove("is-desk"); };
