@@ -21,15 +21,16 @@
   if (typeof module === "object" && module.exports) { module.exports = { mp4 }; return; }
 
   // ---- The drawing. facts: { title, when, label }; look: { ground, ink, accent }; art: { mark, scene, logo } (the band's name as it draws it, its picture, DanzStak's logo). ----
+  // Everything that matters stays between 200 and 1660: above and below it the app where it plays puts its own buttons and words.
   const W = 1080, H = 1920, FPS = 30, SECONDS = 10, ease = n => 1 - (1 - Math.min(1, Math.max(0, n))) ** 4, fit = (g, text, most, size, face) => { do g.font = `${size}px ${face}`; while (g.measureText(text).width > most && (size -= 4) > 20); return size; };
   function draw(g, t, { facts, look, art, face }) {
-    g.globalAlpha = 1; g.fillStyle = look.ground; g.fillRect(0, 0, W, H); const near = 1 + 0.05 * t / SECONDS, strips = 7, beat = 0.45, wide = 1000 * near, tall = wide * art.scene.height / art.scene.width, left = (W - wide) / 2, top = 560;
+    g.globalAlpha = 1; g.fillStyle = look.ground; g.fillRect(0, 0, W, H); const near = 1 + 0.05 * t / SECONDS, strips = 7, beat = 0.45, wide = 860 * near, tall = wide * art.scene.height / art.scene.width, left = (W - wide) / 2, top = 525;
     // The picture lands in seven strips, one a beat, from above and below in turn. Slow enough never to flicker.
     for (let i = 0; i < strips; i += 1) { const seat = [3, 1, 5, 0, 6, 2, 4][i], come = ease((t - 0.2 - i * beat) / 0.4); if (!come) continue; const cut = art.scene.width / strips; g.globalAlpha = come; g.drawImage(art.scene, seat * cut, 0, cut, art.scene.height, left + seat * wide / strips, top + (1 - come) * (i % 2 ? 700 : -700), wide / strips + 1, tall); }
-    const name = ease((t - 3.5) / 0.6), mw = 960, mh = mw * art.mark.height / art.mark.width; if (name) { g.globalAlpha = name; g.drawImage(art.mark, (W - mw) / 2, 230 - (1 - name) * 160, mw, mh); }
+    const name = ease((t - 3.5) / 0.6), mw = 900, mh = mw * art.mark.height / art.mark.width; if (name) { g.globalAlpha = name; g.drawImage(art.mark, (W - mw) / 2, 200 - (1 - name) * 160, mw, mh); }
     const line = (text, from, y, size, colour) => { const come = ease((t - from) / 0.5); if (!text || !come) return; g.globalAlpha = come; g.fillStyle = colour; g.textAlign = "center"; g.textBaseline = "alphabetic"; fit(g, text, 940, size, face); g.fillText(text, W / 2, y + (1 - come) * 60); };
-    line(facts.title.toUpperCase(), 4.3, 1500, 220, look.accent); line(facts.when.toUpperCase(), 5.4, 1610, 88, look.ink); line(facts.label, 6.2, 1680, 46, look.ink);
-    const end = ease((t - 7) / 0.6), lh = 54; if (end && art.logo) { g.globalAlpha = end; const lw = lh * art.logo.width / art.logo.height; g.drawImage(art.logo, (W - lw) / 2, 1735, lw, lh); } g.globalAlpha = 1;
+    line(facts.title.toUpperCase(), 4.3, 1400, 210, look.accent); line(facts.when.toUpperCase(), 5.4, 1500, 84, look.ink); line(facts.label, 6.2, 1562, 44, look.ink);
+    const end = ease((t - 7) / 0.6), lh = 72; if (end && art.logo) { g.globalAlpha = end; const lw = lh * art.logo.width / art.logo.height; g.drawImage(art.logo, (W - lw) / 2, 1590, lw, lh); } g.globalAlpha = 1;
   }
   async function make(all) {
     const canvas = new OffscreenCanvas(W, H), g = canvas.getContext("2d", { alpha: false }), samples = []; let avcc = null, bad = null;
