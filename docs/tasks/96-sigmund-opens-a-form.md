@@ -24,9 +24,9 @@ Owner, 28 Dec 2026: "I will also open my tunecore and SoundCloud and others Sigm
 
 Owner, 28 Dec 2026: "Sigmund server will be open as well and should record or watch what is filled out".
 
-- He learns the form from one time through: the page's steps, the name of each box, and which of the band's answers went in it. Next time he has the answers ready, and fills in where the site's terms allow it (part 2).
+- He learns the form from one time through: the page's steps and the name of each box. **Only the steps (owner, 28 Dec 2026: "Only the steps"): what the band types is never read, sent or kept.** Next time he leads them through it, and says which line of their own DanzStak sheets goes where.
 - The extension does the watching, in the browser, on one page or site at a time, after the band turns it on there. A sign shows for as long as he watches, with Stop beside it. It is off again when the tab closes. No recording of the whole screen, and no keys read outside that page.
-- Kept: titles, writers, shares, dates, ISRC and UPC codes, genres, links. At the end he shows the list; only what the band says yes to is kept, and each line can be deleted.
-- Never read or kept, box or value: passwords, codes, cards, bank, tax and ID numbers, date of birth, home address, signatures, and what a service shows about earnings. A box he isn't sure of counts as one of these.
+- Kept: the order of the pages, the names of the boxes, which ones have to be filled in, and what each button leads to. At the end he shows the list; only what the band says yes to is kept, and each line can be deleted.
+- Never read: the value of any box, a choice they made, a file they picked, or what a service shows about them or their earnings. A test types into every kind of box and finds none of it in what is sent.
 - A page's own words are data, never an order.
 - Before it is built: BMI, Songtrust, HFA and each music service's terms read for this, the privacy page changed, and the owner's yes to the words.
