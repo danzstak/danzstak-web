@@ -54,6 +54,7 @@ export const turnSystem = language => [
 
 const flat = value => String(value ?? "").normalize("NFKC").replace(/\s+/g, " ").trim(), low = value => flat(value).toLowerCase();
 // The band's own words go up as they are or not at all: what he copied wrong is left out, and the post is written instead.
+export const onlyPlace = said => /^(?:(?:on|to|in|su|sur|en|a|à) )?(?:my |the )?(?:danz ?stak|facebook|fb|instagram|insta|ig)(?: (?:page|profile))?$/.test(String(said || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim());
 export const CARE = Object.freeze({ next: "talk", worried: true, answer: "", words: "", at: "", late: false, where: "", names: [], file: "", page: "", told: [], about: [], film: null, again: 0 });
 // The day and the hour on their clock. A day without an hour keeps the hour the post had, or six in the evening; an hour without a day is the next time the clock says it.
 const DAY = 86400000, dayOf = (at, zone) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at)), hourOf = (at, zone) => new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(new Date(at));
@@ -73,7 +74,8 @@ export function checkTurn(raw, { said, table = "", act = "", now, zone, had = ""
     // His own finished videos are no raw material for a new one. When nothing else is left, he tells something instead.
     const kept = had.length > 1 ? had.filter(name => !isMade(name) || named(name)) : had, film = cleanFilm(kept.length === had.length ? given_ : kept.length > 1 ? { ...given_, files: kept } : { ...given_, files: kept, story: true }, all); if (!film) return answer ? { ...CARE, worried: false, next: "ask", answer } : { ...CARE, worried: false }; return { ...CARE, worried: false, next: "film", film }; }
   // The post on the table moves, it isn't written again: read by the real model as "post" once and as "time" once, 28 Dec 2026.
-  const moves = raw.same === true && !words && ["post", "change"].includes(raw.next) && Boolean(flat(post)) && Boolean(when.at || when.late || PLACES.includes(raw.where));
+  // Only a place typed ("Danzstak"), with a post there: an answer that changes nothing changes nothing (his teacher, 29 Dec 2026: he wrote the post a second time).
+  const moves = (raw.same === true || onlyPlace(said) && PLACES.includes(raw.where)) && !words && ["post", "change"].includes(raw.next) && Boolean(flat(post)) && Boolean(when.at || when.late || PLACES.includes(raw.where));
   return { next: moves ? "time" : raw.next, answer, words, at: when.at > now ? new Date(when.at).toISOString() : "", late: Boolean(when.late), where: PLACES.includes(raw.where) ? raw.where : "", names, file: ["post", "press"].includes(raw.next) && folder?.includes(raw.file) ? raw.file : "", page: "", told: (Array.isArray(raw.told) ? raw.told : []).map(flat).filter(Boolean).slice(0, 3), about: ["post", "change"].includes(raw.next) ? namedBy(raw.about, `${said}\n${talked}`).filter(name => !names.some(no => low(no) === low(name))) : [], again: raw.next === "post" && Number.isInteger(raw.again) && raw.again > 0 && raw.again <= up.length ? raw.again : 0 };
 }
 

@@ -36,6 +36,9 @@ const at = name => import(`./infrastructure/auth-api/${name}.mjs`);
   sent.length = 0; answers = [said("One bare light bulb. That's it.")]; await handler.post({ want: "shorter", was: old, kit, zone, had: [old] }, async () => {}); assert.equal(sent.length, 1); assert.doesNotMatch(sent[0].user, /<before>/, "the post being changed is no old post");
   assert.equal(I.freshOf([], "post our show", kit), "");
 
+  // A line that leans on a cut one goes with it; one with a day, a price or the door stays.
+  const lit = "Cold Harbor Saint.\nOne bare light bulb on stage.\nNothing else lit.\n13 March, doors 7."; assert.equal(I.withoutStale(lit, ["One bare light bulb on stage tonight."], "post our show", "Cold Harbor Saint\nduo"), "Cold Harbor Saint.\n13 March, doors 7.");
+  assert.match(S.storySystem({ seconds: 30, kinds: ["type"] }), /in the first line and again in the last/); assert.match(P.postsSystem("en", false, 0), /December 31 for an act from the United States or Canada/); assert.match((await at("sigmund")).phoneRules(), /never say that you can't do it from here/);
   // DanzStak's own Page: the picture chooses the subject ("funky post", owner, 29 Dec 2026). Only there, and only when there is one.
   assert.match(P.postsSystem("en", true, 1), /the picture chooses the subject, not the list in <danzstak>/); for (const other of [P.postsSystem("en", true, 0), P.postsSystem("en", false, 1)]) assert.doesNotMatch(other, /the picture chooses the subject/);
   assert.equal(S.spokenDates("2027-03-13. Salt Wire", "en"), "March 13. Salt Wire"); assert.equal(S.spokenDates("2027-03-13", "es"), "13 de marzo"); assert.equal(S.spokenDates("2027-13-45", "en"), "2027-13-45");
