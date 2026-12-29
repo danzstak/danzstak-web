@@ -30,7 +30,7 @@ import { insideKnowledge } from "./sigmund-inside.mjs";
 import { asksAboutFacebook, facebookKnowledge } from "./sigmund-facebook.mjs";
 import { COMICS, asksAboutComics } from "./sigmund-comics.mjs";
 import { lockdownKnowledge } from "./sigmund-lockdown.mjs";
-import { LISTEN, LISTEN_LIMITS, hasBlank, holds, isDraft, samePost, withoutBlanks } from "./sigmund-listen.mjs";
+import { LISTEN, LISTEN_LIMITS, hasBlank, holds, isDraft, lentBy, samePost, withoutBlanks, withoutLent } from "./sigmund-listen.mjs";
 import { HIDDEN_RULE, asksAboutSafety, hideSecrets, safetyKnowledge } from "./sigmund-safety.mjs";
 import { ADVICE_SCHEMA, ADVICE_SYSTEM, SENTENCES, TRADEMARK_RULE, adviceIn, asksAboutTrademarks, trademarkKnowledge, withoutAdvice } from "./sigmund-trademarks.mjs";
 import { asksAboutEvents, eventKnowledge } from "./sigmund-events.mjs";
@@ -786,8 +786,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     for (const again of [false, true]) {
       const user = again ? `${words}\n<again>${wrong}</again>` : words, asked = ai.complete({ purpose: "write", system, user: files.length ? [...docBlocks(files), { type: "text", text: user }] : user, schema: POSTS_SCHEMA, maxTokens: 3500 });
       const result = again ? await inTime(asked, Math.max(1000, 16000 - (clock() - started))) : await asked; await charge(costCents(result)).catch(() => {});
-      found = checkPosts(result.json, facts, { now: moment, zone, pictures: files.length }); const blank = (result.json?.posts || []).some(post => hasBlank(post?.text)), off = names.length > 0 && found?.posts.length > 0 && !found.posts.some(post => holds(post.text, names)); if (!found && !blank) throw new Error("no posts"); const twin = Boolean(found?.posts.length) && found.posts.every(post => samePost(post.text, was)); if (!off && found && (!(blank || twin) || again)) return found; // the sentence with the blank is out of it by now
-      wrong = [blank ? "Your last try had a [blank] in it. Leave out what you don't have; no square brackets." : "", off ? `Your last try wasn't about what they asked for. It has to be about, and name: ${names.map(fence).join(", ")}.` : "", twin ? "Your last try was the very post they have in front of them. Write a clearly different one, and shorter." : ""].filter(Boolean).join(" ");
+      found = checkPosts(result.json, facts, { now: moment, zone, pictures: files.length }); const blank = (result.json?.posts || []).some(post => hasBlank(post?.text)), off = names.length > 0 && found?.posts.length > 0 && !found.posts.some(post => holds(post.text, names)); if (!found && !blank) throw new Error("no posts"); const twin = Boolean(found?.posts.length) && found.posts.every(post => samePost(post.text, was)); const lent = (found?.posts || []).flatMap(post => lentBy(post.text, facts)); if (!off && found && (!(blank || twin || lent.length) || again)) { if (!lent.length) return found; const own = found.posts.map(post => ({ ...post, text: withoutLent(post.text, facts) })).filter(post => post.text); if (own.length) return { ...found, posts: own }; } // the sentence with the blank is out of it by now
+      wrong = [blank ? "Your last try had a [blank] in it. Leave out what you don't have; no square brackets." : "", off ? `Your last try wasn't about what they asked for. It has to be about, and name: ${names.map(fence).join(", ")}.` : "", twin ? "Your last try was the very post they have in front of them. Write a clearly different one, and shorter." : "", lent.length ? `These words are out of the examples, not yours: ${lent.map(fence).join(" / ")}. Say it in your own words, or leave it out.` : ""].filter(Boolean).join(" ");
     }
     throw new Error("not what they asked for");
   }
