@@ -7,14 +7,14 @@
 import { POST_WORDS, SOONEST } from "./sigmund-posts.mjs";
 
 export const OUT = "FACEBOOK#OUT#", HELD = "FACEBOOK#HELD#", HOLDERS = "FACEBOOK#HOLDERS";
-const DAY = 86400000, KEEP = 30 * DAY, text = value => String(value ?? "").trim();
+const DAY = 86400000, KEEP = 30 * DAY, TOLD = 14 * DAY, text = value => String(value ?? "").trim();
 
 // reach(userId) → { page, app, call } or null. posts: coming, one. week (or null): holdUp, putBack, waiting, leave. instagram: hold, putBack, held, leave, drop.
 export function createPostsHeld({ store, posts, week, instagram, reach, stopped, undoRows = async () => [], clock = Date.now, log = () => {} }) {
   const rows = async (userId, prefix, page) => (await store.list(userId, prefix)).map(({ key, value }) => ({ id: key.slice(prefix.length), ...value })).filter(row => !page || row.page === page.id);
   const put = (userId, prefix, { id, ...row }) => store.put(userId, prefix + id, row), soon = row => Date.parse(row.at) < clock() + SOONEST + 30000;
   async function note(userId, page, made) {
-    for (const row of await rows(userId, OUT)) if (Date.parse(row.at) < clock()) await store.take(userId, OUT + row.id); if (!made.length) return;
+    for (const row of await rows(userId, OUT)) if (Date.parse(row.at) < clock() - TOLD) await store.take(userId, OUT + row.id); if (!made.length) return;
     await store.put(HOLDERS, `U#${userId}`, {}); for (const { id, text: words, at, file = "", link = "" } of made) if (/^[\d_]{3,80}$/.test(id || "")) await put(userId, OUT, { id, page: page.id, text: text(words).slice(0, POST_WORDS), at: new Date(at).toISOString(), ...(file ? { file } : {}), ...(link ? { link } : {}) });
   }
   // Moved or taken off by hand: what is kept about it follows.
@@ -62,6 +62,15 @@ export function createPostsHeld({ store, posts, week, instagram, reach, stopped,
   // Stop pressed while something was on its way: it comes off again.
   async function check(userId) { if (await stopped(userId)) await hold(userId); }
   async function all({ deadline = clock() + 8000 } = {}) { let failed = 0; for (const { key } of await store.list(HOLDERS, "U#")) { if (clock() > deadline) { failed += 1; continue; } const out = await hold(key.slice(2), { deadline }).catch(() => ({ failed: true })); if (out.failed) failed += 1; } return { failed }; }
+  // "Did the flyer go out?" (his teacher, 29 Dec 2026): his own posts of the last two weeks and what is planned. One whose time has come is asked for at
+  // Facebook, so "up" is what Facebook says and not what the clock says. Instagram keeps only what waits or failed.
+  async function story(userId) {
+    const at = await reach(userId).catch(() => null); if (!at) return { page: "", posts: [] }; const { page, call } = at, from = clock() - TOLD;
+    const [free, cards, there, off] = await Promise.all([rows(userId, OUT, page), week ? week.told(userId, page) : [], instagram.coming(userId, page), list(userId)]);
+    const mine = [...free, ...cards].filter(row => Date.parse(row.at) > from).sort((a, b) => b.at.localeCompare(a.at)), past = mine.filter(row => Date.parse(row.at) <= clock()).slice(0, 5), ahead = mine.filter(row => Date.parse(row.at) > clock()).reverse().slice(0, 10);
+    const seen = await Promise.all(past.map(async ({ id, text: words, at: when }) => ({ place: "Facebook", text: words, at: when, state: await call(`/${id}`, { params: { fields: "is_published" } }).then(post => post?.is_published === true ? "up" : post?.is_published === false ? "failed" : "unsure", () => "unsure") })));
+    return { page: page.name || "", instagram: Boolean(page.instagram), posts: [...seen, ...ahead.map(({ text: words, at: when }) => ({ place: "Facebook", text: words, at: when, state: "planned" })), ...there.map(row => ({ place: "Instagram", text: row.text, at: row.at, state: row.failed ? "failed" : "planned" })), ...off.map(row => ({ place: row.place === "instagram" ? "Instagram" : "Facebook", text: row.text, at: row.at, state: "off" }))].slice(0, 20) };
+  }
   async function forget(userId) { for (const prefix of [OUT, HELD]) for (const row of await rows(userId, prefix)) await store.take(userId, prefix + row.id); await store.take(HOLDERS, `U#${userId}`); }
-  return { note, changed, hold, planned, waiting, list, putBack, leave, drop, check, all, forget };
+  return { note, changed, hold, planned, waiting, list, putBack, leave, drop, check, all, story, forget };
 }
