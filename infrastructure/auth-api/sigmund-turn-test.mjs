@@ -3,7 +3,7 @@
 //   sigmund-eval/self-test/turns.json          { turns: [{ table, said, pass }] }, the teacher's
 //   sigmund-eval/self-test/picture.txt         a made-up flyer, JPEG in base64: what he sees when the table holds a picture
 //   sigmund-eval/self-test/turns-<run>.json    { run, cents, turns: [{ at, table, said, pass, got: [what he read, twice] }] }, for the teacher to judge
-import { findWho } from "./sigmund-tell.mjs";
+import { farAway, findWho, hadLine } from "./sigmund-tell.mjs";
 import { namedFor, wantOf } from "./sigmund-bench.mjs";
 import { newDate } from "./sigmund-memory.mjs";
 export const TALKS = "sigmund-eval/self-test/listen-talks.json", TALKS_2 = "sigmund-eval/self-test/listen-talks-2.json", TALKS_3 = "sigmund-eval/self-test/listen-talks-3.json", TALK_TEST_CENTS = 200;
@@ -16,7 +16,7 @@ export const SAMPLE = "New Year's Eve in Oakley. We play Red Room and Glass Teet
 // His record as the live one gives it (posts-held.mjs): one that went up this afternoon and one that is planned.
 export const samplePosts = now => ({ page: "Wrecking Hymn", instagram: false, posts: [{ place: "Facebook", text: SAMPLE, at: new Date(now - 3 * 3600000).toISOString(), state: "up" }, { place: "Facebook", text: "Red Room, live. First clip Friday.", at: new Date(now + 3 * 86400000).toISOString(), state: "planned" }] });
 const round = cents => Math.round(cents * 100) / 100;
-export function createTurnTest({ turn, answer = null, post = null, story = null, tell = null, brainFor = async () => null, putObject, getObject, clock = Date.now }) {
+export function createTurnTest({ turn, answer = null, post = null, story = null, tell = null, hear = null, brainFor = async () => null, putObject, getObject, clock = Date.now }) {
   const read = async (key, empty) => { try { return JSON.parse(await getObject(key)); } catch (error) { if (empty && ["NoSuchKey", "AccessDenied"].includes(error?.name)) return empty; throw error; } };
   // A whole talk (listen-talks.json): one typed line per call ({ talks: "<run>", id, round }), because a line takes two or three asks. What was said, the post on the table and what
   // he was told stay in talks-<run>.json between the calls, with a made-up act and shop.
@@ -42,11 +42,12 @@ export function createTurnTest({ turn, answer = null, post = null, story = null,
     kept.got.push(out); kept.cents = round(kept.cents + cents); await putObject(key, JSON.stringify(kept, null, 1)); return { ...out, cents: round(cents), run: kept.cents };
   }
   // A message to one person, one line per call ({ tells: "<run>", at }): how he reads it, whom he finds among made-up people and what would go out. Nothing is sent to anybody.
+  // chat: true reads the line the way Ask Sigmund does (sigmund-tell-chat.mjs), not the Sigmund Server page.
   // TELLS: { people: [{ name, way }], lines: [{ said, talk, had: { name, text, out } }] }.
-  async function tellLine({ tells: name, at }) {
+  async function tellLine({ tells: name, at, chat = false }) {
     if (!/^[a-z0-9-]{1,40}$/.test(String(name))) return { stopped: "unknown" }; const given = await read(TELLS), one = given.lines?.[at]; if (!one) return { stopped: "none" }; const key = `sigmund-eval/self-test/tells-${name}.json`, kept = await read(key, { run: name, cents: 0, got: [] }); if (kept.cents + TURN_TEST_RESERVE > TURN_TEST_CENTS) return { stopped: "cost" };
-    let cents = 0; const charge = async spent => { cents += spent; }, had = one.had, talk = one.talk || [], seen = await turn({ said: one.said, page: String(given.act || ""), picture: false, post: "", card: "", tell: had ? `to ${had.name} (${had.out ? "it went out" : "shown to them, not sent"}): ${had.text}` : "", talk, told: "", zone: "America/Los_Angeles" }, charge), out = { at, said: one.said, next: seen.next, answer: seen.answer, ...(seen.tell ? { tell: seen.tell } : {}) };
-    if (seen.next === "tell" && ["order", "draft"].includes(seen.tell.step)) { const who = seen.tell.name || had?.name || "", { sure, near } = findWho(who, given.people || []), made = who || seen.tell.place ? await tell({ want: one.said, name: who, now: had && !had.out ? had.text : "", talk }, charge) : null; Object.assign(out, { sure: sure.map(({ name: called }) => called), near: near.map(({ name: called }) => called), made, goes: seen.tell.step === "order" && !seen.tell.place && sure.length === 1 && Boolean(made) && !made.hold }); }
+    let cents = 0; const charge = async spent => { cents += spent; }, had = one.had, talk = one.talk || [], seen = chat && hear ? await hear({ said: one.said, talk, had: had ? { who: { id: "0".repeat(20), name: had.name }, text: had.text || "", out: had.out === true, wait: had.wait === true, place: had.place || "" } : null }, charge).then(found => ({ next: found ? "tell" : "talk", answer: "", ...(found ? { tell: found } : {}) })) : await turn({ said: one.said, page: String(given.act || ""), picture: false, post: "", card: "", tell: had ? hadLine({ ...had, who: { name: had.name } }) : "", talk, told: "", zone: "America/Los_Angeles" }, charge), out = { at, said: one.said, next: seen.next, answer: seen.answer, ...(seen.tell ? { tell: seen.tell } : {}) };
+    if (seen.next === "tell" && ["order", "draft"].includes(seen.tell.step)) { const who = seen.tell.name || had?.name || "", { sure, near } = findWho(who, given.people || []), made = who || seen.tell.place ? await tell({ want: one.said, name: who, now: had && !had.out ? had.text : "", talk }, charge) : null; Object.assign(out, { sure: sure.map(({ name: called }) => called), near: near.map(({ name: called }) => called), made, goes: seen.tell.step === "order" && !farAway(seen.tell.place) && sure.length === 1 && Boolean(made?.text) && !made.hold }); }
     kept.got.push(out); kept.cents = round(kept.cents + cents); await putObject(key, JSON.stringify(kept, null, 1)); return { ...out, cents: round(cents) };
   }
   return async function run(event) {

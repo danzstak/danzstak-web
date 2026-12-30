@@ -8,7 +8,7 @@ import { LISTEN, LISTEN_LIMITS, namedBy } from "./sigmund-listen.mjs";
 import { cleanFilm, FILM_SCHEMA, isMade } from "./sigmund-film.mjs";
 import { momentOf } from "./sigmund-posts.mjs";
 import { hideSecrets } from "./sigmund-safety.mjs";
-import { TELL_STEPS, TELL_TURN, TELL_TURN_SCHEMA } from "./sigmund-tell.mjs";
+import { nameOnly, PLACES as TELL_PLACES, TELL_STEPS, TELL_TURN, TELL_TURN_SCHEMA } from "./sigmund-tell.mjs";
 import { GRAVE_TURN } from "./sigmund-grave.mjs";
 
 export const NEXT = Object.freeze(["post", "change", "time", "drop", "week", "yes", "ask", "talk", "open", "press", "film", "tell"]), SAID_MOST = 1500, NAMES_MOST = 60;
@@ -71,7 +71,7 @@ export function checkTurn(raw, { said, table = "", act = "", now, zone, had = ""
   const answer = cleanNow(raw.answer).replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 400); if (raw.next === "ask" && !answer) return null;
   if (raw.next === "yes") return { ...CARE, worried: false, next: "yes" }; // never "it's up": the page says where to tap
   if (raw.next === "open") return { ...CARE, worried: false, next: isPage(raw.page) ? "open" : "talk", page: isPage(raw.page) ? raw.page : "" };
-  if (raw.next === "tell") { const name = flat(raw.tell?.name).slice(0, NAMES_MOST), known = `${low(said)} ${low(talked)} ${low(table)}`; return { ...CARE, worried: false, next: "tell", tell: { name: name && known.includes(low(name)) ? name : "", step: TELL_STEPS.includes(raw.tell?.step) ? raw.tell.step : "draft", place: ["facebook", "instagram"].includes(raw.tell?.place) ? raw.tell.place : "" } }; }
+  if (raw.next === "tell") { const name = nameOnly(raw.tell?.name).slice(0, NAMES_MOST), known = `${low(said)} ${low(talked)} ${low(table)}`; return { ...CARE, worried: false, next: "tell", tell: { name: name && known.includes(low(name)) ? name : "", step: TELL_STEPS.includes(raw.tell?.step) ? raw.tell.step : "draft", place: TELL_PLACES.includes(raw.tell?.place) ? raw.tell.place : "" } }; }
   if (raw.next === "film") {
     const all = [...(folder || []), ...songs, ...(clip ? [clip] : [])], asked = `${low(said)} ${low(table)}`, named = name => name === clip || asked.includes(low(name).split("/").pop().replace(/\.mp4$/, "")), given_ = raw.film && typeof raw.film === "object" ? raw.film : {}, had = Array.isArray(given_.files) ? given_.files : [];
     // His own finished videos are no raw material for a new one. When nothing else is left, he tells something instead.

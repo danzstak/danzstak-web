@@ -65,7 +65,9 @@ const assert = require("node:assert/strict");
   assert.deepEqual(r.data.sources, []); assert.equal(r.data.smallTalk, true); assert.equal(r.data.offTopic, undefined);
   assert.equal(r.data.asksLeftToday, 20, "a thanks spends no question");
   assert.deepEqual(calls, ["write"], "he tries his own answer first");
-  assert.deepEqual(saved, [["Thanks", S.SMALL_TALK.thanks.en]], "kept in his chat like any turn");
+  assert.deepEqual(saved, [["Thanks", { answer: S.SMALL_TALK.thanks.en }]], "kept in his chat like any turn");
+  // As the real memory takes it: given the bare words it kept an empty line (until 30 Dec 2026), and he forgot what he said.
+  { const { db, commands } = require("./apps/sigmund-server/test/stand-in.cjs")(), { createSigmundMemory } = await import("./infrastructure/auth-api/sigmund-memory.mjs"), real = createSigmundMemory({ db, commands, tableName: "T", clock: Date.now }); await real.save("u", ...saved[0]); assert.equal((await real.history("u")).at(-1).text, S.SMALL_TALK.thanks.en); }
   r = await ask("Grazie!", "en");
   assert.equal(r.data.answer, S.SMALL_TALK.thanks.it, "answered in the words' own language");
   assert.equal(r.data.asksLeftToday, 20);
