@@ -8,9 +8,9 @@
 
 | Way | Can it really send? | What it needs | Costs the band |
 |---|---|---|---|
-| 1. Answer in a booking thread | Yes, exists (`sendBookingReply`) | the club answered a pitch before | nothing new |
+| 1. Write in a booking thread | Yes, exists (`sendBookingReply`) | a pitch went to that club before, and it didn't bounce or ask to stop | nothing new |
 | 2. SYNC, to a DanzStak member | Yes, exists (`POST /messages`) | friends, or in the same group; not blocked | free |
-| 3. Booking email to a saved club | Yes, exists (`sendEmail` in `tour-manager-billing.mjs`) | verified act, published press kit, club saved and its contact unlocked, press kit link and stop link in the mail | 1 booking email ($3.65, less in a pack); it comes back if the club doesn't open the press kit in 30 days. Never for the owner's two accounts |
+| 3. Booking email to a saved club | Yes, exists (`sendEmail` in `tour-manager-billing.mjs`) | verified act, published press kit, club saved and its contact unlocked, press kit link and stop link in the mail | 1 booking email ($3.65, less in a pack); it comes back if the club doesn't open the press kit in 30 days. By the owner's rule his two accounts never pay: check that in the code before step 2 |
 | 4. Email to any person the band names | **No** | the band's own Gmail, send only (agreed for Sigmund Server, not built) | free |
 | 5. Facebook or Instagram, to somebody who wrote first | **Not yet** | Meta's yes for messages (App Review), then only within 24 hours of their last message | free |
 | 6. Facebook or Instagram, to somebody who never wrote | **Never by us.** Meta gives apps no way | the band pastes and presses Send (plan 99) | free |
