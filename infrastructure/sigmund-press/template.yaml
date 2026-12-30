@@ -41,13 +41,14 @@ Resources:
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
-              # The outlet desks, read only: the one file.
+              # The outlet and club desks, read only: the older lists and what Sigmund verified at night.
               - Sid: OutletDesks
                 Effect: Allow
                 Action: ['s3:GetObject']
                 Resource:
                   - !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/outlets.json'
                   - !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/assets.json'
+                  - !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/sigmund-found.json'
               # Each outlet's row, read only: is it still verified, not rejected or left.
               - Sid: DirectoryRead
                 Effect: Allow

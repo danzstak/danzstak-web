@@ -184,6 +184,31 @@ const assert = require("node:assert/strict");
   assert.match(press, /contacts\/outlets\.json'/);
   assert.doesNotMatch(press, /dynamodb:(?:Scan|PutItem|UpdateItem)[^\n]*\n[^\n]*VenueDirectory/);
   assert.match(t, /DryRun:\n    Type: String\n    Default: '1'/);
+  // Sigmund's nightly finds are read too (owner 30 Dec: "every news outlet and club in the dbase needs to get one").
+  assert.match(press, /contacts\/sigmund-found\.json'/, "the sender may read Sigmund's finds");
+  const found = {
+    "outlet:new.com": { kind: "outlet", to: "news@new.com", verdict: "verified", checkedAt: "2026-12-29T03:00:00Z" },
+    "outlet:a.com": { kind: "outlet", to: "other@a.com", verdict: "verified" },
+    "club:x.club": { kind: "club", to: "booking@x.club", verdict: "verified", checkedAt: "2026-12-29T03:00:00Z" },
+    "club:old.club": { kind: "club", to: "booking@old.club", verdict: "verified" },
+    "radio:r.fm": { kind: "radio", to: "music@r.fm", verdict: "verified" },
+  };
+  const mergedOutlets = P.withFoundOutlets({ "a.com": { to: "news@a.com", verdict: "verified" } }, found);
+  assert.deepEqual(Object.keys(mergedOutlets).sort(), ["a.com", "new.com"], "a new outlet joins, by its host");
+  assert.equal(mergedOutlets["a.com"].to, "news@a.com", "the older list's row wins");
+  assert.equal(mergedOutlets["new.com"].verdict, "verified");
+  const mergedClubs = P.withFoundClubs({ "club:old.club": { kind: "club", to: "booking@old.club", verdict: "verified", toRemoved: true } }, found);
+  assert.deepEqual(Object.keys(mergedClubs).sort(), ["club:old.club", "club:x.club"], "only clubs join the club list");
+  assert.equal(mergedClubs["club:old.club"].toRemoved, true, "a held or removed mark on the older list stays");
+  assert.equal(mergedClubs["club:x.club"].host, "x.club");
+  assert.deepEqual(P.withFoundOutlets({ "a.com": {} }, undefined), { "a.com": {} }, "no finds file: the list as it was");
+  // A found outlet still needs its directory row verified, like any other.
+  const pickedFound = P.pickRecipients({ outlets: mergedOutlets, rows: new Map([["new.com", { verdict: "verified", verifiedAt: "2026-12-29T03:00:00Z" }]]), now: NOW });
+  assert.equal([...pickedFound.fresh, ...pickedFound.backlog].map(r => r.host).join(), "new.com");
+  // An address on both lists is mailed once.
+  const C = await import("./infrastructure/auth-api/club-news.mjs");
+  const twice = P.withFoundClubs({ "club:a": { kind: "club", to: "book@same.club", verdict: "verified" } }, { "club:b": { kind: "club", to: "Book@same.club", verdict: "verified" } });
+  assert.equal(C.pickClubs({ assets: twice }).today.length, 1, "one email to an address listed twice");
   const finder = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "utf8");
   assert.doesNotMatch(finder, /ses:Send/, "the finder still can't send");
   console.log("press autosend: all checks passed");
