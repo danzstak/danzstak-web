@@ -1,0 +1,5372 @@
+[
+ {
+  "id": "ascap",
+  "name": "ASCAP",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "Public performance royalties for songwriters, composers and publishers (not money from record sales).",
+  "join": "Writers with at least one song available to the public; publishers actively in the business.",
+  "cost": "",
+  "register": "Member Access: My Catalog tab, then Register a Work.",
+  "claim": "Claims on a payment year are due within 9 months of its end: January 31 for writers, December 31 for publishers. Live shows have quarterly deadlines.",
+  "lookup": "",
+  "join_url": "https://ome.ascap.com/en",
+  "source_urls": [
+   "https://www.ascap.com/help/my-ascap-membership",
+   "https://www.ascap.com/help/registering-your-music",
+   "https://www.ascap.com/help/royalties-and-payment",
+   "https://www.ascap.com/~/media/files/pdf/members/payment/drd.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bmi",
+  "name": "BMI",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "Public performance royalties for songwriters, composers and publishers.",
+  "join": "Anyone who has written at least one song that is, or is likely to be, performed.",
+  "cost": "Free for songwriters and composers. Publishers: $175 individual, $250 company, $500 partnership.",
+  "register": "Online Services: Works Registration, then Add New Work.",
+  "claim": "Write to BMI within 9 months of the payment date about an error; adjustments under $25 are not made. Late song registration can lose money.",
+  "lookup": "",
+  "join_url": "https://www.bmi.com/join",
+  "source_urls": [
+   "https://www.bmi.com/faq/category/joining",
+   "https://www.bmi.com/creators/faqs?faq=how-do-i-register-my-songs-works-with-bmi",
+   "https://www.bmi.com/creators",
+   "https://www.bmi.com/join",
+   "https://www.bmi.com/creators/royalty_print/basic"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sesac",
+  "name": "SESAC",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "Licenses its affiliated writers' and publishers' songs for public performance.",
+  "join": "By invitation only; its help center says it is not accepting any submissions at this time.",
+  "cost": "Free to become a SESAC publisher; no writer cost is stated.",
+  "register": "",
+  "claim": "",
+  "lookup": "Repertory search with no account mentioned: song title, artist, publisher or writer. Automated searching is barred.",
+  "join_url": "",
+  "source_urls": [
+   "https://www.sesac.com/frequently-asked-questions/",
+   "https://www.sesac.com/help-center/",
+   "https://www.sesac.com/repertory/"
+  ],
+  "read": "own-partial",
+  "status": "invite",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "gmr",
+  "name": "Global Music Rights (GMR)",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "License fees from businesses that play music, for its writers and publishers.",
+  "join": "By invitation only.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "Online catalog can be browsed by writer or publisher, and has a search box.",
+  "join_url": "",
+  "source_urls": [
+   "https://globalmusicrights.com/about",
+   "https://globalmusicrights.com/faq",
+   "https://globalmusicrights.com/catalog"
+  ],
+  "read": "own-partial",
+  "status": "invite",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "alltrack",
+  "name": "AllTrack",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "both",
+  "pays": "Performance royalties for songwriters and publishers; also offers mechanical and neighboring rights (recording) collection.",
+  "join": "Anyone over 12, any country, not currently a creator member of another performing rights organization.",
+  "cost": "Free to join. Neighboring rights: 15% commission. No performance commission is stated.",
+  "register": "AllTrack account portal (portal.alltrack.com).",
+  "claim": "It says it can recover back royalties of 1 to 6 years in many cases, depending on the territory.",
+  "lookup": "",
+  "join_url": "https://alltrack.com/join",
+  "source_urls": [
+   "https://alltrack.com/join",
+   "https://help.alltrack.com/en/articles/6613143-am-i-eligible-for-a-free-alltrack-account",
+   "https://help.alltrack.com/en/articles/6613112-when-should-i-register-my-songs-with-alltrack",
+   "https://help.alltrack.com/en/articles/11586234-can-alltrack-claim-and-recover-retroactive-royalties",
+   "https://www.alltrack.com/neighboring-rights/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "society",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "pro-music-rights",
+  "name": "Pro Music Rights",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "Usage fees from businesses that play music, for songwriters, composers and publishers.",
+  "join": "Songwriters, composers, publishers, artists, producers and rights holders, through its sign-up form.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "Its site says its repertoire and catalog can be searched online.",
+  "join_url": "https://promusicrights.com/register",
+  "source_urls": [
+   "https://promusicrights.com/register",
+   "https://promusicrights.com/q-a"
+  ],
+  "read": "own-partial",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mlc",
+  "name": "The Mechanical Licensing Collective (The MLC)",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "US digital audio mechanical royalties, such as from streaming, for songwriters and publishers.",
+  "join": "Self-administered songwriters, publishers, administrators and collecting societies owed US digital mechanicals.",
+  "cost": "Free. No commission is taken.",
+  "register": "Member Hub: Individual Registration Tool, or the bulk tool with a Publisher IPI.",
+  "claim": "Claiming Tool for open shares, Matching Tool for recordings. Sharing out unclaimed 2021 money starts April 2027, from a snapshot around Feb 10, 2027.",
+  "lookup": "Public Work Search by title, ISWC, song code, writer or publisher. The DURP Artist Lookup checks a name for held money.",
+  "join_url": "https://www.themlc.com/membership",
+  "source_urls": [
+   "https://www.themlc.com/membership",
+   "https://help.themlc.com/en/support/how-to-register-works-in-the-mlc-portal",
+   "https://blog.themlc.com/resources/member-tools",
+   "https://www.themlc.com/hubfs/Marketing/Website%20Files/FAQ%20One%20Sheet.pdf",
+   "https://www.durp.themlc.com/artist-lookup",
+   "https://help.harryfox.com/does-hfa-have-a-public-database-search-what-happened-to-the-songfile-public-search",
+   "https://www.themlc.com/market-share-faqs",
+   "https://www.themlc.com/market-share"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "mechanical",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "hfa",
+  "name": "Harry Fox Agency (HFA)",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "US mechanical royalties for the publishers it represents.",
+  "join": "Publishers and songwriters who administer their own publishing.",
+  "cost": "$100 one-time application fee; 15% commission on licenses it issues.",
+  "register": "eSong (one at a time), eSong Bulk (spreadsheet) or CWR files, once affiliated.",
+  "claim": "",
+  "lookup": "None: HFA dropped its public search and points people to The MLC's public search.",
+  "join_url": "https://account.harryfox.com/apply",
+  "source_urls": [
+   "https://help.harryfox.com/how-to-become-an-hfa-publisher-affiliate",
+   "https://help.harryfox.com/how-do-i-register-my-songs-with-hfa",
+   "https://help.harryfox.com/does-hfa-have-a-public-database-search-what-happened-to-the-songfile-public-search"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "mechanical",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "music-reports",
+  "name": "Music Reports",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "Pays royalties it handles for music services to publishers and self-published writers.",
+  "join": "Music owners such as publishers can open an account; it is not a membership body.",
+  "cost": "Free account; no fee or commission from publishers.",
+  "register": "Its online account, using the publisher tools (claiming, CWR registration).",
+  "claim": "Publishers log in, search released recordings and claim them; staff check each match.",
+  "lookup": "",
+  "join_url": "https://www.musicreports.com/",
+  "source_urls": [
+   "https://www.musicreports.com/faqs",
+   "https://www.musicreports.com/services",
+   "https://www.musicreports.com/press/2016-03-16-music-reports-launches-industrys-first-claiming-system-for-publishers-composers",
+   "https://musicreports.com/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "platform",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "soundexchange",
+  "name": "SoundExchange",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "US digital performance royalties from non-interactive services like SiriusXM and Pandora, for artists and recording owners.",
+  "join": "Recording artists and owners of sound recordings.",
+  "cost": "Free.",
+  "register": "SoundExchange Direct (web or app), under My Catalog.",
+  "claim": "Search & Claim in SoundExchange Direct: find recordings, set each performer's share, submit. It says it goes back as far as 3 years.",
+  "lookup": "ISRC Search (isrc.soundexchange.com) for recordings, and a tool to check if you are owed royalties before registering.",
+  "join_url": "https://www.soundexchange.com/register/",
+  "source_urls": [
+   "https://www.soundexchange.com/register/",
+   "https://www.soundexchange.com/what-we-do/for-artists-labels-and-producers/",
+   "https://www.soundexchange.com/2020/10/26/my-catalog-update-search-claim-artist-royalties/",
+   "https://www.soundexchange.com/faq/how-far-back-do-you-collect-royalties/",
+   "https://www.soundexchange.com/news/soundexchange-expands-international-cmo-agreements/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-30",
+  "iso": "US",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "afm-sagaftra-fund",
+  "name": "AFM & SAG-AFTRA Intellectual Property Rights Distribution Fund",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "US digital and some foreign royalties for session musicians and background singers (non-featured performers).",
+  "join": "Non-featured performers on covered recordings; US digital royalties are paid union or not.",
+  "cost": "Free, per a SAG-AFTRA article.",
+  "register": "Register name and address on the Fund's site.",
+  "claim": "Search your name in Unclaimed on the Fund's site, or send an inquiry form.",
+  "lookup": "Unclaimed (by name) and Covered Titles pages on the Fund's site.",
+  "join_url": "https://afmsagaftrafund.org/",
+  "source_urls": [
+   "https://sagaftra.org/afm-sag-aftra-ip-fund-there-money-waiting-you",
+   "https://afmsagaftrafund.org/pdf/press/Songwriter%20U_February2022.pdf",
+   "https://www.musicconnection.com/industry-profile-afm-sag-aftra-fund/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "union",
+  "who": [
+   "session"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sag-aftra",
+  "name": "SAG-AFTRA (Sound Recordings Code)",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Union pay for singers and other vocal performers on covered recording sessions, and residuals.",
+  "join": "Performers who meet its eligibility rules; the site has an eligibility checker.",
+  "cost": "$3,121 national initiation fee (may be lower in some states), plus dues.",
+  "register": "",
+  "claim": "Search the Unclaimed Residuals Tracker, then follow the steps for performer, beneficiary or loan-out company.",
+  "lookup": "Unclaimed Residuals Tracker: type a first name, last name or loan-out company.",
+  "join_url": "https://www.sagaftra.org/membership-benefits/membership-costs",
+  "source_urls": [
+   "https://www.sagaftra.org/membership-benefits/membership-costs",
+   "https://www.sagaftra.org/unclaimed-residuals",
+   "https://www.sagaftra.org/production-center/contract/806/getting-started"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "union",
+  "who": [
+   "session"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "afm",
+  "name": "American Federation of Musicians (AFM)",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Union session pay, new-use pay and a share of the Sound Recording Special Payments Fund for musicians on union contracts.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://afm.org/our-musicians/recording-digital-media/sound-recordings"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "union",
+  "who": [
+   "session"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "fmsmf",
+  "name": "Film Musicians Secondary Markets Fund",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Residuals for musicians who worked on AFM-covered films, TV and streaming programs.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "The site has an Omissions & Unclaimed section for participants.",
+  "lookup": "",
+  "join_url": "https://www.fmsmf.org/",
+  "source_urls": [
+   "https://www.fmsmf.org/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "union",
+  "who": [
+   "session"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "aarc",
+  "name": "Alliance of Artists and Recording Companies (AARC) - closed",
+  "country": "United States",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Used to pay private copying royalties to artists and recording owners. Its operations have ended (1993-2021).",
+  "join": "Closed. Its site sends people to SoundExchange.",
+  "cost": "",
+  "register": "",
+  "claim": "SoundExchange members opt in to Private Copy collection under Membership Summary in SoundExchange Direct.",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://aarcroyalties.com",
+   "https://musicrow.com/?p=848656"
+  ],
+  "read": "own",
+  "status": "closed",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "union",
+  "who": [
+   "session"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "socan",
+  "name": "SOCAN",
+  "country": "Canada",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "Performing rights royalties, and reproduction royalties if you opt in, for songwriters and publishers.",
+  "join": "Writers with a song published, recorded or performed in public; publishers with at least five qualifying songs.",
+  "cost": "Free to join. Reproduction rights: 5% to 10% commission.",
+  "register": "Register songs and splits with SOCAN as a member.",
+  "claim": "Tell SOCAN about unpaid uses. Live shows: within one year. Foreign claims: three years is usual but depends on the country.",
+  "lookup": "Repertoire Search: song title, writer, publisher or work number.",
+  "join_url": "https://www.socan.com/sign-up-for-performing-rights/",
+  "source_urls": [
+   "https://www.socan.com/sign-up-for-performing-rights/",
+   "https://www.socan.com/frequently-asked-questions/",
+   "https://www.socan.com/faq-reproduction-rights/",
+   "https://www.socan.com/socan-enhances-repertoire-search-for-easy-access-to-song-information/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CA",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "cmrra",
+  "name": "CMRRA",
+  "country": "Canada",
+  "region": "US & Canada",
+  "side": "song",
+  "pays": "Mechanical (reproduction) royalties in Canada for publishers and self-published songwriters.",
+  "join": "Anyone who owns or administers one or more songs in Canada; you don't have to live there.",
+  "cost": "No joining fee stated. Commission 7% to 10% by type; 5% on international collections.",
+  "register": "CMRRA Direct (single song), a spreadsheet form by email, or CWR files.",
+  "claim": "Unclaimed Works Portal inside CMRRA Direct: search recordings, then submit your share. Needs an approved account.",
+  "lookup": "Song database: song title, artist or writer name, after accepting the terms.",
+  "join_url": "https://cmrra.ca/get-paid/affiliation-agreement/",
+  "source_urls": [
+   "https://cmrra.ca/get-paid/affiliation-agreement/",
+   "https://cmrra.ca/affiliation-terms-and-conditions/",
+   "https://cmrra.ca/faq/",
+   "https://cmrra.ca/from-affiliation-to-royalties-a-guide-for-cmrra-clients/",
+   "https://cmrra.ca/help-centre/getting-started-with-the-unclaimed-works-portal/",
+   "https://cmrra.ca/help-centre/how-to-submit-a-share-claim/",
+   "https://cmrra.ca/repertoire-search/",
+   "https://musicbusinessworldwide.com/socan-acquires-cmrra-from-soundexchange"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CA",
+  "group": "mechanical",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "resound",
+  "name": "Re:Sound",
+  "country": "Canada",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Performance royalties for recorded music in Canada, for performers and recording owners.",
+  "join": "Featured or background performers and recording owners, directly or through ACTRA RACS, Artisti or Panorama.",
+  "cost": "",
+  "register": "Submit your repertoire to Re:Sound after signing up.",
+  "claim": "For 2020 on, sign up and submit by September 1 of the 6th year after the distribution year (performers) or 4th (owners).",
+  "lookup": "Database search by artist or track (logs up to the end of 2023).",
+  "join_url": "https://portal.resound.ca/Account/Signup",
+  "source_urls": [
+   "https://www.resound.ca/artists/",
+   "https://www.resound.ca/faq/",
+   "https://www.resound.ca/record-labels/",
+   "https://www.resound.ca/music-creators/schedule/",
+   "https://www.resound.ca/music-creators/database/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CA",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "actra-racs",
+  "name": "ACTRA RACS",
+  "country": "Canada",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Canadian and international neighbouring rights and private copying royalties for performers on recordings.",
+  "join": "Recording artists anywhere, union or not.",
+  "cost": "Free; a small administrative fee comes off payments.",
+  "register": "Register online or by form, then submit your repertoire.",
+  "claim": "Register and submit before the royalty year closes: Q3, six years from the royalty year (2018 on). Closed years can't be claimed.",
+  "lookup": "Canadian airplay and usage database: look for recordings you performed on (open years up to 2024).",
+  "join_url": "https://racs.actra.ca/membership/become-a-member/",
+  "source_urls": [
+   "https://racs.actra.ca/faq/",
+   "https://racs.actra.ca/membership/become-a-member/",
+   "https://racs.actra.ca/closeout-schedule/",
+   "https://racs.actra.ca/royalties/canadian-royalties",
+   "https://racs.actra.ca/do-we-have-royalties-for-you-search-our-canadian-airplay-and-usage-data-to-find-out/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CA",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mroc",
+  "name": "Musicians' Rights Organization Canada (MROC) - closed",
+  "country": "Canada",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Used to pay neighbouring rights and private copying royalties to musicians and singers.",
+  "join": "Closed to new performers. Members who made no other choice moved to ARTISTI on January 1, 2025.",
+  "cost": "",
+  "register": "",
+  "claim": "Unpaid MROC royalties were to go to ARTISTI or the collective the performer chose.",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://musiciansrights.ca/en/faq/",
+   "https://musiciansrights.ca/en/"
+  ],
+  "read": "own",
+  "status": "closed",
+  "read_on": "2026-12-29",
+  "iso": "CA",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "artisti",
+  "name": "ARTISTI",
+  "country": "Canada",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Royalties owed to performers (singers and musicians) on recordings, from Canada and abroad.",
+  "join": "Singers and musicians who performed on an eligible recording.",
+  "cost": "Free membership.",
+  "register": "Email its discography form (a spreadsheet) to Artisti, then confirm the titles in its online portal.",
+  "claim": "Declare recordings before that royalty year closes; closed years can't be claimed. The full schedule is on its site.",
+  "lookup": "",
+  "join_url": "https://direct.artisti.ca/Inscription/AdhererEnLigne",
+  "source_urls": [
+   "https://artisti.ca/",
+   "https://artisti.ca/f-a-q/",
+   "https://artisti.ca/repertoire/",
+   "https://artisti.ca/en/artistes-interpretes/closeout-schedule-for-your-royalties-claims/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CA",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "panorama",
+  "name": "Panorama (formerly SOPROQ)",
+  "country": "Canada",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Royalties on sound recordings and music videos for the people or labels that own them.",
+  "join": "All makers and copyright holders of sound recordings and music videos.",
+  "cost": "Free. Fee on royalties paid: 7% Canada, 4% US, 7% rest of the world.",
+  "register": "Octave portal: create a profile, sign the contract, then declare recordings.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://panorama.mu/en/join",
+  "source_urls": [
+   "https://panorama.mu/en/join",
+   "https://panorama.mu/%C3%A0-propos",
+   "https://ca.billboard.com/soproq-becomes-panorama"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CA",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "connect",
+  "name": "CONNECT Music Licensing",
+  "country": "Canada",
+  "region": "US & Canada",
+  "side": "recording",
+  "pays": "Licenses copying of sound recordings and use of music videos for the owners.",
+  "join": "New repertoire has gone to SOPROQ (now Panorama) since January 1, 2025.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://connectmusic.ca/",
+   "https://connectmusic.ca/frequently-asked-questions/",
+   "https://connectmusic.ca/resources/industry-collectives/",
+   "https://cimamusic.ca/news/connect-and-soproq-announce-strategic-partnership-to-enhance-rights-management-and-revenue-collection-for-canadian-music-creators",
+   "https://ca.billboard.com/soproq-becomes-panorama"
+  ],
+  "read": "own-partial",
+  "status": "via",
+  "read_on": "2026-12-29",
+  "iso": "CA",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "songtrust",
+  "name": "Songtrust",
+  "country": "United States",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "Collects the publisher's share of performance royalties and mechanicals worldwide for songwriters.",
+  "join": "Songwriters; the exact rules were not read.",
+  "cost": "$100 once per writer. Commission: 15% performance, 20% other royalties.",
+  "register": "Add songs to your Songtrust account; it registers eligible songs with more than 60 sources.",
+  "claim": "Most sources can go back about two or three years; Songtrust promises nothing on back pay.",
+  "lookup": "",
+  "join_url": "https://www.songtrust.com/pricing",
+  "source_urls": [
+   "https://help.songtrust.com/knowledge/how-much-does-songtrust-cost",
+   "https://help.songtrust.com/knowledge/what-is-songtrust",
+   "https://help.songtrust.com/knowledge/how-far-back-can-you-collect-my-royalties"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "administrator",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sentric",
+  "name": "Sentric",
+  "country": "United Kingdom",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "Publishing royalties from live, broadcast, streaming and online use, for songwriters.",
+  "join": "Songwriters who open an account, with one song or hundreds.",
+  "cost": "No joining fee mentioned. Sentric keeps 20% of royalties; 28-day rolling contract.",
+  "register": "Add songs in your Sentric account; it registers them in over 200 territories.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://sentric.com/what-we-do",
+  "source_urls": [
+   "https://sentric.com/what-we-do",
+   "https://knowledge-base.sentric.com/song-registrations"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "GB",
+  "group": "administrator",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "tunecore-publishing",
+  "name": "TuneCore Publishing",
+  "country": "United States",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "Collects publishing royalties for songwriters.",
+  "join": "Songwriters who already belong to a performing rights organization.",
+  "cost": "$75 one-time fee per writer.",
+  "register": "Sign up, verify identity, add your PRO details, then add songs in the TuneCore Publishing dashboard.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.tunecore.com/music-publishing-administration",
+  "source_urls": [
+   "https://www.tunecore.com/music-publishing-administration",
+   "https://support.tunecore.com/hc/en-us/articles/115006502527-How-much-does-TuneCore-Publishing-cost",
+   "https://support.tunecore.com/hc/en-us/articles/24259395342996-Updates-to-TuneCore-Publishing"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "administrator",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "cdbaby-pro",
+  "name": "CD Baby Pro Publishing - discontinued",
+  "country": "United States",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "Collected publishing royalties for songwriters.",
+  "join": "Closed to new releases since August 8, 2023. Releases enrolled before then keep the service.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://support.cdbaby.com/hc/en-us/articles/211130163-What-is-CD-Baby-Pro-Publishing"
+  ],
+  "read": "own",
+  "status": "closed",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "administrator",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "distrokid-publishing",
+  "name": "DistroKid Publishing",
+  "country": "United States",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "Mechanical royalties and the publisher's share of performance royalties for songwriters.",
+  "join": "DistroKid members with released music, for original songs only (no covers, remixes or fully AI-made music).",
+  "cost": "$75 one-time fee per songwriter, plus 20% commission.",
+  "register": "The Publishing page in your DistroKid account, once it shows you are eligible.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://distrokid.com/publishing/",
+  "source_urls": [
+   "https://distrokid.com/publishing/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "administrator",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "symphonic-publishing",
+  "name": "Symphonic Publishing Administration",
+  "country": "United States",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "Collects performance and other publishing royalties for songwriters, set up through Songtrust.",
+  "join": "Songwriters with original songs, a performing rights membership and no current publishing collection; applications are reviewed.",
+  "cost": "$100 once per songwriter. Fees: 15% performance, 20% other royalties.",
+  "register": "Apply, finish setup through Songtrust, then submit song details once.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://symphonic.com/publishing-administration-application/",
+  "source_urls": [
+   "https://symphonic.com/publishing-admin"
+  ],
+  "read": "own",
+  "status": "via",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "administrator",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "symphonic-neighboring",
+  "name": "Symphonic Neighboring Rights",
+  "country": "United States",
+  "region": "Worldwide",
+  "side": "recording",
+  "pays": "SoundExchange and foreign radio, TV and public performance royalties, for artists and recording owners.",
+  "join": "Independent artists, labels and managers; existing Symphonic clients ask their client manager.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://symphonic.com/neighboring-rights",
+  "source_urls": [
+   "https://symphonic.com/neighboring-rights"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "administrator",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "youtube-content-id",
+  "name": "YouTube Content ID",
+  "country": "United States",
+  "region": "Worldwide",
+  "side": "both",
+  "pays": "Finds uses of your music in YouTube videos so the owner can claim them.",
+  "join": "Owners who prove exclusive rights and a real need; remixes, mashups and non-exclusive samples usually don't qualify.",
+  "cost": "",
+  "register": "Approved owners supply reference files; Songtrust says it can send songs in for members who opt in.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://support.google.com/youtube/answer/1311402?hl=en",
+  "source_urls": [
+   "https://support.google.com/youtube/answer/1311402?hl=en",
+   "https://help.songtrust.com/knowledge/what-is-songtrust",
+   "https://support.google.com/youtube/answer/9245819"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "platform",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "kosign",
+  "name": "KOSIGN (Kobalt)",
+  "country": "",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "",
+  "group": "administrator",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "identifyy",
+  "name": "Identifyy (HAAWK)",
+  "country": "",
+  "region": "Worldwide",
+  "side": "both",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.identifyy.com/",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "",
+  "group": "platform",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mn2s",
+  "name": "MN2S neighbouring rights",
+  "country": "",
+  "region": "Worldwide",
+  "side": "recording",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "",
+  "group": "administrator",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "lyricfind",
+  "name": "LyricFind",
+  "country": "",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "",
+  "group": "platform",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "musixmatch",
+  "name": "Musixmatch",
+  "country": "",
+  "region": "Worldwide",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "",
+  "group": "platform",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "meta-rights-manager",
+  "name": "Meta Rights Manager",
+  "country": "United States",
+  "region": "Worldwide",
+  "side": "both",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.facebook.com/rights_manager",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "US",
+  "group": "platform",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "gema",
+  "name": "GEMA",
+  "country": "Germany",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for composers, lyricists and publishers when songs are played in public, broadcast, streamed or copied.",
+  "join": "Composers, lyricists and music publishers; apply by 31 October for membership to start the same year.",
+  "cost": "€107.10 once incl. VAT (waived if 30 or younger in the year you apply), then €50 a year.",
+  "register": "Log in to the GEMA online portal (portal.gema.de) and use the work registration tool.",
+  "claim": "File a claim after the payout date: 9 months for live music, 18 months for broadcast and foreign income, 3 months for online and copies sold.",
+  "lookup": "Repertoire search on portal.gema.de shows works, the people behind them and their contact details; the page gives no search fields.",
+  "join_url": "https://www.gema.de/en/music-creators/become-a-member",
+  "source_urls": [
+   "https://www.gema.de/en/music-creators/become-a-member",
+   "https://www.gema.de/en/w/help/creators/membership/become-a-member/what-does-a-gema-membership-cost",
+   "https://www.gema.de/en/w/help/creators/claims/deadlines/what-are-the-deadlines-for-my-claims",
+   "https://www.gema.de/musikurheber/online-services-fuer-gema-mitglieder/werkanmeldung/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "DE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "c3s",
+  "name": "C3S (Cultural Commons Collecting Society)",
+  "country": "Germany",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Nothing yet: it applied to the German patent office (DPMA) on 16 November 2026 to become a collecting society.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://c3s.cc/en",
+   "https://www.c3s.cc/?p=4862",
+   "https://www.c3s.cc/?p=5478"
+  ],
+  "read": "own-partial",
+  "status": "notyet",
+  "read_on": "2026-12-29",
+  "iso": "DE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sacem",
+  "name": "SACEM",
+  "country": "France",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors, composers and publishers when their works are used.",
+  "join": "Songwriters and composers with at least 1 work and proof that it is in use, such as a streaming page screenshot.",
+  "cost": "€100 on joining online (€10 share, €90 fee), as stated on SACEM Luxembourg's page.",
+  "register": "Declare works online in the member area at createurs-editeurs.sacem.fr.",
+  "claim": "Write to verification@sacem.fr with works, period, country and use; SACEM aims to answer within two months.",
+  "lookup": "SACEM's search engine, repertoire.sacem.fr/en: find who wrote or published a work, or an author's catalogue.",
+  "join_url": "https://createurs-editeurs.sacem.fr/documents-adhesion",
+  "source_urls": [
+   "https://sacem.lu/en/music-creators/who-can-join/author-composer",
+   "https://sacem.lu/fr/createurs-de-musique/declarations/comment-deposer-une-oeuvre-a-la-sacem",
+   "https://www.sacem.lu/download/694/traitement-contestations-31072018.pdf",
+   "https://www.sacem.lu/en/sacem-luxembourg/find-a-work"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "FR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "prs",
+  "name": "PRS (PRS for Music)",
+  "country": "United Kingdom",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for members when their music is played in public, broadcast or downloaded.",
+  "join": "",
+  "cost": "£30 one-off for creators under 25, per its press page.",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.prsformusic.com/music-and-royalties/join",
+  "source_urls": [
+   "https://prsformusic.com/what-we-do",
+   "https://www.prsformusic.com/news-and-insights/press/prs-for-music-reduces-joining-rate-to-30-for-music-creators-under-25s"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "GB",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mcps",
+  "name": "MCPS (Mechanical-Copyright Protection Society)",
+  "country": "United Kingdom",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Licenses copies of its members' music (mechanical rights), such as CDs and downloads.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.prsformusic.com/join/mcps-joining-criteria",
+  "source_urls": [
+   "https://www.prsformusic.com/what-we-do/mcps"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "GB",
+  "group": "mechanical",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "siae",
+  "name": "SIAE",
+  "country": "Italy",
+  "region": "Europe",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.siae.it/it/autori-ed-editori/iscriversi-a-siae/come-iscriversi-musica/",
+  "source_urls": [
+   "https://www.siae.it/en/news/SIAE-annual-report-2025-english/",
+   "https://www.pmi.it/impresa/normativa/506365/soundreef-o-siae-guida-completa-per-scegliere-nel-2026.html"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "IT",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "soundreef",
+  "name": "Soundreef",
+  "country": "Italy",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors and publishers from live shows, radio and TV, online use and copies sold, for the rights you assign to it.",
+  "join": "Composers, lyricists and publishers; if you are in another society you must first withdraw or limit that mandate.",
+  "cost": "Free",
+  "register": "In your Soundreef account, open Musica, then Deposito brani; all rights holders sign online.",
+  "claim": "Check the song is complete in your account, then message support with your Soundreef ID and the event, date or product.",
+  "lookup": "Catalogue search at leamusica.soundreef.com/it/catalog (address given on LEA's page).",
+  "join_url": "https://support.soundreef.com/en/articles/278503-how-to-sign-up-to-soundreef",
+  "source_urls": [
+   "https://support.soundreef.com/en/articles/278503-how-to-sign-up-to-soundreef",
+   "https://soundreef.com/blog/stai-decidendo-se-iscriverti-a-soundreef",
+   "https://www.soundreef.com/blog/come-registrare-i-propri-brani-su-soundreef",
+   "https://support.soundreef.com/en/articles/283666-what-should-i-do-if-a-music-usage-is-not-reported-in-the-account"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IT",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "lea",
+  "name": "LEA (Liberi Editori Autori)",
+  "country": "Italy",
+  "region": "Europe",
+  "side": "song",
+  "pays": "No longer licenses Soundreef's songs: that ended 1 January 2025 and it says it is in liquidation.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://leamusica.com/assistenza/"
+  ],
+  "read": "own-partial",
+  "status": "closed",
+  "read_on": "2026-12-29",
+  "iso": "IT",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bumastemra",
+  "name": "Buma/Stemra",
+  "country": "Netherlands",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for music creators and publishers when their registered works are played or copied.",
+  "join": "Music creators and publishers not signed to another society for the same rights and territories.",
+  "cost": "No joining fee; first year free, then €63.55 a year for creators, taken from earnings.",
+  "register": "In MijnBumaStemra, under Work + register; it only collects for use after the work is registered.",
+  "claim": "File in MijnBumaStemra within two calendar years of the settlement, for a missing or wrong payment on a work you had registered.",
+  "lookup": "",
+  "join_url": "https://bumastemra.nl/en/everything-for-music-creators/become-a-member-of-buma-stemra/",
+  "source_urls": [
+   "https://bumastemra.nl/en/faq/how-do-i-join-bumastemra/",
+   "https://bumastemra.nl/en/everything-for-music-creators/faq-music-creators/",
+   "https://bumastemra.nl/en/claims/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "NL",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "suisa",
+  "name": "SUISA",
+  "country": "Switzerland",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for composers, lyricists and publishers when music is used in Switzerland, Liechtenstein and abroad.",
+  "join": "Composers, arrangers, lyricists, heirs and publishers; bands cannot join, each writer joins alone.",
+  "cost": "CHF 200 once for authors, no yearly fee.",
+  "register": "Online in My Account (Mon compte) on suisa.ch.",
+  "claim": "Find your work on the Inquiry List and register it under the listed number; it is paid in the next corrective statement.",
+  "lookup": "Inquiry List of unpaid works, an Excel file open to all; also a public Repertoire search.",
+  "join_url": "https://www.suisa.ch/en/Musikschaffende/Mitglied-werden.html",
+  "source_urls": [
+   "https://www.suisa.ch/en/Musikschaffende/Mitglied-werden.html",
+   "https://www.suisa.ch/en/Musikschaffende/Mitglieder-Dienste.html",
+   "https://suisa.ch/en/services/inquiry-list/inquiry-list.html",
+   "https://blog.suisa.ch/en/4-tipps-wie-du-zu-deinen-konzert-tantiemen-kommst4-conseils-pour-que-tu-touches-une-remuneration-pour-ta-musique/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CH",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "akm",
+  "name": "AKM",
+  "country": "Austria",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties when music is performed, broadcast or made available online.",
+  "join": "Composers, lyricists and arrangers with at least one work used this year or last; no Austrian passport or address needed.",
+  "cost": "€78 once incl. VAT (€12 for students up to 27), no yearly fee.",
+  "register": "In the AKM service portal (akm-aume.at/akm-webapp), choose Werke melden.",
+  "claim": "Claim within 6 months of getting the detailed statement; claims for use abroad can go back up to three years of use.",
+  "lookup": "Repertoiresuche on akm-aume.at/akm-webapp; the page does not say what to type or who may use it.",
+  "join_url": "https://www.akm.at/en/music-creators/",
+  "source_urls": [
+   "https://www.akm.at/en/music-creators/",
+   "https://www.akm.at/mitglieder/mitglied-werden/fragen-antworten/",
+   "https://www.akm.at/musikschaffende/werk-anmelden/",
+   "https://www.akm.at/wp-content/uploads/2025/02/Abrechnungsregeln-AKM-2026.pdf",
+   "https://www.akm.at/auslandsnutzungen-neuer-reklamationsprozess/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "AT",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "austromechana",
+  "name": "austro mechana",
+  "country": "Austria",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties when music is copied and distributed (mechanical rights).",
+  "join": "Composers, lyricists and arrangers with at least one work used this year or last; no Austrian passport or address needed.",
+  "cost": "€55 once incl. VAT (€12 for students up to 27), no yearly fee.",
+  "register": "In the AKM service portal (akm-aume.at/akm-webapp), choose Werke melden. One portal with AKM.",
+  "claim": "",
+  "lookup": "Repertoiresuche on akm-aume.at/akm-webapp; the page does not say what to type or who may use it.",
+  "join_url": "https://www.akm.at/en/music-creators/",
+  "source_urls": [
+   "https://www.akm.at/en/music-creators/",
+   "https://www.akm.at/mitglieder/mitglied-werden/fragen-antworten/",
+   "https://www.akm.at/musikschaffende/werk-anmelden/",
+   "https://www.akm.at/wp-content/uploads/2025/02/Abrechnungsregeln-AUME-2025-2.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "AT",
+  "group": "mechanical",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sgae",
+  "name": "SGAE",
+  "country": "Spain",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for composers, lyricists and publishers, plus film, TV and stage authors.",
+  "join": "Composers and lyricists of all genres, publishers and heirs; minors need a parent's signature.",
+  "cost": "€15 once",
+  "register": "In the Sede Electrónica (sede.sgae.es), with your member number.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.sgae.es/autores-editores/alta-online/",
+  "source_urls": [
+   "https://www.sgae.es/autores-editores/alta-online/",
+   "https://www.sgae.es/autores-editores/cuando-percibes-tus-derechos/",
+   "https://www.sgae.es/wp-content/uploads/2025/03/ReglamentoGeneralSGAE20defebrerode2025.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "ES",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "seda",
+  "name": "SEDA (Sociedad Española de Derechos de Autor)",
+  "country": "Spain",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Its licence to manage authors' rights was annulled by court; it lost effect on 7 October 2026.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://www.boe.es/boe/dias/2026/12/10/pdfs/BOE-A-2026-25992.pdf"
+  ],
+  "read": "search-only",
+  "status": "closed",
+  "read_on": "2026-12-29",
+  "iso": "ES",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "unison",
+  "name": "Unison Rights",
+  "country": "Spain",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Digital rights worldwide, plus offline rights in Spain, for authors and publishers who are its clients.",
+  "join": "Authors and publishers by e-mail to info@unisonrights.com; it accepts only clients who meet its requirements.",
+  "cost": "No joining or yearly fee; it takes a share of royalties.",
+  "register": "On its online works platform, once accepted as a client.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.unisonrights.es/en/faq/",
+  "source_urls": [
+   "https://www.unisonrights.es/en/faq/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "ES",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sabam",
+  "name": "Sabam",
+  "country": "Belgium",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties when your work is performed, broadcast, streamed, published or copied.",
+  "join": "Authors or co-authors of at least one original work that is used in public.",
+  "cost": "€75 fee once, plus a share of €124 (with vote) or €31 (no vote); no yearly fee.",
+  "register": "Online in Sabam's eServices (MySabam); published works must be declared by the publisher.",
+  "claim": "",
+  "lookup": "A Repertoire search is linked from its site; not opened, so what to type is unknown.",
+  "join_url": "https://www.sabam.be/en/become-member",
+  "source_urls": [
+   "https://www.sabam.be/en/become-member",
+   "https://www.sabam.be/en/faq/how-much-does-it-cost-become-member",
+   "https://www.sabam.be/en/authors/music/work-declaration",
+   "https://www.sabam.be/en/compensation"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "imro",
+  "name": "IMRO",
+  "country": "Ireland",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for members from public performance, broadcast and online streams.",
+  "join": "Writers of at least one original work that has been performed in public, broadcast or commercially released.",
+  "cost": "Free",
+  "register": "Online in the Member Services area of imro.ie, or on paper.",
+  "claim": "Link your work to an entry on the Unmatched Performances file in the member area; no adjustments more than 3 years after the original payment.",
+  "lookup": "The Unmatched Performances and Unmatched Commercials lists can be viewed by anyone.",
+  "join_url": "https://imro.ie/music-creators/",
+  "source_urls": [
+   "https://imro.ie/faqs/",
+   "https://imro.ie/faq/repertoire/",
+   "https://imro.ie/music-creators/music-creators-faqs/",
+   "https://imro.ie/music-creators/royalties/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mcpsi",
+  "name": "MCPSI (MCPS Ireland)",
+  "country": "Ireland",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Mechanical royalties in Ireland, when music is copied: CDs, downloads and streams.",
+  "join": "Writers who own at least one unpublished work that was released by a label they do not own, or used in radio, TV, video or download.",
+  "cost": "",
+  "register": "",
+  "claim": "If your work was recorded without permission, send MCPSI the details and proof (mechanicals@imro.ie).",
+  "lookup": "",
+  "join_url": "https://imro.ie/music-creators/music-creators-faqs/",
+  "source_urls": [
+   "https://imro.ie/music-creators/music-creators-faqs/",
+   "https://imro.ie/faqs/",
+   "https://imro.ie/faq/what-are-mechanical-royalties-2/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IE",
+  "group": "mechanical",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "stim",
+  "name": "Stim",
+  "country": "Sweden",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties when members' music is used in concerts, radio, TV, restaurants and streaming.",
+  "join": "Anyone who writes music, with or without lyrics, and music publishers.",
+  "cost": "Free",
+  "register": "On My Pages (my.stim.se): My music, then New work.",
+  "claim": "My Pages, menu Missing payment, with proof the show took place; the work must be registered and worth at least SEK 200.",
+  "lookup": "Free Excel list of works used but not registered; look for your title or name.",
+  "join_url": "https://www.stim.se/en/music-creator/join-stim",
+  "source_urls": [
+   "https://www.stim.se/en/about-us/get-to-know-stim/joining-stim",
+   "https://www.stim.se/en/music-creator/register-works/register-your-work-step-by-step",
+   "https://www.stim.se/en/music-creator/stim-royalties/missing-stim-compensation",
+   "https://www.stim.se/en/music-creator/stim-royalties/missing-stim-compensation/works-without-registration",
+   "https://www.stim.se/en/about-us/if-you-are-not-satisfied-with-stim"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "SE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "tono",
+  "name": "TONO",
+  "country": "Norway",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties from performance, broadcast and recording of musical works.",
+  "join": "Writers with at least one work performed in public or released, own digital releases included; also publishers.",
+  "cost": "Free",
+  "register": "Online through TONO's member service; the song in your application is not registered for you.",
+  "claim": "Complain within six weeks of getting the settlement; if a work was not registered in time, that year's money is lost.",
+  "lookup": "",
+  "join_url": "https://en.tono.no/creators/join-the-tone/",
+  "source_urls": [
+   "https://en.tono.no/creators/join-the-tone/",
+   "https://en.tono.no/faq-items/hva-koster-det-a-vaere-med-i-tono/",
+   "https://en.tono.no/skapere/medlemskapvilkar/",
+   "https://en.tono.no/skapere/tono-hjelpen/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "NO",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "koda",
+  "name": "Koda",
+  "country": "Denmark",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties when music is used in public: TV, radio, streaming, cafés, shops, gyms and festivals.",
+  "join": "Composers, lyricists, translators, arrangers and producers whose music is performed in public; also publishers.",
+  "cost": "DKK 812.50 once incl. VAT, no yearly fee.",
+  "register": "On My Koda, its self-service site.",
+  "claim": "Find your name or work in the unpaid royalties list and register it on My Koda; money is held 36 months from first expected payment.",
+  "lookup": "Unpaid royalties database: filter by rights holder or work, or download the Excel list.",
+  "join_url": "https://koda.dk/en/become-member",
+  "source_urls": [
+   "https://koda.dk/en/become-member",
+   "https://koda.dk/en/revenue-from-your-music/claim-unpaid-royalties"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "DK",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "teosto",
+  "name": "Teosto",
+  "country": "Finland",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Performing and mechanical royalties for music writers and publishers.",
+  "join": "Composers, lyricists and arrangers with at least one published or publicly performed work; also publishers and heirs.",
+  "cost": "€125.50 once incl. VAT, no yearly fee.",
+  "register": "Through Teosto's online service; about five working days.",
+  "claim": "Performances abroad: claim within three years. Finnish payments: e-mail by the date in your payment letter; unregistered works are not paid later.",
+  "lookup": "",
+  "join_url": "https://www.teosto.fi/en/members/join-teosto/",
+  "source_urls": [
+   "https://www.teosto.fi/en/members/join-teosto/",
+   "https://www.teosto.fi/en/faqs/faq-membership/",
+   "https://www.teosto.fi/en/members/registering-works/",
+   "https://www.teosto.fi/en/members/international-royalties/claims/",
+   "https://www.teosto.fi/en/complaints-concerning-distribution/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "FI",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ncb",
+  "name": "NCB (Nordic Copyright Bureau)",
+  "country": "Nordic countries",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Fees for recording music and using it in films, TV and physical releases, for composers, lyricists and publishers.",
+  "join": "No direct route for writers: joining Koda, STEF, Stim, Teosto or TONO makes you an NCB member.",
+  "cost": "No separate cost stated; it comes with the national society.",
+  "register": "Through your national society.",
+  "claim": "Through your national society; undistributed sums lapse after three years, per Koda.",
+  "lookup": "",
+  "join_url": "https://www.ncb.dk/index.php/about-ncb",
+  "source_urls": [
+   "https://www.ncb.dk/index.php/about-ncb",
+   "https://koda.dk/en/revenue-from-your-music/how-much-will-i-get-paid/other-areas-of-distribution/distribution-from-ncb",
+   "https://www.stim.se/en/faq/music-release/what-is-ncb-the-nordic-copyright-bureau"
+  ],
+  "read": "own-partial",
+  "status": "via",
+  "read_on": "2026-12-29",
+  "iso": "",
+  "group": "mechanical",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "zaiks",
+  "name": "ZAiKS",
+  "country": "Poland",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors who sign its rights management agreement, from radio, TV, internet and concerts.",
+  "join": "Authors sign a rights management agreement, valid once a first released work is registered; membership is optional.",
+  "cost": "No fee shown for the agreement. Optional membership: PLN 240 a year plus PLN 60 fund.",
+  "register": "Online at zaiks.online, or by post with the work form.",
+  "claim": "Use abroad: send the claim form within three years of the use; for the USA, by 31 May for the year before.",
+  "lookup": "",
+  "join_url": "https://zaiks.org.pl/dla-autorow/zarejestruj-utwor",
+  "source_urls": [
+   "https://zaiks.org.pl/dla-autorow/zarejestruj-utwor",
+   "https://zaiks.org.pl/dla-autorow/wstap-do-zaiks-u",
+   "https://zaiks.org.pl/artykuly/2021/marzec/reklamacje-zagraniczne",
+   "https://akademia.zaiks.org.pl/wiedza/formy-wspolpracy-tworcow-z-zaiks-em"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PL",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "osa",
+  "name": "OSA",
+  "country": "Czechia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors and publishers of musical works.",
+  "join": "Authors and publishers who apply online and sign a contract; bands cannot, each writer signs alone.",
+  "cost": "",
+  "register": "In INFOSA, its online member account, or on a paper form.",
+  "claim": "Written objection with reasons and proof as soon as possible after the payment notice; usually settled in 30 days.",
+  "lookup": "Music works database at search.osa.cz; not opened, so what to type is unknown.",
+  "join_url": "https://www.osa.cz/ptate-se/autori-a-nakladatele/",
+  "source_urls": [
+   "https://www.osa.cz/ptate-se/autori-a-nakladatele/",
+   "https://www.osa.cz/storage/Download_DownloadTranslation/1-2000/54bbd6be-ed4c-4437-9a52-0bd912c20070_file_rozuctovaci-rad-osa-2026-cz.pdf",
+   "https://www.osa.cz/blog/kdy-se-muzete-stat-clenem-osa/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CZ",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "spa",
+  "name": "SPA (Sociedade Portuguesa de Autores)",
+  "country": "Portugal",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors and publishers when their works are used.",
+  "join": "Any author, Portuguese or foreign, and publishers; the work should be released or about to be.",
+  "cost": "€150 once, no recurring fee.",
+  "register": "In the Portal dos Membros, or by e-mailing the forms; all authors sign and a copy of the work is needed.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.spautores.pt/faq-sou-autor/",
+  "source_urls": [
+   "https://www.spautores.pt/faq-sou-autor/",
+   "https://www.spautores.pt/declarar-obras/",
+   "https://www.spautores.pt/wp-content/uploads/2026/04/Inscricao-de-Beneficiario.pdf",
+   "https://www.spautores.pt/wp-content/uploads/2025/02/regulamento_reparticao_direitos_2025.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PT",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "autodia",
+  "name": "AUTODIA",
+  "country": "Greece",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties from public performance, concerts, radio, TV, online use, copies and private copying.",
+  "join": "Composers, lyricists, publishers and other rights holders.",
+  "cost": "One cooperative share of €29.35.",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.autodia.gr/en/article/24/giati-na-eggrafo-sthn-autodia",
+  "source_urls": [
+   "https://www.autodia.gr/en/article/24/giati-na-eggrafo-sthn-autodia",
+   "https://www.autodia.gr/en/article/35/syhnes-erothseis"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "GR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "edem",
+  "name": "EDEM",
+  "country": "Greece",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for musical works, for creators and rights holders.",
+  "join": "Creators and rights holders who sign its membership contract.",
+  "cost": "Free",
+  "register": "Signed declaration of works sent with the contract to members@edemrights.gr or by post.",
+  "claim": "Signed complaint to complaints@edemrights.gr; it says it replies within 12 days.",
+  "lookup": "Public spreadsheet of unidentified works, 2023 to 2026.",
+  "join_url": "https://www.edemrights.gr/en/registration-in-edem/",
+  "source_urls": [
+   "https://www.edemrights.gr/en/registration-in-edem/",
+   "https://www.edemrights.gr/en/about-us/",
+   "https://www.edemrights.gr/en/complaints-submission-and-completion-process/",
+   "https://www.edemrights.gr/en/unidentified-works/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "GR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "artisjus",
+  "name": "Artisjus",
+  "country": "Hungary",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for composers and lyricists when their music is used.",
+  "join": "Any composer or lyricist, or their heir, from any country.",
+  "cost": "Free",
+  "register": "In its online system, Műbejelentések menu, or on paper; heirs and minors use paper.",
+  "claim": "Written or online claim with proof, within one year of the payment notice; it must answer within 30 days.",
+  "lookup": "",
+  "join_url": "https://www.artisjus.hu/szerzoknek/regisztracio/artisjus-a-szerzo-viszonya/",
+  "source_urls": [
+   "https://www.artisjus.hu/szerzoknek/qa/zeneszerzok-dalszovegirok/",
+   "https://www.artisjus.hu/szerzoknek/mubejelentes/tudnivalok/",
+   "https://www.artisjus.hu/szerzoknek/regisztracio/artisjus-a-szerzo-viszonya/",
+   "https://www.artisjus.hu/wp-content/uploads/2025/05/Artisjus_felosztasi_szabalyzat_2025_1.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "HU",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "soza",
+  "name": "SOZA",
+  "country": "Slovakia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors, publishers and heirs of musical works.",
+  "join": "Composers and lyricists who sign a representation agreement; publishers with at least 10 works.",
+  "cost": "€30 incl. VAT for authors.",
+  "register": "Online in the ISpA portal (ispa.soza.sk), or on a paper form.",
+  "claim": "Send the claim form, one per song; for listed unidentified works, within 3 years after the end of the year the money was collected.",
+  "lookup": "Public lists of works SOZA could not pay out; they are not updated once a work is identified.",
+  "join_url": "https://www.soza.sk/autori-a-vydavatelia/ako-sa-stat-clenom-soza",
+  "source_urls": [
+   "https://www.soza.sk/autori-a-vydavatelia/ako-sa-stat-clenom-soza",
+   "https://www.soza.sk/autori-a-vydavatelia/nahlasovanie-hudobnych-diel-v-soza",
+   "https://www.soza.sk/autori-a-vydavatelia/chcem-podat-reklamaciu",
+   "https://www.soza.sk/autori-a-vydavatelia/zoznamy-neidentifikovanych-diel"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "SK",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sazas",
+  "name": "SAZAS",
+  "country": "Slovenia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors and rights holders of musical works.",
+  "join": "Authors sign a mandate to have rights managed; full membership is optional and has conditions, such as 20 works or a music degree.",
+  "cost": "Free",
+  "register": "Online in Moj SAZAS, or on paper; by 28 February to count for the year before.",
+  "claim": "No appeal is possible for a work that was not registered; anyone can comment on a listed unidentified work.",
+  "lookup": "It links its own works database (Baza Združenja SAZAS); not opened, so what to type is unknown.",
+  "join_url": "https://www.sazas.org/Avtorji-in-imetniki-pravic/Pooblastilo-in-v%C4%8Dlanitev",
+  "source_urls": [
+   "https://www.sazas.org/Avtorji-in-imetniki-pravic/Pooblastilo-in-v%C4%8Dlanitev",
+   "https://www.sazas.org/Avtorji-in-imetniki-pravic/Prijava-del",
+   "https://www.sazas.org/Aktualno/Pogosta-vpra%C5%A1anja-z-odgovori"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "SI",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "zamp-hr",
+  "name": "HDS ZAMP",
+  "country": "Croatia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Performance and mechanical royalties for authors of musical works.",
+  "join": "Authors and rights holders who sign a power of attorney on paper and register at least one work.",
+  "cost": "Free",
+  "register": "Paper form Prijava djela, signed and sent to HDS ZAMP in Zagreb.",
+  "claim": "Complain by 15 May or 15 November for April and October payouts, and by 15 July or 15 January for June and December.",
+  "lookup": "",
+  "join_url": "https://www.zamp.hr/autori/pregled/clanstvo/18/pridruzite-nam-se",
+  "source_urls": [
+   "https://www.zamp.hr/autori/pregled/clanstvo/18/pridruzite-nam-se",
+   "https://www.zamp.hr/autori/pregled/clanstvo/19/prijava-djela",
+   "https://www.zamp.hr/autori/pregled/clanstvo/482/rokovi-isplate-dostave-podataka-i-prigovora"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "HR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sokoj",
+  "name": "SOKOJ",
+  "country": "Serbia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors of musical works, paid once a year for the year before.",
+  "join": "Authors and other rights holders who sign an exclusive contract; publishers and heirs have their own forms.",
+  "cost": "",
+  "register": "Online members portal, at its Belgrade office, or by post, once the contract is signed; free.",
+  "claim": "Send a written objection within 60 days of receiving the statement.",
+  "lookup": "",
+  "join_url": "https://www.sokoj.rs/autori/clanstvo-u-sokoju/",
+  "source_urls": [
+   "https://www.sokoj.rs/autori/clanstvo-u-sokoju/",
+   "https://www.sokoj.rs/najcesca-pitanja/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "RS",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ucmr-ada",
+  "name": "UCMR-ADA",
+  "country": "Romania",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for composers, lyricists and arrangers when their music is broadcast or played.",
+  "join": "Individual authors, minors with a parent; groups cannot join, each writer does.",
+  "cost": "Free, no yearly dues.",
+  "register": "Online members platform or paper form; without a certified e-signature, file the signed original within 3 months.",
+  "claim": "Members send a claim request through the online platform.",
+  "lookup": "",
+  "join_url": "https://ucmr-ada.ro/contract-de-mandatare-si-cererea-de-aderare-pentru-editori/",
+  "source_urls": [
+   "https://ucmr-ada.ro/membri/intrebari-frecvente/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "RO",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "musicautor",
+  "name": "MUSICAUTOR",
+  "country": "Bulgaria",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors and publishers from public performance, copies and broadcasting.",
+  "join": "Authors of music or lyrics that are being used, their heirs, and music publishers.",
+  "cost": "€10 to join and €10 a year for authors.",
+  "register": "Signed registration form in person or by post, with an audio recording.",
+  "claim": "Register the work: money for late or missing registrations is held for 5 years.",
+  "lookup": "Public list of unidentified repertoire on its site.",
+  "join_url": "http://musicautor.org/en/p/avtori/chlenstvo-v-musicautor",
+  "source_urls": [
+   "https://www.musicautor.org/en/p/avtori/chlenski-vnos",
+   "https://www.musicautor.org/bg/p/author-rights/qna-authors"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BG",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "eau",
+  "name": "EAÜ (Estonian Authors' Society)",
+  "country": "Estonia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors and their heirs when their works are used.",
+  "join": "Composers, lyricists, translators and arrangers with at least one published work or lyric; also heirs.",
+  "cost": "Free, no yearly fee.",
+  "register": "In its author portal, autor.eau.org.",
+  "claim": "Non-members must claim within three years of use; payment corrections cover payments less than three years old.",
+  "lookup": "",
+  "join_url": "https://eau.org/autorile/liitumine",
+  "source_urls": [
+   "https://eau.org/autorile/liitumine",
+   "https://eau.org/wp-content/uploads/Tasu-jaotamise-reeglid_final.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "EE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "akka-laa",
+  "name": "AKKA/LAA",
+  "country": "Latvia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for members and authors it represents, music included.",
+  "join": "",
+  "cost": "",
+  "register": "Online at mans.akka-laa.lv/authors or at its office, once you have a contract.",
+  "claim": "Follow its complaints procedure (PDF on its site) or write to info@akka-laa.lv.",
+  "lookup": "Its site lists a music works search (Muzikālo darbu meklēšana); not opened.",
+  "join_url": "https://www.akka-laa.lv/lv/par-akka-laa/par-mums/klusti-par-biedru",
+  "source_urls": [
+   "https://www.akka-laa.lv/lv/autoriem/muzikali-darbi/ievads",
+   "https://www.akka-laa.lv/lv/autoriem/muzikali-darbi/darbu-registracija"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "LV",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "latga",
+  "name": "LATGA",
+  "country": "Lithuania",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors, music included, counted only from the date you join.",
+  "join": "Writers of music, lyrics or arrangements that have been used in public; also publishers.",
+  "cost": "€10 once",
+  "register": "In LATGA's online Self-Service.",
+  "claim": "Check its list of authors and heirs it is looking for, then contact LATGA.",
+  "lookup": "Public list of authors and heirs wanted; look for your name.",
+  "join_url": "https://www.latga.lt/en/autoriams/for-music-authors/",
+  "source_urls": [
+   "https://www.latga.lt/en/autoriams/for-music-authors/",
+   "https://www.latga.lt/en/faq/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "LT",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "stef",
+  "name": "STEF",
+  "country": "Iceland",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for composers, songwriters and lyricists when music is played in public.",
+  "join": "Composers, songwriters and lyricists; publishers write to info@stef.is.",
+  "cost": "",
+  "register": "Through STEF's website; members see it in My Pages (Mínar síður).",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://stef.is/eng/",
+  "source_urls": [
+   "https://stef.is/eng/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IS",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sacem-lu",
+  "name": "SACEM Luxembourg",
+  "country": "Luxembourg",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for authors, composers and publishers; it is SACEM's branch in Luxembourg.",
+  "join": "Songwriters and composers with at least 1 work and proof that it is in use; band members join one by one.",
+  "cost": "€100 on joining online (€10 share, €90 fee).",
+  "register": "Online in the member area at createurs-editeurs.sacem.fr.",
+  "claim": "Write to verification@sacem.fr with works, period, country and use; SACEM aims to answer within two months.",
+  "lookup": "SACEM's search engine, repertoire.sacem.fr/en: find who wrote or published a work, or an author's catalogue.",
+  "join_url": "https://sacem.lu/en/music-creators/who-can-join/author-composer",
+  "source_urls": [
+   "https://sacem.lu/en/music-creators/who-can-join/author-composer",
+   "https://sacem.lu/fr/createurs-de-musique/declarations/comment-deposer-une-oeuvre-a-la-sacem",
+   "https://www.sacem.lu/download/694/traitement-contestations-31072018.pdf",
+   "https://www.sacem.lu/en/sacem-luxembourg/find-a-work"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "LU",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "uacrr",
+  "name": "UACRR (Ukrainian Agency of Copyright and Related Rights)",
+  "country": "Ukraine",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Collective management for authors of musical, literary and dramatic works, per Ukraine's IP office.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://uacrr.org/en/pravovlasnikam/avtoram/",
+  "source_urls": [
+   "https://nipo.gov.ua/?p=33677"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "UA",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mesam",
+  "name": "MESAM",
+  "country": "Turkey",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Collects and shares out fees for composers, lyricists, arrangers and holders of their financial rights.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "Its site has a page called Search For Works; not opened.",
+  "join_url": "https://www.mesam.org.tr/en/membership-documents/uyelik-kriterleri",
+  "source_urls": [
+   "https://mesam.org.tr/en/mesam/about-us"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "TR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "msg",
+  "name": "MSG (Musiki Eseri Sahipleri Grubu)",
+  "country": "Turkey",
+  "region": "Europe",
+  "side": "song",
+  "pays": "",
+  "join": "Composers, lyricists, arrangers, publishers and heirs with at least one work released on digital platforms, radio, TV or record.",
+  "cost": "TRY 900 to join and TRY 400 a year for individuals.",
+  "register": "A signed Work Notification Form for each work, sent by mail or courier.",
+  "claim": "",
+  "lookup": "Its site has a Work Search section; not opened, so what to type is unknown.",
+  "join_url": "https://msg.org.tr/en/membership/membership-procedures",
+  "source_urls": [
+   "https://msg.org.tr/en/membership/membership-terms",
+   "https://msg.org.tr/en/membership/membership-procedures"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "TR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "amus",
+  "name": "AMUS",
+  "country": "Bosnia and Herzegovina",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Manages the rights of authors of musical works under a contract, and pays them royalties.",
+  "join": "Music authors who sign its contract, two copies, in person or by post.",
+  "cost": "",
+  "register": "Work registration form (prijava autorskog djela); each co-author sends their own.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.amus.ba/obrasci.php?o=zaautore",
+  "source_urls": [
+   "https://www.amus.ba/obrasci.php?o=zaautore"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BA",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "pam-cg",
+  "name": "PAM CG",
+  "country": "Montenegro",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Fees from people and businesses that play music, for composers, lyricists, arrangers and publishers.",
+  "join": "",
+  "cost": "",
+  "register": "Its site has a Forms section for authors to register works; not opened.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "http://en.pam.org.me/",
+  "source_urls": [
+   "http://en.pam.org.me/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "ME",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "rao",
+  "name": "RAO (Russian Authors' Society)",
+  "country": "Russia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "Royalties for different uses of musical works: public performance, broadcast, cable and recordings.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://rao.ru/en/",
+  "source_urls": [
+   "https://rao.ru/en/about-rao-en/activities/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "RU",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "zamp-mk",
+  "name": "ZAMP",
+  "country": "North Macedonia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://www.socan.com/wp-content/uploads/2026/05/SOCAN_PR_Affiliation_Agreements_List_EN_March-2026.pdf"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "MK",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "gca",
+  "name": "GCA (Georgian Copyright Association)",
+  "country": "Georgia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://www.socan.com/wp-content/uploads/2026/05/SOCAN_PR_Affiliation_Agreements_List_EN_March-2026.pdf"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "GE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "armauthor",
+  "name": "ARMAUTHOR",
+  "country": "Armenia",
+  "region": "Europe",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://www.socan.com/wp-content/uploads/2026/05/SOCAN_PR_Affiliation_Agreements_List_EN_March-2026.pdf"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "AM",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ncip-by",
+  "name": "NCIP (National Center of Intellectual Property)",
+  "country": "Belarus",
+  "region": "Europe",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://ncip.by/avtorskie-i-smezhnye-prava/kollektivnoe-upravlenie/pravoobladatelyam/",
+  "source_urls": [
+   "https://www.socan.com/wp-content/uploads/2026/05/SOCAN_PR_Affiliation_Agreements_List_EN_March-2026.pdf"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "BY",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "moldova-ada",
+  "name": "ADA or ANCO (unclear which is active)",
+  "country": "Moldova",
+  "region": "Europe",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://www.socan.com/wp-content/uploads/2026/05/SOCAN_PR_Affiliation_Agreements_List_EN_March-2026.pdf",
+   "https://agepi.gov.md/ro/printpdf/7239"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "MD",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ppl-uk",
+  "name": "PPL",
+  "country": "United Kingdom",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "UK radio, TV and public-play money for recordings, for performers and recording owners; it can also collect from 55 countries if you opt in.",
+  "join": "Both: performers on recordings that were broadcast or played in public, and owners or exclusive licensees of recordings. The player's part needs a qualifying performer: someone living in, a citizen of, or recorded in a qualifying country. PPL's Schedule 3 lists the USA only for some digital transmissions, so an act that lives and records in the US mostly gets the owner's part only.",
+  "cost": "Free to join. PPL says it keeps 7% of international collections.",
+  "register": "Owners register recordings under Manage Repertoire in myPPL; performers can only claim on recordings already in PPL's database.",
+  "claim": "Performers claim their part in myPPL. Adjustments run up to six years, but PPL does not pay for any period before a recording was registered.",
+  "lookup": "A repertoire search and a label search exist, described as mainly for licensees; the search fields could not be read.",
+  "join_url": "https://www.ppluk.com/membership/",
+  "source_urls": [
+   "https://www.ppluk.com/membership/",
+   "https://www.ppluk.com/royalties/what-do-i-need-to-join-ppl/",
+   "https://www.ppluk.com/royalties/uk-royalties/register-your-repertoire/",
+   "https://www.ppluk.com/international-collections/",
+   "https://www.ppluk.com/help-centre/faq/does-ppl-make-retrospective-payments/",
+   "https://www.ppluk.com/licensing/audio-video-label-search/",
+   "https://www.ppluk.com/wp-content/uploads/2025/02/PPL-Schedule-3-Performer-Qualification.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-30",
+  "iso": "GB",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "gvl",
+  "name": "GVL",
+  "country": "Germany",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "German radio, TV and public-play money for recordings, for performers and producers (recording owners).",
+  "join": "Both: performers and producers of sound recordings, each with their own separate agreement.",
+  "cost": "Free to sign, for performers and for producers.",
+  "register": "Performers report their work in the meine.gvl portal; producers register recordings track by track in label.gvl.",
+  "claim": "Report missing productions in the portal. Performers' reports for 2023 close 31 December 2026; producers can report for three years.",
+  "lookup": "A public label-code search shows the status of label codes; no public search of recordings was found.",
+  "join_url": "https://gvl.de/en/register-gvl-and-become-rights-holder",
+  "source_urls": [
+   "https://gvl.de/en/rights-holders/performers/online-rights-administration-agreement",
+   "https://gvl.de/en/aktuelles/kuenstlerinnen-jetzt-noch-einen-wahrnehmungsvertrag-abschliessen-2026",
+   "https://gvl.de/en/node/1412/distribution-distribution-plans/current-deadlines-target-dates",
+   "https://gvl.de/en/rights-holders/producers-sound-recordings",
+   "https://gvl.de/en/rights-holders/producers-sound-recordings/frequently-asked-questions"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "DE",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sena",
+  "name": "Sena",
+  "country": "Netherlands",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Dutch radio, TV and public-play money for recordings, for performers and producers; it also collects abroad under the mandate you give.",
+  "join": "Both: artists (band members, singers, session players, conductors) and producers who paid for the recording. Self-releasers register as both.",
+  "cost": "Free to register. Sena takes administration costs from what it pays out.",
+  "register": "In MySena, track by track, or in the Sena app. Performers upload proof they played; producers upload a sound file.",
+  "claim": "Register the missing track in MySena. Sena applies a three-year limit: 2023 closes 31 December 2026.",
+  "lookup": "Members only (the Airplay search for unidentified music is inside MySena).",
+  "join_url": "https://secure.sena.nl/mysena/Aanmelden",
+  "source_urls": [
+   "https://sena.nl/en/faq-music-creators",
+   "https://sena.nl/en/music_creators/register-with-sena"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "NL",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "adami",
+  "name": "ADAMI",
+  "country": "France",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "French radio, TV and venue money and private-copy money for recordings, for performers.",
+  "join": "Performers only, with proof of at least one recorded performance. Heirs can also join.",
+  "cost": "One flat payment of 15 euros, which includes one 1.52 euro share.",
+  "register": "In the Repertoire section of your account at compte.adami.fr: search the title, then make a declaration.",
+  "claim": "Declare the missing recording in your account. Claims in France expire after five years, and very recent years are too early to declare.",
+  "lookup": "Members only",
+  "join_url": "https://www.adami.fr/en/aide/become-a-member/",
+  "source_urls": [
+   "https://www.adami.fr/en/aide/become-a-member/",
+   "https://www.adami.fr/aide/4857/quel-montant/",
+   "https://www.adami.fr/aide/4689/qui-peut-devenir-associee-de-ladami/",
+   "https://www.adami.fr/aide/4819/comment-etablir-ma-declaration/",
+   "https://www.adami.fr/aide/4870/quels-sont-les-delais-de-prescription-dun-enregistrement-sonore/",
+   "https://www.adami.fr/aide/4811/quels-sont-les-criteres-deligibilite-dun-enregistrement-sonore/",
+   "https://www.adami.fr/en/aide/performers-rights/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "FR",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "spedidam",
+  "name": "SPEDIDAM",
+  "country": "France",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "French money for performers when recordings they played on are used.",
+  "join": "Performers only: working performers with at least one sound or audiovisual recording.",
+  "cost": "16 euro share, per its FAQ.",
+  "register": "By attendance sheet (feuille de presence), on paper or online from your SPEDIDAM artist account.",
+  "claim": "Declare the recording. SPEDIDAM can pay sums it collected in the five years before your declaration.",
+  "lookup": "ILAD, its public search tool, shows recordings with unidentified performers and people it cannot locate. What to type could not be read.",
+  "join_url": "https://www.spedidam.fr/en/performers/membership/",
+  "source_urls": [
+   "https://www.spedidam.fr/en/performers/membership/",
+   "https://www.spedidam.fr/faq/artiste-interprete/",
+   "https://www.spedidam.fr/en/beneficiary-search-tool-ilad/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "FR",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "scpp",
+  "name": "SCPP",
+  "country": "France",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "French money for recordings and music videos, for the producers (recording owners).",
+  "join": "Recording owners only: producers, or people who hold or manage producers' rights. A video producer needs at least five recordings.",
+  "cost": "150 euro share, refunded if you resign.",
+  "register": "In Mon Espace SCPP, under Mon repertoire - Declaration de phonogrammes, once membership is complete.",
+  "claim": "Join and declare your titles. SCPP says it can pay royalties collected in the five years before you joined.",
+  "lookup": "The site has look-ups for recordings and for music videos; what to type was not confirmed.",
+  "join_url": "https://www.scpp.fr/fr/Pages/adherer-scpp.aspx",
+  "source_urls": [
+   "https://www.scpp.fr/fr/Pages/adherer-scpp.aspx",
+   "https://www.scpp.fr/fr/Pages/declarer-titres.aspx",
+   "https://www.scpp.fr/fr/Pages/questions-frequentes.aspx"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "FR",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sppf",
+  "name": "SPPF",
+  "country": "France",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "French money for recordings and music videos, for independent producers (recording owners).",
+  "join": "Recording owners only: any recording or music-video producer, French or foreign, with at least five different titles.",
+  "cost": "One payment of 153 euros for a share.",
+  "register": "By sending SPPF's spreadsheet of your recordings to its repertoire service, with sales figures.",
+  "claim": "Declare the recordings, within six months of joining for older ones. Its rules bar claims after five years.",
+  "lookup": "",
+  "join_url": "https://www.sppf.com/en/membership/",
+  "source_urls": [
+   "https://www.sppf.com/en/membership/",
+   "https://www.sppf.com/wp-content/uploads/2025/06/SPPF-General-Regulations-23-06-2025.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "FR",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "scf",
+  "name": "SCF",
+  "country": "Italy",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Italian money for public use of recordings, for the producers (recording owners).",
+  "join": "Recording owners only: companies or individuals who hold the rights in recordings.",
+  "cost": "Free to register.",
+  "register": "SCF's catalogue tool for producers is called Katalegale.",
+  "claim": "Match SCF's unclaimed-tracks list to your recordings and send it as an Excel file. Non-members can do this too.",
+  "lookup": "Lists of tracks with no claimed owner are on its site as Excel files; the one shown is for 2020.",
+  "join_url": "https://www.scfitalia.it/produttori/come-iscriversi-a-scf.kl",
+  "source_urls": [
+   "https://www.scfitalia.it/produttori/royalties-per-i-produttori-discografici.kl",
+   "https://www.scfitalia.it/produttori/catalogo/titolarita-non-reclamate.kl"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IT",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "nuovoimaie",
+  "name": "NUOVOIMAIE",
+  "country": "Italy",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Italian money owed to performers when recordings and audiovisual works they performed in are used.",
+  "join": "Performers only, including heirs, choirs and orchestras. You sign up and give a mandate together.",
+  "cost": "Free to register.",
+  "register": "At sign-up or in the artist portal, with proof such as a cover showing your name or a streaming link.",
+  "claim": "Look for your name or track among its music statements and unidentified works, then contact it. No time limit was found.",
+  "lookup": "repertorio.nuovoimaie.it searches music by artist, title, label, catalogue number or year, and lists works not yet identified.",
+  "join_url": "https://www.nuovoimaie.it/en/performers/sign-up-and-confer-mandate/",
+  "source_urls": [
+   "https://www.nuovoimaie.it/en/performers/sign-up-and-confer-mandate/",
+   "https://www.nuovoimaie.it/faq/",
+   "https://repertorio.nuovoimaie.it/",
+   "https://www.nuovoimaie.it/wp-content/uploads/2026/06/REGOLAMENTO-DI-MANDATO-ISCRIZIONE-28.04.2026.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IT",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "itsright",
+  "name": "ITSRIGHT",
+  "country": "Italy",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Italian money for public use of recordings, for performers and producers.",
+  "join": "Both: performers, musicians, conductors and artistic producers, and record producers, on recordings played in public.",
+  "cost": "Free to join. It takes a commission on what you receive.",
+  "register": "You give the mandate in its GoRights portal; how single recordings are added is not explained.",
+  "claim": "",
+  "lookup": "Members only (MYRIGHTS shows your payments).",
+  "join_url": "https://www.itsright.it/en/producers/",
+  "source_urls": [
+   "https://www.itsright.it/en/faq/",
+   "https://www.itsright.it/en/producers/",
+   "https://www.itsright.it/it/artisti/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IT",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "afi",
+  "name": "AFI - Associazione Fonografici Italiani",
+  "country": "Italy",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Italian money for public use of recordings, for producers. It is in liquidation, so check before signing anything.",
+  "join": "Recording owners (producers), as members or by mandate. Its site and Italy's regulator both list it as in liquidation.",
+  "cost": "Its page still shows a 1,000 euro membership fee for 2022.",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.afi.it/en/join-us/",
+  "source_urls": [
+   "https://www.afi.it/en/join-us/",
+   "https://www.afi.it/it/collecting-accordi-di-rappresentanza/",
+   "https://www.agcom.it/sites/default/files/media/allegato/2026/Elenco%20OGC-EGI%2015_04_26.pdf"
+  ],
+  "read": "own-partial",
+  "status": "closed",
+  "read_on": "2026-12-29",
+  "iso": "IT",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "swissperform",
+  "name": "SWISSPERFORM",
+  "country": "Switzerland",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Swiss money for radio, TV and public use of recordings, for performers and producers.",
+  "join": "Both: performers, and producers who paid for the recording. Agents can join for a performer.",
+  "cost": "Free membership.",
+  "register": "Performers send a discography form online; producers register their recordings as claims and report sales.",
+  "claim": "Performers send missing recordings; producers claim unclaimed ones in the yearly window. Claims lapse five years after the main payout.",
+  "lookup": "Members only (the played-recordings list is in myswissperform).",
+  "join_url": "https://www.swissperform.ch/en/artists/become-a-member/",
+  "source_urls": [
+   "https://www.swissperform.ch/en/artists/become-a-member/",
+   "https://www.swissperform.ch/en/all-faqs/",
+   "https://www.swissperform.ch/en/deadlines/",
+   "https://claim.swissperform.ch/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CH",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "lsg-interpreten",
+  "name": "LSG Interpreten",
+  "country": "Austria",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Austrian broadcast money for recordings, for performers, plus money from sister bodies in 23 other countries.",
+  "join": "Performers only, with titles released commercially or digitally and played on radio.",
+  "cost": "One-time 50 euros, or 10 euros if you register before turning 20.",
+  "register": "By sending LSG's own recording forms (one for physical, one for digital releases) by post or email.",
+  "claim": "Send the recording form for the missing title. Its pages give no time limit.",
+  "lookup": "",
+  "join_url": "https://www.lsg-interpreten.com/interpreten/beitritt/",
+  "source_urls": [
+   "https://www.lsg-interpreten.com/interpreten/beitritt/",
+   "https://www.lsg-interpreten.com/interpreten/aufnahmeanmeldung/",
+   "https://www.lsg-interpreten.com/faqs/",
+   "https://www.lsg.at/formulare_interpreten.html"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "AT",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "lsg-produzenten",
+  "name": "LSG Produzenten",
+  "country": "Austria",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Austrian money for recordings, for labels and producers (recording owners).",
+  "join": "Recording owners only: labels and producers with proof of rights and a signed LSG agreement.",
+  "cost": "Free label registration.",
+  "register": "No title-by-title registration: you register your label, then take part in LSG's yearly claiming process.",
+  "claim": "Check LSG's yearly unclaimed-tracks lists and claim the titles you own, following its guide.",
+  "lookup": "Unclaimed-tracks lists for 2024 and 2025 are linked on its page as Excel files.",
+  "join_url": "https://www.lsg.at/registrierung_label.html",
+  "source_urls": [
+   "https://www.lsg.at/label.html",
+   "https://www.lsg.at/registrierung_label.html"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "AT",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "playright",
+  "name": "PlayRight",
+  "country": "Belgium",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Belgian money for use of recorded music and audiovisual performances, for performers.",
+  "join": "Performers only, adults and minors.",
+  "cost": "Free to join.",
+  "register": "In the PlayRight Portal, using the PlayList menu for music.",
+  "claim": "Declare the missing recording in the portal. Music for reference year 2023 closes 31 December 2026; a closed year pays nothing.",
+  "lookup": "Members only",
+  "join_url": "https://playright.be/en/how-to-join-playright-as-a-member/",
+  "source_urls": [
+   "https://playright.be/en/how-to-join-playright-as-a-member/",
+   "https://playright.be/en/ten-steps-to-easily-declare-your-recordings/",
+   "https://playright.be/en/playright-deadlines-distribution-calendar-dont-miss-out-on-any-royalties-2/",
+   "https://playright.be/en/deadline-to-declare-my-performances/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BE",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "simim",
+  "name": "SIMIM",
+  "country": "Belgium",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Belgian public-play and similar money for recordings, for music producers (recording owners).",
+  "join": "Recording owners only (music producers). Joining conditions could not be read.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.simim.be/en/lidmaatschap.html",
+  "source_urls": [
+   "https://www.simim.be/indexEN.html",
+   "https://www.simim.be/fr/billijkevergoeding.html"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BE",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "aie",
+  "name": "AIE",
+  "country": "Spain",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Spanish money for use of recorded performances, for music performers, plus money from abroad through agreements in 58 countries.",
+  "join": "Performers only: any music performer who took part in a recording, wherever they live.",
+  "cost": "Free to join.",
+  "register": "In AIE's Virtual Office (oficinavirtual.aie.es), where members declare their recordings.",
+  "claim": "Declare the track or confirm your part in it. AIE says money from the past five years is not time-barred.",
+  "lookup": "AIE links to a list of unidentified performances at perfiles.aie.es; what to type was not confirmed.",
+  "join_url": "https://www.aie.es/en/members/become-a-member/",
+  "source_urls": [
+   "https://www.aie.es/en/members/become-a-member/",
+   "https://www.aie.es/en/faqs/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "ES",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "agedi",
+  "name": "AGEDI",
+  "country": "Spain",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Spanish money for use of recordings and music videos, for producers (recording owners).",
+  "join": "Recording owners only: anyone who has produced a recording or music video, exclusive licensees, and agents for producers.",
+  "cost": "An entry fee (amount not stated), plus a yearly minimum administration fee.",
+  "register": "In its RitmoGestion web app, by quarterly dates.",
+  "claim": "Check AGEDI's list of titles with unknown owners and tell AGEDI which are yours, member or not. No time limit stated.",
+  "lookup": "AGEDI publishes a list of songs and videos with unidentified owners, open to all producers.",
+  "join_url": "https://www.agedi.es/agedi-2/hacerse-miembro/?lang=en",
+  "source_urls": [
+   "https://www.agedi.es/agedi-2/hacerse-miembro/?lang=en",
+   "https://www.agedi.es/faq/?lang=en",
+   "https://www.agedi.es/agedi-members/?lang=en"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "ES",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ppi",
+  "name": "PPI",
+  "country": "Ireland",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Irish broadcast and public-play money for recordings; it says it collects for record companies, self-releasing artists and performers.",
+  "join": "Recording owners: labels and self-releasing artists who control the masters in Ireland and have a release on sale there.",
+  "cost": "Free to become a member.",
+  "register": "By PPI's Track Registration Form (online or Excel), emailed to its membership team.",
+  "claim": "Join and register the tracks. PPI says royalties are back-dated but not how far.",
+  "lookup": "",
+  "join_url": "https://www.ppimusic.ie/making-music/become-a-member",
+  "source_urls": [
+   "https://www.ppimusic.ie/making-music/become-a-member",
+   "https://www.ppimusic.ie/making-music/faqs",
+   "https://www.ppimusic.ie/making-music/benefits-of-joining-ppi"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IE",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "raap",
+  "name": "RAAP",
+  "country": "Ireland",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Irish airplay and public-play money for recordings, for performers, plus money from abroad.",
+  "join": "Performers only: main artists and session players, each signing up on their own. Living outside Ireland is fine.",
+  "cost": "No joining fee.",
+  "register": "By uploading your discography to your Online Member Account.",
+  "claim": "Add the missing tracks. Irish airplay can be backdated three years if not already identified; abroad it is usually three years too.",
+  "lookup": "Members only",
+  "join_url": "https://raap.ie/joining-raap/",
+  "source_urls": [
+   "https://raap.ie/joining-raap/",
+   "https://raap.ie/faq/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IE",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sami",
+  "name": "SAMI",
+  "country": "Sweden",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Swedish money when recordings are played, for performers (artists and musicians).",
+  "join": "Performers only: anyone who took part in a recording.",
+  "cost": "Free to join and to register songs.",
+  "register": "On SAMI's Registrera musik page once you are a member: song, album and who played what.",
+  "claim": "Check the Missing List (Saknade-listan) of recordings with performers missing, then add yourself. No time limit found.",
+  "lookup": "The Missing List shows which recordings are incomplete, not who is missing; it may need a login.",
+  "join_url": "https://www.sami.se/sv/musiker/medlemskap",
+  "source_urls": [
+   "https://www.sami.se/sv/musiker/medlemskap",
+   "https://www.sami.se/sv/musiker/registrera-musik",
+   "https://www.sami.se/sv/musiker/registrera-musik/saknade-listan",
+   "https://sami.se/english-start/sami-for-performers"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "SE",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ifpi-sweden",
+  "name": "Ifpi Sverige",
+  "country": "Sweden",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Swedish money when recordings are played, for music companies and people who release their own music; also about 50 territories abroad.",
+  "join": "Recording owners only: labels of any size and self-releasing artists. You sign a power of attorney.",
+  "cost": "No fixed fee for international collection, 10% of what it collects. Full membership has a yearly fee.",
+  "register": "In its rights database at my.ifpi.se, by ISRC, Spotify import or Excel, then sign the claim form.",
+  "claim": "",
+  "lookup": "Members only",
+  "join_url": "https://www.ifpi.se/musikbolag/rattighetsdatabasen/",
+  "source_urls": [
+   "https://www.ifpi.se/musikbolag/",
+   "https://www.ifpi.se/musikbolag/rattighetsdatabasen/",
+   "https://www.ifpi.se/quickstart/",
+   "https://www.ifpi.se/musikbolag/internationella-royalties/",
+   "https://www.ifpi.se/om-ifpi-sverige/medlemmar/medlemskap-ifpi-sverige/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "SE",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "gramo",
+  "name": "Gramo",
+  "country": "Norway",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Norwegian money when recordings are used in public, split half to performers and half to producers.",
+  "join": "Both: performers and producers, including artists who release their own music.",
+  "cost": "No joining fee and no membership fee.",
+  "register": "In the member portal, minside.gramo.no. Its page says new songs cannot be registered right now; you can add yourself to listed songs.",
+  "claim": "Log in, find the song and add yourself or fix the details. You have three years after the music was played.",
+  "lookup": "Members only",
+  "join_url": "https://gramo.no/en/membership",
+  "source_urls": [
+   "https://gramo.no/en/membership",
+   "https://gramo.no/en/register-recording",
+   "https://gramo.no/en/check-recordings",
+   "https://gramo.no/en/how-to-get-payment",
+   "https://gramo.no/en/about"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "NO",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "gramex-dk",
+  "name": "Gramex (Denmark)",
+  "country": "Denmark",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Danish radio and TV money for recordings, for performers and producers.",
+  "join": "Both. Performers cannot sign up ahead: Gramex invites them once a recording has earned. Producers sign a declaration.",
+  "cost": "Free membership.",
+  "register": "The producer reports each release on a studio list (studieliste), in the same year as the release.",
+  "claim": "Check the list of reported tracks, then get the studio list sent in. Plays from 2023 lapse at the end of 2026.",
+  "lookup": "Its site has a page of all reported tracks (Se alle anmeldte tracks), which non-members can check too.",
+  "join_url": "https://gramex.dk/english/performers/",
+  "source_urls": [
+   "https://gramex.dk/english/performers/",
+   "https://gramex.dk/english/record-companies/",
+   "https://gramex.dk/jeg-indspiller-musik/bliv-medlem/",
+   "https://gramex.dk/jeg-udgiver-musik/bliv-medlem/",
+   "https://gramex.dk/jeg-indspiller-musik/penge-til-gode/tjekliste-har-du-penge-til-gode-hos-gramex/",
+   "https://gramex.dk/artikler/deadline-for-studielister-1-december-2026/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "DK",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "gramex-fi",
+  "name": "Gramex (Finland)",
+  "country": "Finland",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Finnish money when recordings are used, for performers and producers; it also passes on money from abroad.",
+  "join": "Both: singers, musicians and conductors on a recording, and the producers who paid for it.",
+  "cost": "Free. No entry or membership fee; costs come out of payments.",
+  "register": "Producers send a phonogram report in the MyGramex portal.",
+  "claim": "Make sure the phonogram report exists and names you. Gramex pays up to three years back.",
+  "lookup": "Its website shows track plays that were reported wrongly or incompletely; where to search was not confirmed.",
+  "join_url": "https://www.gramex.fi/en/performers-and-producers/become-a-client/make-a-client-agreement/",
+  "source_urls": [
+   "https://www.gramex.fi/en/faq/",
+   "https://www.gramex.fi/en/performers-and-producers/become-a-client/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "FI",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "stoart",
+  "name": "STOART",
+  "country": "Poland",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Polish money for use of artists' performances, for performers.",
+  "join": "Performers only (singers, instrumentalists, conductors and similar). You sign a collective management agreement; membership is optional.",
+  "cost": "",
+  "register": "Online at eWykonawca.pl, under Zgloszenie repertuaru.",
+  "claim": "Report the missing recordings. Money it cannot match goes elsewhere three years after the year it was collected.",
+  "lookup": "",
+  "join_url": "https://stoart.org.pl/dla-wykonawcow/czlonkostwo-stoart",
+  "source_urls": [
+   "https://stoart.org.pl/dla-wykonawcow/czlonkostwo-stoart",
+   "https://stoart.org.pl/o-nas/aktualnosci/zglaszanie-repertuaru-on-line",
+   "https://stoart.org.pl/o-nas/aktualnosci/warunki-zawierania-i-wypowiadania-umow-o-zbiorowe-zarzadzanie",
+   "https://stoart.org.pl/upload/2021/11/regulamin-repartycji-28-09-2021.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PL",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sawp",
+  "name": "SAWP",
+  "country": "Poland",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Polish money for use of performers' work, for performers (musicians and singers) and their heirs.",
+  "join": "Performers only, any nationality. You can hand over your rights without becoming a member.",
+  "cost": "Members: 30 zloty to enter and 24 zloty a year, taken from your first payments.",
+  "register": "In SAWP's web portal after you send the joining declaration, or on paper forms.",
+  "claim": "Report the missing works. After three years unpaid money is redistributed; later claims are paid only from future undistributed sums.",
+  "lookup": "Members only",
+  "join_url": "https://www.sawp.pl/en/artists/entrusting-rights-in-sawp-protection/",
+  "source_urls": [
+   "https://www.sawp.pl/en/artists/entrusting-rights-in-sawp-protection/",
+   "https://www.sawp.pl/artysci/pytania-i-odpowiedzi/",
+   "https://www.sawp.pl/en/portal-2/",
+   "https://www.sawp.pl/en/artists/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PL",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "zpav",
+  "name": "ZPAV",
+  "country": "Poland",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Polish money for use of recordings, for producers (recording owners). Added because STOART and SAWP only cover performers.",
+  "join": "Recording owners only. A producer does not have to be a member to be paid but is advised to entrust its rights.",
+  "cost": "",
+  "register": "In the mojZPAV system, or by sending ZPAV its Excel template, with a statement that you own the rights.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://dfm.zpav.pl/abcproducenta.php",
+  "source_urls": [
+   "https://dfm.zpav.pl/abcproducenta.php",
+   "https://dfm.zpav.pl/mojzpav.php"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PL",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "intergram",
+  "name": "INTERGRAM",
+  "country": "Czechia",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Czech money for use of performances and recordings, for performers and producers.",
+  "join": "Both: performers of all kinds, and producers of recordings including artists who release their own music.",
+  "cost": "Free to register.",
+  "register": "In the INTERGRAM Portal, under Moje nahravky; each recording needs an ISRC and a full line-up.",
+  "claim": "Register the missing recording in the Portal. Papers for 2025 money were due 31 March 2026; no look-back limit was found.",
+  "lookup": "Members only",
+  "join_url": "https://intergram.cz/pro-nositele-prav/jsem-umelec",
+  "source_urls": [
+   "https://intergram.cz/pro-nositele-prav/jsem-umelec",
+   "https://www.intergram.cz/pro-nositele-prav/jsem-vyrobce/",
+   "https://www.intergram.cz/caste-dotazy",
+   "https://www.intergram.cz/registrace-nahravek",
+   "https://www.intergram.cz/aktuality/dodani-podkladu-pro-vyuctovani-odmen-za-rok-2025-deadline-31-3-2026"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CZ",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "gda",
+  "name": "GDA",
+  "country": "Portugal",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Portuguese money for use of recorded performances, for performers.",
+  "join": "Performers only, their agents and heirs. For some rights GDA pays any performer who registers, member or not.",
+  "cost": "",
+  "register": "In the Portal GDA (portal.gda.pt), where a repertoire manager checks each entry.",
+  "claim": "Declare the missing recording in the portal. No claim time limit was found.",
+  "lookup": "",
+  "join_url": "https://portal.gda.pt/MembershipMng/Registration.aspx?Language=PT",
+  "source_urls": [
+   "https://www.gda.pt/cobrar-e-distribuir/registo-de-repertorio/",
+   "https://rider.gda.pt/CA_Portal/FAQ.aspx"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PT",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "audiogest",
+  "name": "Audiogest",
+  "country": "Portugal",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Portuguese public-play and private-copy money for recordings, for producers (recording owners).",
+  "join": "Recording owners only: recognised producers, people or companies, based or established in Portugal.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://portal.audiogest.pt/LandingPage",
+  "source_urls": [
+   "https://audiogest.pt/quem-somos?lang=pt",
+   "https://www.audiogest.pt/faqs?lang=pt"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PT",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": [
+   "owner"
+  ]
+ },
+ {
+  "id": "eji",
+  "name": "EJI",
+  "country": "Hungary",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Hungarian money for broadcast and other use of recordings, for performers.",
+  "join": "Performers only. They can register directly, unless already covered through another country's body.",
+  "cost": "",
+  "register": "By EJI's Personal Data Form and Sound Recording Form, printed, signed and posted; next deadline 26 February 2027.",
+  "claim": "Find your track in EJI's rightholder search and register it there. It covers payouts from 2018 on.",
+  "lookup": "Public rightholder search: type a track title, main artist, label or year, or a performer's name.",
+  "join_url": "https://www.eji.hu/cikk/registration_with_eji",
+  "source_urls": [
+   "https://www.eji.hu/cikk/registration_with_eji",
+   "https://www.eji.hu/jogosultkutatas/artist/en",
+   "https://www.eji.hu/cikk/hangfelvetelek_sugarzasi_jogdijai"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "HU",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mahasz",
+  "name": "MAHASZ",
+  "country": "Hungary",
+  "region": "Europe",
+  "side": "recording",
+  "pays": "Hungarian broadcast, public-play, background-music and private-copy money for recordings, for producers (recording owners).",
+  "join": "Recording owners only. Any owner can register and be paid; full membership is for those in the European Economic Area.",
+  "cost": "Membership is 50,000 forint a year; being paid needs registration, not membership.",
+  "register": "In the MAHASZ publisher portal (kiado.mahaszjogdij.hu), by uploading your recording data.",
+  "claim": "Register and claim in writing. Held money can be claimed for five years; late claims carry a cost charge.",
+  "lookup": "Members only (registered owners can see the recordings database and the unidentified list).",
+  "join_url": "https://www.mahasz.hu/tagok",
+  "source_urls": [
+   "https://www.mahasz.hu/tagok",
+   "https://www.mahasz.hu/jogok_es_jogdijak",
+   "https://www.mahasz.hu/userfile/mahasz-felosztasi-szabalyzat.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "HU",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "cpra",
+  "name": "CPRA / Geidankyo",
+  "country": "Japan",
+  "region": "Asia-Pacific",
+  "side": "recording",
+  "pays": "Japanese broadcast and record-rental money for recordings, for performers.",
+  "join": "Performers only, through one of CPRA's member groups. Foreign performers join directly only for Japanese recordings.",
+  "cost": "",
+  "register": "In Japan, through the performer group you join; from abroad, your home body or agent sends the claims.",
+  "claim": "Your home body or agent files recording claims; those for 2025 money close at the end of December 2026.",
+  "lookup": "",
+  "join_url": "https://www.cpra.jp/english/faq/",
+  "source_urls": [
+   "https://www.cpra.jp/english/faq/",
+   "https://www.cpra.jp/faq/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "JP",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "riaj",
+  "name": "RIAJ (Recording Industry Association of Japan)",
+  "country": "Japan",
+  "region": "Asia-Pacific",
+  "side": "recording",
+  "pays": "Japanese broadcast and cable money for commercial records, for recording owners.",
+  "join": "Recording owners who hold the right to this money sign an entrustment agreement with RIAJ.",
+  "cost": "Its terms allow a management fee of up to 20% of what it collects; no joining fee is stated.",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.riaj.or.jp/",
+  "source_urls": [
+   "https://www.riaj.or.jp/f/pdf/leg/kitei/recordnijishiyouryou_20230630.pdf"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "JP",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "fkmp",
+  "name": "FKMP (Federation of Korean Music Performers)",
+  "country": "South Korea",
+  "region": "Asia-Pacific",
+  "side": "recording",
+  "pays": "Korean money for use of recordings, for performers. The culture ministry named it again in February 2026, with conditions.",
+  "join": "Performers only.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.fkmp.kr/",
+  "source_urls": [
+   "https://www.fkmp.kr/",
+   "https://news.mtn.co.kr/news-detail/2026022009534690561",
+   "https://www.newsis.com/view/NISX20260220_0003519708",
+   "https://www.heraldk.com/article/2025082305455304100"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "KR",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "riak",
+  "name": "RIAK (Recording Industry Association of Korea)",
+  "country": "South Korea",
+  "region": "Asia-Pacific",
+  "side": "recording",
+  "pays": "Korean usage fees for recordings that owners entrust to it.",
+  "join": "Recording owners only: individuals, sole traders and companies.",
+  "cost": "200,000 won to join, with no other costs, per its page.",
+  "register": "By its Sound Source Registration Statement and list form, with two sale CDs per album.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.riak.or.kr/en/?p=service/trust/documents",
+  "source_urls": [
+   "https://www.riak.or.kr/en/?p=service/trust/documents",
+   "https://www.riak.or.kr/en/?p=disclosure/unamount",
+   "http://www.riak.or.kr/index.php?tpf=sub2/sub2-1/sub2-1-3",
+   "https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=17166"
+  ],
+  "read": "own",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "KR",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "kmca",
+  "name": "Korea Music Content Association (KMCA)",
+  "country": "South Korea",
+  "region": "Asia-Pacific",
+  "side": "recording",
+  "pays": "Korean money for producers when commercial records are used; the ministry newly named it for this in February 2026.",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://news.mtn.co.kr/news-detail/2026022009534690561",
+   "https://www.newsis.com/view/NISX20260220_0003519708"
+  ],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "KR",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ppca",
+  "name": "PPCA",
+  "country": "Australia",
+  "region": "Asia-Pacific",
+  "side": "recording",
+  "pays": "Australian broadcast and public-play money for recordings, for recording owners and registered Australian featured artists.",
+  "join": "Both: owners join as licensors. Artists must be Australian citizens or residents and featured; session players and DJs cannot.",
+  "cost": "Free for licensors. No cost is stated for artists.",
+  "register": "Owners use the Register Tracks form on its site; plays are matched to PPCA's recordings database.",
+  "claim": "Register by 31 August for that year's December payment. Artists are not paid for earlier years.",
+  "lookup": "",
+  "join_url": "https://www.ppca.com.au/register-as-a-licensor",
+  "source_urls": [
+   "https://www.ppca.com.au/artist-registration-information",
+   "https://www.ppca.com.au/artists/faqs",
+   "https://www.ppca.com.au/labels/",
+   "https://www.ppca.com.au/labels/faqs"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "AU",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": [
+   "performer"
+  ]
+ },
+ {
+  "id": "recorded-music-nz",
+  "name": "Recorded Music NZ",
+  "country": "New Zealand",
+  "region": "Asia-Pacific",
+  "side": "recording",
+  "pays": "New Zealand money for use of recordings, for recording owners, with a share for registered featured artists.",
+  "join": "Both: owners or exclusive NZ licensees. Artists must be NZ citizens or residents and featured; session players and DJs cannot.",
+  "cost": "",
+  "register": "Owners use the myRecordedMusic Portal, which shares PPL's recordings database.",
+  "claim": "Tracks need to be registered by 30 January to count for the year before. Artist royalties are not paid for past years.",
+  "lookup": "Members only (the portal search covers over 30 million recordings).",
+  "join_url": "https://recordedmusic.co.nz/rights-holders/recording-rights-holder-registration",
+  "source_urls": [
+   "https://recordedmusic.co.nz/rights-holders/recording-rights-holder-registration",
+   "https://recordedmusic.co.nz/recording-artists/register-as-a-recording-artist",
+   "https://recordedmusic.co.nz/rights-holders/managing-your-recordings"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "NZ",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": [
+   "performer"
+  ]
+ },
+ {
+  "id": "ecad",
+  "name": "ECAD",
+  "country": "Brazil",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "Brazilian public-performance money for songs and recordings, paid through seven associations.",
+  "join": "You join one of its associations, not ECAD: Abramus, Amar, Assim, Sbacem, Sicam, Socinpro or UBC. Performers and producers both can.",
+  "cost": "",
+  "register": "Through your association, which holds your works and recordings.",
+  "claim": "Ask your association for the held-money report (creditos retidos) and fix the registration. ECAD holds it for five years.",
+  "lookup": "ECADNet (ecadnet.ecad.org.br) lets the public search works and recordings after a simple sign-up, by title word or rights holder.",
+  "join_url": "https://www4.ecad.org.br/titulares/",
+  "source_urls": [
+   "https://www4.ecad.org.br/titulares/",
+   "https://www4.ecad.org.br/creditos-retidos/",
+   "https://www4.ecad.org.br/noticias/com-ia-ecad-lanca-novo-portal-para-pesquisa-em-banco-de-dados-de-50-milhoes-de-composicoes-e-gravacoes"
+  ],
+  "read": "own",
+  "status": "via",
+  "read_on": "2026-12-29",
+  "iso": "BR",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "abramus",
+  "name": "ABRAMUS",
+  "country": "Brazil",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "Brazilian public-performance money from ECAD, for songwriters, performers, musicians and recording producers.",
+  "join": "Both performers and recording owners, as well as writers and publishers.",
+  "cost": "Free to join.",
+  "register": "The producer, not the artist, registers the recording, with an ISRC, after joining as a producer.",
+  "claim": "Money for unregistered or wrongly registered recordings is held as credito retido until the details are fixed.",
+  "lookup": "",
+  "join_url": "https://www.abramus.org.br/sem-categoria/300/perguntas-frequentes/",
+  "source_urls": [
+   "https://www.abramus.org.br/sem-categoria/300/perguntas-frequentes/",
+   "https://www.abramus.org.br/noticias/10398/como-receber-direitos-autorais/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BR",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ubc",
+  "name": "UBC (Uniao Brasileira de Compositores)",
+  "country": "Brazil",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "Brazilian public-performance money from ECAD, for writers and publishers, performers, musicians and recording producers.",
+  "join": "Both performers and recording owners, as well as writers and publishers.",
+  "cost": "Registering a recording is free. The joining cost was not found.",
+  "register": "The producer registers the recording in UBC's Portal do Associado.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://filiacao.ubc.org.br/",
+  "source_urls": [
+   "https://www.ubc.org.br/guiadoassociado/o_que_preciso_saber.html",
+   "https://www.ubc.org.br/guiadoassociado/como_posso_participar.html"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BR",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "socinpro",
+  "name": "SOCINPRO",
+  "country": "Brazil",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "Brazilian public-performance money from ECAD, for rights holders in songs and recordings.",
+  "join": "Creators and rights holders; ECAD lists performers and producers among those its associations take.",
+  "cost": "",
+  "register": "In its member portal, once you are registered as a producer and have asked for access.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://socinpro.org.br/servicos/filiacao-socinpro",
+  "source_urls": [
+   "https://socinpro.org.br/servicos/filiacao-socinpro",
+   "https://socinpro.org.br/faq/categorias/41/perguntas-frequentes/75",
+   "https://www4.ecad.org.br/titulares/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BR",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "amar",
+  "name": "AMAR Sombras",
+  "country": "Brazil",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "Brazilian public-performance money from ECAD, for composers, performers and producers.",
+  "join": "Both: performers with a released CD that has an ISRC, and producers, as people or companies; composers too.",
+  "cost": "Producers pay a one-time 100 reais. No fee is listed for others.",
+  "register": "Producers who are members ask for AMAR's ISRC kit.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://amar.art.br/a-amar/filie-se/",
+  "source_urls": [
+   "https://amar.art.br/a-amar/filie-se/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BR",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "assim",
+  "name": "ASSIM",
+  "country": "Brazil",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "Brazilian public-performance money from ECAD, for its members.",
+  "join": "By membership proposal with ID and proof of address. Its name covers performers and musicians; its FAQ does not list categories.",
+  "cost": "",
+  "register": "Its site has a Cadastro de Fonogramas e ISRC page for recordings, not opened.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.assim.org.br/",
+  "source_urls": [
+   "https://www.assim.org.br/faq",
+   "https://www.assim.org.br/registrocadastroeedicao",
+   "https://www4.ecad.org.br/titulares/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BR",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sbacem",
+  "name": "SBACEM",
+  "country": "Brazil",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "Brazilian public-performance money from ECAD, for writers, performers, musicians, publishers and producers.",
+  "join": "Both performers and recording owners, as well as writers and publishers.",
+  "cost": "",
+  "register": "In its Portal do Associado, for both works and recordings.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.sbacem.org.br/associe-se.html",
+  "source_urls": [
+   "https://www.sbacem.org.br/associe-se.html",
+   "https://www.sbacem.org.br/duvidas.html"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BR",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sicam",
+  "name": "SICAM",
+  "country": "Brazil",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "Brazilian public-performance money from ECAD, for holders of song rights and recording rights.",
+  "join": "Original holders of song or recording rights, people or companies, not already in another association for the same rights.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://sicam.org.br/cadastro/",
+  "source_urls": [
+   "https://sicam.org.br/cadastro/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "BR",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "eje",
+  "name": "EJE (Ejecutantes)",
+  "country": "Mexico",
+  "region": "Latin America",
+  "side": "recording",
+  "pays": "Mexican money for use of recordings, TV and film they played on, for musicians.",
+  "join": "Performers only: musicians who played on recordings or productions, with credits or other proof.",
+  "cost": "Free to join.",
+  "register": "By sending EJE the recordings you played on after its online pre-registration, then signing a power of attorney.",
+  "claim": "",
+  "lookup": "Members only",
+  "join_url": "https://www.ejecutantes.com/prerregistro",
+  "source_urls": [
+   "https://www.ejecutantes.com/",
+   "https://www.ejecutantes.com/prerregistro"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "MX",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "somexfon",
+  "name": "SOMEXFON",
+  "country": "Mexico",
+  "region": "Latin America",
+  "side": "recording",
+  "pays": "Mexican money for public use of recorded music, for its member record companies.",
+  "join": "Recording owners (record companies). How a producer joins is not explained on its site.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "Its site links to an outside catalogue search; what to type was not confirmed.",
+  "join_url": "https://somexfon.com/contacto/",
+  "source_urls": [
+   "https://somexfon.com/",
+   "https://somexfon.com/preguntas-frecuentes/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "MX",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "aadi",
+  "name": "AADI (Asociacion Argentina de Interpretes)",
+  "country": "Argentina",
+  "region": "Latin America",
+  "side": "recording",
+  "pays": "Argentine money for use of recordings, for performers.",
+  "join": "Performers only: soloists, band, choir and session players on a published recording, Argentine or with permanent residence.",
+  "cost": "Free to join.",
+  "register": "In its Oficina Virtual, by sworn declaration with MP3s and proof you played.",
+  "claim": "Declare the missing recording in the Oficina Virtual. Its home page gives no time limit.",
+  "lookup": "Public search at repertorio.aadim.org.ar: type the main performer or the track title.",
+  "join_url": "https://www.aadim.org.ar/como-asociarme",
+  "source_urls": [
+   "https://www.aadim.org.ar/",
+   "https://www.aadim.org.ar/como-asociarme",
+   "https://repertorio.aadim.org.ar/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "AR",
+  "group": "neighbouring",
+  "who": [
+   "performer"
+  ],
+  "residents_only": [
+   "performer"
+  ]
+ },
+ {
+  "id": "capif",
+  "name": "CAPIF",
+  "country": "Argentina",
+  "region": "Latin America",
+  "side": "recording",
+  "pays": "Argentine money for use of recordings, for producers (recording owners).",
+  "join": "Recording owners only, Argentine or foreign. You can be paid without being a member.",
+  "cost": "",
+  "register": "In CAPIF's GIT system, where you upload and update your catalogue.",
+  "claim": "Register in GIT and claim. The limit is two years from when the money was made available.",
+  "lookup": "",
+  "join_url": "https://site.capif.org.ar/",
+  "source_urls": [
+   "https://site.capif.org.ar/docs/Preguntas-frecuentes-sobre-distribucion.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "AR",
+  "group": "neighbouring",
+  "who": [
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "acinpro",
+  "name": "ACINPRO",
+  "country": "Colombia",
+  "region": "Latin America",
+  "side": "recording",
+  "pays": "Colombian money for public use of recordings, for performers and producers.",
+  "join": "Both: performers, artist-producers, recording producers and heirs, each with its own form.",
+  "cost": "",
+  "register": "Performers email a form, proof and MP3s; producers use ACINPRO's online platform.",
+  "claim": "Send the missing recording with proof you played on it. Each payout has its own cut-off date.",
+  "lookup": "Its menu has a member look-up (Consulta socios); what it shows was not confirmed.",
+  "join_url": "https://acinpro.org.co/asociate/",
+  "source_urls": [
+   "https://acinpro.org.co/preguntas-frecuentes/",
+   "https://acinpro.org.co/productores-asociate/",
+   "https://www.acinpro.org.co/docs/formularios/Como.acreditar.artistas.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CO",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "scd",
+  "name": "SCD",
+  "country": "Chile",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://scd.cl/sitio/quiero-ser-socio/",
+  "source_urls": [],
+  "read": "not-read",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "CL",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sampra",
+  "name": "SAMPRA",
+  "country": "South Africa",
+  "region": "Africa & Middle East",
+  "side": "recording",
+  "pays": "South African broadcast and public-play (needletime) money for recordings, for performers and recording owners.",
+  "join": "Both: recording artists, including session and backing players, and record companies.",
+  "cost": "No joining fee.",
+  "register": "Performers use the SAMPRA Connect portal and a recorded-performances form; companies ask for its Repertoire Notification Form.",
+  "claim": "Send the form for the missing recording with proof. No time limit was found.",
+  "lookup": "A member search shows whether your application is on file: type your full name.",
+  "join_url": "https://sampra.org.za/recording-artist-application/",
+  "source_urls": [
+   "https://sampra.org.za/faqs/for-those-curious-about-sampra/",
+   "https://www.sampra.org.za/wp-content/uploads/2022/09/SAMPRA_Membership_Rules.pdf",
+   "https://www.sampra.org.za/wp-content/uploads/2022/08/SAMPRA-Notification-Recorded-Performances.pdf",
+   "https://sampra.org.za/member-search-database/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "ZA",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "jamms",
+  "name": "JAMMS (Jamaica Music Society)",
+  "country": "Jamaica",
+  "region": "Latin America",
+  "side": "recording",
+  "pays": "Money for use of recordings, for producers; for performers, only money from abroad for now.",
+  "join": "Both, with minimums: producers own at least three released recordings; performers are Jamaica-based with ten, or proof of radio play.",
+  "cost": "No application fee.",
+  "register": "By JAMMS's Song Registration Form, with proof of release and an MP3.",
+  "claim": "Register early: JAMMS warns that late registration can mean lost royalties. No time limit is given.",
+  "lookup": "",
+  "join_url": "https://www.jammsonline.com/music-makers/",
+  "source_urls": [
+   "https://www.jammsonline.com/music-makers/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "JM",
+  "group": "neighbouring",
+  "who": [
+   "performer",
+   "owner"
+  ],
+  "residents_only": [
+   "performer"
+  ]
+ },
+ {
+  "id": "jasrac",
+  "name": "JASRAC",
+  "country": "Japan",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Fees for use of songs, such as broadcast, concerts, karaoke, recordings and streaming, for lyricists, composers and publishers.",
+  "join": "Songwriters and publishers whose own song was, as a rule, used by a third party in the past year, in Japan or abroad.",
+  "cost": "Free: no contract, song registration or renewal fee. Becoming a voting member is separate and has fees.",
+  "register": "By work notification (sakuhin-todoke), linked from its site to sakuhin.jasrac.or.jp.",
+  "claim": "If a TV use was not paid, tell JASRAC when and where it aired and it will look into it. No time limit is given there.",
+  "lookup": "J-WID works database, linked from its FAQ; search steps not checked.",
+  "join_url": "https://www.jasrac.or.jp/creators/contract/",
+  "source_urls": [
+   "https://www.jasrac.or.jp/creators/contract/",
+   "https://secure.okbiz.jp/faq-jasrac/faq/show/2188?back=front%2Fcategory%3Ashow&category_id=211&page=1&site_domain=jp&sort=sort_access&sort_order=desc",
+   "https://secure.okbiz.jp/faq-jasrac/faq/show/2186?back=front%2Fcategory%3Ashow&category_id=211&page=1&site_domain=jp&sort=sort_access&sort_order=desc",
+   "https://secure.okbiz.jp/faq-jasrac/category/show/221?site_domain=jp",
+   "https://secure.okbiz.jp/faq-jasrac/category/show/158?site_domain=jp"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "JP",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "nextone",
+  "name": "NexTone",
+  "country": "Japan",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Royalties for use of songs it manages, for the songwriters and publishers who sign with it.",
+  "join": "Individuals active in Japan, with a Japanese contact address and bank account, whose song a third party used in the past year.",
+  "cost": "No application, contract or annual fee; a management fee is taken from royalties.",
+  "register": "PlayN, its online system, after the contract is complete; a song is not managed until it is registered there.",
+  "claim": "No claims steps found. Its FAQ says pay can be missing if a song was registered late, the total is under 3,000 yen or bank details changed.",
+  "lookup": "Works database at search.nex-tone.co.jp: search by song title or artist.",
+  "join_url": "https://www.nex-tone.co.jp/copyright/creators/personal.html",
+  "source_urls": [
+   "https://www.nex-tone.co.jp/copyright/creators/personal.html",
+   "https://www.nex-tone.co.jp/copyright/faq.html",
+   "https://www.nex-tone.co.jp/files/i_guide.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "JP",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "komca",
+  "name": "KOMCA (Korea Music Copyright Association)",
+  "country": "South Korea",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Royalties from uses such as broadcast, radio and digital services, for its members.",
+  "join": "",
+  "cost": "200,000 won for the trust contract and membership (listed for in-person applications).",
+  "register": "The works registration menu on its website, or in person, by post, fax or email; online needs a Korean phone or i-PIN ID check.",
+  "claim": "Members can send lists of broadcast use: January to March use by 15 June, April to June use by 15 September, and so on.",
+  "lookup": "Its FAQ refers to a works search using exact title and author; access without an account not confirmed.",
+  "join_url": "https://www.komca.or.kr/trust2/trust_content_0101.jsp",
+  "source_urls": [
+   "https://komca.or.kr/CTLJSP?EVENTID=info_05_list&MENUID=1000005023005&SYSID=PATHFINDER&S_PAGENUMBER=1&S_ROWS=100&S_TTCON=&amp=&amp=&amp=&amp=&amp="
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "KR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "koscap",
+  "name": "KOSCAP",
+  "country": "South Korea",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Royalties for music copyright holders who place their rights in trust with it.",
+  "join": "Holders of copyright in a song already made public. Not open to foreigners already with a home society Korea has an agreement with.",
+  "cost": "80,000 won application fee plus 20,000 won joining fee for songwriters; students pay half the application fee.",
+  "register": "The registration menu on its website (MP3 plus proof of release), or by post or in person.",
+  "claim": "",
+  "lookup": "A works search page is listed on its site; how it works was not checked.",
+  "join_url": "https://www.koscap.or.kr/admission/information",
+  "source_urls": [
+   "https://www.koscap.or.kr/admission/information",
+   "https://www.koscap.or.kr/v2/community/faq",
+   "http://www.koscap.or.kr/admission/regist_info"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "KR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "apra-amcos",
+  "name": "APRA AMCOS",
+  "country": "Australia",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "APRA: songs played live, broadcast or streamed. AMCOS: songs copied, sold or streamed. Both for songwriters.",
+  "join": "Writers whose songs are played live, broadcast or streamed online, and who are not in an overseas performing rights society.",
+  "cost": "Free",
+  "register": "The Works tab in the Writer Portal or app: 'Register a New Work'. AMCOS is a separate application.",
+  "claim": "Send Performance Reports: new members, live shows up to 12 months before joining; others, 1 year, or up to 3 years with proof.",
+  "lookup": "Works search on its site: type a title or performer, writer surname optional; a writer name alone does not work.",
+  "join_url": "https://www.apraamcos.com.au/music-creators/join-as-a-writer",
+  "source_urls": [
+   "https://www.apraamcos.com.au/music-creators/join-as-a-writer",
+   "https://www.apraamcos.co.nz/resources/get-paid/retrospective-royalties",
+   "https://www.apraamcos.com.au/resources/get-paid/register-songs",
+   "https://www.apraamcos.com.au/search?works=true"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "AU",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "iprs",
+  "name": "IPRS (Indian Performing Right Society)",
+  "country": "India",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Royalties for composers, lyricists and publishers of songs, paid out quarterly.",
+  "join": "Composers and lyricists with at least one published work; people living outside India need extra tax papers.",
+  "cost": "One-time processing fee: 1,200 rupees for composers, authors and heirs; 2,200 rupees for publishers.",
+  "register": "Work notification upload in the member portal, using its XLS or PDF forms.",
+  "claim": "Members check its lists of unidentified film and TV cue sheets and email the cue sheet; disputed money is held until settled.",
+  "lookup": "Songs/Repertoire search and a list of members on its site; access without an account not confirmed.",
+  "join_url": "https://iprs.org/join-as-author-composer/",
+  "source_urls": [
+   "https://iprs.org/join-as-author-composer/",
+   "https://iprs.org/existing-members/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IN",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mcsc",
+  "name": "MCSC (Music Copyright Society of China)",
+  "country": "China",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Performance, broadcast, copying and online use of songs, for composers, lyricists and other rights holders.",
+  "join": "Composers, lyricists, arrangers, lyric translators and heirs with a song already published, broadcast, performed or released.",
+  "cost": "Free",
+  "register": "A works registration form, from the members' area of its site, by phone or email, or in its app. Published works only.",
+  "claim": "Gather proof of the use and contact its distribution department; a payout can be disputed within three years.",
+  "lookup": "A managed-works search page is linked from its site; how it works was not checked.",
+  "join_url": "https://www.mcsc.com.cn/obligee/join.html",
+  "source_urls": [
+   "https://www.mcsc.com.cn/knowledge/qa.html",
+   "https://www.mcsc.com.cn/obligee/join_benefits.html"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CN",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "cash",
+  "name": "CASH (Composers and Authors Society of Hong Kong)",
+  "country": "Hong Kong",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Licence income from use of songs, for its writer and publisher members.",
+  "join": "Hong Kong ID holders not in another society, with one commercially released song or three public uses in the last two years.",
+  "cost": "No subscription or annual fee",
+  "register": "",
+  "claim": "",
+  "lookup": "Musical Work Search on its site; what to type was not checked.",
+  "join_url": "https://www.cash.org.hk/en/about-membership/",
+  "source_urls": [
+   "https://www.cash.org.hk/en/about-membership/",
+   "https://www.cash.org.hk/en/royalty-distribution/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "HK",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "must",
+  "name": "MUST (Music Copyright Society of Chinese Taipei)",
+  "country": "Taiwan",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "An online registration system for members is linked from its site map; it was not opened.",
+  "claim": "",
+  "lookup": "A works search page is listed on its site; how it works was not checked.",
+  "join_url": "https://www.must.org.tw/tw/members/02.aspx",
+  "source_urls": [
+   "https://www.must.org.tw/tw/about/sitemap.aspx"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "TW",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "compass",
+  "name": "COMPASS (Composers and Authors Society of Singapore)",
+  "country": "Singapore",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Performing and reproduction royalties, for songwriter and publisher members.",
+  "join": "Songwriters, solo or in a band, with proof of at least one published song; publishers with at least five.",
+  "cost": "",
+  "register": "Works form emailed to membership@compass.org.sg; registered works can be checked in the Member Portal.",
+  "claim": "Send performance notices or programme returns whenever songs are used, including overseas, and check registered works.",
+  "lookup": "Members only (Member Portal)",
+  "join_url": "https://www.compass.org.sg/?p=485",
+  "source_urls": [
+   "https://www.compass.org.sg/?p=485",
+   "https://www.compass.org.sg/music-creators/work-registration-performance-notification/",
+   "https://www.compass.org.sg/faq-categories/music-creators-faq/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "SG",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "macp",
+  "name": "MACP (Music Authors' Copyright Protection)",
+  "country": "Malaysia",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Royalties from use of songs, for writers, composers and publishers.",
+  "join": "Writers with one song of 2+ minutes meeting its use test, such as 1,000 streams; foreigners need 5+ years living in Malaysia.",
+  "cost": "Free",
+  "register": "MyKarya, its members' portal, one entry per song; a works form can also be emailed.",
+  "claim": "Members check the unidentified music lists in MyKarya and tell MACP; its FAQ says missed royalties can go back up to one year.",
+  "lookup": "Members only (MyKarya)",
+  "join_url": "https://www.macp.com.my/faq",
+  "source_urls": [
+   "https://www.macp.com.my/faq",
+   "https://macp.com.my/registration-of-works/",
+   "https://macp.com.my/login/wp-content/uploads/2024/05/Membership-Guideline-Revision-2024-003.pdf"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "MY",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "wami",
+  "name": "WAMI (Wahana Musik Indonesia)",
+  "country": "Indonesia",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Royalties for creators when their songs are used commercially.",
+  "join": "Songwriters with at least one published song who are not in another society of the same kind.",
+  "cost": "Free",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.wami.id/en/daftar-jadi-anggota",
+  "source_urls": [
+   "https://www.wami.id/en/daftar-jadi-anggota",
+   "https://www.wami.id/en/pencipta-musik"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "ID",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "filscap",
+  "name": "FILSCAP (Filipino Society of Composers, Authors and Publishers)",
+  "country": "Philippines",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Licence fees from use of songs, for composers, lyricists and publishers.",
+  "join": "",
+  "cost": "An application fee, amount not stated, and an annual fee taken from royalties.",
+  "register": "Members register songs with it; the page links a Membership Portal but does not say songs are entered there.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "http://www.filscap.com.ph/membership/",
+  "source_urls": [
+   "http://www.filscap.com.ph/membership/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PH",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mct",
+  "name": "MCT (Music Copyright Thailand)",
+  "country": "Thailand",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Royalties for composers, authors, their heirs and publishers who give it collection rights.",
+  "join": "Composers, authors, heirs and publishers who grant it full or partial collection rights.",
+  "cost": "Free",
+  "register": "Members notify MCT of each song once created or published; the yearly cut-off is the end of September.",
+  "claim": "Late songs are paid by adjustment in a later payout; royalties without supporting papers are held for two years.",
+  "lookup": "A song search page is linked from its site; how it works was not checked.",
+  "join_url": "https://www.mct.in.th/index.php?page=home&language=EN",
+  "source_urls": [
+   "https://www.mct.in.th/index.php?page=home&language=EN",
+   "https://www.mct.in.th/faq.php?page=faq&language=EN",
+   "https://www.mct.in.th/syncfile/iframe-distribution-rules/Distribution%20Rules_SEP2024_EN.pdf",
+   "https://www.mct.in.th/membership_rule.php?page=m_rules&language=EN"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "TH",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "vcpmc",
+  "name": "VCPMC (Vietnam Center for Protection of Music Copyright)",
+  "country": "Vietnam",
+  "region": "Asia-Pacific",
+  "side": "song",
+  "pays": "Royalties for songwriters and rights owners who authorize it, shown to members by quarter.",
+  "join": "Songwriters or rights owners who sign its authorization contract, online, in its app or at an office.",
+  "cost": "",
+  "register": "The member area of its website after login, or its app: enter the song's details and attach files.",
+  "claim": "No claims steps found; check its list of 'works looking for their author' and contact member support.",
+  "lookup": "A public page lists works whose owner is unknown ('tac pham di tim tac gia').",
+  "join_url": "https://vcpmc.org/dang-ky.html",
+  "source_urls": [
+   "https://vcpmc.org/cam-nang.html",
+   "https://www.vcpmc.org/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "VN",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sacm",
+  "name": "SACM (Sociedad de Autores y Compositores de Mexico)",
+  "country": "Mexico",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "Public performance and mechanical royalties, for authors and composers.",
+  "join": "Authors and composers with at least two works registered at INDAUTOR, Mexico's copyright office.",
+  "cost": "",
+  "register": "Its Affiliation and Works Registration department; the tool members use was not found.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://registro.sacm.org.mx/registroSocio.php",
+  "source_urls": [
+   "https://registro.sacm.org.mx/registroSocio.php",
+   "https://www.sacm.org.mx/pdf/RazonesDePeso.pdf",
+   "https://www.sacm.org.mx/Servicios/Afiliate",
+   "https://www.sacm.org.mx/mmc/faq.html"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "MX",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sadaic",
+  "name": "SADAIC",
+  "country": "Argentina",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "not-read",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "AR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sayco",
+  "name": "SAYCO",
+  "country": "Colombia",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "Royalties from radio, TV, venues, shows, recordings, internet and foreign use, for authors, composers and publishers.",
+  "join": "Colombian or foreign rights holders, from one song; 1 to 19 works is 'titular administrado', 20 or more is 'socio'.",
+  "cost": "Free",
+  "register": "Declaracion de Obra form with score, lyrics or recording, handed in at a regional office or head office in Bogota.",
+  "claim": "Affiliates can claim at any time; answered within 15 working days or in the next payout for that type of use.",
+  "lookup": "",
+  "join_url": "https://www.sayco.org/afiliacion",
+  "source_urls": [
+   "https://www.sayco.org/afiliacion",
+   "https://www.sayco.org/declaracion-de-obras",
+   "https://www.sayco.org/distribuci%C3%B3n-de-derechos",
+   "https://www.sayco.org/post/sab%C3%ADas-que-puedes-afiliarte-a-sayco-con-solo-una-canci%C3%B3n-1",
+   "https://www.sayco.org/post/aviso-importante-para-autores-compositores-herederos-y-editores-musicales"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CO",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "apdayc",
+  "name": "APDAYC",
+  "country": "Peru",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "Royalties for authors and composers from public use of their songs.",
+  "join": "Authors and composers with at least one song in commercial use; papers include a Peruvian tax number (RUC) and ID.",
+  "cost": "",
+  "register": "First songs go in the online joining form at portal.apdayc.org.pe; its help page says unreleased songs cost S/ 10 each.",
+  "claim": "Write to its general management within three years of the payout; money for unidentified songs is held for three years.",
+  "lookup": "Repertorio search on its site after accepting terms; results show title, ISWC and work code.",
+  "join_url": "https://portal.apdayc.org.pe/unete",
+  "source_urls": [
+   "https://www.apdayc.org.pe/servicio/proceso-de-afiliacion-a-apdayc",
+   "https://www.apdayc.org.pe/noticia/apdayc-lanza-plataforma-de-afiliacion-online",
+   "https://www.apdayc.org.pe/servicio/registro-de-canciones-online",
+   "https://portal.apdayc.org.pe/ayuda/67110e500b942c15b456942d.html",
+   "https://www.apdayc.org.pe/uploads/shares/Reglamento_de_Distribucion.pdf",
+   "https://www.apdayc.org.pe/repertorio"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "PE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "agadu",
+  "name": "AGADU",
+  "country": "Uruguay",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "Royalties for authors and composers from use of their works.",
+  "join": "Authors and composers who register at least one work, sign its forms and attend an information meeting.",
+  "cost": "An entry fee set each year, amount not shown; registering one work costs 60 Uruguayan pesos.",
+  "register": "Its web user account (members, signed with Va Firma), or by emailing the forms and the work.",
+  "claim": "Members report live shows: up to 30 working days after at its offices; the online limit is shown two ways on its site.",
+  "lookup": "Repertoire search by work or author is listed under members; public access not confirmed.",
+  "join_url": "https://www.agadu.org/yo_creo_cultura_informacion_afiliarse.php",
+  "source_urls": [
+   "https://www.agadu.org/yo_creo_cultura_informacion_afiliarse.php",
+   "https://www.agadu.org/somos_agadu_preguntas_frecuentes.php"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "UY",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sayce",
+  "name": "SAYCE",
+  "country": "Ecuador",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://sayce.com.ec/preguntas-frecuentes/",
+  "source_urls": [],
+  "read": "not-read",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "EC",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sacven",
+  "name": "SACVEN",
+  "country": "Venezuela",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://sacven.org/wp/nosotros/preguntas-frecuentes/",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "VE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "jacap",
+  "name": "JACAP (Jamaica Association of Composers, Authors and Publishers)",
+  "country": "Jamaica",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "",
+  "join": "Writers with three or more songs commercially recorded and released.",
+  "cost": "$2,500 for writers, as shown on its page (currency not stated).",
+  "register": "A Register My Works page sits in its member menu.",
+  "claim": "A Royalty Query page sits in its member menu.",
+  "lookup": "",
+  "join_url": "https://jacapjamaica.com/how-to-apply/",
+  "source_urls": [
+   "https://jacapjamaica.com/how-to-apply/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "JM",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "cott",
+  "name": "COTT (Copyright Music Organisation of Trinidad and Tobago)",
+  "country": "Trinidad and Tobago",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "Licence fees for use of music, for songwriters, composers, lyricists and publishers.",
+  "join": "Songwriters, composers and lyricists whose own work is publicly performed, broadcast or recorded for release.",
+  "cost": "One-time fee of $150 for writers and $750 for publishers, currency not stated; no annual fee.",
+  "register": "Notification of Works form, with at least one song sent in with the application.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://cott.org.tt/become-a-member/",
+   "https://cott.org.tt/faq-for-members/",
+   "https://cott.org.tt/"
+  ],
+  "read": "own",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "TT",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "acam",
+  "name": "ACAM",
+  "country": "Costa Rica",
+  "region": "Latin America",
+  "side": "song",
+  "pays": "Royalties from radio, TV, concerts and foreign use, for composers and authors.",
+  "join": "Composers and authors of any genre who are not in another Costa Rican society of the same kind.",
+  "cost": "",
+  "register": "A works declaration to its Authors and Documentation department, using the form on its site.",
+  "claim": "Members report live shows on its form, foreign shows before the event, and can write to its governing bodies to complain.",
+  "lookup": "",
+  "join_url": "https://acam.cr/acam/afiliarse.jsp",
+  "source_urls": [
+   "https://acam.cr/acam/afiliarse.jsp",
+   "https://www.acam.cr/acam/preguntasFrecuentes.jsp"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "CR",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "aei-guatemala",
+  "name": "AEI-Guatemala",
+  "country": "Guatemala",
+  "region": "Latin America",
+  "side": "both",
+  "pays": "",
+  "join": "Authors and composers with each work already registered at Guatemala's IP office (RPI), plus ID, tax and bank papers.",
+  "cost": "Q1,000 entry fee per application",
+  "register": "A signed declaration form for each work, with the RPI certificate.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://irp.cdn-website.com/5c5e0c09/files/uploaded/Requisitos+y+Formularios+para+asociarse+%28actualizado+a+octubre+2026%29.pdf"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "GT",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "samro",
+  "name": "SAMRO",
+  "country": "South Africa",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "Performing royalties for songwriters and publishers when songs are played or performed in public.",
+  "join": "Composers, lyricists and publishers whose works are created or played in public.",
+  "cost": "R100 once for writers, R500 for publishers.",
+  "register": "Send a Notification of Works form with the member application.",
+  "claim": "Search its Unclaimed Royalties checker and its undocumented works list, then notify the work. No time limit stated.",
+  "lookup": "A separate Unclaimed Royalties site exists at unclaimedroyalties.samro.org.za; not opened.",
+  "join_url": "https://www.samro.org.za/creator",
+  "source_urls": [
+   "https://www.samro.org.za/creator"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "ZA",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "capasso",
+  "name": "CAPASSO",
+  "country": "South Africa",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.capasso.co.za/membership/",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "ZA",
+  "group": "mechanical",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mcsk",
+  "name": "MCSK (Music Copyright Society of Kenya)",
+  "country": "Kenya",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "KE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "coson",
+  "name": "COSON (Copyright Society of Nigeria)",
+  "country": "Nigeria",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "Writers, singers, publishers and labels with active works.",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.cosonng.com/music-creator/",
+  "source_urls": [
+   "https://www.cosonng.com/music-creator/"
+  ],
+  "read": "own-partial",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "NG",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "mcsn",
+  "name": "MCSN (Musical Copyright Society Nigeria)",
+  "country": "Nigeria",
+  "region": "Africa & Middle East",
+  "side": "both",
+  "pays": "Performing, mechanical and neighbouring rights money for writers, performers, publishers and labels.",
+  "join": "Writers, performers, producers, publishers and labels; businesses need 5 works by at least two authors.",
+  "cost": "Free.",
+  "register": "Submit each work with the recording, proof of release and a split sheet that makes 100%.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.mcsnnigeria.org/music-creators/membership/join/",
+  "source_urls": [
+   "https://www.mcsnnigeria.org/music-creators/membership/join/"
+  ],
+  "read": "own",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "NG",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "ghamro",
+  "name": "GHAMRO (Ghana Music Rights Organisation)",
+  "country": "Ghana",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "Music creators who meet its requirements (not listed on the page).",
+  "cost": "GHS 500 when applying.",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://ghamroonline.org/joining/",
+  "source_urls": [
+   "https://ghamroonline.org/joining/"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "GH",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bmdav",
+  "name": "BMDAV (Bureau Marocain du Droit d'Auteur et des Droits Voisins)",
+  "country": "Morocco",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "A musical work declaration form is listed on its site; not opened.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://www.bmdav.ma/info/documents-a-telecharger-documents-_-droit-dauteur",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "MA",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bbda",
+  "name": "BBDA (Bureau Burkinabe du Droit d'Auteur)",
+  "country": "Burkina Faso",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "An online page for declaring musical works exists on its site; not opened.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://bbda.bf/admission-auteurs/",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "BF",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sodav",
+  "name": "SODAV",
+  "country": "Senegal",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "http://www.lasodav.sn/web/devenir-membre",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "SN",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "acum",
+  "name": "ACUM",
+  "country": "Israel",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "Lyricists, composers and arrangers with a used work in the last 3 years, for example 1,000 streams or licensed radio play.",
+  "cost": "400 shekels once, asked only after approval.",
+  "register": "Online application with one qualifying work; more songs in the members area.",
+  "claim": "",
+  "lookup": "",
+  "join_url": "https://acum.org.il/en/creators/join",
+  "source_urls": [
+   "https://acum.org.il/en/creators/join"
+  ],
+  "read": "own-partial",
+  "status": "open",
+  "read_on": "2026-12-29",
+  "iso": "IL",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "emra",
+  "name": "EMRA (Emirates Music Rights Association)",
+  "country": "United Arab Emirates",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "AE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "music-nation",
+  "name": "Music Nation",
+  "country": "United Arab Emirates",
+  "region": "Africa & Middle East",
+  "side": "both",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "AE",
+  "group": "everything",
+  "who": [
+   "writer",
+   "performer",
+   "owner"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "esmaa",
+  "name": "ESMAA",
+  "country": "United Arab Emirates",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [],
+  "read": "search-only",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "AE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "sonacam",
+  "name": "SONACAM",
+  "country": "Cameroon",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "CM",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "burida",
+  "name": "BURIDA",
+  "country": "Ivory Coast",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "CI",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bubedra",
+  "name": "BUBEDRA",
+  "country": "Benin",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "BJ",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bumda",
+  "name": "BUMDA",
+  "country": "Mali",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "ML",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bnda",
+  "name": "BNDA",
+  "country": "Niger",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "NE",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bgda",
+  "name": "BGDA",
+  "country": "Guinea",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "GN",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "butodra",
+  "name": "BUTODRA",
+  "country": "Togo",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "TG",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bcda",
+  "name": "BCDA",
+  "country": "Congo",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "CG",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bugada",
+  "name": "BUGADA",
+  "country": "Gabon",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "GA",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "butdra",
+  "name": "BUTDRA",
+  "country": "Chad",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "TD",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ },
+ {
+  "id": "bucada",
+  "name": "BUCADA",
+  "country": "Central African Republic",
+  "region": "Africa & Middle East",
+  "side": "song",
+  "pays": "",
+  "join": "",
+  "cost": "",
+  "register": "",
+  "claim": "",
+  "lookup": "",
+  "join_url": "",
+  "source_urls": [
+   "https://oapi.int/en/literary-and-artistic-property/collective-management-organizations-for-copyright-and-related-rights/"
+  ],
+  "read": "listed",
+  "status": "check",
+  "read_on": "2026-12-29",
+  "iso": "CF",
+  "group": "society",
+  "who": [
+   "writer"
+  ],
+  "residents_only": []
+ }
+]

@@ -14,15 +14,23 @@
   const blank = () => ({ answers: {}, me: { first: "", last: "", stage: "", label: "", publisher: "", ipi: "", publisherIpi: "" }, songs: [] });
   const shareOf = value => Math.round((Number(value) || 0) * 100) / 100;
   // The questions still to ask, in order. A question only comes when an earlier answer makes it matter.
-  function questions(answers) {
-    const list = ["wrote", "role", "us"];
+  // An older sheet said only whether they live in the US (spec 98: "Where do you live?" now). "Yes" becomes US; "no" asks again.
+  const normal = (answers = {}) => !answers.country && answers.us === "yes" ? { ...answers, country: "US" } : answers;
+  const inUS = answers => normal(answers).country === "US";
+  function questions(raw) {
+    const answers = normal(raw), list = ["wrote", "role", "country"];
+    if (answers.role === "performer" || answers.role === "both") list.push("part");
+    if (answers.role && answers.role !== "none") list.push("recorded");
     if (answers.wrote === "yes") { list.push("pro", "admin"); if (answers.admin === "no") list.push("way"); }
     return list;
   }
-  const ready = answers => questions(answers).every(name => answers[name]);
+  // ready: every question answered (Services). The sign-ups list needs only the first ones, so an older sheet keeps its list.
+  const ready = raw => { const answers = normal(raw); return questions(answers).every(name => answers[name]); };
+  const readyForPlan = raw => { const answers = normal(raw); return questions(answers).filter(name => name !== "part" && name !== "recorded").every(name => answers[name] || (name === "country" && answers.us === "no")); }; // "not in the US" still has its list while "Where do you live?" is asked again
   // Every organisation once: "do", "have", "maybe" or "skip", and why.
-  function plan(answers) {
-    if (!ready(answers)) return [];
+  function plan(raw) {
+    const answers = { ...normal(raw), us: inUS(raw) ? "yes" : "no" };
+    if (!readyForPlan(answers)) return [];
     const rows = [], add = (org, state, why) => rows.push({ org, state, why }), wrote = answers.wrote === "yes", alone = answers.admin === "no", self = answers.way === "self";
     if (!wrote) add("pro", "skip", "This one is for songwriters.");
     else if (answers.pro !== "none") add(answers.pro === "other" ? "pro" : answers.pro, "have", "You're with a society already. Register every new song there.");
@@ -109,6 +117,81 @@
     }
     return { files: files.filter(rows => rows.length).map(rows => rows.join("\n")), left };
   }
-  const api = { ORGS, blank, questions, ready, plan, problems, mineOf, shareOf, writerName, details, yours: org => YOURS[org], songRows, needsWriters, template, bulk, same, ROLE };
+
+  // ---- Spec 98 step 1: which of the royalty services fit this artist, and why ----
+  // services: the list from assets/royalty-services.js. Each row: { id, state, why, part }.
+  //   state: joined, fits, invite, maybe, check, notnow.  part: song, recording, check, abroad, notnow.
+  // Never a closed or not-yet service. Never picks between ASCAP and BMI. A writer is in one performing society at a time.
+  const ADMINS = ["songtrust", "hfa", "tunecore-publishing", "distrokid-publishing", "symphonic-publishing"];
+  const PPL = "ppl-uk";
+  function fits(raw, services) {
+    const answers = normal(raw), rows = [], seen = new Set(), country = answers.country || "", recorded = answers.recorded || "";
+    const writer = answers.wrote === "yes", performer = answers.role === "performer" || answers.role === "both", owner = answers.role === "owner" || answers.role === "both";
+    const session = performer && (answers.part === "session" || answers.part === "both"), act = performer && answers.part !== "session";
+    const joined = new Set(Array.isArray(answers.joined) ? answers.joined : []), society = answers.society && answers.society !== "none" ? answers.society : answers.pro === "ascap" || answers.pro === "bmi" ? answers.pro : "";
+    const hasSociety = Boolean(society) || answers.pro === "other", alone = answers.admin === "no", self = answers.way === "self";
+    const usable = service => service.status !== "closed" && service.status !== "notyet";
+    const byId = new Map(services.map(service => [service.id, service]));
+    const add = (service, state, why, part) => { if (!service || seen.has(service.id) || !usable(service)) return; seen.add(service.id); rows.push({ id: service.id, state: joined.has(service.id) ? "joined" : state, why, part }); };
+    const mine = service => service.iso === country && country;
+    const asA = service => (writer && service.who.includes("writer")) || (act && service.who.includes("performer")) || (owner && service.who.includes("owner")) || (session && (service.who.includes("session") || service.who.includes("performer")));
+    // A service that must have the performer or owner living there doesn't fit someone who doesn't.
+    const livesThere = (service, as) => !(service.residents_only || []).includes(as) || mine(service);
+    for (const id of joined) add(byId.get(id), "joined", "You've joined.", byId.get(id)?.side === "recording" ? "recording" : "song");
+    // Songs: the society. One at a time, so the one they're with is all they see.
+    if (writer) {
+      if (society) add(byId.get(society), "joined", "You're with this society. Register every new song there.", "song");
+      else if (!hasSociety) {
+        const homes = services.filter(service => service.group === "society" && service.who.includes("writer") && mine(service) && service.id !== "alltrack").sort((a, b) => a.name.localeCompare(b.name));
+        for (const service of homes) {
+          if (service.status === "invite") add(service, "invite", "By invitation only.", "song");
+          else if (service.status === "check") add(service, "check", "Check its own pages before you join.", "check");
+          else add(service, "fits", country === "US" ? "Pick one: ASCAP or BMI. It pays songwriters when a song is played in public." : homes.filter(other => other.status === "open").length > 1 ? "It pays songwriters when a song is played in public. Pick one of these." : "It pays songwriters when a song is played in public.", "song");
+        }
+        if (country === "US") add(byId.get("alltrack"), "maybe", "Another way in the US: it collects for songs and recordings, for a cut.", "song");
+      }
+      // The MLC: US streams and downloads of the song.
+      const mlc = byId.get("mlc");
+      if (!alone) add(mlc, "notnow", "Your publisher or administrator should register your songs there. Ask them first.", "notnow");
+      else if (country === "US") add(mlc, self || !answers.way ? "fits" : "notnow", self || !answers.way ? "It pays songwriters for US streams and downloads. Free." : "Your administrator registers your songs there. Don't claim the same songs twice.", self || !answers.way ? "song" : "notnow");
+      else add(mlc, "maybe", "Ask your society first. It may already collect this for you.", "abroad");
+      // The song side of their own country beyond the society: copies and streams, and the bodies that do both.
+      for (const service of services.filter(item => mine(item) && (item.group === "mechanical" || item.group === "everything") && item.who.includes("writer") && !ADMINS.includes(item.id))) add(service, service.status === "check" ? "check" : "fits", service.status === "check" ? "Check its own pages before you join." : "It pays for copies and streams of your songs.", service.status === "check" ? "check" : "song");
+      // Administrators collect for a cut. Never two that claim the same songs.
+      for (const id of ADMINS) {
+        const service = byId.get(id); if (!service) continue;
+        if (!alone) add(service, "notnow", "You already have a publisher or administrator. Two can't claim the same songs.", "notnow");
+        else if (answers.way === "songtrust" && id === "songtrust") add(service, "fits", "You chose Songtrust: it registers your songs around the world, The MLC included, for a fee and a cut.", "song");
+        else if (id === "hfa" && self && country === "US") add(service, "maybe", "Only if you want HFA to license your songs in the US, for a fee and a cut. The MLC pays you without it.", "notnow");
+        else add(service, "notnow", self ? "It collects for you, for a cut. Not needed while you register your songs yourself." : "Two can't claim the same songs.", "notnow");
+      }
+    }
+    // Recordings: SoundExchange for the act and the owner, wherever they live. Session players get their own funds instead.
+    if (act || owner) add(byId.get("soundexchange"), "fits", country === "US" ? "It pays performers and owners of recordings for US digital radio. Free." : "It pays performers and owners of recordings for US digital radio, and you don't have to live in the US. If a body at home collects from the US for you, ask it first.", "recording");
+    for (const service of services.filter(item => mine(item) && (item.side === "recording" || item.side === "both") && item.id !== "soundexchange" && item.group !== "administrator" && item.group !== "platform")) {
+      if (!asA(service) || (service.who.includes("session") && !session) || (!service.who.includes("session") && session && !act && !owner && !service.who.includes("performer"))) continue;
+      if (service.id === "alltrack") continue; // shown once, under the songs' societies
+      add(service, service.status === "check" ? "check" : service.status === "invite" ? "invite" : "fits", service.status === "check" ? "Check its own pages before you join." : service.status === "via" ? "You join it through another body." : service.who.includes("session") ? "It pays session players on recordings." : "It pays for plays of your recordings.", service.status === "check" ? "check" : "recording");
+    }
+    // Where else: the country the recordings were made in, and the UK's PPL, which pays owners from many countries.
+    if (performer || owner) {
+      if (recorded && recorded !== "many" && recorded !== country) for (const service of services.filter(item => item.iso === recorded && item.group === "neighbouring" && asA(item))) {
+        if (!livesThere(service, act ? "performer" : "owner")) continue;
+        add(service, service.status === "check" ? "check" : "maybe", "Your recordings were made there. One place collects for each country, so pick one.", "abroad");
+      }
+      const ppl = byId.get(PPL), linked = country === "GB" || recorded === "GB" || answers.listed === "yes";
+      if (ppl && country !== "GB") {
+        if (owner) add(ppl, "maybe", linked && act ? "It may pay you as the owner and as a performer, for plays in the UK." : "It may pay you as the owner, for plays in the UK.", "abroad");
+        else if (act && linked) add(ppl, "maybe", "It may pay you as a performer, for plays in the UK.", "abroad");
+      }
+    }
+    const order = { joined: 0, fits: 1, invite: 2, maybe: 3, check: 4, notnow: 5 };
+    return rows.sort((a, b) => order[a.state] - order[b.state]);
+  }
+  // The questions on Services: the UK's list of countries matters only for someone who plays on recordings with no UK tie.
+  const asksListed = raw => { const answers = normal(raw); return (answers.role === "performer" || answers.role === "both") && answers.part !== "session" && answers.country !== "GB" && answers.recorded !== "GB"; };
+  // Every two-letter country code, for "Where do you live?". Names come from the reader's own language (Intl).
+  const COUNTRIES = "AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GH GI GL GM GN GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VC VE VG VN VU WS XK YE ZA ZM ZW".split(" ");
+  const api = { ORGS, blank, questions, ready, plan, problems, mineOf, shareOf, writerName, details, yours: org => YOURS[org], songRows, needsWriters, template, bulk, same, ROLE, normal, inUS, fits, asksListed, COUNTRIES };
   if (typeof module === "object" && module.exports) module.exports = api; else root.danzstakRoyalties = api;
 })(typeof self === "undefined" ? this : self);
