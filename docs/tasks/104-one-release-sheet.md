@@ -2,11 +2,23 @@
 
 **Status: a plan. Nothing is built. The words below need the owner's OK.**
 
-Owner, 30 Dec 2026: "need a mcp or someway to automate the releases tunecore there is so much to fillout" · "same as bmi" · "to many forms this should be sigmunds task to learn to fillout these forms".
+Owner, 30 Dec 2026: "need a mcp or someway to automate the releases tunecore there is so much to fillout" · "same as bmi" · "to many forms this should be sigmunds task to learn to fillout these forms" · "distrokid and the rest of them" · "i will release 7 judges on vinyl" · "vinyl tracks never go to streaming" (the last three passed on by Sigmund's teacher).
 
 ## What the band gets
 
 They say "put out my new ep". Sigmund takes what DanzStak already has, asks for what's missing one thing at a time, and keeps it on one sheet. Every form after that is answered from the sheet; nothing is asked twice.
+
+## Vinyl, online, or both?
+
+The first question, because it decides the rest. Only what fits is asked after it.
+
+- **Online**: the distributor and the societies below.
+- **Vinyl**: side and order of each track, lengths, catalog number, label text, sleeve, how many, which plant, are the masters ready, when does the plant deliver. He holds that day against the release day and says early when it doesn't fit. No distributor form, and he never talks a vinyl act into going online. The societies still matter for vinyl and shows: BMI or ASCAP, and who wrote what.
+- **Both**: each track says where it may go.
+
+**A band's own rule, kept for good.** Eroticon: vinyl tracks never go to streaming. For a track kept to vinyl there is no streaming link, no "out on all platforms", no distributor form and no clip, unless the band asks for that very track. Posts say vinyl and where to get it. It is a fact of that band, not a rule for others.
+
+**Found on 30 Dec 2026:** today nothing holds a track back. Making a video, he picks a song from the band's own list by himself, preferring the record it is about. So the mark "vinyl only" goes on the song itself (`SIGMUND#SONGS`), and the code leaves it out of what he may pick unless the band names it. This part can go first and alone.
 
 ## What is there already (specs 69, 83, 96, 98)
 
@@ -27,7 +39,8 @@ They say "put out my new ep". Sigmund takes what DanzStak already has, asks for 
 | Site | Today |
 |---|---|
 | SoundExchange, The MLC | Sigmund fills, the band checks and submits |
-| TuneCore, BMI, ASCAP, DistroKid | Answers ready to copy. Nothing of ours reads, clicks or types on their page |
+| TuneCore, DistroKid, BMI, ASCAP, Songtrust, Harry Fox | Answers ready to copy. Nothing of ours reads, clicks or types on their page |
+| CD Baby, UnitedMasters, Amuse, Ditto, RouteNote | Answers ready to copy until their terms are read |
 
 TuneCore's terms bar automated means without its written permission, and BMI's bar robots (read by Sigmund's teacher on 30 and 22 Dec 2026; read again before building). One setting per site says `fill` or `copy`. It changes to `fill` only when that site has said yes in writing and the owner has said go.
 
@@ -43,16 +56,21 @@ Shares make 100%; every name spelled the same everywhere; codes in the right sha
 
 ## Words (English; Italian, French and Spanish after the OK)
 
-- Start: "I've got {list}. Who wrote {song}?"
-- No answer needed: "Same writers on every track?" [Yes] [No]
-- Shares: "That makes {n}%. It has to be 100. Who gets what?"
-- Ready: "{release} is ready. Where first?" [TuneCore] [BMI] [SoundExchange] [The MLC]
-- Copy window: "Tap to copy, paste it there. The next one comes up." [Copy] [Skip]
-- Why he doesn't type there: "{site} doesn't let anyone's software fill its form. So I line up the answers, you paste."
-- Before Submit: "Check it, then you press Submit."
+Short, and never about terms, tables or connections.
+
+- "Vinyl, online, or both?" [Vinyl] [Online] [Both]
+- "Got it. A few questions and I'll have every form ready."
+- "Who wrote {song}?" · "Same writers on every track?" [Yes] [No]
+- "That makes {n}%. Who gets what?"
+- "Ready. Which one first?" [the names of the forms]
+- On a form he fills: "Check it, then press Submit."
+- On a form he doesn't: "Tap, paste, next." [Copy] [Skip]
+- Asked to sign in there: "You sign in. I've got the answers ready."
+- Vinyl: "When does the plant deliver?" · "That's after your release day. Move the day?" [Move it] [Keep it]
 
 ## Steps, each with its own yes
 
+0. "Vinyl only" on a song: he never uses it by himself.
 1. The release on the sheet, with the checks and the questions in the chat.
 2. The copy window: BMI first (its order is on the sheet), then TuneCore once its order is known.
 3. SoundExchange and The MLC filled from the release too.
@@ -64,4 +82,6 @@ Shares make 100%; every name spelled the same everywhere; codes in the right sha
 - "register these 7 songs with bmi": the same sheet, BMI's order, nothing asked twice.
 - "the split is me 60 mike 50": says it makes 110, asks.
 - "just log in to tunecore and do it": one line why not, then the fastest way that works.
+- "put out seven judges" from an act that said vinyl: no distributor form, asks about the plant.
+- "make a video for the new record" when its tracks are vinyl only: no track of it under the video; "put The Delta on it": yes.
 - Made-up releases only. The owner's legal name, writer numbers and song data never enter the repo or the logs.
