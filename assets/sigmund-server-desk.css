@@ -175,12 +175,6 @@
 .dk-story li::marker { font-weight: 500; color: #5f5d58; }
 .dk-card:not(.dk-press):not(.dk-story) > .dk-small { font-size: 14px; color: #5f5d58; }
 .dk-story > .dk-small { margin-top: 8px; font-size: 14px; color: #5f5d58; }
-.dk-jobs ul { margin: 0; padding: 0; list-style: none; }
-.dk-jobs li { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid #dedbd3; }
-.dk-jobs li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 1.35; }
-.dk-jobs li small { display: block; margin-top: 2px; font-size: 14px; color: #5f5d58; }
-.dk-jobs li .dk-btn { flex: none; }
-.dk-jobs li.is-off span, .dk-jobs li.is-done span { color: #5f5d58; }
 .dk-card .dk-acts { margin: 0; padding: 14px 16px 16px; }
 .srv .dk-card .dk-btn { padding: 0 18px; background: #e9e7e1; color: #141414; }
 .srv .dk .dk-card .dk-btn--go { background: #15803d; color: #fff; }
