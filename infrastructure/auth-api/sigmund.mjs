@@ -47,7 +47,7 @@ import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, checkPage, clean
 import { A_DAY, WEEK_SCHEMA, checkWeek, weekSystem } from "./sigmund-week.mjs";
 import { ANSWERED, asked as askedBefore, upLines, CARE, SAID_MOST, TURN_SCHEMA, checkTurn, names as naming, talkOf, turnSystem, without } from "./sigmund-turn.mjs";
 import { freshOf, stale, withoutStale, withoutWorn, worn } from "./sigmund-imagination.mjs";
-import { LOOK_LEAST, LOOK_MOST, LOOK_SCHEMA, LOOK_TIME, lookSystem, putRight, sentences, wrongOf } from "./sigmund-second-look.mjs";
+import { LOOK_LEAST, LOOK_MOST, LOOK_SCHEMA, LOOK_TIME, WRITE_LEAST, lookSystem, lookedOver, sentences, stands, takenOut, wrongOf } from "./sigmund-second-look.mjs";
 import { GRAVE_SAY, human, onlyGrave, typedIn, withoutFeelings } from "./sigmund-grave.mjs";
 import { wordOffer, HOUSE_SUBJECTS, IDEAS_SCHEMA, POSTS_SCHEMA, calendar, checkPosts, postsSystem, promised, withoutPromised, POSTS_WANT, validZone } from "./sigmund-posts.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
@@ -795,17 +795,22 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (result) await charge(costCents(result)).catch(() => {}); return human(result?.json?.say, typed, language);
   }
   // Written, then read by code: a blank in it, the post they just turned down word for word, or not a word of what they named, and he writes once more. Still wrong is not shown (his teacher, 28 Dec 2026).
-  // Which things here did the band not say (sigmund-second-look.mjs)? Late, failed or nothing wrong: null, and the lines stay.
+  // Which things here did the band not say (sigmund-second-look.mjs)? The lines that go; null when it was late or failed.
   async function secondLook({ lines, given, kept = "", files = [], film = false, began, ai, charge }) {
     const left = Math.min(LOOK_MOST, LOOK_TIME - (clock() - began)); if (!lines.length || left < LOOK_LEAST) return null;
     const user = `<given>\n${fence(given)}\n</given>\n<lines>\n${lines.map((line, at) => `${at + 1}. ${fence(line)}`).join("\n")}\n</lines>`;
     const result = await inTime(ai.complete({ purpose: "write", system: lookSystem({ film, pictures: files.length > 0 }), user: files.length ? [...docBlocks(files), { type: "text", text: user }] : user, schema: LOOK_SCHEMA, maxTokens: 1200 }), left).catch(() => null); if (!result) return null;
-    await charge(costCents(result)).catch(() => {}); const wrong = wrongOf(result.json, lines, given, kept); return wrong.size ? wrong : null;
+    await charge(costCents(result)).catch(() => {}); return wrongOf(result.json, lines, given, kept);
   }
+  // The whole thing once more, while there is time, without the lines nobody gave him. Too late or failed: null.
+  const onceMore = (began, gone, write) => { const left = LOOK_TIME - (clock() - began); return left < WRITE_LEAST ? null : inTime(write(`\n<again>The artist never gave you this, so leave it out, and put nothing made up in its place: ${gone.map(fence).join(" / ")}</again>`), left).catch(() => null); };
   async function writePosts(ask) {
-    const began = clock(), found = await draftPosts(ask); if (ask.house || !found?.posts?.length) return found;
-    const lines = found.posts.map(post => sentences(post.text)), wrong = await secondLook({ lines: lines.flat(), given: ask.facts, kept: ask.was, files: ask.files, began, ai: ask.ai, charge: ask.charge }); if (!wrong) return found;
-    let from = 0; const posts = found.posts.map((post, at) => { const right = putRight(post.text, lines[at], from, wrong); from += lines[at].length; return right && !lentBy(right, ask.facts).length && !promised(right, ask.facts).length && (!ask.names?.length || holds(right, ask.names) || !holds(post.text, ask.names)) ? { ...post, text: right } : post; }); return { ...found, posts };
+    const began = clock(), first = await draftPosts(ask); if (ask.house || !first?.posts?.length) return first;
+    const each = found => found.posts.map(post => sentences(post.text)), note = { gone: [], all: [] };
+    const done = await lookedOver(first, { note, linesOf: found => each(found).flat(), look: lines => secondLook({ lines, given: ask.facts, kept: ask.was, files: ask.files, began, ai: ask.ai, charge: ask.charge }),
+      without: (found, wrong) => { let from = 0; const posts = found.posts.map(post => { const text = takenOut(post.text, from, wrong); from += sentences(post.text).length; return { ...post, text }; }); return posts.every(post => post.text) ? { ...found, posts } : null; },
+      holdsUp: (_, __, found, left) => left.posts.every((post, at) => stands(each(found)[at], each(left)[at], ask.typed) && (!ask.names?.length || holds(post.text, ask.names) || !holds(found.posts[at].text, ask.names))),
+      write: async gone => { const found = await onceMore(began, gone, more => draftPosts({ ...ask, words: ask.words + more })); return found?.posts?.length ? found : null; } }); ask.note?.(note.all); return done;
   }
   async function draftPosts({ words, facts, names = [], was = "", moment, zone, files = [], system, ai, charge, imagine = false, had = [], said = "", kit = "", typed = "", language = "en", house = false }) {
     if (!house && onlyGrave(typed)) return { say: await condole(typed, language, ai, charge), voice: "", posts: [] };
@@ -856,16 +861,18 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
 
   // The story of a video, for the band and for his teacher's test alike.
-  async function writeStory({ ask, want, seconds, kit, told, talk, said, lately = [], now = null, language, imagine, ai, charge }) {
+  async function writeStory({ ask, want, seconds, kit, told, talk, said, lately = [], now = null, language, imagine, ai, charge, note }) {
     const names = (list, most) => (Array.isArray(list) ? list : []).slice(0, most).map(String);
     // What he may say about DanzStak and himself is what Help says, in their language.
     const all = SIGMUND_HELP[helpLanguage(language)] || SIGMUND_HELP.en, last = (Array.isArray(ask.talk) ? ask.talk : []).filter(line => line?.me === true).map(line => String(line.text || "")).filter(line => line !== want).at(-1) || "", house = aboutHouse(want) || want.length < 30 && /\d/.test(want) && aboutHouse(last), about = [...["start-what", "booking-how", ...LOGOS.map(name => PRODUCTS[name].help)].map(id => all.find(item => item.id === id)), ...searchHelp(language, `${want} Sigmund`, 5)].filter((item, i, list) => item && list.indexOf(item) === i).map(item => `${item.q} ${item.a}`).join("\n");
     const kinds = kindsFor(lately, now), pictures = names(ask.pictures, 60), songs = songsFor(names(ask.songs, 60), lately), song = names(ask.songs, 60).includes(ask.song) ? String(ask.song) : "", facts = [kit, told, said, want, about, (now || []).join("\n")].join("\n"), shape = { seconds, kinds, photos: ask.photos === true, house, had: lately[0]?.logos || [], imagine }, started = clock();
     const user = `<epk>\n${fence(kit) || "(none)"}\n</epk>\n<told>\n${fence(told) || "(nothing)"}\n</told>\n<danzstak>\n${fence(about)}\n</danzstak>\n<said>\n${fence(said) || "(nothing yet)"}\n</said>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<pictures>\n${pictures.map(fence).join("\n") || "(none)"}\n</pictures>\n<songs>\n${(song ? [song] : songs).map(fence).join("\n") || "(none)"}\n</songs>\n<before>\n${fence(beforeOf(lately)) || "(nothing yet)"}\n</before>\n<now>\n${now ? fence(now.join("\n")) : "(none yet)"}\n</now>\n<ask>\n${fence(want)}${ask.again === true ? "\n(They found the last one too much like the ones before it: make a clearly different one.)" : ""}\n</ask>`;
-    let found = null; for (const again of [false, true]) { const asked = ai.complete({ purpose: "write", system: storySystem({ language, ...shape }), user: again ? `${user}\n<again>Your last try had a line that was too long, a number nobody gave you, a promise, a stock phrase, a [blank], or too few scenes, it came from the most obvious idea, or it opened or ended like one you made before. Use only what stands here.</again>` : user, schema: storySchema(kinds), maxTokens: 2600 }), result = again ? await inTime(asked, Math.max(1000, 22000 - (clock() - started))).catch(error => { if (found) return null; throw error; }) : await asked; if (!result) break; await charge(costCents(result)).catch(() => {}); const one = checkStory(result.json, { ...shape, facts, pictures, songs: song ? [song] : songs, quiet: ask.quiet === true }); found = one || found; if (one && (now || thoughtOf(result.json) && !seenBefore(one, lately, `${kit}\n${told}\n${said}\n${want}`))) break; }
+    const drafted = async more => { let found = null; for (const again of [false, true]) { const asked = ai.complete({ purpose: "write", system: storySystem({ language, ...shape }), user: again ? `${user}${more}\n<again>Your last try had a line that was too long, a number nobody gave you, a promise, a stock phrase, a [blank], or too few scenes, it came from the most obvious idea, or it opened or ended like one you made before. Use only what stands here.</again>` : `${user}${more}`, schema: storySchema(kinds), maxTokens: 2600 }), result = again ? await inTime(asked, Math.max(1000, 22000 - (clock() - started))).catch(error => { if (found) return null; throw error; }) : await asked; if (!result) break; await charge(costCents(result)).catch(() => {}); const one = checkStory(result.json, { ...shape, facts, pictures, songs: song ? [song] : songs, quiet: ask.quiet === true }); found = one || found; if (one && (now || thoughtOf(result.json) && !seenBefore(one, lately, `${kit}\n${told}\n${said}\n${want}`))) break; } return found; };
+    let found = await drafted("");
     if (found && !found.house) {
-      const lines = found.scenes.map(scene => scene.words), wrong = await secondLook({ lines, given: [kit, told, said, want].join("\n"), kept: (now || []).join("\n"), film: true, began: started, ai, charge });
-      if (wrong) { const least = countFor(seconds).least; let room = lines.length - least; const scenes = found.scenes.map((scene, at) => !wrong.has(at) ? scene : wrong.get(at) ? { ...scene, words: wrong.get(at) } : room-- > 0 ? null : scene).filter(Boolean); found = checkStory({ ...found, about: "act", scenes }, { ...shape, facts, pictures, songs: song ? [song] : songs, quiet: ask.quiet === true }) || found; }
+      const over = { gone: [], all: [] }; found = await lookedOver(found, { note: over, linesOf: one => one.scenes.map(scene => scene.words), look: lines => secondLook({ lines, given: [kit, told, said, want].join("\n"), kept: (now || []).join("\n"), film: true, began: started, ai, charge }),
+        without: (one, wrong) => checkStory({ ...one, about: "act", scenes: one.scenes.filter((_, at) => !wrong.has(at)) }, { ...shape, facts, pictures, songs: song ? [song] : songs, quiet: ask.quiet === true }),
+        holdsUp: (before, after) => stands(before, after, want, true), write: gone => onceMore(started, gone, drafted) }); note?.(over.all);
     }
     return found && { ...found, scenes: found.scenes.map(scene => ({ ...scene, words: spokenDates(scene.words, language) })), song: song || found.song };
   }
@@ -1387,8 +1394,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   handler.answer = answer;
   // The words of a post for his talk test: the same writer, with nobody's account.
-  handler.post = async ({ want, talk: lines, kit, told = "", about = [], was = "", zone, had = [], imagine = false, brain = null }, charge) => { const { talk, said } = talkOf(lines), moment = clock(), words = `<when>\n${calendar(moment, zone)}\n</when>\n<page-now>\n(nothing yet)\n</page-now>\n<epk>\n${fence(kit)}\n</epk>${told ? `\n<told>\n${fence(told)}\n</told>` : ""}${talk ? `\n<talk>\n${fence(talk)}\n</talk>` : ""}\n<ask>\n${fence(want)}\n</ask>`; return writePosts({ words, facts: `${kit}\n${told}\n${said}\n${want}`, names: about, was, moment, zone, system: postsSystem("en", false, 0, false, true, { talk: Boolean(talk), told: Boolean(told), imagine }), ai: brain || await resolve(llm), charge, imagine, had, said: `${said}\n${want}`, kit, typed: typedIn(want) }); };
-  handler.story = async ({ want, talk: lines, seconds = 30, kit, told = "", lately = [], imagine = false, brain = null }, charge) => writeStory({ ask: { talk: lines }, want, seconds, kit, told, ...talkOf(lines), lately, language: "en", imagine, ai: brain || await resolve(llm), charge });
+  handler.post = async ({ want, talk: lines, kit, told = "", about = [], was = "", zone, had = [], imagine = false, brain = null, note }, charge) => { const { talk, said } = talkOf(lines), moment = clock(), words = `<when>\n${calendar(moment, zone)}\n</when>\n<page-now>\n(nothing yet)\n</page-now>\n<epk>\n${fence(kit)}\n</epk>${told ? `\n<told>\n${fence(told)}\n</told>` : ""}${talk ? `\n<talk>\n${fence(talk)}\n</talk>` : ""}\n<ask>\n${fence(want)}\n</ask>`; return writePosts({ words, facts: `${kit}\n${told}\n${said}\n${want}`, names: about, was, moment, zone, system: postsSystem("en", false, 0, false, true, { talk: Boolean(talk), told: Boolean(told), imagine }), ai: brain || await resolve(llm), charge, imagine, had, said: `${said}\n${want}`, kit, typed: typedIn(want), note }); };
+  handler.story = async ({ want, talk: lines, seconds = 30, kit, told = "", lately = [], imagine = false, brain = null, note }, charge) => writeStory({ ask: { talk: lines }, want, seconds, kit, told, ...talkOf(lines), lately, language: "en", imagine, ai: brain || await resolve(llm), charge, note });
   handler.turn = async (ask, charge) => { const said = hideSecrets(String(ask.said || "").trim()); return soundsInDanger(said) ? { ...CARE } : readTurn(ask, said, "en", await resolve(llm), charge); }; // his turn test only
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
   handler.draft = draft;
