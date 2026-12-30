@@ -20,8 +20,8 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
 const output = path.resolve("docs/screenshots/dashboard");
 const ME = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222";
 const LABELS = {
-  en: { title: "Control Panel", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, press: `Press release · ${"DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"}`, pressLine: "Dec 12 · 622 outlets · 0 Yes · 0 published", pressCheck: /^Wave 2, 3: first check Dec 15 · second check Dec 19$/, none: "No campaigns yet. Send your first pitch →", add: "Add to your CP" },
-  it: { title: "Pannello di controllo", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, press: "Comunicato stampa · DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands", pressLine: "12 dic · 622 testate · 0 sì · 0 pubblicati", pressCheck: /^Ondata 2, 3: primo controllo 15 dic · secondo controllo 19 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →", add: "Aggiungi al tuo CP" }
+  en: { title: "Control Panel", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", connect: "Connect Sigmund", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, press: `Press release · ${"DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"}`, pressLine: "Dec 12 · 622 outlets · 0 Yes · 0 published", pressCheck: /^Wave 2, 3: first check Dec 15 · second check Dec 19$/, none: "No campaigns yet. Send your first pitch →", add: "Add to your CP" },
+  it: { title: "Pannello di controllo", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", connect: "Collega Sigmund", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, press: "Comunicato stampa · DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands", pressLine: "12 dic · 622 testate · 0 sì · 0 pubblicati", pressCheck: /^Ondata 2, 3: primo controllo 15 dic · secondo controllo 19 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →", add: "Aggiungi al tuo CP" }
 };
 // The launch went out two ways (owner 12 Dec: "danzstak did run a press release"): wave 1 held as the Signal send, waves
 // 2-4 FOR IMMEDIATE RELEASE as a press release. Waves checked on the same days share a line; a wave whose checks have
@@ -74,6 +74,7 @@ const savedLine = (page, words) => page.waitForFunction(text => document.querySe
       await page.route("https://api.danzstak.com/**", route => {
         const url = new URL(route.request().url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true" };
         const reply = body => route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
+        if (url.searchParams.get("connects")) return reply({});
         if (url.pathname === "/me/dashboard") { const days = Number(url.searchParams.get("days")); asked.push(days); return reply(DASH(days)); }
         if (url.pathname === "/profiles") return reply({ profile: { memberId: ME, name: "Ana Rossi", handle: "anarossi", isOwner: true, cloudProfile: true } });
         if (url.pathname === "/me/campaigns") return reply(CAMPAIGNS);
@@ -94,7 +95,7 @@ const savedLine = (page, words) => page.waitForFunction(text => document.querySe
       }));
       assert.equal(seen.title, L.title, `${who}: title`);
       assert.equal(seen.name, "Ana Rossi", `${who}: your name`);
-      assert.deepEqual(seen.sections, [L.campaigns, L.presence, L.manage, L.add], `${who}: campaigns first for someone who has them; stories, EPKs and newsletters wait under Add to your CP when there are none`);
+      assert.deepEqual(seen.sections, [L.connect, L.campaigns, L.presence, L.manage, L.add], `${who}: campaigns first for someone who has them; stories, EPKs and newsletters wait under Add to your CP when there are none`);
       // Your campaigns: the Signal send with the checks still to come (a wave whose checks have passed says nothing more),
       // then booking pitches with the credits left.
       const rows = await page.evaluate(() => [...document.querySelectorAll(".dash__campaign")].map(node => [node.dataset.campaign, node.getAttribute("href"), [...node.querySelectorAll(".dash__row-label, .dash__row-sub")].map(line => line.textContent)]));
@@ -135,6 +136,44 @@ const savedLine = (page, words) => page.waitForFunction(text => document.querySe
       await centreTap(page, page.locator('.dash__row[href="newsletters.html"]'), `${who} Newsletters row`, touch);
       await page.waitForURL(/newsletters\.html$/, { timeout: 10000 });
       assert.deepEqual(errors, [], `${who}: no page errors`);
+      await context.close();
+    }
+
+    // Connect Sigmund: what is connected, what he found on the member's own pages, the list to pick from, a place of their own; saved on the account, and said when it isn't.
+    for (const lang of ["en", "it", "fr", "es"]) for (const width of lang === "en" ? [320, 360, 390, 430, 1280] : [320]) {
+      const touch = width < 900, who = `connect ${lang} ${width}px`, { CONNECTS } = await import("../infrastructure/auth-api/sigmund-connects.mjs");
+      const context = await browser.newContext({ viewport: { width, height: 844 }, locale: lang === "en" ? "en-US" : `${lang}-${lang.toUpperCase()}`, colorScheme: width === 360 ? "dark" : "light", hasTouch: touch, isMobile: touch, serviceWorkers: "block", reducedMotion: "reduce" });
+      const page = await context.newPage(), posted = [], errors = []; let down = false, mine = ["tunecore"]; page.on("pageerror", error => errors.push(error.message)); await serve(page);
+      await page.route("https://api.danzstak.com/**", route => {
+        const url = new URL(route.request().url()), post = route.request().method() === "POST" ? JSON.parse(route.request().postData() || "{}") : null, reply = (body, status = 200) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": base, "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
+        if (url.pathname === "/me/dashboard" && post) { if (down) return reply({}, 500); posted.push(post); mine = post.connects.map(id => id.replace(/\s+/g, " ")); return reply({ connects: mine }); }
+        if (url.pathname === "/me/dashboard") return reply(url.searchParams.get("connects") ? { connects: { list: CONNECTS, mine, found: ["spotify", "bandcamp"] } } : DASH(30));
+        if (url.pathname === "/sigmund/chat") return reply({ available: true, owner: true, page: { name: "Eroticon", addInstagram: "ask" } });
+        return reply(url.pathname === "/ops/me" ? { server: true } : {});
+      });
+      // The page shows a pick before its save has gone out, so the saves are waited for, not read at once.
+      const kept = async (want, what) => { for (let tries = 0; tries < 100 && JSON.stringify(posted.at(-1)?.connects) !== JSON.stringify(want); tries += 1) await new Promise(done => setTimeout(done, 50)); assert.deepEqual(posted.at(-1), { connects: want }, `${who}: ${what}`); };
+      await page.goto(`${base}/dashboard.html`, { waitUntil: "domcontentloaded" });
+      await page.locator('#dashSigmund [data-item="laptop"]').waitFor({ timeout: 15000 });
+      const items = () => page.evaluate(() => [...document.querySelectorAll("#dashSigmund .dash__row")].map(node => node.dataset.item));
+      assert.deepEqual(await items(), ["page", "instagram", "laptop", "browser", "claude", "pick"], who);
+      if (lang === "en") assert.match(await page.locator('#dashSigmund [data-item="page"]').textContent(), /Connected: Eroticon/, who);
+      assert.match(await page.locator('#dashSigmund [data-item="pick"]').getAttribute("href"), /^feed\.html#ask-sigmund=.*TuneCore/, `${who}: a pick opens him with the question`);
+      await centreTap(page, page.locator('[data-found="spotify"]'), `${who} found`, touch); await page.waitForFunction(() => !document.querySelector('[data-found="spotify"]'));
+      await kept(["tunecore", "spotify"], "one tap adds what he found");
+      await centreTap(page, page.locator("#dashUses"), `${who} open the list`, touch); await page.locator("#dashOwn").waitFor();
+      const big = await page.evaluate(() => ({ low: [...document.querySelectorAll("#dashSigmund button, #dashSigmund select, #dashSigmund input, #dashSigmund a")].filter(node => node.offsetHeight < 44).map(node => node.textContent || node.id), over: document.documentElement.scrollWidth - innerWidth, icons: [...document.querySelectorAll("#dashSigmund use")].map(node => (node.getAttribute("href") || "").split("#")[1]) }));
+      assert.deepEqual(big.low, [], `${who}: 44px`); assert.ok(big.over <= 0, `${who}: no sideways scroll (${big.over}px)`);
+      const sprite = fs.readFileSync("assets/icons.svg", "utf8"); for (const id of big.icons) assert.ok(sprite.includes(`id="${id}"`), `${who}: icon ${id}`);
+      if ([390, 1280].includes(width) || lang !== "en") await page.locator("#dashSigmund").screenshot({ path: path.join(output, `connect-${lang}-${width}.png`) });
+      await centreTap(page, page.locator("#dashUse-tiktok"), `${who} TikTok`, touch); await page.waitForFunction(() => document.querySelector("#dashUse-tiktok")?.getAttribute("aria-pressed") === "true");
+      await page.locator("#dashCountry").selectOption("IT"); assert.equal(await page.locator('[id="dashUse-royalty:siae"]').count(), 1, `${who}: the societies of the country picked`);
+      await page.locator("#dashOwn").fill("My Shop"); await page.locator("#dashOwn").press("Enter"); await page.waitForFunction(() => document.querySelectorAll('#dashSigmund [data-item="pick"]').length === 4);
+      await kept(["tunecore", "spotify", "tiktok", "own:My Shop"], "a place of their own");
+      down = true; await centreTap(page, page.locator("#dashUse-discord"), `${who} save fails`, touch); await page.waitForFunction(() => document.querySelector("#dashStatus").textContent.length > 0 && document.querySelector("#dashUse-discord").getAttribute("aria-pressed") === "false");
+      if (lang === "en") { await savedLine(page, "Couldn't save. Try again."); assert.equal(await page.locator("#dashStatus").textContent(), "Couldn't save. Try again.", who); }
+      down = false; await centreTap(page, page.locator("#dashSigmund .dash__pick button").first(), `${who} take off`, touch); await page.waitForFunction(() => document.querySelectorAll('#dashSigmund [data-item="pick"]').length === 3);
+      await kept(["spotify", "tiktok", "own:My Shop"], "taken off"); assert.deepEqual(errors, [], who);
       await context.close();
     }
 
