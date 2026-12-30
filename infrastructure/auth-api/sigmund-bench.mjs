@@ -4,11 +4,12 @@
 // Every rule of the week stays where it is: a photo first, one Yes for one post, Stop, the right Page. This only passes it on for the laptop's own band.
 import { PAGES } from "./sigmund-opens.mjs";
 import { cleanFilm } from "./sigmund-film.mjs";
+import { cleanTell, findWho } from "./sigmund-tell.mjs";
 import { cleanStory, STORY_LONGEST, STORY_SHORTEST } from "./sigmund-story.mjs";
 import { POST_MOST, isPicture, isSong, songsOf, titleOf } from "./sigmund-files.mjs";
 import { cleanPress, missingOf, pageOf, storyOf } from "./sigmund-press.mjs";
 import { HIDDEN, hideSecrets } from "./sigmund-safety.mjs";
-export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip", "opened", "off", "press-save", "press-state", "press-signal", "film-state", "board", "song", "story"]);
+export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip", "opened", "off", "press-save", "press-state", "press-signal", "film-state", "board", "song", "story", "tell-send"]);
 export const LOOKS = Object.freeze(["show", "page", "picture", "due", "flyer-show", "clip", "opened", "press-state", "film-state", "board"]); // may be asked while he is stopped or closed
 export const DOES = Object.freeze({ write: "wrote", yes: "posted", back: "took_back", put: "posted", drawn: "flyer", "press-signal": "signal", off: "took_back" }), PHOTO_MOST = 3 * 1024 * 1024;
 const GIVEN = ["id", "text", "at", "facts", "credit", "file", "keep", "wordsOnly", "change", "said", "who", "point", "zone"];
@@ -29,7 +30,9 @@ export const wantOf = ({ said, clip = null, file = "", now = "" }) => ["One post
 // The lines of the story on the table, for the one who reads what they type.
 const storyOn = story => story && Array.isArray(story.scenes) ? `${story.scenes.map((one, i) => `${i + 1}. ${String(one?.words || "").slice(0, 80)}`).join(" ")} (${Number(story.seconds) || 0} seconds)`.slice(0, 900) : "";
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
-export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, film = null, shows = async () => [], signal = null, home = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
+// A message to one person, as the page hands it back: whom, the words, and whether it went out already.
+const cleanHad = raw => { const id = String(raw?.who?.id || ""), text = cleanTell(raw?.text).slice(0, 1000); return /^[a-f0-9]{20}$/.test(id) && text ? { who: { id, name: String(raw.who.name || "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 80) }, text, out: raw.out === true } : null; };
+export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, film = null, shows = async () => [], signal = null, home = null, tells = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
   // A video to make or change on the laptop. What is missing comes back as one thing to say; a song waits until they said once that it is their own (part 3e).
   async function reel(userId, want) {
@@ -45,7 +48,17 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     const { status, data } = read(await chat({ ...ask({ story: { want: said, talk, seconds: long, now: now || null, again: want.again, photos: want.photos, quiet: want.quiet, song: want.wanted, songs: want.quiet ? [] : songsOf(inside), pictures: want.photos && want.names.length ? want.names : pictures, lately } }), fromDesk: true })); if (status !== 200) return { status, data };
     const { say, ...story } = data.story; return { status: 200, data: { answer: say, story: { ...story, seconds: long, shape: want.shape || now?.shape || "9:16", from: want.from, want: said.slice(0, 300) } } };
   }
-  return async function work(userId, body, here = false) { // here: signed in on DanzStak itself, not a laptop's key
+  // A message to one person. A plain order goes out at once (owner, 29 Dec 2026: "my order is the yes"). It waits on the table when they only wondered, when two people fit, when a name is
+  // only near, and when it brings bad news or something in it would be made up. → null: he answers in words instead.
+  async function tell(userId, them, turn, { said, had, talk, zone, order, ask }) {
+    const { name, step, place } = turn, on = data => ({ status: 200, data: { next: "tell", answer: "", ...data } }); if (step === "many") return on({ say: "many" }); if (step === "answered") return on({ came: await tells.answered(userId, them, name || had?.who.name || "") });
+    const same = Boolean(had) && (!name || findWho(name, [had.who]).sure.length > 0), who = name || (same ? had.who.name : ""); if (!who && !place) return on({ who: true });
+    const [made, people] = await Promise.all([chat({ ...ask({ tell: { want: said, name: who, now: same && !had.out ? had.text : "", talk } }), fromDesk: true }).then(read), place ? [] : tells.people(them)]); if (made.status !== 200) return made; const { text, hold } = made.data; if (hold === "harm" || !text) return null;
+    if (place) return on({ cant: place, text }); if (!people) return { status: 502, data: {} }; const kept = same && people.find(one => one.id === had.who.id), { sure, near } = kept ? { sure: [kept], near: [] } : findWho(who, people), go = step === "order" && !hold;
+    if (sure.length !== 1) { const some = (sure.length ? sure : near).slice(0, 6).map(tells.shown); return on(some.length ? { pick: some, text, go } : { none: who }); }
+    if (!go) return on({ draft: { who: tells.shown(sure[0]), text } }); return on(await tells.send(userId, them, { id: sure[0].id, text, order, zone, among: people }));
+  }
+  return async function work(userId, body, here = false, them = null) { // here: signed in on DanzStak itself, not a laptop's key
     const language = String(body.language || "en").slice(0, 2), ask = data => ({ ...as(userId), body: JSON.stringify({ ...data, language }) });
     if (WEEK_WORK.includes(body.do)) { const given = Object.fromEntries(GIVEN.filter(key => body[key] !== undefined).map(key => [key, body[key]])); return read(await facebook(ask({ facebook: { ...given, action: "week", do: body.do === "picture" ? "photo" : body.do } }))); }
     if (body.do === "page") { const { status, data } = read(await facebook(ask({ facebook: { action: "status" } }))); return { status, data: { available: data.available === true, page: data.page ? { name: String(data.page.name || ""), week: data.page.week === true, ...(data.page.instagram ? { instagram: true } : {}), ...(data.page.check ? { check: data.page.check } : {}) } : null } }; }
@@ -63,6 +76,8 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       return { status: 200, data: { coming: status === 200 && Array.isArray(data.coming) ? data.coming.filter(one => Date.parse(one.at) > clock()).slice(0, 20).map(({ at, text }) => ({ at, text: String(text || "").replace(/\s+/g, " ").trim().slice(0, 90) })) : null, shows: (next || []).filter(show => show.state === "Confirmed" && show.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5).map(show => ({ date: String(show.date).slice(0, 10), place: [show.venue, show.town].map(part => String(part || "").trim()).filter(Boolean).join(", ").slice(0, 120) })), making: making === true } };
     }
     // "Yes, it's ours" under his pick: the same video again, looked at anew against what lies there.
+    // They tapped Send it, or the person: that is the order, and nothing is read or written again. Phone only, with their own sign-in.
+    if (body.do === "tell-send") return !here || !tells || !them ? { status: 403, data: { code: "THERE" } } : { status: 200, data: { next: "tell", ...await tells.send(userId, them, { id: String(body.id || ""), text: hideSecrets(String(body.text || "")), order: body.order, zone: body.zone }) } };
     if (body.do === "song") {
       if (!here) return { status: 403, data: { code: "THERE" } }; const wish = body.film && typeof body.film === "object" ? body.film : {}; if (wish.scenes) return work(userId, { ...body, do: "story", story: wish, ours: true }, here); const there = (shelf ? await shelf.inside(userId).catch(() => null) : null)?.map(one => one.name) || [], want = cleanFilm({ ...wish, files: wish.names, ours: true }, there);
       return want ? { status: 200, data: { next: "film", ...await reel(userId, want) } } : { status: 200, data: { next: "film", nosong: true } };
@@ -77,14 +92,16 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     // One door for what they type (sigmund-turn.mjs): he reads it, then the job that was already there does it. A post comes back to be looked at; only put, after their Yes, sends it. Phone only.
     if (body.do === "turn") {
       if (!here) return { status: 403, data: { code: "THERE" } }; const said = hideSecrets(body.said), secret = HIDDEN.test(said) ? { secret: true } : {}, long = body.long && typeof body.long === "object" ? body.long : null, file = String(body.file || ""), post = body.post && typeof body.post === "object" ? body.post : null, now = String(post?.text || "").slice(0, 1500);
-      const { data: state } = read(await facebook(ask({ facebook: { action: "status" } }))), page = state.page && !state.page.check ? String(state.page.name || "") : "", up = home ? await home.lately(userId).catch(() => []) : [];
+      const told = cleanHad(body.tell), { data: state } = read(await facebook(ask({ facebook: { action: "status" } }))), page = state.page && !state.page.check ? String(state.page.name || "") : "", up = home ? await home.lately(userId).catch(() => []) : [];
       const inside = !file && shelf ? await shelf.inside(userId).catch(() => null) : null, folder = inside?.filter(one => !isSong(one.name)).slice(0, 60).map(one => one.name) || null, songs = songsOf(inside), talk = (Array.isArray(body.talk) ? body.talk : []).slice(-12);
       // They tapped a length under his question: what they asked for is known, so nothing is read again.
       if (long && here && String(long.said || "").trim()) { const want = cleanFilm({ ...long.film, files: long.film?.names, song: long.film?.wanted, story: true, seconds: Number(long.seconds) || 0 }, (inside || []).map(one => one.name)); if (want?.seconds) { const out = await tale(userId, want, { said: hideSecrets(String(long.said).slice(0, 1500)), talk, now: null, inside, ask }); return { status: out.status, data: out.status === 200 ? { next: "film", answer: "", ...out.data } : out.data }; } }
-      const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), press: String(body.press?.headline || "").slice(0, 200), sent: String(body.sent?.text || "").slice(0, 300), clip: String(post?.clip?.name || "").slice(0, 200), picture: Boolean(file), folder, songs, story: storyOn(body.story), instagram: Boolean(state.page?.instagram), up, talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
+      const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), press: String(body.press?.headline || "").slice(0, 200), sent: String(body.sent?.text || "").slice(0, 300), clip: String(post?.clip?.name || "").slice(0, 200), picture: Boolean(file), folder, songs, story: storyOn(body.story), tell: told ? `to ${told.who.name} (${told.out ? "it went out" : "shown to them, not sent"}): ${told.text}` : "", instagram: Boolean(state.page?.instagram), up, talk: body.talk, zone: body.zone } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
       if (turn.worried) return work(userId, { do: "say", question: said, zone: body.zone, language, worried: true }, here).then(({ status: code, data }) => ({ status: code, data: { next, worried: true, ...data } }));
       if (turn.names?.length && notOurs) await notOurs.add(userId, turn.names);
-      if (next === "talk") return work(userId, { do: "say", question: said, zone: body.zone, language, table: { post: now, card: String(body.card || ""), picture: Boolean(file), talk, ...(folder ? { folder, songs } : {}), ...(file ? { file } : {}) } }, here).then(({ status: code, data }) => ({ status: code, data: { next, ...data } }));
+      const mine = next === "tell" && tells && them ? await tell(userId, them, turn.tell, { said, had: told, talk, zone: body.zone, order: String(body.order || ""), ask }) : null; if (mine) return mine.status === 200 ? { status: 200, data: { ...secret, ...mine.data } } : mine;
+      if (next === "drop" && told && !told.out && !post) return { status: 200, data: { next, answer } };
+      if (next === "talk" || next === "tell") return work(userId, { do: "say", question: said, zone: body.zone, language, table: { post: now, card: String(body.card || ""), picture: Boolean(file), talk, ...(folder ? { folder, songs } : {}), ...(file ? { file } : {}) } }, here).then(({ status: code, data }) => ({ status: code, data: { next: "talk", ...data } }));
       // A page in the laptop's own browser, by its short name. The phone gets the address too, for when the laptop is off or has an older app.
       if (next === "open") { const { name, url, theirs = false } = PAGES[turn.page], page = { name, url, theirs }, able = Boolean(opens) && await opens.ready(userId, turn.page); return { status: 200, data: { next, answer: "", ...secret, page, ...(able ? { opening: await opens.ask(userId, turn.page) } : { app: true }) } }; }
       // The laptop makes or changes a video, and the band looks at it before anything is posted.
