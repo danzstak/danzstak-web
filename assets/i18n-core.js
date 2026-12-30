@@ -142,8 +142,13 @@
  // loads it once, then translates again.
  const wordFiles={"es":"i18n-words.es.js?v=264457085","fr":"i18n-words.fr.js?v=66428794","de":"i18n-words.de.js?v=58535071","pt":"i18n-words.pt.js?v=226709833","it":"i18n-words.it.js?v=171759494","ko":"i18n-words.ko.js?v=262017828","ja":"i18n-words.ja.js?v=79745410","zh-Hans":"i18n-words.zh-Hans.js?v=229432526","zh-Hant":"i18n-words.zh-Hant.js?v=21216756","fil":"i18n-words.fil.js?v=216663031","hi":"i18n-words.hi.js?v=154600257","vi":"i18n-words.vi.js?v=95681335","th":"i18n-words.th.js?v=232242127","id":"i18n-words.id.js?v=87612272"},wordLoads={},wordBase=document.currentScript?.src||location.href;
  function loadWords(language){
-  if(!wordFiles[language]||window.danzstakWordsLoaded?.[language]||wordLoads[language])return null;
-  return wordLoads[language]=new Promise(resolve=>{const script=document.createElement('script');script.src=new URL(wordFiles[language],wordBase).href;script.onload=script.onerror=()=>{delete patternCache[language];resolve();};document.head.appendChild(script);});
+  if(wordLoads[language])return null;
+  const loaded=window.danzstakWordsLoaded||{},add=src=>new Promise(resolve=>{const script=document.createElement('script');script.src=src;script.onload=script.onerror=resolve;document.head.appendChild(script);});
+  // The page's word groups (i18n-music/people/sync) first, then the main words: the order they ran in when the page loaded.
+  const groups=Object.entries(window.danzstakWordGroups||{}).filter(([group,info])=>info.files[language]&&!loaded[group+':'+language]).map(([,info])=>new URL(info.files[language],info.base).href);
+  const main=wordFiles[language]&&!loaded[language]?new URL(wordFiles[language],wordBase).href:'';
+  if(!groups.length&&!main)return null;
+  return wordLoads[language]=Promise.all(groups.map(add)).then(()=>main&&add(main)).then(()=>{delete patternCache[language];});
  }
  function apply(){
   queued=false;{const loading=loadWords(normalize(document.documentElement.lang));if(loading)loading.then(schedule);}if(!document.body)return;

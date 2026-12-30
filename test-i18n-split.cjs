@@ -70,15 +70,22 @@ check("every page, every language: the same words and patterns as the whole i18n
   for (const file of pages) {
     const html = read(file);
     if (!/assets\/i18n-core\.js/.test(html)) continue;
-    const before = [...html.slice(0, html.indexOf("assets/i18n-pick.js")).matchAll(/src="assets\/((?:languages|brand-language-aliases|i18n-[a-z]+)\.js)\?v=/g)].map(m => `assets/${m[1]}`).filter(name => !/i18n-(pick|core)\.js$/.test(name));
+    const before = [...html.slice(0, html.indexOf("assets/i18n-pick.js")).matchAll(/src="assets\/((?:languages|brand-language-aliases|i18n-[a-z]+(?:-pick)?)\.js)\?v=/g)].map(m => `assets/${m[1]}`).filter(name => !/i18n-(pick|core)\.js$/.test(name));
     orders.add(before.join(","));
   }
   assert.ok(orders.size >= 5);
+  // A word group's picker stands for its whole file (before the split) or the reader's one file (now).
+  const whole = file => file.replace(/-pick\.js$/, ".js");
+  const loadNow = (reader, file, code) => {
+    if (!/-pick\.js$/.test(file)) return reader.load(file);
+    const one = file.replace(/-pick\.js$/, `.${code}.js`);
+    if (code !== "en" && fs.existsSync(path.join(root, one))) reader.load(one);
+  };
   for (const order of orders) {
     const earlier = order.split(",");
-    const old = page(); for (const file of earlier) old.load(file); old.load("assets/i18n.js");
+    const old = page(); for (const file of earlier) old.load(whole(file)); old.load("assets/i18n.js");
     for (const code of words) {
-      const now = page(code); for (const file of earlier) now.load(file); now.load(`assets/i18n-words.${code}.js`); now.load("assets/i18n-core.js");
+      const now = page(code); for (const file of earlier) loadNow(now, file, code); now.load(`assets/i18n-words.${code}.js`); now.load("assets/i18n-core.js");
       assert.deepEqual(JSON.parse(JSON.stringify(now.window.danzstakTranslations[code] || {})), JSON.parse(JSON.stringify(old.window.danzstakTranslations[code] || {})), `${code} words differ after ${order}`);
       assert.deepEqual(JSON.parse(JSON.stringify(now.window.danzstakPatterns[code] || [])), JSON.parse(JSON.stringify(old.window.danzstakPatterns[code] || [])), `${code} patterns differ after ${order}`);
     }
@@ -88,16 +95,43 @@ check("every page, every language: the same words and patterns as the whole i18n
     for (const code of ["en", ...words]) {
       const keys = [...Object.keys(old.window.danzstakTranslations[code] || {}).slice(0, 4000), ...samples];
       let fresh;
-      if (code === "en") { fresh = page(); for (const file of earlier) fresh.load(file); fresh.load("assets/i18n-core.js"); }
-      else { fresh = page(code); for (const file of earlier) fresh.load(file); fresh.load(`assets/i18n-words.${code}.js`); fresh.load("assets/i18n-core.js"); }
+      if (code === "en") { fresh = page(); for (const file of earlier) loadNow(fresh, file, code); fresh.load("assets/i18n-core.js"); }
+      else { fresh = page(code); for (const file of earlier) loadNow(fresh, file, code); fresh.load(`assets/i18n-words.${code}.js`); fresh.load("assets/i18n-core.js"); }
       old.window.document.documentElement.lang = code; fresh.window.document.documentElement.lang = code;
       for (const key of keys) assert.equal(fresh.window.danzstakTranslate(key), oldTranslate(key), `${code}: "${key}" after ${order}`);
     }
-    const en = page(); for (const file of earlier) en.load(file); en.load("assets/i18n-core.js");
+    const en = page(); for (const file of earlier) loadNow(en, file, "en"); en.load("assets/i18n-core.js");
     assert.deepEqual(JSON.parse(JSON.stringify(en.window.danzstakTranslations.en)), JSON.parse(JSON.stringify(old.window.danzstakTranslations.en)), `English words differ after ${order}`);
     assert.equal(typeof en.window.danzstakTranslate, "function");
     assert.equal(typeof en.window.danzstakSetLanguage, "function");
     assert.equal(typeof en.window.danzstakAiWait, "function");
+  }
+});
+
+check("word groups (music, people, SYNC): no page loads a whole file; one file per reader, none for English", () => {
+  const { GROUPS } = require("./scripts/make-i18n-split.cjs");
+  let pagesWithGroups = 0;
+  for (const file of pages) {
+    const html = read(file);
+    for (const group of GROUPS) assert.doesNotMatch(html, new RegExp(`assets/i18n-${group}\\.js\\?v=`), `${file} still loads all of i18n-${group}.js`);
+    if (/i18n-(?:music|people|sync)-pick\.js/.test(html)) { pagesWithGroups++; assert.match(html, /<script src="assets\/i18n-(?:music|people|sync)-pick\.js\?v=\d+"><\/script>/, `${file}: a group picker must not be deferred`); }
+  }
+  assert.ok(pagesWithGroups >= 15, `only ${pagesWithGroups} pages load word groups`);
+  for (const group of GROUPS) {
+    const picker = `assets/i18n-${group}-pick.js`;
+    const en = page("en-US"); en.load(picker); assert.deepEqual(en.written, [], `${group}: English loads nothing`);
+    assert.ok(en.window.danzstakWordGroups[group].files, `${group}: the translator can find the group's files`);
+    const codes = Object.keys(en.window.danzstakWordGroups[group].files);
+    assert.ok(codes.includes("it") && codes.includes("fr") && codes.includes("es"), `${group}: it, fr, es`);
+    for (const code of codes) {
+      const reader = page(code); reader.load(picker);
+      assert.equal(reader.written.length, 1, `${group} ${code}`);
+      assert.match(reader.written[0], new RegExp(`^<script src="https://danzstak\\.com/assets/i18n-${group}\\.${code}\\.js\\?v=\\d+" defer></script>$`));
+    }
+    const korean = page("ko"); korean.load(picker); assert.deepEqual(korean.written, [], `${group}: a language without a file loads nothing`);
+    const worker = read("service-worker.js");
+    for (const item of [`/assets/i18n-${group}-pick.js`, ...codes.map(code => `/assets/i18n-${group}.${code}.js`)]) assert.ok(worker.includes(`"${item}"`), `${item} is not in the offline list`);
+    assert.ok(!worker.includes(`"/assets/i18n-${group}.js"`), `the whole i18n-${group}.js should leave the offline list`);
   }
 });
 
