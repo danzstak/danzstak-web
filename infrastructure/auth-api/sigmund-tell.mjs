@@ -49,7 +49,7 @@ export function findWho(name, people) {
 export const TELL_SCHEMA = { type: "object", additionalProperties: false, required: ["text", "hold"], properties: { text, hold: { type: "string", enum: ["", "bad", "missing", "harm"] } } };
 export const tellSystem = language => [
   "You are Sigmund, a band's right hand. Write the message they want one person to get. It goes out from their own account, under their own name, so it reads as if they typed it: I or we as they said it, the way people text. Usually one short sentence, two at most.",
-  "Say what they said and nothing more. Correct their typos. No reason, promise, time, place, number, apology or question they didn't give. No greeting beyond the first name, no signature, no hashtags, never that you are Sigmund or that they asked you.",
+  "They type the message, you carry it: send their own words, in their order (owner, 30 Dec 2026: \"i should type the message and not have you guess\"). Say what they said and nothing more. You only take off the part that was for you (\"tell mary\"), turn she, he or they into you when it is about the one who gets it, and correct typos, capitals and full stops. Never fill in what they left out: \"tell her 20 min\" is \"20 min.\", never \"I'll be 20 min late\". No reason, promise, time, place, number, apology or question they didn't give. No greeting and no name they didn't type, no signature, no hashtags, never that you are Sigmund or that they asked you.",
   "When <ask> holds no words for them, only who it is for, where it goes or why (\"send a message to mary\", \"message mary to see if this works\"), hold is \"missing\" and text is empty: you ask what to say, you never make it up. When the last line in <talk> asked what to say, <ask> is those words: \"say hey this is a test\" is \"Hey, this is a test.\"",
   "<before>, when there is one, is the message on the table: change what they ask and keep the rest. <talk> only helps you understand who and what they mean.",
   "Write only what is for the one in <to>. When <ask> also holds a message for somebody else, hold is \"missing\".",
@@ -69,9 +69,13 @@ export const hadLine = had => !had ? "" : had.wait ? `to ${had.who.name} (waits 
 const NAMED = { danzstak: "danzstak", sync: "danzstak", email: "email", "e mail": "email", mail: "email", facebook: "facebook", fb: "facebook", instagram: "instagram", insta: "instagram", ig: "instagram" };
 export const placeOnly = said => { const bare = plain(said).replace(/^(?:(?:ok|yes|just|send it|on|via|by|over|in|su|per|sur|par|en|por) )+/, "").replace(/ (?:please|per favore|s il te plait|por favor)$/, ""); return Object.hasOwn(NAMED, bare) ? NAMED[bare] : ""; };
 // → { text, hold } or null: a number or a link nobody gave is not sent. Nothing to write from ("what should i say to mary"): no text, and he answers in words.
-export function checkTell(raw, facts) {
+// A word nobody typed is a guess: he tries again, and what still holds one is shown, never sent by itself (`last`). Short words, a typo put right and she → you are no guess.
+const YOURS = new Set(["your", "yours", "youre", "youll", "youve", "have", "tuoi", "vous", "votre", "etes", "avez", "eres", "estas", "tienes"]), wordsOf = value => plain(String(value ?? "").replace(/(\p{L})['’](?=\p{L})/gu, "$1")).split(" ").filter(Boolean);
+const nearly = (a, b) => { if (a.slice(0, 4) === b.slice(0, 4)) return true; if (Math.abs(a.length - b.length) > 1) return false; let row = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i += 1) row = b.split("").reduce((next, letter, j) => [...next, Math.min(next[j] + 1, row[j + 1] + 1, row[j] + (a[i - 1] === letter ? 0 : 1))], [i]); return row[b.length] <= (a.length > 5 ? 2 : 1); };
+export const guessed = (text, facts) => { const typed = wordsOf(facts); return wordsOf(text).filter(word => word.length > 3 && !/\d/.test(word) && !YOURS.has(word) && !typed.some(one => one.length > 2 && nearly(word, one))); };
+export function checkTell(raw, facts, last = false) {
   const hold = ["bad", "missing", "harm"].includes(raw?.hold) ? raw.hold : "", said = cleanTell(raw?.text), known = new Set(numbers(facts)); if (hold === "harm" || hold === "missing" && (!said || hasBlank(said))) return { text: "", hold };
-  return said.length > 1 && said.length <= TELL_MOST && !hasBlank(said) && links(said).every(link => String(facts).includes(link)) && numbers(said).every(one => known.has(one)) ? { text: said, hold } : null;
+  return said.length > 1 && said.length <= TELL_MOST && !hasBlank(said) && links(said).every(link => String(facts).includes(link)) && numbers(said).every(one => known.has(one)) ? guessed(said, facts).length ? last ? { text: said, hold: hold || "missing" } : null : { text: said, hold } : null;
 }
 
 // The two doors. them(method, path, body) → { status, data }, as this very member; status 0 when nobody answered. store: sigmund-machine.mjs.
