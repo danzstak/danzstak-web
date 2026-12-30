@@ -108,7 +108,7 @@ const lambda = shim.exports.__test;
   for (const page of ["feed.html", "profile.html", "messages.html", "bazaar.html", "epk.html", "booking.html", "record-stores.html"]) {
     const html = fs.readFileSync(page, "utf8");
     assert.match(html, /assets\/signup-onboarding\.js\?v=13/, `${page} runs the naming step`);
-    assert.ok(html.indexOf("assets/i18n-people.js") > 0 && html.indexOf("assets/i18n-people.js") < html.indexOf("assets/i18n-pick.js?v="), `${page} loads people translations before i18n.js`);
+    assert.ok(html.indexOf("assets/i18n-people-pick.js") > 0 && html.indexOf("assets/i18n-people-pick.js") < html.indexOf("assets/i18n-pick.js?v="), `${page} loads people translations before i18n.js`);
   }
   // Search in the top bar on every page: feed.html (Mix, Music HQ, Events) has the header box; the others get the icon.
   assert.match(fs.readFileSync("feed.html", "utf8"), /class="search"/);
@@ -119,7 +119,7 @@ const lambda = shim.exports.__test;
     assert.match(html, /assets\/top-search\.css\?v=\d+/);
   }
   const worker = fs.readFileSync("service-worker.js", "utf8");
-  for (const file of ["top-search.js", "top-search.css", "i18n-people.js"]) assert.ok(worker.includes(`"/assets/${file}"`), `offline shell caches ${file}`);
+  for (const file of ["top-search.js", "top-search.css", "i18n-people-pick.js", "i18n-people.it.js"]) assert.ok(worker.includes(`"/assets/${file}"`), `offline shell caches ${file}`);
 
   // Every new visible string has it/fr/es.
   const dictionary = { window: {} };

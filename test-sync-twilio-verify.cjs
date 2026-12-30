@@ -192,7 +192,7 @@ const { pathToFileURL } = require("node:url");
   require("node:vm").runInNewContext(fs.readFileSync(path.join(root, "assets/i18n-sync.js"), "utf8"), sync);
   for (const lang of ["it", "fr", "es", "de", "pt"]) for (const text of ["SYNC can't send verification texts to this country yet.", "That code is incorrect. Request a new code.", "You can resend once. Try again in 10 minutes."]) assert.ok(sync.window.danzstakTranslations[lang][text], `${lang}: ${text}`);
   const html = fs.readFileSync(path.join(root, "messages.html"), "utf8");
-  assert.ok(html.indexOf("assets/i18n-sync.js") < html.indexOf("assets/i18n-pick.js?v="), "SYNC messages load before i18n.js");
+  assert.ok(html.indexOf("assets/i18n-sync-pick.js") > 0 && html.indexOf("assets/i18n-sync-pick.js") < html.indexOf("assets/i18n-pick.js?v="), "SYNC messages load before i18n.js");
   const all = [api, fs.readFileSync(path.join(root, "infrastructure/auth-api/personal-phone-twilio.mjs"), "utf8"), client2].join("\n");
   assert.doesNotMatch(all, /AC[0-9a-f]{32}|VA[0-9a-f]{32}|SK[0-9a-f]{32}/i, "no Twilio SIDs or keys in the repo");
   console.log("SYNC Twilio Verify checks passed: locale allowlist + en fallback, E.164, 2-digit log masking, error mapping, approved-only, credentials from Secrets Manager (env fallback), send -> check with device/purpose/rate checks before Twilio, only the VE SID stored, fail-closed.");
