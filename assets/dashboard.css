@@ -58,3 +58,11 @@
 .ds .dash__epk{flex-wrap:wrap}
 .ds .dash__mini{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink);font:600 14px/1 var(--ds-font);text-decoration:none}
 .ds .dash__mini:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}
+/* Connect Sigmund: what the member uses, one row each with its own x; the list to pick from, and the box for a place that isn't on it. */
+.ds .dash__pick{display:flex;align-items:center;gap:8px;padding-right:8px}
+.ds .dash__pick .dash__row{flex:1;min-width:0}
+.ds .dash__pick .dash__chevron{display:none}
+.ds .dash__country,.ds .dash__own input{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:400 16px/20px var(--ds-font)}
+.ds .dash__own{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.ds .dash__own label{grid-column:1/-1}
+.ds .dash__section h3.dash__sub{margin:8px 0 0}
