@@ -87,6 +87,16 @@ Short, and never about terms, tables or connections.
 
 Owner: "i dont do bmi until its released". For Eroticon: the distributor first, BMI once the record is out. The sheet keeps the answers, and he comes back by himself on the day: "{song} is out. Your BMI answers are ready." The daily release watch (`release-watch.mjs`) notices it. A vinyl-only record shows up on no store, so there he asks on the release day: "Is Seven Judges out? Then BMI is next." It is this act's way, kept as its own fact; another band may do it before.
 
+## Is it out yet?
+
+Owner: "sigmund should know when the release goes live".
+
+- After "Submitted" the title and its date wait on the sheet. The watch looks at waiting releases first, and more often around the date.
+- Seen: told once, with the link and the store where it was seen. Never "live everywhere"; Spotify and Beatport aren't read.
+- Asked before that: "Not on Deezer or Apple Music yet. I looked this morning." From what the watch saw and when it last looked.
+- Not seen well after the date: said once, "{song} was due on {date} and I don't see it on Deezer or Apple Music. Check your mail from {distributor}."
+- Tried on 30 Dec 2026 with the act's public press kit: the watch finds its 21 releases on Deezer, none on Apple Music. An Apple Music link in the press kit fixes that.
+
 ## TuneCore, a single
 
 Written down after two real releases of the owner's, 30 Dec 2026. Not read on TuneCore's own pages: correct it here when the form shows something else.
