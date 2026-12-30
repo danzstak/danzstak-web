@@ -32,7 +32,7 @@ The first question, because it decides the rest. Only what fits is asked after i
 1. **The release itself.** Title, version, artist as spelled in the stores, date, label, genre, language, UPC, recording owner and year; per track its order, version, producer, explicit or clean, own song or cover, samples. The release points at songs already on the sheet, so writers and shares are typed once.
 2. **The way in from the chat.** "Put out my new ep", "register these songs with bmi" start or go on with the same sheet, wherever he is talking to them.
 3. **The answer window for a site he may not fill.** The answers in that form's order; a tap copies one and shows the next.
-4. **TuneCore's and DistroKid's order.** Not known yet: their help pages refuse to be read by machine. It comes from the owner: the questions TuneCore asked, in order, with their choices, written down after two releases that a browser assistant filled in for the owner on 30 Dec 2026 (both "Awaiting Review" there, as Sigmund's teacher saw in the owner's recording); or screenshots. Until then the answers stand in the sheet's own order, and he says so.
+4. **TuneCore's and DistroKid's order.** TuneCore's single starts with Release Title, Add Version Info and Main Artist Name, in four parts; the rest isn't known yet: their help pages refuse to be read by machine. It comes from the owner: the questions TuneCore asked, in order, with their choices, written down after two releases that a browser assistant filled in for the owner on 30 Dec 2026 (both "Awaiting Review" there, as Sigmund's teacher saw in the owner's recording); or screenshots. Until then the answers stand in the sheet's own order, and he says so.
 
 ## Who types where
 
@@ -53,6 +53,18 @@ Sign-in, payment, tax, bank, ID, signatures, terms boxes, Submit. He never guess
 ## Checks before he says it's ready
 
 Shares make 100%; every name spelled the same everywhere; codes in the right shape; a date that isn't too close, by that site's own rule when it's known; the cover square. What fails is said in one line, with the one thing to change.
+
+## How it should feel
+
+From the owner's own screenshots, as Sigmund's teacher read them (30 Dec 2026):
+
+1. One sentence is the whole order: "do a release for {song}". Artist, writer, label and the rest come from the release before; he asks only what is new.
+2. He works beside the page, with a sign that he is working and a Stop on it.
+3. The band can break in at any moment ("did the other one go to Beatport?"): he saves the draft, looks, answers and comes back to where he was.
+4. He looks on the page again and doesn't answer from memory.
+5. At the end a short list of what to check, such as whether the songwriter's name is the same as at the society. Something else he noticed he says once; told to leave it, he leaves it.
+
+Built first where filling is allowed (SoundExchange, The MLC). TuneCore stays behind its switch. SoundCloud: its terms are read before anything.
 
 After the form, worth copying from those two releases: he checks that every store the band wanted is really added; asks whether loops and samples are only theirs before Content ID; shows the total before the band pays; says that the review takes days.
 
