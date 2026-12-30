@@ -1,8 +1,8 @@
 "use strict";
 // The UK sign-up page, uk.html (owner 2026-12-08: "make a uk page"). At 320/360/390/430 (touch) and 1280, English and
 // Italian: nothing sideways, both green Join buttons are 44px and their centre reaches them, a tap goes to sign-up with
-// ?src=uk, the places-left line shows the count; when doors are full the buttons say "Join the waitlist" and the line
-// says so; when the API fails nothing shows; no page errors.
+// ?src=uk, the places-left line shows the gift; there is no waitlist (owner 29 Dec 2026), so even a "full" answer
+// leaves the buttons saying Join and the line hidden; when the API fails nothing shows; no page errors.
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -35,7 +35,7 @@ async function open(browser, width, locale, status) {
   // own clock is stretched here and the check waits for the line itself, so how fast the machine is never decides.
   await page.addInitScript(() => { const real = window.setTimeout; window.setTimeout = (run, wait, ...rest) => real(run, wait === 5000 ? 120000 : wait, ...rest); });
   await page.goto(`${base}/uk.html`, { waitUntil: "networkidle" });
-  if (status?.open === false || status?.left >= 1 && status.left <= 250) await page.waitForFunction(() => document.getElementById("ukPlaces")?.textContent.trim(), null, { timeout: 60000 });
+  if (status?.left >= 1 && status.left <= 250) await page.waitForFunction(() => document.getElementById("ukPlaces")?.textContent.trim(), null, { timeout: 60000 });
   return { context, page, errors };
 }
 
@@ -72,9 +72,9 @@ async function open(browser, width, locale, status) {
     for (const locale of ["en-GB", "it-IT"]) {
       const { context, page, errors } = await open(browser, 390, locale, { open: false, left: 0 });
       const italian = locale.startsWith("it");
-      for (const text of await page.locator(".uk-go").allTextContents()) assert.equal(text, italian ? "Entra in lista d'attesa" : "Join the waitlist", `${locale}: full doors say waitlist`);
-      assert.match(await page.locator("#ukPlaces").textContent(), italian ? /posti sono tutti presi/ : /Every place is taken/, `${locale}: full line`);
-      if (!italian) await page.screenshot({ path: path.join(output, "uk-390-full.png"), fullPage: true });
+      // No waitlist (owner 29 Dec 2026): a "full" answer changes nothing on the page.
+      for (const text of await page.locator(".uk-go").allTextContents()) assert.equal(text, italian ? "Iscriviti gratis a DanzStak" : "Join DanzStak free", `${locale}: Join, never a waitlist`);
+      assert.equal(await page.locator("#ukPlaces").isHidden(), true, `${locale}: no line when the door says full`);
       assert.deepEqual(errors, []);
       await context.close();
     }
@@ -86,5 +86,5 @@ async function open(browser, width, locale, status) {
       await context.close();
     }
   } finally { await browser.close(); }
-  console.log("UK page: 320-1280, en and it, green 44px Join buttons to sign-up with ?src=uk, places left, waitlist when full, nothing sideways.");
+  console.log("UK page: 320-1280, en and it, green 44px Join buttons to sign-up with ?src=uk, places left, never a waitlist, nothing sideways.");
 })().catch(error => { console.error(error); process.exit(1); });

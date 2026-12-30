@@ -54,7 +54,7 @@ const read = file => fs.readFileSync(file, "utf8");
   assert.match(home, /sessionStorage\.setItem\("danzstak_src", tag\)/, "kept for the visit only");
   assert.ok(!/localStorage\.setItem\("danzstak_src"|document\.cookie/.test(home), "no cookie, nothing kept past the visit");
   assert.match(home, /window\.location\.assign\(withInvite\(withSource\(signupBtn\.dataset\.signupUrl\)\)\)/);
-  assert.match(home, /\.\.\.\(visitSource \? \{ source: visitSource \} : \{\}\)/);
+  assert.doesNotMatch(home, /homeFetch\("\/waitlist"|id="waitlist"/, "no waitlist on the landing page (owner 29 Dec 2026)");
   assert.match(index, /if \(mode === "signup"\) pendingItem\.source = \{ S: sourceTag\(source\) \};/);
   assert.match(index, /startLogin\("signup", acceptanceId, event\.queryStringParameters\?\.next, requestLanguage\(event\), passed \? passCode : "", event\.queryStringParameters\?\.src, event\.queryStringParameters\?\.ref\)/);
   // A friend who came with an invite code counts under "ref" (REFERRAL); every other new account keeps its own src tag.
