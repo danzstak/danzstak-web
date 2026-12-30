@@ -4,7 +4,7 @@
 // Every rule of the week stays where it is: a photo first, one Yes for one post, Stop, the right Page. This only passes it on for the laptop's own band.
 import { PAGES } from "./sigmund-opens.mjs";
 import { cleanFilm } from "./sigmund-film.mjs";
-import { cleanTell, findWho } from "./sigmund-tell.mjs";
+import { cleanTell, findWho, spelled } from "./sigmund-tell.mjs";
 import { cleanStory, STORY_LONGEST, STORY_SHORTEST } from "./sigmund-story.mjs";
 import { POST_MOST, isPicture, isSong, songsOf, titleOf } from "./sigmund-files.mjs";
 import { cleanPress, missingOf, pageOf, storyOf } from "./sigmund-press.mjs";
@@ -55,7 +55,7 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     const same = Boolean(had) && (!name || findWho(name, [had.who]).sure.length > 0), who = name || (same ? had.who.name : ""); if (!who && !place) return on({ who: true });
     const [made, people] = await Promise.all([chat({ ...ask({ tell: { want: said, name: who, now: same && !had.out ? had.text : "", talk } }), fromDesk: true }).then(read), place ? [] : tells.people(them)]); if (made.status !== 200) return made; const { text, hold } = made.data; if (hold === "harm" || !text) return null;
     if (place) return on({ cant: place, text }); if (!people) return { status: 502, data: {} }; const kept = same && people.find(one => one.id === had.who.id), { sure, near } = kept ? { sure: [kept], near: [] } : findWho(who, people), go = step === "order" && !hold;
-    if (sure.length !== 1) { const some = (sure.length ? sure : near).slice(0, 6).map(tells.shown); return on(some.length ? { pick: some, text, go } : { none: who }); }
+    if (sure.length !== 1) { const some = (sure.length ? sure : near).slice(0, 6).map(tells.shown); return on(some.length ? { pick: some, text: some.length === 1 ? spelled(text, who, some[0].name) : text, go } : { none: who }); }
     if (!go) return on({ draft: { who: tells.shown(sure[0]), text } }); return on(await tells.send(userId, them, { id: sure[0].id, text, order, zone, among: people }));
   }
   return async function work(userId, body, here = false, them = null) { // here: signed in on DanzStak itself, not a laptop's key

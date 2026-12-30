@@ -1237,6 +1237,7 @@ Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, tr
 
 ### Builder log (newest first)
 
+- 30 Dec 2026: first run of "tell mary" on the real model, 18 lines: "mary on sync" is read as Mary, and a question with nothing to write from gets an answer instead of an error (`sigmund-tell.mjs`).
 - 30 Dec 2026: "tell mary I'll be late" goes out (`sigmund-tell.mjs`, spec 100): on the phone, to one friend on DanzStak or a club they already wrote to, with their own sign-in. A plain order is the yes; a question, bad news or two people with that name wait. "Sent" only when the door said so.
 - 30 Dec 2026: a video for one song opens and closes with its name (`withName` in `sigmund-story.mjs`), and a post in which nothing was true is not shown: he asks for something real (`sigmund-second-look.mjs`).
 - **30 Dec 2026, the second look only takes out:** its first live run put lines right itself, said a fact twice and lost a song's name. Now it names lines, code takes them out, and it can't write. When the rest doesn't stand (under two lines, a film under three, the name they asked for gone), the writer writes once more; if that fails too, only what is true goes. The teacher's test shows what went (`looked`). A band's own post says we, never they. Check: `test-sigmund-second-look.cjs`.
