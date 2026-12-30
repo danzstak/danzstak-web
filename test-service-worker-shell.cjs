@@ -10,5 +10,5 @@ const dupes = urls.filter((url, i) => urls.indexOf(url) !== i);
 assert.deepEqual(dupes, [], `service-worker SHELL lists URLs twice: ${dupes.join(", ")}`);
 const missing = urls.filter(url => url !== "/" && !fs.existsSync("." + url.split("?")[0]));
 assert.deepEqual(missing, [], `service-worker SHELL lists missing files: ${missing.join(", ")}`);
-assert.match(worker, /cache\.addAll\(\[\.\.\.new Set\(SHELL\)\]\)/, "install de-duplicates defensively");
+assert.match(worker, /cache\.addAll\(\[\.\.\.new Set\(SHELL\)\]\.map\(url => new Request\(url, \{ cache: "no-cache" \}\)\)\)/, "install de-duplicates defensively (and asks the server, not the browser's year-long copy)");
 console.log(`Service worker shell checks passed: ${urls.length} unique URLs, all present.`);

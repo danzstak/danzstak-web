@@ -78,8 +78,8 @@ for (const file of ["events-page.css", "events-page.js", "i18n-events.js"]) {
   assert.ok(feed.includes(`assets/${file}?v=`), `feed.html loads ${file}`);
   assert.ok(worker.includes(`"/assets/${file}"`), `the offline shell caches ${file}`);
 }
-assert.ok(feed.indexOf("assets/i18n-events.js") < feed.indexOf("assets/i18n.js?v="), "translations load before i18n.js");
-assert.ok(eventPage.indexOf("assets/i18n-events.js") < eventPage.indexOf("assets/i18n.js?v="), "the public event page is translated");
+assert.ok(feed.indexOf("assets/i18n-events.js") < feed.indexOf("assets/i18n-pick.js?v="), "translations load before i18n.js");
+assert.ok(eventPage.indexOf("assets/i18n-events.js") < eventPage.indexOf("assets/i18n-pick.js?v="), "the public event page is translated");
 assert.ok(eventPage.indexOf("assets/events-page.js") < eventPage.indexOf("assets/event-tickets.js"), "event page can save tickets");
 assert.match(eventPage, /id="eventMap"[^>]*rel="noopener noreferrer"/, "venue map link opens safely");
 assert.match(eventPage, /id="eventLineup"/);
