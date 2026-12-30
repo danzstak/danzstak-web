@@ -35,6 +35,8 @@ const townPart = address => String(address || "").split(",").filter(part => !STR
 const whereOf = record => `${record.locality || ""} ${townPart(record.address)} ${record.country || ""} ${list(record.regions).join(" ")}`;
 const whatOf = record => searchText(`${record.name} ${list(record.categories).join(" ")} ${list(record.genres).join(" ")} ${String(record.outletKind || "").replace(/_/g, " ")}`);
 // A query word that names a genre matches any of its other spellings (dnb, drum n bass, drum and bass).
+// Rows seldom say techno or house: they say electronic, DJ or club nights. Near is told as near, never as the genre itself (owner's first list, Portland, 30 Dec 2026).
+const DANCE = ["techno", "house", "trance", "electronic", "drum and bass"], nearGenre = (what, genre) => DANCE.includes(genre) && /\b(?:electronic|dj|djs|club nights?|dance)\b/.test(what);
 const matchesWord = (what, word) => has(what, word) || (GENRES[genreOf(word)] || []).some(alias => what.includes(searchText(alias)));
 
 // A row whose own words say it is lodging (hostel, hotel, B&B) is never shown or counted as a radio station, club or
@@ -90,7 +92,7 @@ export function rankClubs(records, { kind, query, place }, limit = SIGMUND_DATA_
     const hits = queryWords.filter(word => matchesWord(what, word)).length;
     if (!placeWords.length && queryWords.length && !hits) continue;
     if (!placeWords.length && !queryWords.length) continue;
-    out.push({ record: shown, score: hits, fits: genre ? matchesWord(what, genre) : true });
+    out.push({ record: shown, score: hits, fits: !genre || matchesWord(what, genre) ? 2 : nearGenre(what, genre) ? 1 : 0 });
   }
   const ranked = out.sort((a, b) => (b.fits - a.fits) || (TIER_RANK[a.record.tier] ?? 2) - (TIER_RANK[b.record.tier] ?? 2) || b.score - a.score || (b.record.contactVerdict === "verified") - (a.record.contactVerdict === "verified") || (b.record.bookings || 0) - (a.record.bookings || 0) || a.record.name.localeCompare(b.record.name))
     .map(item => item.record);
@@ -105,16 +107,18 @@ export function countPlaces(records, { kind, query, place }) {
   if (!wanted || !placeWords.length) return null;
   const genre = genreOf(query);
   let count = 0;
-  const matched = [];
+  const matched = [], there = [];
   for (const record of records) {
     if ((record.kind || "club") !== wanted) continue;
     const shown = shownRow({ ...record, kind: record.kind || "club" });
     if (!shown || wrongKind(shown) || !townMatches(placeWords, whereOf(shown))) continue;
+    there.push(shown);
     if (genre && !matchesWord(whatOf(shown), genre)) continue;
     matched.push(shown);
   }
   count = mergeRadioTwins(matched).length;
-  return { kind: wanted, place: clean(place, 60), genre, count };
+  const near = there.filter(shown => nearGenre(whatOf(shown), genre));
+  return { kind: wanted, place: clean(place, 60), genre, count, ...(genre && !count && there.length && ["club", "promoter"].includes(wanted) ? { all: mergeRadioTwins(there).length, near: [...new Set(near.map(shown => clean(shown.name, 80)))].slice(0, 5) } : {}) };
 }
 
 const KIND_WORD = { club: "club", promoter: "promoter", record_shop: "record shop", radio: "radio", outlet: "press" };
@@ -191,6 +195,7 @@ export function createSigmundData({ loadClubs = async () => [], loadProducts = a
       const what = `${counted.genre ? `${counted.genre} ` : ""}${KIND_WORD[counted.kind]} rows`;
       return counted.count
         ? `About ${counted.count} ${what} in ${counted.place} on DanzStak (for this member only; never in anything public).`
+        : counted.all ? `DanzStak has ${counted.all} ${KIND_WORD[counted.kind]} rows in ${counted.place} (for this member only; never in anything public). None of them says ${counted.genre}, and many don't say what they book at all, so never say that DanzStak has no ${counted.genre} ${KIND_WORD[counted.kind]} there: say you have ${counted.all} there, but not what each one books.${counted.near.length ? ` These say electronic, DJ or dance, which is near but not the same: ${counted.near.join(", ")}.` : ""}`
         : `No ${what} in ${counted.place} on DanzStak yet.`;
     } catch { return ""; }
   };
