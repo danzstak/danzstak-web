@@ -1237,6 +1237,7 @@ Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, tr
 
 ### Builder log (newest first)
 
+- 30 Dec 2026, after the first run of many jobs on the real model (10 of 12 lines right): two messages with different words for two people are two jobs, not "who is first?"; and an answer in his chat never says that something was skipped or stopped when nothing was. Prompt only; needs an Auth API deploy.
 - **30 Dec 2026, Sigmund: several jobs in one message (owner: "Build many jobs"; spec 101 piece 1).** On the Sigmund Server page the band gives several jobs in one line; the list is kept first, then each job is its own run of the Auth API started by itself (`sigmund-jobs.mjs`, new permission `SigmundJobsSelf` on this one function), so the phone may be closed. The chat goes on meanwhile: "where are we", skip one, stop the rest. Nothing is sent or posted from a list: posts, messages and press releases wait for the band's tap. One notice when the last job has ended. House accounts only; 10 jobs a message, 30 a day. Tests: `test-sigmund-jobs.cjs`, `browser-checks/sigmund-phone.cjs`. Needs the Auth API and call-signaling deploys (the notice's link). Not yet tried on the real model.
 
 - **30 Dec 2026, Security by day in Admin** (owner: "yes" to building it): every saved morning check a day at a time, green mornings in a row, the owner's own notes, and a PDF of the days picked. Spec 102. Needs the owner's OK on the words, then an Auth API deploy (it adds read rights to the saved reports only).
