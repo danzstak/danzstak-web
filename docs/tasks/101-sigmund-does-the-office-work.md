@@ -16,12 +16,48 @@ Today one message becomes one of twelve things (`NEXT` in `sigmund-turn.mjs`), a
 | Working with the phone in the pocket | not for these jobs. The night finder runs up to 15 minutes at a time, for its own work | the same way for the worker, with its place saved after each step |
 | Model that picks tools step by step | one answer a call, in a fixed shape | "the next step" as that shape, so the caller can stay |
 
+## The client is only the controls
+
+The owner's words, 30 Dec 2026, passed on by Sigmund's teacher: "And client side is controls". The work is done on our server or on the band's laptop. The phone, Ask Sigmund, the laptop's window and the extension only say it, show it and stop it.
+
+1. Nothing hangs on an open page or a phone that is awake. Closing it stops nothing.
+2. Every client shows the same list and state, kept on the server. An order given on one shows on all.
+3. The same controls everywhere: say something, Stop, Start, restart the laptop, skip a job, look at the list.
+4. A new ability is built once, on the server, never in one client.
+5. Stop and restart work from the phone while the laptop's screen is locked. (Restart needs spec 103.)
+
+Where today's clients still do work themselves, read in the code on 30 Dec:
+
+| Client | What it does itself | Where it goes |
+|---|---|---|
+| Every chat | an answer runs only while the page waits, 30 seconds at most | the worker: the job is saved first, then done; the page only looks |
+| Ask Sigmund (`sigmund.js`) | word lists decide "clear", "save", "roast my EPK", "post a gig", "fix my EPK"; a fix starts from there | the server decides what is meant; the page keeps only the buttons it is given |
+| The phone page's chat (`sigmund-server-chat.js`) | its own word list for "clear" | the same |
+| Flyer for a saved date (`sigmund-server-flyer.js`) | drawn on the open page and sent up as a picture | the laptop, with its own tools |
+| The laptop's window (`sigmund-server-desk.js`) | its own list of words that count as an order | the same door as the phone's chat |
+| Story videos (`sigmund-story.js`) | drawn inside the app's window on the laptop | stays: the laptop is the worker; it has to go on with the window hidden, to be tried |
+| The extension | works through an open danzstak.com tab; "Message one person" copies text | filling a page needs the browser and stays; the talking and sending move to the server |
+
+What a client must keep: picking a file, a picture made smaller before it is sent, opening a page, and the band's own tap.
+
 ## What asks and what doesn't
 
 - **Never asks:** finding, writing, sorting, making, checking, fixing a draft. He does it and it stands in the list.
 - **What goes out:** his rule today is "Ask me first". Offered as a switch, and only the owner sets it, in the build chat: **the order is the Yes**. "Post the flyer tomorrow at 10" is then itself the Yes; he does it, says what he did, and gives Undo where there is one. Something he thought of himself still asks.
 - **Stays either way:** whoever asked to stop gets nothing, the daily limits, nothing inside Facebook's own pages, money only with a Yes to that price.
 - What he can't know is asked once, together, at the end.
+
+**Decided since:** "my order is the yes" (owner, 29 Dec, passed on by the teacher). It holds for telling people the band knows. Posts to Facebook and DanzStak keep their own Yes until the owner says otherwise.
+
+## The core jobs: emails, content, posts
+
+The owner's words, 30 Dec 2026, passed on by the teacher: "Giving orders to Sigmund to do like sending emails and my making content and posts. The users will probably pick the clubs and not leave that up to ia. But you never know". So these three come first.
+
+- **The band picks the clubs.** He shows a short list with taps: town, what they book, size if known, whether they were written to before. What isn't known isn't filled in.
+- **Picked plus "write these" is the Yes for exactly those.** Each gets its own email, never the same text.
+- **"You pick, 5 is enough" exists too.** He picks, says why in half a line each, shows them once, and sends on "go".
+- **"Not that one, we played there and it sucked"** is kept for good; he doesn't offer it again unasked.
+- **What it costs is said before it is spent.** The two house accounts pay nothing.
 
 ## Who is "this guy"
 
@@ -45,12 +81,12 @@ A guess, not measured: one step is about 1.5 cents with today's model, a job tak
 
 ## Pieces, each one to try on the phone
 
-1. **Several jobs in one message, and one list.** Only jobs he can already do, they run without the phone, one push at the end. "Where are we", "skip the ...", Stop. Owner's accounts only.
-2. **People**, and plan 100's first step: SYNC and booking threads really sent.
+1. **Several jobs in one message, and one list.** Only jobs he can already do (find clubs, write, make content), they run without the phone, the same list on every client, one push at the end. "Where are we", "skip the ...", Stop. Owner's accounts only.
+2. **People**: SYNC and booking replies are really sent since 30 Dec (first real one 2:36 a.m. San Francisco time); now as a tool of the worker.
 3. **"Tell him I'm late"**: the filled-in text, and the answer from SYNC in the same chat.
-4. Booking emails to several clubs from one list, each one shown.
+4. Booking emails to the clubs the band picked from the list.
 5. Later: a number of our own.
 
 ## Needs the owner
 
-The switch above; the words of the list; the cap; go-live for each piece.
+The words of the list; the cap; go-live for each piece.
