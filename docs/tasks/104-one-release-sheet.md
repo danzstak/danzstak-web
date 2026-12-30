@@ -98,6 +98,19 @@ Owner: "sigmund should know when the release goes live".
 - The band confirms its own pages once, "Is this you?" [Yes] [No], more than one page per store allowed; kept for the watch, so nothing hangs on matching names. An act split over two pages at a store is told so.
 - Tried on 30 Dec 2026 with the act's public press kit: 21 releases on Deezer, none on Apple Music, because the act has two artist pages there, one filed as an author and one with two singles the kit doesn't name (found by Sigmund's teacher).
 
+## The day it's out: everything is ready
+
+Owner, passed on by Sigmund's teacher: "when it goes live there should be a press release for the tracks".
+
+- While the release is under review he asks one question about the track, "What should people know about {song}?", and writes the press release and a post with what he has. The press release writing that is live is used again, nothing new beside it.
+- The day the watch sees it, he fills in the real date and the link and shows both: "{song} is out. Press release and post are ready." [Look] Below it: the BMI answers.
+- Nothing goes out before the band's yes. Then The Signal first, and the outlets the band picks, within the limits of its plan.
+- Two songs out within two days: one press release for both.
+- Never the date or link he hopes for: without the watch having seen it, it stays a draft.
+- Vinyl only: the same, on the release day, after the band said it is out.
+
+First case: two singles, sent in on 30 Dec 2026, maybe out around 7 or 8 January. When this isn't live by then, "write a press release for my two new singles" does it by hand.
+
 ## TuneCore, a single
 
 Written down after two real releases of the owner's, 30 Dec 2026. Not read on TuneCore's own pages: correct it here when the form shows something else.
@@ -116,7 +129,8 @@ Only the band: choosing the files, Release Music (it accepts the terms and locks
 1. The release on the sheet for every form, with the checks and the questions in the chat; the vinyl part follows, Seven Judges is for February. He asks for the track list; nobody has given him a number of tracks.
 2. The copy window: BMI first (its order is on the sheet), then TuneCore once its order is known.
 3. SoundExchange and The MLC filled from the release too.
-4. A site switched to `fill` after its written yes.
+4. The press release and the post ready on the day it's out.
+5. A site switched to `fill` after its written yes.
 
 ## Tests
 
