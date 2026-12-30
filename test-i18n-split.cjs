@@ -9,7 +9,8 @@ const vm = require("node:vm");
 const { execFileSync } = require("node:child_process");
 
 const root = __dirname;
-const read = file => fs.readFileSync(path.join(root, file), "utf8");
+// A Windows checkout turns every \n into \r\n; read every file as the site serves it.
+const read = file => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log(`ok - ${name}`); };
 

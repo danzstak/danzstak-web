@@ -20,7 +20,8 @@ const vm = require("node:vm");
 const crypto = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
-const read = file => fs.readFileSync(path.join(root, file), "utf8");
+// A Windows checkout turns every \n into \r\n; read every file as the site serves it.
+const read = file => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
 const version = text => String(parseInt(crypto.createHash("sha256").update(text).digest("hex").slice(0, 7), 16));
 
 function splitSource(source) {
