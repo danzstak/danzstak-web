@@ -1,4 +1,4 @@
-// "send da message to sfscoop to see if this is working" (owner's phone, 29 Dec 2026): typed in Ask Sigmund, where he couldn't send, three times. There aren't two Sigmunds: what he does on
+// "send da message to … to see if this is working" (owner's phone, 29 Dec 2026): typed in Ask Sigmund, where he couldn't send, three times. There aren't two Sigmunds: what he does on
 // the Sigmund Server page he does here, with the same reader's rules, the same people and the same two doors (sigmund-tell.mjs, sigmund-bench.mjs). The words are that page's own (test-sigmund-tell-chat.cjs).
 import { TELL_TURN, TELL_TURN_SCHEMA } from "./sigmund-tell.mjs";
 

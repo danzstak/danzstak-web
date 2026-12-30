@@ -117,20 +117,12 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-safety__view img,.ds .ops-safety__view video{display:block;max-width:100%;max-height:60vh;border-radius:12px}
 .ds .ops-safety__link{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;font:700 14px/1 var(--ds-font);text-decoration:none}
 .ds .ops-report__status{min-height:20px;margin:0;font-size:13px;line-height:18px}
-/* Waitlist */
-.ds .ops-wait{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px var(--ds-space-16);border-top:1px solid var(--ds-hairline)}
-.ds .ops-wait:first-child{border-top:0}
-.ds .ops-wait__text{display:grid;min-width:0}
-.ds .ops-wait__email{font-weight:700;overflow-wrap:anywhere}
-.ds .ops-wait__meta{font-size:13px;line-height:18px;color:var(--ds-muted)}
+/* Row buttons and status (used by the outlets list) */
 .ds .ops-wait__actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .ds .ops-wait__actions button{min-height:44px;padding:0 14px;border-radius:999px;font:700 13px/1 var(--ds-font);white-space:nowrap;cursor:pointer}
-.ds .ops-wait__actions .ops-wait__in,.ds .ops-wait__actions .ops-wait__in:hover,.ds .ops-wait__actions .ops-wait__in:focus{border:0;background:var(--ds-btn-go);color:var(--ds-btn-go-ink,#fff);opacity:1}
 .ds .ops-wait__actions .ops-wait__out{border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink)}
 .ds .ops-wait__status{grid-column:1/-1;margin:0;font-size:13px;line-height:18px}
 .ds .ops-wait__status:empty{display:none}
-.ds .ops-wait__done-title{margin:var(--ds-space-24) var(--ds-space-16) var(--ds-space-8)}
-@media (max-width:359px){.ds .ops-wait{grid-template-columns:1fr}.ds .ops-wait__actions{justify-content:flex-start}}
 /* Gift codes (F24): the make form, the batch just made (shown once), and every code with its state. */
 .ds .ops-codes__make{margin:var(--ds-space-12) var(--ds-space-16) 0;padding:var(--ds-space-12);border:1px solid var(--ds-hairline);border-radius:16px;background:var(--ds-surface)}
 .ds .ops-codes__make .ops-give__row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:var(--ds-space-12)}
@@ -154,7 +146,7 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-code__status:empty{display:none}
 @media (max-width:359px){.ds .ops-code{grid-template-columns:1fr}.ds .ops-code__end{justify-content:flex-start}}
 .ds .ops-alarm-line{flex-basis:100%;margin:0;padding:8px 12px;border-radius:12px;background:var(--ds-danger);color:#fff;font-weight:700;font-size:14px;line-height:20px}
-/* GROWTH part 3: sign-ups and waitlist joins by the link people came from. */
+/* GROWTH part 3: sign-ups by the link people came from. */
 .ds .ops-sources__scroll{overflow-x:auto;border-radius:var(--ds-radius-card);background:var(--ds-surface);border:1px solid var(--ds-hairline)}
 .ds .ops-sources__table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px;color:var(--ds-ink)}
 .ds .ops-sources__table th,.ds .ops-sources__table td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--ds-hairline);white-space:nowrap}

@@ -28,7 +28,7 @@ function askForTick(asking) {
 }
 
 // GROWTH part 3 (owner 2026-12-06): where a visitor came from (?src=, or ?from= on older links) is kept for this visit
-// only (sessionStorage, no cookie) and goes with Sign Up and the waitlist, where the server adds 1 to that tag's count.
+// only (sessionStorage, no cookie) and goes with Sign Up, where the server adds 1 to that tag's count.
 const visitSource = (() => {
   const params = new URLSearchParams(location.search), tag = String(params.get("src") || params.get("from") || "").trim().toLowerCase();
   if (/^[a-z0-9-]{1,24}$/.test(tag)) { try { sessionStorage.setItem("danzstak_src", tag); } catch { /* counted for this page only */ } return tag; }
@@ -82,32 +82,8 @@ signupBtn.addEventListener("click", async () => {
   }
 });
 
-// No limit on accounts since 26 Dec 2026 (owner: "remove the 250 limit"). If one ever comes back and every place is taken, Sign Up gives way to the waitlist;
-// members still log in.
-const waitlist = document.getElementById("waitlist");
-const waitlistStatus = document.getElementById("waitlistStatus");
-function showWaitlist() {
-  if (!waitlist) return;
-  waitlist.hidden = false;
-  signupBtn.hidden = true;
-  legalConsent.hidden = true;
-  loginBtn.hidden = false;
-}
-waitlist?.addEventListener("submit", async event => {
-  event.preventDefault();
-  const field = document.getElementById("waitlistEmail"), button = document.getElementById("waitlistJoin");
-  const email = field.value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) { waitlistStatus.textContent = "Enter a valid email address."; field.focus(); return; }
-  button.disabled = true;
-  waitlistStatus.textContent = "Saving…";
-  try {
-    const response = await homeFetch("/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, language: document.documentElement.lang || navigator.language || "en", ...(visitSource ? { source: visitSource } : {}) }) });
-    if (!response.ok) throw new Error("waitlist");
-    window.danzstakConversion?.("waitlist"); // Rampify conversion: the label only
-    waitlistStatus.textContent = "You're on the list. We'll write once when places open.";
-    field.value = ""; field.disabled = true;
-  } catch { waitlistStatus.textContent = "That didn't save. Check your connection and try again."; button.disabled = false; }
-});
+// No limit on accounts since 26 Dec 2026 (owner: "remove the 250 limit") and no waitlist (owner 29 Dec 2026: "there should be no wait-list"):
+// Sign Up is always offered.
 // ACCT (owner 2026-11-30): a member who asked to delete the account lands here. Right after asking they see the day
 // it is erased; when they log in during the 7 days they get a one-time pass (in the address after #) to keep it.
 const accountLeaving = document.getElementById("accountLeaving");
@@ -147,23 +123,12 @@ function visitQuery(page) {
 }
 
 async function checkPlaces(params) {
-  // A let-in link from the waitlist (spec 49 part 4) carries a one-time pass: Sign Up stays open and takes it along,
-  // so the server lets this person in even when every place is taken.
-  const pass = params.get("pass") || "";
-  if (/^[a-f0-9]{48}$/.test(pass) && signupBtn.dataset.signupUrl) {
-    const url = new URL(signupBtn.dataset.signupUrl, location.href);
-    url.searchParams.set("pass", pass);
-    signupBtn.dataset.signupUrl = url.href;
-    return;
-  }
-  if (params.get("signup") === "full") { showWaitlist(); return; }
   try {
     const response = await homeFetch("/signup/status" + visitQuery("landing"), { method: "GET", cache: "no-store" }, 6000);
     const places = response.ok ? await response.json() : null;
-    if (places?.open === false) { showWaitlist(); return; }
     // While places are open, the line above Sign Up offers the founding member gift (FOUNDING-GIFT, owner 2026-12-17:
     // "nobody gonna join unless you offer something real"); no count and no price (owner 2026-12-15: "no numbers in
-    // print"). When every place is taken, the waitlist line shows instead.
+    // print").
     const left = Number(places?.left), shown = document.getElementById("signupPlaces");
     if (shown && (places?.gift === true || Number.isInteger(left) && left > 0 && left <= 250) && !signupBtn.hidden) {
       shown.textContent = say("Founding members get a free AI EPK and AI profile. Sign up free.");

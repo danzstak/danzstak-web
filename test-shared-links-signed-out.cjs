@@ -37,7 +37,8 @@ const read = file => fs.readFileSync(file, "utf8");
   assert.match(read("epk.html"), /data-join-bar="inline"/, "the EPK keeps its Book bar at the foot");
 
   const bar = read("assets/join-bar.js");
-  for (const language of ["it", "fr", "es"]) for (const key of ["line", "join", "wait", "close"]) assert.match(bar, new RegExp(`${language}: \\{[^\\n]*\\b${key}: "`), `${language} ${key}`);
+  for (const language of ["it", "fr", "es"]) for (const key of ["line", "join", "close"]) assert.match(bar, new RegExp(`${language}: \\{[^\\n]*\\b${key}: "`), `${language} ${key}`);
+  assert.doesNotMatch(bar, /waitlist|\bwait: "|signup\/status/i, "no waitlist: the bar always says Join (owner 29 Dec 2026)");
   const words = read("assets/public-post.js");
   for (const key of [...post.matchAll(/data-t="([a-z]+)"/g)].map(match => match[1])) for (const language of ["it", "fr", "es"]) assert.match(words, new RegExp(`${language}: \\{[^\\n]*\\b${key}: "`), `${language} ${key}`);
 

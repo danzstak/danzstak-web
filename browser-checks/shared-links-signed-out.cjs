@@ -2,7 +2,7 @@
 // GROWTH part 1 (owner 2026-12-06): shared links work for a visitor who isn't signed in.
 // - danzstak.com/p/<id> → post.html: a Public post shows its author, words and photo with the Join bar (320/360/390/430,
 //   en/it/fr/es); a video shows its frame and "Join DanzStak to watch"; a post that isn't public says so, with the bar;
-//   while the 250 places are full the bar says "Join the waitlist"; a member goes straight to the post in Mix.
+//   the bar always says Join (no waitlist, owner 29 Dec 2026); a member goes straight to the post in Mix.
 // - An older link (feed.html#post-<id>) opened signed out lands on post.html, not the sign-in page.
 // - A shop item, an event and a shop show the bar to a visitor and never to a member; the EPK puts it at the end of
 //   the page (its Book bar holds the foot on phones).
@@ -106,7 +106,8 @@ async function joinButton(page, where, width, language = "en") {
     }
     {
       const { context, page } = await open(browser, { full: true, url: `/post.html?id=${ID}` });
-      await page.locator(".ds-join-go").filter({ hasText: "Join the waitlist" }).waitFor();
+      // No waitlist (owner 29 Dec 2026): even if the door said full, the bar still says Join.
+      await joinButton(page, "door says full", 390);
       await context.close();
     }
     {
@@ -136,5 +137,5 @@ async function joinButton(page, where, width, language = "en") {
       await context.close();
     }
   } finally { await browser.close(); }
-  console.log("Shared links signed out: the post and the Join bar at 320-430 in en/it/fr/es, video, not public, waitlist, member to Mix, old feed links, shop item, event, shop, EPK.");
+  console.log("Shared links signed out: the post and the Join bar at 320-430 in en/it/fr/es, video, not public, Join even when full, member to Mix, old feed links, shop item, event, shop, EPK.");
 })().catch(error => { console.error(error); process.exit(1); });

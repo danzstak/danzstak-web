@@ -1,5 +1,5 @@
 "use strict";
-// Waitlist (spec 49 part 4). Only the owner sees it, oldest first. Let in emails the person a sign-up link carrying a
+// Waitlist (spec 49 part 4), server side only and dormant since 29 Dec 2026 (no site page uses it). Only the owner sees it, oldest first. Let in emails the person a sign-up link carrying a
 // one-time pass that takes a place even when all 250 are taken; Remove takes them off. Both need a fresh sign-in and
 // write one admin-log line (with the address masked).
 const assert = require("node:assert/strict");
@@ -80,7 +80,12 @@ const crypto = require("node:crypto");
   assert.match(index, /const code = randomBytes\(24\)\.toString\("hex"\);/, "the pass is random, 48 hex characters");
   assert.ok(!/waitlistPassKey\(row\.email\)/.test(index), "a pass is never tied to a guessable address");
   const home = fs.readFileSync("assets/home.js", "utf8");
-  assert.match(home, /url\.searchParams\.set\("pass", pass\)/, "the landing page takes the pass to Sign Up");
+  // The site has no waitlist any more (owner 29 Dec 2026: "there should be no wait-list"; no limit since 26 Dec): Sign Up
+  // is always open, so the landing page no longer carries a pass and Admin has no Waitlist tab. The server side stays dormant.
+  assert.doesNotMatch(home, /searchParams\.set\("pass"|showWaitlist/, "no pass handling or waitlist on the landing page");
+  const opsPage = fs.readFileSync("ops.html", "utf8"), opsScript = fs.readFileSync("assets/ops.js", "utf8");
+  assert.doesNotMatch(opsPage, /opsTabWaitlist|opsWaitlist/, "no Waitlist tab in Admin");
+  assert.doesNotMatch(opsScript, /\/ops\/waitlist|loadWaitlist/, "Admin never asks for the waitlist");
   assert.match(index, /ConditionExpression: "attribute_exists\(sessionId\) AND expiresAt > :now"/, "a pass is used once and only before it expires");
   assert.match(index, /expiresAt: \{ N: String\(now\(\) \+ 30 \* 86400\) \}/);
   assert.ok(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8").includes('"GET /ops/waitlist", "POST /ops/waitlist"'));
