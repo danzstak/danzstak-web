@@ -146,6 +146,7 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-code__status:empty{display:none}
 @media (max-width:359px){.ds .ops-code{grid-template-columns:1fr}.ds .ops-code__end{justify-content:flex-start}}
 .ds .ops-alarm-line{flex-basis:100%;margin:0;padding:8px 12px;border-radius:12px;background:var(--ds-danger);color:#fff;font-weight:700;font-size:14px;line-height:20px}
+.ds .ops-payments{flex-basis:100%;margin:0;padding:8px 12px 8px 28px;border-radius:12px;border:2px solid var(--ds-danger);font-size:14px;line-height:20px;overflow-wrap:anywhere}
 /* GROWTH part 3: sign-ups by the link people came from. */
 .ds .ops-sources__scroll{overflow-x:auto;border-radius:var(--ds-radius-card);background:var(--ds-surface);border:1px solid var(--ds-hairline)}
 .ds .ops-sources__table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px;color:var(--ds-ink)}

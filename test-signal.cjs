@@ -248,6 +248,11 @@ const fs = require("node:fs");
   const videoStory = S.publicStory(videoItem);
   assert.equal(videoStory.picture, "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg", "a video story without a photo shows its video's frame");
   const videoPage = S.articlePage(videoStory).body;
+  // The page's own dateline is left out when the story already starts with one (no "SAN FRANCISCO — SAN FRANCISCO, CA –").
+  const withCity = { ...videoStory, city: "San Francisco" };
+  assert.equal((S.articlePage(withCity).body.match(/signal-dateline/g) || []).length >= 1, true, "a story without its own dateline gets the page's");
+  const ownLine = S.articlePage({ ...withCity, body: "SAN FRANCISCO, CA – December 30, 2026 – DanzStak launched.\n\nMore." }).body;
+  assert.ok(!/<span class="signal-dateline">/.test(ownLine), "a story that starts with its own dateline shows it once");
   // Products a story names end the article with their logos (owner 20 Dec: "put Sigmunds logo at the end of the article
   // that mentioned Sigmund", "And products logos on others").
   assert.ok(!videoPage.includes("sg-art__marks"), "no product named, no logos");

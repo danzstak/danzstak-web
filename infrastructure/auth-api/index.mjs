@@ -144,6 +144,7 @@ import { createMarketplace, bazaarProductView } from "./marketplace.mjs";
 import { createTicketing } from "./ticketing.mjs";
 import { createPayouts } from "./payouts.mjs";
 import { createTicketOrders } from "./ticket-orders.mjs";
+import { createPaymentChecks } from "./payment-checks.mjs";
 import { memberLanguage, signInAlertEmail, takeDownEmail, letInEmail, ticketEmailWords, ticketWhen, cognitoLanguage } from "./member-emails.mjs";
 import { createPersonalPhoneService } from "./personal-phone-service.mjs";
 import { createTwilioVerifyClient, twilioCredentialsFromEnv, twilioCredentialsFromSecret, verifyLocale } from "./personal-phone-twilio.mjs";
@@ -1199,6 +1200,25 @@ const myWatch = createMyWatch({ db, commands: { GetItemCommand, PutItemCommand, 
 const signalChart = createSignalChart({ db, commands: { PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, corsHeaders, newId: length => randomUUID().replace(/-/g, "").slice(0, length), salesOf: (...args) => myNumbers.chartSales(...args), hidden: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending) });
 const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, watch: myWatch, chart: signalChart, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 const savedGigs = createSavedGigs({ db, commands: { GetItemCommand, PutItemCommand }, tableName: toursTable, newId: length => randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length) });
+// Payment records (owner 2026-12-30): paid Stripe payments that didn't fit their order, one list a day in the sessions
+// table, for the owner's Admin page. Order, what didn't fit, test or live, and the time only.
+const paymentChecks = createPaymentChecks({
+  async save(id, entry, expiresAt, cap) {
+    const item = { M: { at: { S: entry.at }, orderKind: { S: entry.orderKind }, orderId: { S: entry.orderId }, kind: { S: entry.kind }, what: { S: entry.what.join(",") }, mode: { S: entry.mode } } };
+    await db.send(new UpdateItemCommand({
+      TableName: tableName, Key: { sessionId: { S: id } },
+      UpdateExpression: "SET #type = :type, expiresAt = if_not_exists(expiresAt, :expires), entries = list_append(if_not_exists(entries, :none), :one)",
+      ConditionExpression: "attribute_not_exists(entries) OR size(entries) < :cap",
+      ExpressionAttributeNames: { "#type": "type" },
+      ExpressionAttributeValues: { ":type": { S: "payment_check_day" }, ":expires": { N: String(expiresAt) }, ":none": { L: [] }, ":one": { L: [item] }, ":cap": { N: String(cap) } }
+    }));
+  },
+  async read(id) {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } } }));
+    return (found.Item?.entries?.L || []).map(({ M = {} }) => Object.fromEntries(Object.entries(M).map(([name, value]) => [name, value.S || ""])));
+  },
+  log: (...parts) => console.error(...parts)
+});
 const ticketOrders = createTicketOrders({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -1210,6 +1230,7 @@ const ticketOrders = createTicketOrders({
   emailForUser: userId => accountForSub(userId),
   sendTicketEmail,
   notifyMember: tellMember,
+  paymentCheck: paymentChecks.note,
   memberName: memberProfileName,
   gigBuyers,
   joinNewsletter: (artistId, memberId, language) => fanList.forMember(artistId, memberId, { join: true, language }),
@@ -1237,7 +1258,8 @@ const shopOrders = createShopOrders({
   signMedia: key => signedMediaUrl(key, 3600),
   paused: async userId => Boolean(await accountRestriction(userId)),
   notifySeller: async ({ sellerId, orderId, title, quantity, at, test }) => { if (!test) await myWatch.saw(sellerId).catch(error => console.error("Sales watch not noted", { errorName: error?.name || "Error" })); return await tellMember({ type: "shop_sale", userId: sellerId, id: orderId, title, quantity, at, test }); },
-  notifyMember: tellMember
+  notifyMember: tellMember,
+  paymentCheck: paymentChecks.note
 });
 const payouts = createPayouts({
   db,
@@ -2864,6 +2886,7 @@ const ops = createOps({
   ...assetOps(),
   // A tight database (owner 2026-12-13: "make a tight dbase"): the last count, and Count again counts it afresh.
   readTight: () => tightStore().read(),
+  readPaymentChecks: () => paymentChecks.recent(),
   recountTight: () => tightStore().count({ deadline: Date.now() + 20000 }),
   // The owner's Fill countries: the country from each row's own address, guarded, until done or 22 s (run again to go on).
   fillCountries: () => countryFill().fill({ deadline: Date.now() + 22000 }),

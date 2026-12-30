@@ -176,6 +176,9 @@
   // Health: one row of chips, each green, amber or red, with its number. Unknown readings are grey "--".
   const ALARM_WORDS = {"it": {"Alarms": "Allarmi", "All quiet": "Tutto tranquillo", "{n} going off": "{n} attivi", "Going off: {list}": "Attivi: {list}", "Server errors over 1%": "Errori del server oltre l'1%", "Auth API errors": "Errori dell'Auth API", "Call-signaling errors": "Errori della segnalazione chiamate", "Functions held back": "Funzioni rallentate", "Texts failing": "SMS che non partono", "Sign-up surge": "Ondata di iscrizioni", "Every place is taken": "Tutti i posti sono presi", "Mail complaints": "Reclami sulle email", "Mail bounces high": "Troppe email respinte"}, "fr": {"Alarms": "Alarmes", "All quiet": "Tout est calme", "{n} going off": "{n} déclenchées", "Going off: {list}": "Déclenchées : {list}", "Server errors over 1%": "Erreurs serveur au-dessus de 1 %", "Auth API errors": "Erreurs de l'Auth API", "Call-signaling errors": "Erreurs de la signalisation d'appels", "Functions held back": "Fonctions freinées", "Texts failing": "SMS qui échouent", "Sign-up surge": "Vague d'inscriptions", "Every place is taken": "Toutes les places sont prises", "Mail complaints": "Plaintes sur les e-mails", "Mail bounces high": "Trop d'e-mails rejetés"}, "es": {"Alarms": "Alarmas", "All quiet": "Todo tranquilo", "{n} going off": "{n} activas", "Going off: {list}": "Activas: {list}", "Server errors over 1%": "Errores del servidor por encima del 1 %", "Auth API errors": "Errores de la Auth API", "Call-signaling errors": "Errores de la señalización de llamadas", "Functions held back": "Funciones frenadas", "Texts failing": "SMS que fallan", "Sign-up surge": "Oleada de registros", "Every place is taken": "Todas las plazas están ocupadas", "Mail complaints": "Quejas sobre los correos", "Mail bounces high": "Demasiados correos rebotados"}};
   for (const [code, list] of Object.entries(ALARM_WORDS)) for (const [key, value] of Object.entries(list)) if (!WORDS[code][key]) WORDS[code][key] = value;
+  // Payment records (owner 2026-12-30): the words for the Payments to check light and its list.
+  const PAYMENT_WORDS = {"it": {"Payments to check": "Pagamenti da controllare", "{n} real": "{n} reali", "{n} test": "{n} di prova", "None": "Nessuno", "Real": "Reale", "Test": "Prova", "Shop": "Negozio", "Tickets": "Biglietti", "Paid, but it doesn't match the order": "Pagato, ma non corrisponde all'ordine", "Paid in test mode for a live order, or the other way round": "Pagato in modalità di prova per un ordine reale, o viceversa", "Paid after the order had closed": "Pagato dopo la chiusura dell'ordine", "Paid, but no order was found": "Pagato, ma l'ordine non è stato trovato", "amount": "importo", "fee": "commissione", "currency": "valuta", "test or live": "prova o reale", "order closed": "ordine chiuso"}, "fr": {"Payments to check": "Paiements à vérifier", "{n} real": "{n} réels", "{n} test": "{n} de test", "None": "Aucun", "Real": "Réel", "Test": "Test", "Shop": "Boutique", "Tickets": "Billets", "Paid, but it doesn't match the order": "Payé, mais ne correspond pas à la commande", "Paid in test mode for a live order, or the other way round": "Payé en mode test pour une vraie commande, ou l'inverse", "Paid after the order had closed": "Payé après la clôture de la commande", "Paid, but no order was found": "Payé, mais aucune commande trouvée", "amount": "montant", "fee": "frais", "currency": "devise", "test or live": "test ou réel", "order closed": "commande close"}, "es": {"Payments to check": "Pagos por revisar", "{n} real": "{n} reales", "{n} test": "{n} de prueba", "None": "Ninguno", "Real": "Real", "Test": "Prueba", "Shop": "Tienda", "Tickets": "Entradas", "Paid, but it doesn't match the order": "Pagado, pero no coincide con el pedido", "Paid in test mode for a live order, or the other way round": "Pagado en modo de prueba para un pedido real, o al revés", "Paid after the order had closed": "Pagado después de cerrarse el pedido", "Paid, but no order was found": "Pagado, pero no se encontró el pedido", "amount": "importe", "fee": "comisión", "currency": "moneda", "test or live": "prueba o real", "order closed": "pedido cerrado"}};
+  for (const [code, list] of Object.entries(PAYMENT_WORDS)) for (const [key, value] of Object.entries(list)) if (!WORDS[code][key]) WORDS[code][key] = value;
   // The alarms set up by infrastructure/monitoring (spec 49 part 5), in plain words.
   const ALARM_LABELS = { "DanzStak-Api-5xx-Rate": "Server errors over 1%", "DanzStak-AuthApi-Errors": "Auth API errors", "DanzStak-CallSignaling-Errors": "Call-signaling errors", "DanzStak-Lambda-Throttles": "Functions held back", "DanzStak-Sms-Failures": "Texts failing", "DanzStak-Signup-Surge": "Sign-up surge", "DanzStak-Doors-Full": "Every place is taken", "DanzStak-Mail-Complaints": "Mail complaints", "DanzStak-Mail-Bounces": "Mail bounces high" };
   function chip(label, value, level, href) {
@@ -184,7 +187,7 @@
     node.append(el("span", "ops-chip__dot"), el("span", "ops-chip__label", label), el("strong", "ops-chip__value", value));
     return node;
   }
-  function healthStrip(health) {
+  function healthStrip(health, payments) {
     const lambda = health?.lambda, mail = health?.mail;
     const errors = lambda ? (lambda.authApi?.errors ?? 0) + (lambda.callSignaling?.errors ?? 0) : null;
     const calls = lambda ? (lambda.authApi?.invocations ?? 0) + (lambda.callSignaling?.invocations ?? 0) : null;
@@ -201,6 +204,7 @@
       chip(t("Slowest 5% (24 h)"), p95 === null ? "--" : `${number(p95)} ms`, p95 === null ? "unknown" : p95 > 6000 ? "red" : p95 > 3000 ? "amber" : "green"),
       chip(t("Mail bounces"), pct(mail?.bounceRate ?? null), mail?.bounceRate == null ? "unknown" : mail.bounceRate >= 0.05 ? "red" : mail.bounceRate >= 0.02 ? "amber" : "green"),
       chip(t("Complaints"), pct(mail?.complaintRate ?? null), mail?.complaintRate == null ? "unknown" : mail.complaintRate >= 0.001 ? "red" : mail.complaintRate > 0 ? "amber" : "green"),
+      ...(payments ? [chip(t("Payments to check"), payments.live ? t("{n} real", { n: number(payments.live) }) : payments.test ? t("{n} test", { n: number(payments.test) }) : t("None"), payments.live ? "red" : payments.test ? "amber" : "green")] : []),
       chip(t("Last deploy"), ...run(health?.deploy), health?.deploy?.url),
       chip(t("Live check"), ...run(health?.liveCheck).map((part, index) => index === 0 ? part.replace(/^#\d+ /, "") : part), health?.liveCheck?.url)
     ];
@@ -211,6 +215,7 @@
       line.setAttribute("role", "alert");
       strip.append(line);
     }
+    if (payments?.records?.length) strip.append(paymentList(payments.records));
     return strip;
   }
 
@@ -437,6 +442,18 @@
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
+  // Payment records (owner 2026-12-30): paid Stripe payments that did not fit their order. A real one needs a look in Stripe.
+  const PAYMENT_KINDS = { paid_mismatch: "Paid, but it doesn't match the order", paid_wrong_mode: "Paid in test mode for a live order, or the other way round", paid_order_closed: "Paid after the order had closed", paid_no_order: "Paid, but no order was found" };
+  const PAYMENT_WHAT = { amount: "amount", fee: "fee", currency: "currency", mode: "test or live", status: "order closed" };
+  function paymentList(records) {
+    const list = el("ul", "ops-payments");
+    for (const r of records.slice(0, 10)) {
+      const when = new Date(r.at).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const what = r.what.length ? ` (${r.what.map(name => t(PAYMENT_WHAT[name] || name)).join(", ")})` : "";
+      list.append(el("li", "", `${when} PT · ${r.mode === "live" ? t("Real") : t("Test")} · ${r.orderKind === "shop" ? t("Shop") : t("Tickets")} ${r.orderId.slice(0, 8)}: ${t(PAYMENT_KINDS[r.kind] || r.kind)}${what}`));
+    }
+    return list;
+  }
   function render(data) {
     const body = byId("opsBody"), c = data.counts || {};
     body.replaceChildren(
@@ -444,7 +461,7 @@
       ...(data.tight ? [tightSection(data.tight)] : []),
       ...(window.danzstakOpsPress ? [window.danzstakOpsPress.section()] : []),
       ...(window.danzstakOpsCampaigns ? [window.danzstakOpsCampaigns.section()] : []),
-      el("h2", "ds-sr-only", t("Health")), healthStrip(data.health),
+      el("h2", "ds-sr-only", t("Health")), healthStrip(data.health, data.payments),
       section(t("Doors"), [
         tile({ label: t("Places taken"), value: data.doors?.taken ?? null, sub: data.doors?.cap ? t("of {n}", { n: number(data.doors.cap) }) : "" }),
         counted(t("Sign-ups today"), c.signups)

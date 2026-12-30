@@ -46,6 +46,13 @@ const jpegSize = buffer => {
   assert.equal(I.deck("Eroticon has a new record coming. Seven Judges lands in February."), "Eroticon has a new record coming.");
   assert.equal(I.deck("No full stop here at all"), "No full stop here at all");
   assert.ok(I.deck("x".repeat(400)).length <= 160);
+  // A dateline the writer put first is not the deck, and a long sentence ends at a clause, not mid-phrase.
+  const datelined = "SAN FRANCISCO, CA – December 30, 2026 – Independent musicians, DJs, and bands now have one career toolkit in DanzStak from DanzStak LLC, launched on December 24. Built in San Francisco.";
+  assert.equal(I.deck(datelined), "Independent musicians, DJs, and bands now have one career toolkit in DanzStak from DanzStak LLC, launched on December 24.");
+  assert.ok(I.startsWithDateline(datelined) && I.startsWithDateline("BERLIN — The band is back.") && I.startsWithDateline("LONDON, 3 Jan 2027 - News."));
+  assert.ok(!I.startsWithDateline("Eroticon plays Berlin – again.") && !I.startsWithDateline("The band – plays tonight."));
+  const long = I.deck("Eroticon, the San Francisco hi-tek techno act behind three decades of records on Sleeping Dragon, plays Berlin, Paris, Rome and Zagreb on a run that starts in February and ends in May.");
+  assert.ok(long.length <= 160 && long.endsWith("…") && !/\b(and|the|on|in|a)…$/.test(long), `deck ends at a clause: ${long}`);
   assert.deepEqual(I.points("Intro.\n\nThe Signal is open. More words.\n\nNewsletters for all.\n\nA.\n\nB.\n\nC."), ["The Signal is open.", "Newsletters for all.", "A.", "B."]);
   const covers = [{ id: "a", kind: "news", hasPhoto: true }, { id: "b", kind: "release", hasPhoto: false }, { id: "c", kind: "release", hasPhoto: true }];
   assert.equal(I.pickCover(covers, "b").id, "b", "the owner's pick first");

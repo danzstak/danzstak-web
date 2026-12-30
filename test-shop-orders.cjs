@@ -44,13 +44,13 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
     return { ok: true, json: async () => ({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" }) };
   };
   let clockMs = Date.parse("2026-12-13T10:00:00Z");
-  const notices = [], told = [];
+  const notices = [], told = [], checks = [];
   const pausedSellers = new Set();
   const orders = m.createShopOrders({
     db, commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
     authenticate: async event => event.user || "", corsHeaders: origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {},
     tableName: "T", getStripeKey: async () => "sk_test_abc", emailForUser: async id => `${id}@example.test`, signMedia: key => `https://cdn.example/${key}`,
-    notifySeller: async notice => notices.push(notice), notifyMember: async notice => { told.push(notice); if (notice.type === "shop_shipped") throw new Error("mail is down"); }, paused: async id => pausedSellers.has(id), fetchImpl, clock: () => clockMs, env: {}
+    notifySeller: async notice => notices.push(notice), notifyMember: async notice => { told.push(notice); if (notice.type === "shop_shipped") throw new Error("mail is down"); }, paused: async id => pausedSellers.has(id), paymentCheck: async (...args) => checks.push(args), fetchImpl, clock: () => clockMs, env: {}
   });
   const call = (method, rawPath, { user = buyer, origin = "https://danzstak.com", body } = {}) => orders({ requestContext: { http: { method } }, rawPath, headers: { origin }, user, body: body === undefined ? undefined : JSON.stringify(body) });
   const checkoutPath = `/marketplace/bazaar/${product}/checkout`;
@@ -116,12 +116,14 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   assert.equal((await hooks(forged)).statusCode, 400, "an unsigned event is refused");
   await hooks(signed(session(first.orderId, 100)));
   assert.equal(db.get(m.orderKey(first.orderId)).status.S, "pending", "a wrong total never marks the order paid");
+  assert.deepEqual(checks.map(([kind, id, problem]) => [kind, id, problem?.kind, problem?.what]), [["shop", first.orderId, "paid_mismatch", ["amount"]]], "a paid wrong total leaves a payment record for the owner");
   r = await hooks(signed(session(first.orderId)));
   assert.equal(JSON.parse(r.body).ignored, undefined, "shop orders are handled, not ignored");
   assert.equal(db.get(m.orderKey(first.orderId)).status.S, "paid");
   assert.equal(db.get(m.orderKey(first.orderId)).shipTo.M.city.S, "Bologna");
   await hooks(signed(session(first.orderId)));
   assert.equal(notices.length, 1, "Stripe's retry doesn't tell the seller twice");
+  assert.equal(checks.filter(([, , problem]) => problem).length, 1, "the same payment again after it went through leaves no record");
   assert.deepEqual(told.map(n => [n.type, n.userId, n.id, n.test]), [["shop_bought", buyer, first.orderId, true]], "the buyer is told once too, and a test says so");
   assert.deepEqual([notices[0].sellerId, notices[0].quantity, notices[0].title], [seller, 1, "Latch-On 12-inch"]);
 
