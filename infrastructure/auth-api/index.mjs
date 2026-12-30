@@ -115,6 +115,7 @@ import { createSafetyDesk } from "./safety-desk.mjs";
 import { createSigmundNow } from "./sigmund-now.mjs";
 import { createSigmundBench } from "./sigmund-bench.mjs";
 import { createSigmundHome } from "./sigmund-danzstak.mjs";
+import { createSigmundTells } from "./sigmund-tell.mjs";
 import { createNotOurs } from "./sigmund-turn.mjs";
 import { createSigmundFlyers } from "./sigmund-flyers.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
@@ -686,8 +687,8 @@ const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: testBrain, costCents: result => sigmundHandler().costOf(result),
   ...examObjects, log: (message, details) => console.log(message, details)
 }));
-const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
-const modelTest = () => event => (event.turns || event.talks || event.imagines ? turnTest : examTest)(event);
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), tell: (ask, charge) => sigmundHandler().tell(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
+const modelTest = () => event => (event.turns || event.talks || event.imagines || event.tells ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
@@ -1068,15 +1069,22 @@ const sigmundFiles = createSigmundFiles({
 const sigmundOpens = createSigmundOpens({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
 const sigmundPress = createSigmundPress({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
 const sigmundFilm = createSigmundFilm({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
+// A message to one person goes through the two doors the member's own pages use, with the sign-in that came with this very call: who may write to whom is decided there.
+const sigmundTells = createSigmundTells({ store: machineStore, randomId: () => randomUUID(), log: (message, details) => console.warn(message, details) });
+const asMember = event => async (method, path, body) => {
+  const cookie = [...(event.cookies || []), ...String(event.headers?.cookie || "").split(";")].map(one => String(one).trim()).find(one => one.startsWith("__Host-danzstak_session=")), bearer = event.headers?.authorization || event.headers?.Authorization;
+  try { const got = await fetch(`https://api.danzstak.com${path}`, { method, redirect: "error", signal: AbortSignal.timeout(7000), headers: { origin: "https://danzstak.com", ...(cookie ? { cookie } : {}), ...(bearer ? { authorization: bearer } : {}), ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: got.status, data: await got.json().catch(() => null) }; }
+  catch (error) { console.warn("sigmund door didn't answer", { path, reason: error?.name || "Error" }); return { status: 0, data: null }; }
+};
 const sigmundMachine = createSigmundMachine({
-  opens: sigmundOpens, press: sigmundPress, film: sigmundFilm,
+  opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, tells: sigmundTells,
   store: machineStore, setup: machineSetup,
   // Once for each time it goes quiet: the notice's own id holds the last moment it was heard.
   quiet: (userId, seenAt) => surroundings().todo("laptop_quiet", `${userId}#${seenAt}`, "ops.html#sigmund"),
   // The band answered the note. The owner is told, and "this isn't the band" is answered to the address the note went to, never to whoever wrote.
   said: async (userId, what, to) => { await surroundings().todo(what === "band" ? "not_band" : "band_stop", `${userId}#${new Date().toISOString().slice(0, 10)}`, "ops.html#sigmund"); if (what === "band" && to) await machineMail({ to, subject: "Sigmund has stopped", text: `${NOTE_THANKS}\n\nSigmund, AI manager, DanzStak` }); }, authenticate: getAuthenticatedUser, isOwner: userId => ops.isOwner(userId), isOpen: userId => isHouseAccount(userId),
   posts: { hold: userId => facebook.hold(userId), waiting: userId => facebook.waiting(userId), putBack: (...given) => facebook.putBack(...given), leave: userId => facebook.leave(userId) },
-  work: (userId, body, here) => sigmundBench(userId, body, here),
+  work: (userId, body, here, event) => sigmundBench(userId, body, here, event && asMember(event)),
   files: sigmundFiles,
   bandName: async userId => (await connectorEpks(userId)).map(kit => kit.artistName).find(Boolean) || await memberProfileName(userId), lockdownLevel: () => lockdown.lockdownLevel(), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin),
   audit: async ({ action, by, act, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: act }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); },
@@ -1095,7 +1103,7 @@ const sigmundHome = createSigmundHome({
   publish: async (userId, body) => { const out = await createSecurePost({ headers: { origin: "https://danzstak.com", "content-type": "application/json" }, body: JSON.stringify(body) }, userId); return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; }
 });
 const sigmundBench = createSigmundBench({
-  home: sigmundHome, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
+  home: sigmundHome, tells: sigmundTells, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });
