@@ -55,7 +55,7 @@ export function machineState({ laptop, seen, on, held }, now) {
   return Number(seen.heard) >= Number(on?.rev || 0) ? "stopped" : "stopping";
 }
 
-export function createSigmundMachine({ store, authenticate, isOwner, isOpen, bandName, lockdownLevel, corsHeaders, allowedOrigin, audit = async () => {}, setup: flowParts = null, posts: out = null, work: bench = null, files = null, opens = null, press = null, film = null, said = async () => {}, quiet = async () => {}, clock = Date.now, log = () => {} }) {
+export function createSigmundMachine({ store, authenticate, isOwner, isOpen, bandName, lockdownLevel, corsHeaders, allowedOrigin, audit = async () => {}, setup: flowParts = null, posts: out = null, work: bench = null, files = null, opens = null, press = null, film = null, tells = null, said = async () => {}, quiet = async () => {}, clock = Date.now, log = () => {} }) {
   const iso = () => new Date(clock()).toISOString();
   const takes = seen => { const [major, minor] = String(seen?.version || "0.0").split(".").map(Number); return major > 0 || minor >= 4; }; // apps before 0.4.0 can't fetch a file
   const rowsOf = async userId => { const rows = Object.fromEntries((await store.list(userId, ROW)).map(row => [row.key, row])); return Object.fromEntries(Object.entries(MACHINE_KEYS).map(([name, key]) => [name, rows[key] || null])); };
@@ -114,7 +114,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     return flow.act(userId, body, now.laptop.band);
   }
   // Once an hour, laptop on or off: an answer to the note is heeded, and a note that couldn't go out is tried again. A laptop that is on and hasn't called for ten minutes is told once.
-  async function look() { for (const { key } of await store.list(ACTS, "")) try { const now = await load(key); await files?.sweep(key); if (isStopped(now)) await settle(key, now); if (!now.laptop || now.held || !now.on?.on) continue; if (now.seen && clock() - Date.parse(now.seen.at) > QUIET_MS) await quiet(key, now.seen.at); if (flow && await lockdownLevel() < 2) await flow.again(key); } catch (error) { log("Sigmund's hourly look failed", { reason: error?.name || "Error" }); } }
+  async function look() { await tells?.sweep(); for (const { key } of await store.list(ACTS, "")) try { const now = await load(key); await files?.sweep(key); if (isStopped(now)) await settle(key, now); if (!now.laptop || now.held || !now.on?.on) continue; if (now.seen && clock() - Date.parse(now.seen.at) > QUIET_MS) await quiet(key, now.seen.at); if (flow && await lockdownLevel() < 2) await flow.again(key); } catch (error) { log("Sigmund's hourly look failed", { reason: error?.name || "Error" }); } }
 
   async function view(userId) {
     const [now, done] = await Promise.all([load(userId), list(userId)]), level = await lockdownLevel(), { laptop, seen, on, held, code } = now;
@@ -170,12 +170,13 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
     const known = await laptopOf(event); return known ? job(known.userId, known.before, body) : [401, { code: "REMOVED" }];
   }
   // The same window on the band's phone: signed in there, and only once a laptop is linked.
-  const phoneWork = async (userId, body) => { const before = await load(userId); return before.laptop ? job(userId, before, body, true) : [409, { code: "NONE" }]; };
-  async function job(userId, before, body, here = false) {
+  const phoneWork = async (userId, body, event) => { const before = await load(userId); return before.laptop ? job(userId, before, body, event) : [409, { code: "NONE" }]; };
+  async function job(userId, before, body, event = null) { // event: from the phone, where they are signed in themselves
+    const here = Boolean(event);
     if (!bench || !WORK.includes(body.do)) return [400, { code: "BAD" }];
     if (before.held) return [423, { code: "HELD" }]; if (!before.setup?.doneAt) return [409, { code: "SETUP" }];
     if (!LOOKS.includes(body.do)) { if (!before.on?.on) return [409, { code: "STOPPED" }]; if (await lockdownLevel() >= 2) return [503, { code: "LOCKDOWN" }]; }
-    const { status, data } = await bench(userId, body, here), card = data.cards?.find(one => one.id === body.id); if (status === 200 && DOES[body.do] && !data.stuck && (body.do !== "yes" || card?.state === "up")) await did(userId, DOES[body.do]); return [status, data];
+    const { status, data } = await bench(userId, body, here, event), card = data.cards?.find(one => one.id === body.id); if (status === 200 && DOES[body.do] && !data.stuck && (body.do !== "yes" || card?.state === "up")) await did(userId, DOES[body.do]); return [status, data];
   }
 
   const bodyOf = event => { try { const body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); return body && typeof body === "object" ? body : {}; } catch { return {}; } };
@@ -195,7 +196,7 @@ export function createSigmundMachine({ store, authenticate, isOwner, isOpen, ban
       const userId = await authenticate(event); if (!userId) return reply(401, { code: "SIGN_IN" });
       if (!isOpen(userId)) return reply(403, { code: "NOT_OPEN" }); if (method === "GET") return reply(200, await view(userId));
       if (!allowedOrigin(event.headers?.origin || event.headers?.Origin)) return reply(403, { code: "NOT_OPEN" });
-      if (body.action === "work") return plain(event, ...await phoneWork(userId, body.job && typeof body.job === "object" ? body.job : {}));
+      if (body.action === "work") return plain(event, ...await phoneWork(userId, body.job && typeof body.job === "object" ? body.job : {}, event));
       if (body.action === "file" && files) { const now = await load(userId); if (!now.laptop) return reply(409, { code: "NONE" }); if (now.held) return reply(423, { code: "HELD" }); if (await lockdownLevel() >= 2) return reply(503, { code: "LOCKDOWN" }); if (!takes(now.seen)) return reply(409, { code: "APP" }); return body.do === "open" ? reply(...await files.open(userId, body)) : body.do === "sent" ? reply(...await files.sent(userId, body.id)) : reply(400, { code: "BAD" }); }
       if (body.action === "stop") { await stop(userId, "phone"); return reply(200, await view(userId)); }
       if (body.action === "remove") { await remove(userId); return reply(200, await view(userId)); }
