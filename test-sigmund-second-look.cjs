@@ -14,7 +14,7 @@ const at = name => import(pathToFileURL(path.join(__dirname, "infrastructure/aut
   assert.equal(L.stands(["Our singer sleeps on steel.", "A duo.", "Yuma."], ["A duo.", "Yuma."], "something about our singer"), false);
 
   // The whole way: one look after the last draft, and the post goes on when the look fails, is late or finds nothing.
-  let now = 1.8e12, post = "", look = null, scenes = null; const sent = [], llm = { complete: async request => { sent.push(request); if (request.schema === L.LOOK_SCHEMA) { if (look instanceof Error) throw look; return { json: { wrong: look || [] }, usage: { input: 10, output: 10 }, model: "claude-sonnet-5-6" }; } return { json: scenes ? { ideas: [{ turn: "a", picture: "b" }, { turn: "c", picture: "d" }, { turn: "e", picture: "f" }], obvious: 1, pick: 2, say: "Here.", about: "act", title: "Rust Song", song: "", scenes } : { say: "", voice: "", posts: [{ text: post, at: "", picture: 0, plan: "" }] }, usage: { input: 10, output: 10 }, model: "claude-sonnet-5-6" }; } };
+  let now = 1.8e12, post = "", look = null, scenes = null, named = ""; const sent = [], llm = { complete: async request => { sent.push(request); if (request.schema === L.LOOK_SCHEMA) { if (look instanceof Error) throw look; return { json: { wrong: look || [] }, usage: { input: 10, output: 10 }, model: "claude-sonnet-5-6" }; } return { json: scenes ? { ideas: [{ turn: "a", picture: "b" }, { turn: "c", picture: "d" }, { turn: "e", picture: "f" }], obvious: 1, pick: 2, say: "Here.", about: "act", title: "Rust Song", named, song: "", scenes } : { say: "", voice: "", posts: [{ text: post, at: "", picture: 0, plan: "" }] }, usage: { input: 10, output: 10 }, model: "claude-sonnet-5-6" }; } };
   const handler = createSigmund({ clock: () => now, db: { send: async () => ({}) }, commands: {}, authenticate: async () => "u", corsHeaders: () => ({}), tableName: "t", llm }), kit = "Tin Orchard\nduo from Yuma. Song: Rust Song, out May 5. Show: May 9, The Anchor, doors 8.", ask = { want: "post our show", kit, zone: "UTC" }, write = async more => { sent.length = 0; return (await handler.post({ ...ask, ...more }, async () => {})).posts[0].text; };
   // Answers in order: a draft, a look, and when the rest doesn't stand one more of each.
   const base = "Tin Orchard, The Anchor, May 9.\nDoors 8.", cellar = [{ line: 3, what: "flooded cellar" }];
@@ -27,12 +27,20 @@ const at = name => import(pathToFileURL(path.join(__dirname, "infrastructure/aut
   back = turns([["Tin Orchard, May 9.\nWritten in a flooded cellar.", [{ line: 2, what: "flooded cellar" }]]]); assert.equal(await write(), "Tin Orchard, May 9.", "wrong twice: only what is true goes"); assert.equal(sent.length, 4); back();
   assert.match((await at("sigmund-posts")).postsSystem("en", false, 0), /the act is we and our/); assert.doesNotMatch((await at("sigmund-posts")).postsSystem("en", true, 0), /the act is we and our/);
 
+  // Not one line is true, twice: no post at all, and he asks for something real in a line he has already.
+  back = turns([["Sand in the amps.", [{ line: 1, what: "Sand in the amps" }]]]); sent.length = 0; const none = await handler.post(ask, async () => {}); assert.deepEqual(none.posts, []); assert.equal(none.say, "Send me a photo and I'll write the post. No photo? Tell me what happened."); assert.equal(sent.length, 4); back();
+
   // A film: the show under the song's name gets its own word, and it never gets too short.
   const draw = ["type", "wave", "pulse", "city"]; scenes = ["Rust Song.", "A duo from Yuma.", "Sand in the amps.", "Rust Song. May 9."].map((words, i) => ({ words, draw: draw[i], picture: "", logo: "" }));
-  const film = async () => { sent.length = 0; return (await handler.story({ want: "a video for rust song", seconds: 15, kit }, async () => {})).scenes.map(scene => scene.words); };
+  const film = async () => { sent.length = 0; return (await handler.story({ want: "a video for rust song", seconds: 15, kit }, async () => {}))?.scenes.map(scene => scene.words) || null; };
   look = [{ line: 3, what: "Sand in the amps" }]; assert.deepEqual(await film(), ["Rust Song.", "A duo from Yuma.", "Rust Song. May 9."]); assert.equal(sent.length, 2); assert.match(sent.at(-1).system, /short video/);
   look = [{ line: 4, what: "May 9" }]; await film(); assert.equal(sent.length, 4, "the song's name went with the end: written once more"); assert.match(sent[2].user, /<again>The artist never gave you this[^<]*Rust Song\. May 9/);
-  look = [1, 2, 3].map(line => ({ line, what: scenes[line - 1].words })); assert.ok((await film()).length >= S.countFor(15).least);
+  look = [1, 2, 3].map(line => ({ line, what: scenes[line - 1].words })); assert.equal(await film(), null, "one true line is no film, and the made-up one is not shown");
+  // The name they asked for opens and closes the film, whatever he wrote; one they didn't type never does.
+  look = []; named = "rust song"; scenes = ["A duo from Yuma.", "Two amps.", "One stage.", "See you there."].map((words, i) => ({ words, draw: draw[i], picture: "", logo: "" }));
+  const open = await film(); assert.equal(open[0], "Rust Song"); assert.equal(open.at(-1), "Rust Song."); assert.ok(open.includes("A duo from Yuma.") && open.length <= S.countFor(15).most); assert.equal(new Set(open).size, open.length);
+  named = "Glass Road"; assert.ok(!(await film()).join(" ").includes("Glass Road")); named = "";
+  assert.equal(S.askedFor("Wrong Floor", "make a video for wrong floor"), "Wrong Floor"); assert.equal(S.askedFor("", "a promo video"), ""); assert.deepEqual(S.withName([{ words: "Wrong Floor." }], "Wrong Floor", 4).length, 1);
   assert.match(S.storySystem({ seconds: 30, kinds: ["type"] }), /only what belongs to that song/);
   console.log("PASS the second look takes out what the band never said, and nothing else");
 })().catch(error => { console.error(error); process.exit(1); });
