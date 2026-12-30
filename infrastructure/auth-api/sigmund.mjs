@@ -11,6 +11,7 @@
 // Part 1 does no site actions (they come with approval cards later): he says where in DanzStak to do it.
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
+import { asksToConnect, connectKnowledge } from "./sigmund-connects.mjs";
 import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
 import { countFor, spokenDates, seenBefore, aboutHouse, beforeOf, checkStory, askedFor, withName, kindsFor, songsFor, storySchema, storySystem, thoughtOf, LOGOS, PRODUCTS, STORY_LONGEST } from "./sigmund-story.mjs";
 import { asksAboutHimself, asksForCalls, asksForNumbers, asksHisLaptop, asksHisServer, asksWhatsNew } from "./sigmund-now.mjs";
@@ -533,6 +534,14 @@ const ON_DANZSTAK = /\b(on|in) DanzStak\b|\bDanzStak(?:'s)? (?:directory|listing
 const NOT_NAMES = new Set(["DanzStak", "Sigmund", "The", "A", "An", "Help", "SYNC", "EPK", "EPKs", "Bazaar", "Booking", "Agent", "Tour", "Manager", "Signal", "Mix", "Roll", "Pivot", "Stage", "Admin", "I", "It", "They", "There", "This", "That", "These", "Those", "You", "Your", "We", "Yes", "No", "If", "When", "Only", "Here", "On", "In", "For", "And", "But", "Or", "So", "AI"]);
 const plainWords = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 // `help`: the Help answers he was given: a button they name ("What's on your mind?") is no invented place.
+// A list of clubs in the band's own chat ends with what he can do next, by the name of the first one he put there (owner's words, 30 Dec 2026). The rule in <act> asks for it; when he
+// gives advice instead, it is added here. Only a name that stands in what was found, and nothing goes to anybody before they say so.
+const WRITE_THEM = { en: name => `Want me to write ${name}?`, it: name => `Vuoi che scriva a ${name}?`, fr: name => `Tu veux que j'écrive à ${name} ?`, es: name => `¿Quieres que le escriba a ${name}?` };
+export function offersFirst(answer, found, language = "en") {
+  const offer = WRITE_THEM[language] || WRITE_THEM.en, text = String(answer || ""), start = offer("").replace(/[ ?]+$/, ""); if (text.includes(start)) return text;
+  for (const [, line] of text.matchAll(/^\s*(?:[-•*]|\d+\.)\s+(.{2,200})$/gmu)) { const name = line.replace(/\*\*/g, "").split(/(?:,|:|\.| \(| – | - )(?:\s|$|(?=\S))/u)[0].trim(); if (name.length > 1 && name.length <= 60 && plainWords(name).trim() && ` ${plainWords(found)} `.includes(` ${plainWords(name).trim()} `)) return `${text.trim()}\n\n${offer(name)}`; }
+  return text;
+}
 export function dropInventedPlaces(answer, siteItems = [], question = "", help = []) {
   const known = plainWords(`${help.map(item => `${item?.q || ""} ${item?.a || ""}`).join(" ")} ${siteItems.map(item => `${item?.title || ""} ${item?.subtitle || ""} ${item?.facts || ""}`).join(" ")} ${question}`);
   // "Use the Royalties page on DanzStak." names a screen of ours, not a place (W37, 28 Dec 2026).
@@ -1214,7 +1223,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const said = [question, history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""], needs = Array.isArray(classify.json?.courses) ? classify.json.courses : [];
       const writing = needs.includes("writing") || asksToWrite(question);
       const starting = needs.includes("start") || asksToStart(question), nextUp = starting && first && userId ? await first.next(userId).catch(() => null) : null;
-      let courses = [lockdownKnowledge(await lockdownLevel().catch(() => 0)), starting && startKnowledge(nextUp), (needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), userId && roomy(userId) && insideKnowledge(question, said[1]), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, (needs.includes("security") || said.some(asksAboutSafety)) && safetyKnowledge(), (danger || needs.includes("life") || said.some(text => BAND_LIFE.test(text) || soundsInDanger(text))) && lifeKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
+      let courses = [lockdownKnowledge(await lockdownLevel().catch(() => 0)), starting && startKnowledge(nextUp), (needs.includes("press") || said.some(asksAboutPress)) && publicistKnowledge(), (needs.includes("pr") || said.some(asksAboutPr)) && aprKnowledge(), (needs.includes("events") || said.some(asksAboutEvents)) && eventKnowledge(), (needs.includes("platforms") || said.some(asksAboutPlatforms)) && platformKnowledge(), userId && roomy(userId) && insideKnowledge(question, said[1]), (needs.includes("trademarks") || said.some(asksAboutTrademarks)) && trademarkKnowledge(), said.some(asksAboutFacebook) && facebookKnowledge(), said.some(asksAboutComics) && COMICS, (needs.includes("security") || said.some(asksAboutSafety)) && safetyKnowledge(), (danger || needs.includes("life") || said.some(text => BAND_LIFE.test(text) || soundsInDanger(text))) && lifeKnowledge(), signedIn && asksToConnect(question) && connectKnowledge(), writing && writingKnowledge()].filter(Boolean).join("\n\n");
       // What's happening on DanzStak (SIGMUND-NOW): public news for anyone; the owner's numbers only for an owner.
       const happening = Boolean(siteNow) && (asksWhatsNew(question) || classify.json?.now === true);
       // The open calls themselves, for a question about them or the short one after it ("and in Canada?").
@@ -1344,6 +1353,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       }
       out.answer = dropInventedPlaces(dropInsideNames(out.answer), siteItems, question, helpList);
       if (!out.answer) throw new Error("The answer was empty.");
+      if (table && act && siteAsk?.kind === "clubs" && siteItems.some(item => item.kind === "club") && !danger) out.answer = offersFirst(out.answer, `${siteBlock} ${webBlock}`, language);
       if (table && hasBlank(out.answer) && !isDraft(`${question}\n${out.answer}`)) out.answer = withoutBlanks(out.answer) || say.failed; // what he calls ready on the phone goes up as it is
       if (files.length) out.answer = withNotLegal(out.answer, result.json?.deal === true, language);
       await charge(spent).catch(() => {});
