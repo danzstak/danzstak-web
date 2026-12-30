@@ -656,7 +656,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -681,6 +681,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   const asksLeft = async userId => { const { own, gift } = await counts(userId); return own + gift; };
   const limitWords = async (userId, say) => { const mine = await allowance(userId); return mine.monthly ? say.month(mine.cap) : say.limit(mine.cap); };
+  // What he remembers about them, and first what they picked in the Control Panel as theirs (sigmund-connects.mjs). The notes on screen stay his own only.
+  const known = async userId => { const [notes, picked] = await Promise.all([memory.notes(userId).catch(() => []), uses ? uses(userId).catch(() => "") : ""]); return picked ? [{ id: "", text: picked, at: "" }, ...notes] : notes; };
   const spentToday = async () => Number((await db.send(new GetItemCommand({ TableName: tableName, Key: key(SIGMUND_KEYS.globalUser, SIGMUND_KEYS.cost(day())) }))).Item?.cents?.N || 0);
   // A question given back. The free ones are always used first, so with none of them left the last one came out of the gift.
   async function addAsk(userId, delta) {
@@ -836,7 +838,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     // DanzStak's own Page speaks for DanzStak, so no act's EPK. A member's Page: their published EPK, or else their first.
     const kit = ask.house === true ? "" : await bandKit(userId); let files = [];
     // "Ep title" says nothing alone (owner's phone, 28 Dec 2026): he gets the talk it stands in, and what they told him before.
-    const { talk, said } = talkOf(ask.talk), told = ask.house === true || !memory ? "" : (await memory.notes(userId).catch(() => [])).filter(note => !note.askOn).slice(0, 20).map(note => `${String(note.at || "").slice(0, 10)}: ${cleanNow(note.text)}`).join("\n");
+    const { talk, said } = talkOf(ask.talk), told = ask.house === true || !memory ? "" : (await known(userId)).filter(note => !note.askOn).slice(0, 20).map(note => `${String(note.at || "").slice(0, 10)}: ${cleanNow(note.text)}`).join("\n");
     if (keys.length) { if (!docs) return reply(event, 403, { error: docWords(language).off }); const loaded = await docs.load(userId, keys, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; if (files.some(file => !file.type.startsWith("image/"))) return reply(event, 415, { error: "Up to 3 pictures, JPG, PNG or WebP, 4.5 MB each." }); }
     if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
@@ -854,7 +856,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // The band's press release (sigmund-press.mjs). Only sigmund-bench.mjs sends it here, and nothing goes out from here.
   async function onePress(event, userId, body, language, say, ai) {
     const ask = body.press, want = hideSecrets(cleanNow(ask.want)).slice(0, SAID_MOST), now = cleanPress(ask.now); if (want.length < 3) return reply(event, 400, { error: "Type something first." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
-    const kit = await bandKit(userId), { talk, said } = talkOf(ask.talk), told = !memory ? "" : (await memory.notes(userId).catch(() => [])).filter(note => !note.askOn).slice(0, 20).map(note => cleanNow(note.text)).join("\n"); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    const kit = await bandKit(userId), { talk, said } = talkOf(ask.talk), told = !memory ? "" : (await known(userId)).filter(note => !note.askOn).slice(0, 20).map(note => cleanNow(note.text)).join("\n"); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try {
       const was = now ? JSON.stringify(now) : "", facts = [kit, told, said, want, now ? Object.values(now).join("\n") : ""].join("\n"), user = `<epk>\n${fence(kit) || "(none)"}\n</epk>\n<told>\n${fence(told) || "(nothing)"}\n</told>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<now>\n${fence(was) || "(none yet)"}\n</now>\n<ask>\n${fence(want)}\n</ask>`, started = clock();
       for (const again of [false, true]) { const asked = ai.complete({ purpose: "write", system: pressSystem(language), user: again ? `${user}\n<again>Your last try had a number nobody gave you, a [blank], or a headline over 100 characters. Leave out what you don't have.</again>` : user, schema: PRESS_SCHEMA, maxTokens: 2500 }), result = again ? await inTime(asked, Math.max(1000, 22000 - (clock() - started))) : await asked; await addCost(costCents(result)).catch(() => {}); const found = checkPress(result.json, facts); if (found) return reply(event, 200, { ...found, asksLeftToday: await asksLeft(userId) }); }
@@ -921,7 +923,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   async function oneStory(event, userId, body, language, say, ai) {
     const ask = body.story, want = hideSecrets(cleanNow(ask.want)).slice(0, SAID_MOST), seconds = Math.min(STORY_LONGEST, Math.max(1, Number(ask.seconds) || 0)), lately = Array.isArray(ask.lately) ? ask.lately : [], now = ask.now && Array.isArray(ask.now.scenes) ? ask.now.scenes.map(scene => cleanNow(scene?.words)).filter(Boolean).slice(0, 12) : null;
     if (want.length < 2) return reply(event, 400, { error: "Type something first." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
-    const act = await theAct(userId).catch(() => null), kit = act ? [act.kit, act.facts].filter(Boolean).join("\n\n").slice(0, 16000) : "", { talk, said } = talkOf(ask.talk, 1500), told = !memory ? "" : (await memory.notes(userId).catch(() => [])).filter(note => !note.askOn).slice(0, 20).map(note => cleanNow(note.text)).join("\n"); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    const act = await theAct(userId).catch(() => null), kit = act ? [act.kit, act.facts].filter(Boolean).join("\n\n").slice(0, 16000) : "", { talk, said } = talkOf(ask.talk, 1500), told = !memory ? "" : (await known(userId)).filter(note => !note.askOn).slice(0, 20).map(note => cleanNow(note.text)).join("\n"); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try {
       const imagine = await imagines(userId).catch(() => false), found = await writeStory({ ask, want, seconds, kit, told, talk, said, lately, now, language, imagine, ai: imagine && await resolve(postLlm) || ai, charge: addCost });
       if (found) return reply(event, 200, { story: { ...found, act: found.house ? "DanzStak" : String(act?.name || "").slice(0, 60) }, asksLeftToday: await asksLeft(userId) });
@@ -935,7 +937,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!validZone(ask.zone)) return reply(event, 400, { error: "Unknown time zone." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true }); if (await asksLeft(userId) < 1) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (soundsInDanger(said)) return reply(event, 200, { ...CARE }); // before anything else, and without a model in between
     // What they tell him while a post is made stays with him, as it does in a talk (which keeps its own).
-    try { const told = !memory ? "" : (await memory.notes(userId).catch(() => [])).filter(note => !note.askOn).slice(0, 20).map(note => cleanNow(note.text)).join("\n"), read = await readTurn({ ...ask, told }, said, language, ai, addCost, () => takeAsk(userId)); if (memory && !read.worried && read.next !== "talk" && read.told?.length) await memory.addNotes(userId, read.told).catch(() => {}); return reply(event, 200, read); } catch (error) { log("sigmund turn not read", { reason: clean(error?.name || "error", 60) }); return reply(event, 502, { error: say.failed || say.off }); }
+    try { const told = !memory ? "" : (await known(userId)).filter(note => !note.askOn).slice(0, 20).map(note => cleanNow(note.text)).join("\n"), read = await readTurn({ ...ask, told }, said, language, ai, addCost, () => takeAsk(userId)); if (memory && !read.worried && read.next !== "talk" && read.told?.length) await memory.addNotes(userId, read.told).catch(() => {}); return reply(event, 200, read); } catch (error) { log("sigmund turn not read", { reason: clean(error?.name || "error", 60) }); return reply(event, 502, { error: say.failed || say.off }); }
   }
   // One message read. His test (sigmund-turn-test.mjs) comes in here too, with nobody's account.
   async function readTurn(ask, said, language, ai, charge, counted = async () => {}) {
@@ -1136,7 +1138,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (memory) await memory.save(userId, question, { answer }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
       return reply(event, 200, { answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
     }
-    const notes = memory ? await memory.notes(userId).catch(() => []) : [];
+    const notes = memory ? await known(userId) : [];
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     // Files attached (SIGMUND-DOCS): only with the connector on, only the member's own, checked before the ask counts.
     const keys = Array.isArray(body.files) ? body.files : [];

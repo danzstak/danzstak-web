@@ -61,7 +61,7 @@ export function presenceOf(items, period, since = "") {
 // readDays(member, fromDay) → { days: [{ day, counts }], since } (one Query from fromDay to SINCE_KEY);
 // addToDay(member, day, counts, expiresAt) also keeps "since" (set once); followCounts(member) → { followers, following }.
 // readLayout(member) → saved layout or null; writeLayout(member, layout) and deleteLayout(member) keep or clear it.
-export function createMemberDashboard({ readDays, addToDay, readLayout = async () => null, writeLayout = async () => {}, deleteLayout = async () => {}, followCounts = async () => null, signalCampaigns = async () => [], clock = Date.now, log = () => {} }) {
+export function createMemberDashboard({ readDays, addToDay, readLayout = async () => null, writeLayout = async () => {}, deleteLayout = async () => {}, followCounts = async () => null, signalCampaigns = async () => [], connects = null, clock = Date.now, log = () => {} }) {
   // Never fails what it counts: a count that can't be written is only logged.
   async function bump(member, counts) {
     if (!MEMBER.test(String(member || ""))) return;
@@ -93,6 +93,7 @@ export function createMemberDashboard({ readDays, addToDay, readLayout = async (
     try { signal = (await signalCampaigns(member)) || []; } catch (error) { log("Signal campaigns unavailable", error?.name || "Error"); }
     return { signal: signal.map(release => ({ id: release.id, title: release.title, distributedOn: release.distributedOn, releaseDate: release.releaseDate, sent: release.sent, yes: release.yes, published: release.published, bounced: release.bounced, waves: (release.waves || []).map(waveOf), ...(Array.isArray(release.campaigns) ? { campaigns: release.campaigns.map(part => ({ kind: part.kind === "press" ? "press" : "signal", title: part.title, sent: part.sent, yes: part.yes, published: part.published, bounced: part.bounced, firstSentAt: part.firstSentAt, waves: (part.waves || []).map(waveOf) })) } : {}) })) };
   }
+  // POST /me/dashboard { connects: [ids] } keeps what the member uses (sigmund-connects.mjs).
   // POST /me/dashboard { layout } keeps the member's own layout; { reset: true } goes back to the suggested one.
   async function saveLayout(member, body) {
     if (body?.reset === true) { await deleteLayout(member); return [200, { layout: null }]; }
@@ -106,10 +107,12 @@ export function createMemberDashboard({ readDays, addToDay, readLayout = async (
     if (path !== "/me/dashboard" && path !== "/me/campaigns") return null;
     if (method === "POST" && path === "/me/dashboard") {
       if (!MEMBER.test(String(member || ""))) return [401, { error: "Authentication required." }];
+      if (connects && Array.isArray(body?.connects)) return [200, { connects: await connects.save(member, body.connects) }];
       return await saveLayout(member, body);
     }
     if (method !== "GET") return [405, { error: "Method not allowed." }];
     if (!MEMBER.test(String(member || ""))) return [401, { error: "Authentication required." }];
+    if (connects && path === "/me/dashboard" && query?.connects) return [200, { connects: await connects.view(member) }]; // what they use, for Sigmund (sigmund-connects.mjs): read by itself, so the numbers never wait for it
     return [200, path === "/me/campaigns" ? await campaigns(member) : await dashboard(member, query?.days)];
   }
   return { bump, dashboard, campaigns, saveLayout, handle };
