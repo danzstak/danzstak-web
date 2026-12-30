@@ -95,7 +95,8 @@ Owner: "sigmund should know when the release goes live".
 - Seen: told once, with the link and the store where it was seen. Never "live everywhere"; Spotify and Beatport aren't read.
 - Asked before that: "Not on Deezer or Apple Music yet. I looked this morning." From what the watch saw and when it last looked.
 - Not seen well after the date: said once, "{song} was due on {date} and I don't see it on Deezer or Apple Music. Check your mail from {distributor}."
-- Tried on 30 Dec 2026 with the act's public press kit: the watch finds its 21 releases on Deezer, none on Apple Music. An Apple Music link in the press kit fixes that.
+- The band confirms its own pages once, "Is this you?" [Yes] [No], more than one page per store allowed; kept for the watch, so nothing hangs on matching names. An act split over two pages at a store is told so.
+- Tried on 30 Dec 2026 with the act's public press kit: 21 releases on Deezer, none on Apple Music, because the act has two artist pages there, one filed as an author and one with two singles the kit doesn't name (found by Sigmund's teacher).
 
 ## TuneCore, a single
 
