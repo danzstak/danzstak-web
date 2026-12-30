@@ -17,7 +17,8 @@
   // send(file, step): a file to the laptop's own Sigmund folder → { id } or { code }.
   function mount({ work, more, stop, open, send }) {
     const root = el("div", "dk dk--chat"), rail = el("div", "dk-rail"), notes = el("div", "dk-notes"), talk = el("section", "dk-talk"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), behind = el("section", "dk-behind-more");
-    let busy = false, gone = false, page = "", shot = null, post = null, press = null, sheet = null, story = null, board = null, theirs = false, card = null, shown = null, waiting = "", talked = [], put = null, ratio = 0, told = null, note = null, orders = new Map(); // told: the message to one person on the table, or the last one that went out. orders: a line with no answer yet, so the same line typed again is the same message.
+    let busy = false, gone = false, page = "", shot = null, post = null, press = null, sheet = null, story = null, board = null, theirs = false, card = null, shown = null, waiting = "", talked = [], put = null, ratio = 0, list = null, listed = [], from = "", watching = false, told = null, note = null, orders = new Map(); // told: the message to one person on the table, or the last one that went out. orders: a line with no answer yet, so the same line typed again is the same message.
+    // list, listed: the jobs they gave in one message, as shown and as known. from: the one of them that lies on the table.
     // ratio: the shape of the video on the card. put: the post they last said Yes to, so "stop that post" is that one
     const halt = button(t("stop"), "dk-stop", () => stop()), other = button(t("w_more"), "dk-more", () => side(behind.hidden)); rail.append(notes, other, halt);
     lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); behind.hidden = true;
@@ -56,9 +57,9 @@
     async function yes() {
       const sent = post, had = card; const got = await ask({ do: "put", plan: sent.plan, text: sent.text, at: sent.at, where: sent.where, picture: sent.picture, ...(sent.where === "danzstak" && ratio ? { ratio } : {}), ...(sent.clip ? { clip: sent.clip.id } : {}) }); if (gone) return; const { status, data } = got;
       if (sent.where === "danzstak") { // up at once, or still here to try again; without an answer it is never offered a second time
-        if (status === 200 && data.url) { put = { text: sent.text, at: data.at, url: data.url }; card = null; clear(); say(t("d_up")); return pages({ links: [{ title: t("d_see"), url: data.url }] }); } if (status === 200 && data.plan) { post = { ...sent, plan: data.plan }; say(t("w_fail")); return draw(); } clear(); return say(status === 0 || status >= 500 && !data.code ? t("d_unsure") : wrong(got));
+        if (status === 200 && data.url) { put = { text: sent.text, at: data.at, url: data.url }; card = null; clear(); settled(); say(t("d_up")); return pages({ links: [{ title: t("d_see"), url: data.url }] }); } if (status === 200 && data.plan) { post = { ...sent, plan: data.plan }; say(t("w_fail")); return draw(); } clear(); return say(status === 0 || status >= 500 && !data.code ? t("d_unsure") : wrong(got));
       }
-      if (status === 200 && data.at) { const missed = data.missed || ""; if (had?.id) void work({ do: "skip", id: had.id, language: lang, zone }); card = null; if (missed) { say(t("f_half", { up: place(missed === "instagram" ? "facebook" : "instagram"), left: place(missed) })); if (data.plan) { post = { ...sent, plan: data.plan, where: missed }; draw(); return; } } else say(t("f_up", { place: place(sent.where), time: when(data.at) })); put = missed ? null : { text: sent.text, at: data.at }; clear(); return; }
+      if (status === 200 && data.at) { const missed = data.missed || ""; if (had?.id) void work({ do: "skip", id: had.id, language: lang, zone }); card = null; if (missed) { say(t("f_half", { up: place(missed === "instagram" ? "facebook" : "instagram"), left: place(missed) })); if (data.plan) { post = { ...sent, plan: data.plan, where: missed }; draw(); return; } } else say(t("f_up", { place: place(sent.where), time: when(data.at) })); put = missed ? null : { text: sent.text, at: data.at }; clear(); settled(); return; }
       if (status === 200 && data.plan) { post = { ...sent, plan: data.plan }; say(t("w_fail")); draw(); return; } // he said no, and the post is still here to try again
       if (status === 400 || status === 409 && data.code === "STOPPED") { say(wrong(got)); return; } clear(); say(t("f_unsure")); // no answer: nothing here can send it twice
     }
@@ -79,7 +80,7 @@
     }
     async function sending(who, text, order) { offer(); const got = await ask({ do: "tell-send", id: who.id, text, order }); if (gone) return; if (got.status === 0 || got.status >= 500) { told = null; letter(); say(t("tl_unsure")); return toMessages(); } if (got.status !== 200) return say(wrong(got)); telling(got.data); }
     function telling(data) {
-      if (data.sent) { const { id, name, way, text, at } = data.sent; told = { who: { id, name }, text, out: true }; letter(); return say(`${t(way === "email" ? "tl_mail" : "tl_sent", { name, time: time(at) })}\n${text}`); }
+      if (data.sent) { const { id, name, way, text, at } = data.sent; told = { who: { id, name }, text, out: true }; letter(); settled(); return say(`${t(way === "email" ? "tl_mail" : "tl_sent", { name, time: time(at) })}\n${text}`); }
       if (data.ask) { const { who, place, places } = data.ask; told = { who, place, text: "", wait: true }; letter(); say(t(place ? "tl_what" : "tl_ask")); return offer(...places.map(one => [PLACE[one], () => { if (!busy) void heard(PLACE[one]); }])); }
       if (data.draft) { told = data.draft; return letter(); }
       if (data.pick) { told = null; letter(); say(t("tl_which")); const order = newId(); return offer(...data.pick.map(who => [`${who.name} (${who.way === "email" ? "Email" : "DanzStak"})`, () => { say(who.name, true); if (data.go) return void sending(who, data.text, order); offer(); told = { who, text: data.text }; letter(); }])); }
@@ -88,6 +89,28 @@
       if (data.say === "many") { say(t("tl_many")); return letter(); } if (data.who === true) return say(t("tl_who")); if (data.none) return say(t("tl_none", { name: data.none }));
       const name = data.who?.name || told?.who.name || ""; if (data.state === "unsure") { told = null; letter(); say(t("tl_unsure")); return toMessages(); } if (data.state === "full") { say(t("tl_full")); return letter(); } told = null; letter(); say(name ? t("tl_fail", { name }) : t("w_fail"));
     }
+    // Several jobs in one message (sigmund-jobs.mjs). They run on the server: this page only shows them, opens one, skips or stops. Closed or not, nothing changes there.
+    const busyJob = one => ["wait", "doing"].includes(one.state);
+    function roll(jobs, fresh = false) {
+      listed = Array.isArray(jobs) ? jobs : []; if (!listed.length) { list?.remove(); list = null; return; }
+      const next = el("article", "dk-card dk-jobs"), rows = el("ul"), acts = el("div", "dk-acts"), head = el("header"); head.append(el("b", "", t("j_title"))); next.append(head, rows);
+      for (const one of listed) {
+        const row = el("li", `is-${one.state}`), text = el("div"), tap = (word, run, kind = "dk-btn") => { const node = button(t(word), kind, () => { if (!busy) void run(); }); node.setAttribute("aria-label", `${t(word)}: ${one.line}`); return node; }; text.append(el("span", "", one.line), el("small", "", one.why || t(`j_${one.state}`))); row.append(text);
+        if (["ready", "ask", "done"].includes(one.state)) row.append(tap("j_look", () => opened(one), one.state === "ready" ? "dk-btn dk-btn--go" : "dk-btn")); else if (one.state === "wait" || one.state === "doing") row.append(tap("j_skip", () => tellHim({ do: "job-skip", id: one.id }))); else if (one.state === "stuck") row.append(tap("j_again", () => tellHim({ do: "job-again", id: one.id })));
+        rows.append(row);
+      }
+      if (listed.filter(busyJob).length > 1) { acts.append(button(t("j_stop"), "dk-btn", () => { if (!busy) void tellHim({ do: "jobs-stop" }); })); next.append(acts); }
+      if (list?.isConnected && !fresh) list.replaceWith(next); else { list?.remove(); lines.append(next); down(); } list = next; if (listed.some(busyJob)) void follow();
+    }
+    async function tellHim(job) { const got = await ask(job); if (gone) return; if (got.status !== 200) return say(wrong(got)); roll(got.data.jobs); }
+    async function follow() {
+      if (watching) return; watching = true;
+      while (!gone && listed.some(busyJob)) { await new Promise(done => setTimeout(done, 4000)); if (gone || document.hidden) continue; const got = await work({ do: "jobs", language: lang }).catch(() => null); if (gone || got?.status !== 200) continue; const was = JSON.stringify(listed); if (JSON.stringify(got.data.jobs) === was) continue; roll(got.data.jobs); if (!listed.some(busyJob) && listed.some(one => ["ready", "ask"].includes(one.state))) say(t("j_all")); }
+      watching = false;
+    }
+    async function opened(one) { const got = await ask({ do: "job-show", id: one.id }); if (gone) return; if (got.status !== 200) return say(t("w_fail")); clear(); card = null; press = null; paper(); story = null; lay(); told = null; letter(); say(one.line, true); await landed(got.data.result, one.line); from = one.state === "done" ? "" : one.id; }
+    // They said Yes to it, or answered what he asked: that one is done.
+    function settled() { if (!from) return; const id = from; from = ""; void work({ do: "job-done", id, language: lang }).then(got => { if (!gone && got?.status === 200) roll(got.data.jobs); }, () => {}); }
     function lay() {
       board?.remove(); board = null; if (!story) return; board = el("article", "dk-card dk-story"); const head = el("header"), list = el("ol"), acts = el("div", "dk-acts"); head.append(el("b", "", t("st_title")), el("span", "", [`${story.seconds} s`, story.song ? story.song.split("/").pop().replace(/\.[a-z0-9]+$/i, "") : ""].filter(Boolean).join(" · ")));
       for (const one of story.scenes) list.append(el("li", "", one.words)); acts.append(button(t("st_make"), "dk-btn dk-btn--go", () => { if (!busy) void film(); }), button(t("c_leave"), "dk-btn", () => { if (!busy) { story = null; lay(); say(t("c_left")); } })); board.append(head, list, el("p", "dk-small", t("st_change")), acts); lines.append(board); down();
@@ -104,11 +127,16 @@
     }
 
     // The talk goes, on the screen and in this visit, with a post or press release nobody said Yes to. What is planned on their Page stays, and so does a file on its way.
-    function wipe() { press = null; card = null; story = null; told = null; letter(); clear(); paper(); lay(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); }
+    function wipe() { press = null; card = null; story = null; told = null; from = ""; letter(); clear(); paper(); lay(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); if (listed.some(busyJob)) roll(listed, true); }
     async function heard(text, again = false, more = {}) {
       if (CLEAR_ASK.test(plainAsk(text))) return wipe();
       const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file || post?.file ? { file: shot?.file || post.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}), ...(story ? { story } : {}), ...(put && !card ? { sent: put } : {}), ...(told ? { tell: told } : {}), order: orders.get(text) || newId(), ...more };
-      if (!again) say(text, true); offer(); orders.set(text, job.order); const got = await ask(job); if (gone) return; if (got.status === 200) orders.delete(text); const { status, data } = got; if (status !== 200) return say(data?.code === "THERE_STILL" ? t("o_still") : wrong(got)); if (data.next !== "tell" && told?.wait) told = null; if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late")); if (data.atOnce) say(t("d_once")); if (data.lost) return say(t("d_lost"));
+      if (!again) say(text, true); offer(); orders.set(text, job.order); const got = await ask(job); if (gone) return; if (got.status === 200) orders.delete(text); const { status, data } = got; if (status !== 200) return say(data?.code === "THERE_STILL" ? t("o_still") : wrong(got)); if (from && listed.find(one => one.id === from)?.state === "ask") settled(); return landed(data, text, job);
+    }
+    // What the server made of a message, on the table: typed just now, or one of a list.
+    async function landed(data, text, job = {}) {
+      if (data.next === "jobs") { if (data.full) say(t("j_full")); if (!data.jobs?.length) return data.full ? undefined : say(t("j_none")); if (data.started) say(t("j_on", { n: data.jobs.filter(busyJob).length })); return roll(data.jobs, true); }
+      if (data.next !== "tell" && told?.wait) told = null; if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late")); if (data.atOnce) say(t("d_once")); if (data.lost) return say(t("d_lost"));
       if (data.press) { press = { parts: data.press, page: data.page, missing: data.missing || [] }; return paper(); }
       if (data.story) { story = data.story; theirs = false; return lay(); }
       if (data.next === "yes" && told && !told.out && !told.wait && !post && !press && !story) return void note?.querySelector("button").click(); // "yes" is their order, like the tap
@@ -197,6 +225,7 @@
     // Opening: what was said in this visit is still there. A post he had planned is put on the table once, so "that's not mine" has something to land on.
     (async () => {
       let had = []; try { had = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch {} if (Array.isArray(had)) for (const one of had.slice(-KEEP)) if (typeof one?.text === "string") say(one.text, one.me === true); if (!talked.length) say(t("c_today"));
+      const jobs = await work({ do: "jobs", language: lang }).catch(() => null); if (gone) return; if (jobs?.status === 200 && jobs.data.jobs?.some(one => !["off", "done"].includes(one.state))) roll(jobs.data.jobs, true);
       const state = await work({ do: "page", language: lang }).catch(() => null); if (gone || state?.status !== 200 || !state.data.page) return; page = state.data.page.name; if (state.data.page.check) return;
       const week = await work({ do: "show", language: lang }).catch(() => null), next = week?.status === 200 && (week.data.cards || []).find(one => one.who === "sigmund" && !one.past && ["open", "ready"].includes(one.state)); if (gone || !next || post || card) return;
       card = next; const line = t("c_had", { topic: next.topic, time: when(next.at) }); if (!talked.some(one => one.text === line)) say(line);

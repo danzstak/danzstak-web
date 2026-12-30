@@ -44,7 +44,7 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
     const learned = !house && !voice && cleanVoice(found.voice); if (learned) await store.put(userId, VOICE_KEY, { text: learned }); // kept once, then only the member changes it
     // What he wrote last, so that the next one doesn't open or end the same way; another try at the one on the table takes its place.
     if (!house && found.posts.length) await store.put(userId, WROTE_KEY, { texts: [...found.posts.map(post => post.text.slice(0, 600)), ...wrote.filter(old => old !== text(body.was))].slice(0, WROTE_KEPT) });
-    const id = randomId(); if (found.posts.length) await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: found.posts.length, files: keys, until: clock() + HOUR });
+    const id = randomId(); if (found.posts.length && body.aside !== true) await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: found.posts.length, files: keys, until: clock() + HOUR });
     return reply(event, 200, { plan: id, say: found.say || (found.posts.length || house ? "" : PHOTO_OR_TYPED[language] || PHOTO_OR_TYPED.en), posts: found.posts, ...(house ? {} : { voice: voice || learned || "", learned: Boolean(learned) }), asksLeftToday: found.asksLeftToday });
   }
   // After the member's Yes: no more posts than he showed, once. A post Facebook didn't answer about is looked for before it is called not done, so
@@ -108,6 +108,8 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
   return Object.assign(async (event, userId, app, page, body, language) => {
     const call = (path, options = {}) => graph(path, { app, token: page.token, ...options });
     if (body.action === "plan") return plan(event, userId, page, call, body, language); if (body.action === "schedule") return schedule(event, userId, page, call, body, language, app);
+    // One post he wrote while they were away (sigmund-jobs.mjs) is on the table now: its own number for its own Yes, nothing written anew.
+    if (body.action === "hold") { const files = Array.isArray(body.files) ? body.files.slice(0, 1).map(String).filter(Boolean) : [], id = randomId(); await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: 1, files, until: clock() + HOUR }); return reply(event, 200, { plan: id }); }
     if (body.action === "voice") return voice(event, userId, page, body);
     if (body.action === "coming") return reply(event, 200, { coming: await all(userId, page, call) }); return change(event, userId, page, call, body);
   }, { coming, one, seenOf, voiceOf });
