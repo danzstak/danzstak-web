@@ -1,18 +1,18 @@
 "use strict";
 // GROWTH part 1 (owner 2026-12-06: "a plan to get users with out paying fb or google"): a public post, profile, EPK,
 // event or shop item opened from a shared link shows the content to a visitor who isn't signed in, with one bar at the
-// bottom: "Join DanzStak", or "Join the waitlist" while the 250 places are full. Members never see it.
+// bottom: "Join DanzStak" (sign-up is always open; owner 29 Dec 2026: "there should be no wait-list"). Members never see it.
 // A page may hold it back (<html data-join-bar="hold">) and show it later with
 // window.danzstakJoinBar.show(), e.g. while it decides whether the visitor is the page's owner. A page whose foot is
 // taken (the EPK's Book bar on phones) puts it at the end of the page instead (<html data-join-bar="inline">).
 (() => {
   const API = "https://api.danzstak.com";
   const WORDS = {
-    it: { line: "Il club digitale della musica: EPK, booking, chat e la tua scena.", join: "Unisciti a DanzStak", wait: "Mettiti in lista d'attesa", close: "Chiudi" },
-    fr: { line: "Le club numérique de la musique : EPK, booking, messages et ta scène.", join: "Rejoins DanzStak", wait: "Rejoins la liste d'attente", close: "Fermer" },
-    es: { line: "El club digital de la música: EPK, contratación, chat y tu escena.", join: "Únete a DanzStak", wait: "Únete a la lista de espera", close: "Cerrar" }
+    it: { line: "Il club digitale della musica: EPK, booking, chat e la tua scena.", join: "Unisciti a DanzStak", close: "Chiudi" },
+    fr: { line: "Le club numérique de la musique : EPK, booking, messages et ta scène.", join: "Rejoins DanzStak", close: "Fermer" },
+    es: { line: "El club digital de la música: EPK, contratación, chat y tu escena.", join: "Únete a DanzStak", close: "Cerrar" }
   };
-  const EN = { line: "The digital clubhouse for music: EPKs, booking, chat and your scene.", join: "Join DanzStak", wait: "Join the waitlist", close: "Close" };
+  const EN = { line: "The digital clubhouse for music: EPKs, booking, chat and your scene.", join: "Join DanzStak", close: "Close" };
   const language = () => {
     const tags = [document.documentElement.lang, ...(navigator.languages || [navigator.language || ""])];
     for (const tag of tags) { const base = String(tag || "").slice(0, 2).toLowerCase(); if (WORDS[base]) return base; if (base === "en") return "en"; }
@@ -30,14 +30,12 @@
         const session = await timed("/auth/session", 6000);
         if (session.ok && (await session.json().catch(() => ({})))?.authenticated) return { member: true };
       } catch { /* unknown: treat as a visitor */ }
-      let full = false;
-      try { const status = await (await timed("/signup/status", 6000)).json(); full = status?.open === false; } catch { /* unknown: offer Join */ }
-      return { member: false, full };
+      return { member: false };
     })();
     return state;
   }
 
-  function render({ full }) {
+  function render() {
     if (shown || document.querySelector(".ds-join-bar")) return;
     shown = true;
     const words = { ...EN, ...(WORDS[language()] || {}) };
@@ -49,7 +47,7 @@
     logo.src = "/assets/danzstak-d-icon.png"; logo.alt = ""; logo.width = 36; logo.height = 36;
     const line = document.createElement("p"); line.textContent = words.line;
     const go = document.createElement("a");
-    go.className = "ds-join-go"; go.href = `/?src=${encodeURIComponent(source())}`; go.textContent = full ? words.wait : words.join;
+    go.className = "ds-join-go"; go.href = `/?src=${encodeURIComponent(source())}`; go.textContent = words.join;
     const close = document.createElement("button");
     close.type = "button"; close.className = "ds-join-close"; close.setAttribute("aria-label", words.close); close.textContent = "×";
     close.addEventListener("click", () => { bar.remove(); document.body.classList.remove("has-join-bar"); });

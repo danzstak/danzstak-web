@@ -1,7 +1,7 @@
 "use strict";
 // Doors open for 250 accounts (owner 2026-11-29: "open danzstak up for 250 users"; anyone may join until the places
 // are gone, then "Testing is full" with a waitlist). Checks the rule itself with an in-memory table, then the wiring:
-// sign-up and sign-in both ask it, the landing page shows the waitlist, and every word is translated.
+// sign-up and sign-in both ask it, and the landing page has no waitlist (owner 29 Dec 2026).
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -97,16 +97,15 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.match(read("aws-deploy-auth-api.ps1"), /"GET \/signup\/status", "POST \/waitlist"/);
   assert.match(read("scripts/deploy-smoke.cjs"), /path: "\/signup\/status"/);
 
-  // ---- the landing page.
+  // ---- the landing page: no waitlist (owner 29 Dec 2026: "there should be no wait-list"). Sign Up is always offered;
+  // the server's waitlist stays dormant behind SIGNUP_CAP = null.
   const page = read("index.html"), script = read("assets/home.js");
-  assert.match(page, /<form id="waitlist" class="legal-consent waitlist" hidden novalidate>/);
-  assert.match(page, /<input id="waitlistEmail" type="email" autocomplete="email"/);
-  assert.match(script, /params\.get\("signup"\) === "full"\) \{ showWaitlist\(\); return; \}/);
-  assert.match(script, /homeFetch\("\/signup\/status"/); assert.match(script, /homeFetch\("\/waitlist", \{ method: "POST"/);
-  assert.match(script, /loginBtn\.hidden = false;/, "members can still log in from the waitlist screen");
-  const words = ["Testing is full", "Join the waitlist", "You're on the list. We'll write once when places open.", "That didn't save. Check your connection and try again.", "Already a member? Log In still works.", "Enter a valid email address.", "Email"];
+  assert.doesNotMatch(page, /id="waitlist|Testing is full|Join the waitlist/, "no waitlist box on the landing page");
+  assert.doesNotMatch(script, /showWaitlist|homeFetch\("\/waitlist"|params\.get\("signup"\) === "full"/, "nothing on the landing page turns Sign Up into a waitlist");
+  assert.match(script, /homeFetch\("\/signup\/status"/, "still asks the door, for the founding gift line");
   const i18n = read("assets/i18n.js");
-  for (const word of words) assert.ok(i18n.split(JSON.stringify(word) + ":").length - 1 >= 3, `"${word}" is translated (it/fr/es)`);
+  for (const word of ["That didn't save. Check your connection and try again.", "Enter a valid email address.", "Email"]) assert.ok(i18n.split(JSON.stringify(word) + ":").length - 1 >= 3, `"${word}" is translated (it/fr/es)`);
+  for (const word of ["Testing is full", "Join the waitlist", "You're on the list. We'll write once when places open.", "Already a member? Log In still works."]) assert.ok(!i18n.includes(JSON.stringify(word) + ":"), `"${word}" is gone from the site's words`);
   for (const lang of ["en", "it", "fr", "es"]) assert.doesNotMatch(read(`assets/help-content.${lang}.js`), /Testing is full|limited number of accounts|numero limitato di account|nombre limité de comptes|número limitado de cuentas/, "Help says anyone can join");
   console.log("signup cap: ok");
 })().catch(error => { console.error(error); process.exit(1); });

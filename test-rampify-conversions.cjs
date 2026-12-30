@@ -24,7 +24,8 @@ const after = (file, success, call, label) => {
   assert.ok(j > i, `${file}: ${label} fires after "${success.slice(0, 50)}"`);
   return s;
 };
-after("assets/home.js", 'if (!response.ok) throw new Error("waitlist");', 'window.danzstakConversion?.("waitlist")', "waitlist");
+// No waitlist on the site (owner 29 Dec 2026: "there should be no wait-list"), so no waitlist moment to count.
+assert.doesNotMatch(read("assets/home.js"), /danzstakConversion\?\.\("waitlist"\)/);
 after("assets/signup-onboarding.js", "if (!needsName(profile)) return;", 'window.danzstakConversion?.("signup")', "signup");
 assert.match(read("assets/signup-onboarding.js"), /danzstak_signup_counted/, "signup counts once per browser");
 after("assets/booking-billing.js", 'request("/tour-manager/emails/send"', 'window.danzstakConversion?.("booking_request")', "booking_request");
@@ -48,4 +49,4 @@ for (const file of pages) {
   assert.match(html, /<script src="\/?assets\/rampify-conversions\.js\?v=\d+" defer><\/script>\s*<script defer src="https:\/\/www\.rampify\.dev\/tracker\.js"/, `${file}: helper right before the tracker`);
 }
 assert.ok(count >= 40, `the helper is on every tracked page (${count})`);
-console.log(`PASS test-rampify-conversions (${count} pages; waitlist, signup, booking_request, epk_create, contact, purchase)`);
+console.log(`PASS test-rampify-conversions (${count} pages; signup, booking_request, epk_create, contact, purchase)`);
