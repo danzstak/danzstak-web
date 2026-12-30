@@ -613,8 +613,8 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   openCalls: stageOpenCalls, gigs: postedGigs,
   // A message to one person from Ask Sigmund: the same doors as the Sigmund Server page, with this call's own sign-in. Stopped there is stopped here.
   sends: {
-    open: async (userId, event) => { if (!isHouseAccount(userId) || !(event.cookies?.length || event.headers?.cookie || event.headers?.authorization || event.headers?.Authorization)) return ""; const [stopped, level] = await Promise.all([sigmundMachine.stopped(userId), lockdown.lockdownLevel()]); return level >= 2 ? "" : stopped ? "stopped" : "open"; },
-    tell: (userId, event, turn, given) => sigmundBench.tell(userId, asMember(event), turn, given), send: (userId, event, one) => sigmundTells.send(userId, asMember(event), one)
+    open: async (userId, event) => { if (!isHouseAccount(userId) || !(typeof event.door === "function" || event.cookies?.length || event.headers?.cookie || event.headers?.authorization || event.headers?.Authorization)) return ""; const [stopped, level] = await Promise.all([sigmundMachine.stopped(userId), lockdown.lockdownLevel()]); return level >= 2 ? "" : stopped ? "stopped" : "open"; },
+    tell: (userId, event, turn, given) => sigmundBench.tell(userId, doorOf(event), turn, given), send: (userId, event, one) => sigmundTells.send(userId, doorOf(event), one)
   },
   onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId), roomy: userId => isHouseAccount(userId),
   imagines: async () => (await machineStore.list("sigmund-global", IMAGINES_KEY)).some(row => row.key === IMAGINES_KEY && row.on === true), // his course on imagination: a row, on after the owner has seen it
@@ -1081,6 +1081,17 @@ const asMember = event => async (method, path, body) => {
   try { const got = await fetch(`https://api.danzstak.com${path}`, { method, redirect: "error", signal: AbortSignal.timeout(7000), headers: { origin: "https://danzstak.com", ...(cookie ? { cookie } : {}), ...(bearer ? { authorization: bearer } : {}), ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: got.status, data: await got.json().catch(() => null) }; }
   catch (error) { console.warn("sigmund door didn't answer", { path, reason: error?.name || "Error" }); return { status: 0, data: null }; }
 };
+// The laptop has no sign-in of its own, only its key, and that key belongs to one band (owner, 30 Dec 2026: "it should come from the server"). So each knock on a message door gets a pass
+// for that band: these doors only, half a minute at most, taken back at once, and never handed to the laptop. It is no device of theirs, so it isn't listed as one.
+const BAND_DOORS = new Set(["GET /friends", "GET /conversations", "GET /tour-manager/outreach", "POST /messages", "POST /tour-manager/outreach/reply"]);
+const asBand = userId => async (method, path, body) => {
+  if (!isHouseAccount(userId) || !BAND_DOORS.has(`${method} ${path}`)) return { status: 403, data: null };
+  const pass = randomValue(), key = { sessionId: { S: sha256(pass) } }, at = { N: String(now()) };
+  await db.send(new PutItemCommand({ TableName: tableName, Item: { ...key, type: { S: "user_session" }, userId: { S: userId }, deviceId: { S: "sigmund-server" }, deviceLabel: { S: "Sigmund Server" }, createdAt: at, authenticatedAt: { N: "0" }, lastUsedAt: at, expiresAt: { N: String(now() + 30) } }, ConditionExpression: "attribute_not_exists(sessionId)" }));
+  try { return await asMember({ headers: { authorization: `Bearer ${pass}` } })(method, path, body); }
+  finally { await db.send(new DeleteItemCommand({ TableName: tableName, Key: key })).catch(error => console.warn("sigmund pass wasn't taken back", { reason: error?.name || "Error" })); }
+};
+const doorOf = event => typeof event.door === "function" ? event.door : asMember(event); // a door is a function of this server: no request can carry one
 const sigmundMachine = createSigmundMachine({
   opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, tells: sigmundTells,
   store: machineStore, setup: machineSetup,
@@ -1108,7 +1119,7 @@ const sigmundHome = createSigmundHome({
   publish: async (userId, body) => { const out = await createSecurePost({ headers: { origin: "https://danzstak.com", "content-type": "application/json" }, body: JSON.stringify(body) }, userId); return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; }
 });
 const sigmundBench = createSigmundBench({
-  home: sigmundHome, tells: sigmundTells, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
+  home: sigmundHome, tells: sigmundTells, band: asBand, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });

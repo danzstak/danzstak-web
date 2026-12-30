@@ -882,7 +882,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   async function sendIt(event, userId, body, language, say, ai, question, history) {
     const talk = history.map(turn => ({ me: turn.role !== "sigmund", text: turn.text })), had = cleanHad(body.told); let turn = null;
-    const only = had?.wait ? placeOnly(question) : ""; if (only) turn = { name: "", step: "order", place: only }; else try { turn = await hearTell({ said: question, talk, had, ai, charge: addCost }); } catch (error) { log("sigmund didn't hear a message", { reason: clean(error?.name || "error", 60) }); } if (!turn) return null;
+    const only = had?.wait ? placeOnly(question) : ""; if (only) turn = { name: "", step: "order", place: only }; else try { turn = await hearTell({ said: question, talk, had, ai, charge: addCost }); } catch (error) { log("sigmund didn't hear a message", { reason: clean(error?.name || "error", 60) }); if (ordersIt(question)) turn = { name: "", step: "order", place: "" }; } // a plain order whose reading broke gets a short question, never "I can't" (30 Dec 2026)
+    if (!turn) { if (ordersIt(question)) log("sigmund read an order as talk", {}); return null; }
     let got; try { got = await sends.tell(userId, event, turn, { said: question, had, talk, zone: memberTimeZone(body.timeZone), order: String(body.order || "").slice(0, 60), language }); } catch (error) { log("sigmund message stopped", { reason: clean(error?.name || "error", 60) }); got = { status: 200, data: { state: "unsure" } }; }
     if (!got) return null; if (got.status !== 200) return reply(event, got.status, { error: got.data?.error || say.failed || say.off, ...(got.status === 429 ? { asksLeftToday: 0 } : {}) });
     return told(event, userId, question, got.data, body, language, say);
@@ -1144,7 +1145,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error });
       files = loaded.files;
     }
-    const sending = !event.fromDesk && sends ? await sends.open(userId, event).catch(() => "") : "";
+    const sending = !event.fromDesk && sends ? await sends.open(userId, event).catch(error => { log("sigmund sending unknown", { reason: clean(error?.name || "error", 60) }); return ""; }) : "";
+    if (sends && !event.fromDesk && sending !== "open" && ordersIt(question)) log("sigmund sending closed", { why: sending || "off" }); // never silent: typed on the laptop, an order fell through to "I can't send it" and nothing said why (30 Dec 2026)
     if (sending === "open" && !files.length && !danger && mayTell(question, history, body.told)) { const done = await sendIt(event, userId, body, language, say, ai, question, history); if (done) return done; }
     if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (files.length) {
