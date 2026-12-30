@@ -58,12 +58,12 @@
   // ---- Headings ----
   const COLUMNS = [
     [/^(bmi|ascap|sesac|gmr|society|pro)?(work|song|composition)?(title|titlename|titles)$/, "title"],
-    [/^(bmi|ascap|sesac|gmr|society|pro)?work(id|no|num|number|code)?$/, "work"], [/^(bmi|ascap|sesac)(song|title)?(id|no|num|number|code)$/, "work"],
+    [/^(bmi|ascap|sesac|gmr|society|pro)?work(id|no|num|number|code)?$/, "work"], [/^(bmi|ascap|sesac|gmr|society|pro)?(title|song)(number|no|num|nr|id|code)$/, "work"], [/^(bmi|ascap|sesac)(song|title)?(id|no|num|number|code)$/, "work"],
     [/^iswc/, "iswc"],
     [/^(writer|participant|composer|party)?firstname/, "first"], [/^(writer|participant|composer|party)?(last|sur|family)name$/, "last"],
     [/^(writer|writers|songwriter|songwriters|composer|composers|writercomposer|writerscomposers|composerauthor|composersauthors|participant|participants|interestedparty|interestedparties|party|parties|shareholder|shareholders|name|rightsholder)(name|names)?$/, "name"],
-    [/^(writer|participant|party|interestedparty)?(role|capacity|designation|type|roletype)(code)?$/, "role"], [/^writerpublisher$/, "role"],
-    [/^(writer|participant|party|interestedparty)?(ipi|cae|ipicae|caeipi)(name)?(no|num|number|nr)?$/, "ipi"],
+    [/^(writer|participant|party|interestedparty)?(role|capacity|designation|type|roletype)(code)?$/, "role"], [/^(wtr|writer|writers)(pub|publisher)(indicator|ind|flag|code|type|role)?$/, "role"],
+    [/^(writer|participant|party|interestedparty)?(ipi|cae|ipicae|caeipi)(name)?(no|num|number|nr)?$/, "ipi"], [/^(writer|participant|party|interestedparty)?ip(name)?(no|num|number|nr)$/, "ipi"],
     [/^(writer|participant|ownership|performance|perf|own|writers)?(share|shares|split|splits|percentage|percent|pct)(percent|percentage|pct)?$/, "share"], [/^ownership$/, "share"],
     [/^(recording|recordings|performing)?(artist|artists|performer|performers|performedby|recordedby|act|acts)(name|names)?$/, "artist"]
   ];
@@ -74,15 +74,26 @@
 
   // ---- Names, roles, numbers ----
   const titleCase = value => value.toLowerCase().replace(/(^|[\s'’\-.])(\p{L})/gu, (all, before, letter) => before + letter.toUpperCase()).replace(/\bMc(\p{L})/gu, (all, letter) => `Mc${letter.toUpperCase()}`);
+  const HONORIFIC = /(?<=^|[\s,])(MR|MRS|MS|DR|JR)\.?(?=$|[\s,])/gi;
   // "LAST FIRST M" (how BMI prints a writer), "Last, First" or "First Last".
   function nameOf(raw) {
     let text = words(raw, 200).replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s*\[[^\]]*\]\s*/g, " ").trim(); if (!text) return null;
+    const bare = words(text.replace(HONORIFIC, " ").replace(/\s+,/g, ","), 200).replace(/^,\s*|,\s*$/g, ""); if (/\p{L}/u.test(bare)) text = bare; // "SMITH JOHN MR" is John Smith
     const shout = text === text.toUpperCase() && /\p{L}/u.test(text); if (shout) text = titleCase(text);
     let first = "", last = "";
     if (text.includes(",")) { const [before, ...after] = text.split(","); last = before.trim(); first = after.join(" ").trim(); }
     else { const parts = text.split(" "); if (parts.length === 1) last = parts[0]; else if (shout) { last = parts[0]; first = parts.slice(1).join(" "); } else { last = parts.at(-1); first = parts.slice(0, -1).join(" "); } }
     // printed: the name the way the file prints it (an artist name such as "DJ PALMA" stays "Dj Palma", not "Palma Dj").
     return { first: words(first, 100), last: words(last, 100), printed: words(text.includes(",") ? [first, last].filter(Boolean).join(" ") : text, 200) };
+  }
+  // ---- Titles: BMI prints them in capitals and turns every apostrophe into a space ("BABY DON T STOP", "SATAN S ANGEL"). ----
+  const KEEP = new Set(["AI", "EXE", "CMD", "DJ", "MC", "VIP", "EP", "LP", "UK", "USA", "NYC", "TV", "OK", "BPM", "DNA", "FM", "SOS", "USB", "CPU", "HTML", "URL", "RIP", "NASA", "II", "III", "IV", "VI", "VII", "VIII", "IX", "XI", "XII", "XXX"]);
+  function tidy(raw) {
+    const text = words(raw, 200); if (!/\p{L}/u.test(text) || text !== text.toUpperCase()) return text; // only a title all in capitals
+    const out = ` ${text} `.replace(/ (DON|CAN|WON|ISN|AIN|DIDN|DOESN|WASN|WEREN|AREN|COULDN|SHOULDN|WOULDN|HASN|HAVEN|HADN) T(?= )/g, " $1'T")
+      .replace(/ I M(?= )/g, " I'M").replace(/ (I|YOU|WE|THEY|HE|SHE) LL(?= )/g, " $1'LL").replace(/ (I|YOU|WE|THEY) VE(?= )/g, " $1'VE").replace(/ I D(?= )/g, " I'D").replace(/ (YOU|WE|THEY) RE(?= )/g, " $1'RE")
+      .replace(/ (\p{L}+) S(?= )/gu, " $1'S"); // a lone S after a word: "IT S", "AKIRA S ANTHEM"
+    return out.trim().split(" ").map(word => KEEP.has(word) ? word : word.toLowerCase().replace(/^([^\p{L}\p{N}]*)(\p{L})/u, (all, before, letter) => before + letter.toUpperCase()).replace(/-(\p{L})/gu, (all, letter) => `-${letter.toUpperCase()}`)).join(" ");
   }
   // One cell may hold several writers: "SMITH JOHN / DOE JANE", "Smith, John; Doe, Jane", "SMITH JOHN, DOE JANE".
   function namesIn(raw) {
@@ -106,6 +117,7 @@
   const display = writer => [writer.first, writer.last].filter(Boolean).join(" ");
   const shown = writer => writer.printed || display(writer);
   const keyOf = writer => same(display(writer));
+  const zero = value => String(value ?? "").replace(/^0+/, ""); // an IPI with or without its leading zeros
 
   // ---- One table (rows of cells) → works: one row a work, or one row a writer of a work (BMI's way). ----
   function worksIn(rows) {
@@ -115,13 +127,14 @@
     const col = name => fields.indexOf(name), get = (row, name) => col(name) < 0 ? "" : row[col(name)] ?? "", hasRole = col("role") >= 0, works = new Map(); let last = null;
     for (const row of rows.slice(at + 1)) {
       if (fieldOf(get(row, "title")) === "title" && row.map(fieldOf).filter(Boolean).length >= 2) continue; // the heading again, on a new page
-      const title = words(get(row, "title")), work = words(get(row, "work"), 40), iswc = iswcOf(get(row, "iswc"));
+      const original = words(get(row, "title")), title = tidy(original), work = words(get(row, "work"), 40), iswc = iswcOf(get(row, "iswc"));
       let entry;
       if (!title && !work) { if (!last) continue; entry = last; } // the next writer of the same work
-      else { const key = work ? `w:${work}` : `t:${same(title)}:${iswc}`; entry = works.get(key); if (!entry) { entry = { title, iswc, artist: "", writers: [] }; works.set(key, entry); } last = entry; }
-      if (!entry.title && title) entry.title = title; if (!entry.iswc && iswc) entry.iswc = iswc;
+      else { const key = work ? `w:${work}` : `t:${same(title)}:${iswc}`; entry = works.get(key); if (!entry) { entry = { title, original, work, iswc, artist: "", publisher: null, writers: [] }; works.set(key, entry); } last = entry; }
+      if (!entry.title && title) { entry.title = title; entry.original = original; } if (!entry.iswc && iswc) entry.iswc = iswc;
       const artist = words(get(row, "artist")); if (artist && !same(entry.artist).includes(same(artist))) entry.artist = words(entry.artist ? `${entry.artist}, ${artist}` : artist, 200);
-      const role = hasRole ? roleOf(get(row, "role")) : "CA"; if (!role) continue; // a publisher is not a writer
+      const role = hasRole ? roleOf(get(row, "role")) : "CA";
+      if (!role) { const printed = words(get(row, "name")); if (printed && !entry.publisher) entry.publisher = { name: printed === printed.toUpperCase() ? titleCase(printed).replace(/\b(Llc|Ltd|Bmi|Ascap|Sesac)\b/g, word => word.toUpperCase()) : printed, ipi: ipiOf(get(row, "ipi")) }; continue; } // a publisher is not a writer
       const share = shareOf(get(row, "share")), ipi = ipiOf(get(row, "ipi"));
       const found = col("last") >= 0 ? [{ first: words(get(row, "first"), 100), last: words(get(row, "last"), 100) }] : namesIn(get(row, "name")).map(nameOf).filter(Boolean), one = found.length === 1;
       for (const person of found) {
@@ -139,10 +152,12 @@
   // ---- Several files → one list. The same title with the same writers is one work; with other writers it's kept twice. ----
   const writerKeys = writers => writers.map(keyOf).sort().join("|");
   function merge(lists) {
-    const out = [], byKey = new Map();
+    const out = [], byKey = new Map(), byWork = new Map();
     for (const list of lists) for (const work of list) {
-      const key = `${same(work.title)}#${writerKeys(work.writers)}`, found = byKey.get(key);
-      if (!found) { const copy = { ...work, writers: work.writers.map(writer => ({ ...writer })) }; byKey.set(key, copy); out.push(copy); continue; }
+      // The society's work number first (BMI's TitleNumber), then the title as the file printed it with the same writers.
+      const key = `${same(work.original || work.title)}#${writerKeys(work.writers)}`, byTitle = byKey.get(key), found = (work.work && byWork.get(same(work.work))) || (byTitle && !(byTitle.work && work.work && same(byTitle.work) !== same(work.work)) ? byTitle : null); // two work numbers are two works
+      if (!found) { const copy = { ...work, writers: work.writers.map(writer => ({ ...writer })) }; byKey.set(key, copy); if (work.work) byWork.set(same(work.work), copy); out.push(copy); continue; }
+      if (work.work && !byWork.has(same(work.work))) byWork.set(same(work.work), found);
       if (!found.iswc && work.iswc) found.iswc = work.iswc;
       if (work.artist && !same(found.artist).includes(same(work.artist))) found.artist = words(found.artist ? `${found.artist}, ${work.artist}` : work.artist, 200);
       for (const writer of work.writers) { const twin = found.writers.find(other => keyOf(other) === keyOf(writer)); if (twin && !twin.ipi && writer.ipi) twin.ipi = writer.ipi; if (twin && !twin.share && writer.share) twin.share = writer.share; }
@@ -166,8 +181,8 @@
   function people(works, me = {}) {
     const found = new Map();
     for (const [index, work] of works.entries()) for (const writer of work.writers) { const key = keyOf(writer); if (!key) continue; const person = found.get(key) || { key, name: shown(writer), also: same(shown(writer)), ipis: new Set(), works: new Set() }; if (writer.ipi) person.ipis.add(writer.ipi); person.works.add(index); found.set(key, person); }
-    const mine = new Set(), stage = stageNames(me.stage).map(same), legal = same(`${me.first || ""} ${me.last || ""}`), reversed = same(`${me.last || ""} ${me.first || ""}`);
-    for (const person of found.values()) if ((me.ipi && person.ipis.has(String(me.ipi))) || (legal && (person.key === legal || person.key === reversed)) || stage.includes(person.key) || stage.includes(person.also)) mine.add(person.key);
+    const ipi = zero(me.ipi), mine = new Set(), stage = stageNames(me.stage).map(same), legal = same(`${me.first || ""} ${me.last || ""}`), reversed = same(`${me.last || ""} ${me.first || ""}`);
+    for (const person of found.values()) if ((ipi && [...person.ipis].some(value => zero(value) === ipi)) || (legal && (person.key === legal || person.key === reversed)) || stage.includes(person.key) || stage.includes(person.also)) mine.add(person.key);
     // Every work in a member's own catalog has one of their names on it, so a work with none ticked yet gets a guess: the name on the most such
     // works (then on the most works in all). A co-writer can be guessed this way; the member unticks them.
     const left = new Set(works.map((work, index) => work.writers.length && !work.writers.some(writer => mine.has(keyOf(writer))) ? index : -1).filter(index => index >= 0));
@@ -182,12 +197,22 @@
 
   // ---- The artist each work goes under: the file's own artist name if it has one, else the first of the member's names on it, else the
   // main artist. rename: { [same(name)]: newName }, so two spellings of one act become one by giving them the same name. ----
-  function artists(works, mineKeys, { rename = {}, main = "" } = {}) {
-    const mine = new Set(mineKeys), named = name => words(rename[same(name)] ?? name, 200);
+  // The member's own legal name is the main artist, not an act of its own; so is the one name ticked when
+  // only one is and it isn't one of their artist names (a BMI catalog with one writer all goes under the main artist). With no main artist
+  // known yet, that name is the act.
+  function artists(works, mineKeys, { rename = {}, main = "", me = {} } = {}) {
+    const mine = new Set(mineKeys), named = name => words(rename[same(name)] ?? name, 200), legal = [same(`${me.first || ""} ${me.last || ""}`), same(`${me.last || ""} ${me.first || ""}`)].filter(Boolean), acts = new Set([main, ...stageNames(me.stage)].map(same).filter(Boolean));
+    const only = mine.size === 1 ? [...mine][0] : "", self = writer => Boolean(words(main)) && (legal.includes(keyOf(writer)) || (keyOf(writer) === only && !acts.has(only) && !acts.has(same(shown(writer)))));
     return works.map(work => {
-      const own = work.writers.filter(writer => mine.has(keyOf(writer)));
+      if (work.act) return { artist: named(work.act), also: [] }; // moved by the member
+      const own = work.writers.filter(writer => mine.has(keyOf(writer)) && !self(writer));
       return { artist: work.artist ? named(work.artist) : own.length ? named(shown(own[0])) : words(main, 200), also: work.artist ? [] : own.slice(1).map(shown) };
     });
+  }
+  // The publisher on every work of the file, if it's one and the same: offered to the member, set only if they tap.
+  function publisherOf(works) {
+    const first = works[0]?.publisher; if (!first || !works.every(work => work.publisher && same(work.publisher.name) === same(first.name))) return null;
+    return { name: words(first.name, 200), ipi: works.map(work => work.publisher.ipi).find(Boolean) || "" };
   }
   // Songs (or works) by artist: [{ name, key, items: [index] }], the main artist first, then the most songs; "" (no artist) last.
   function groups(names, main = "") {
@@ -197,19 +222,19 @@
   }
 
   // ---- What would be added to the sheet, and what wouldn't, within the server's limits. ----
-  function plan(works, { songs = [], mine = [], rename = {}, main = "" } = {}) {
-    const mineSet = new Set(mine), under = artists(works, mine, { rename, main }), next = songs.map(song => ({ ...song, writers: (song.writers || []).map(writer => ({ ...writer })) }));
+  function plan(works, { songs = [], mine = [], rename = {}, main = "", me = {} } = {}) {
+    const mineSet = new Set(mine), under = artists(works, mine, { rename, main, me }), next = songs.map(song => ({ ...song, writers: (song.writers || []).map(writer => ({ ...writer })) }));
     const result = { songs: next, added: [], filled: [], already: [], twice: [], cut: [], trimmed: [], also: [] };
     let bytes = JSON.stringify({ songs: next }).length;
     for (const [index, work] of works.entries()) {
       const artist = under[index].artist, writers = work.writers.slice(0, LIMITS.writers).map(writer => ({ first: writer.first, last: writer.last, ipi: writer.ipi, role: writer.role, share: writer.share, me: mineSet.has(keyOf(writer)) }));
       if (work.writers.length > LIMITS.writers) result.trimmed.push(work.title);
       if (under[index].also.length) result.also.push({ title: work.title, artist, also: under[index].also });
-      const keys = writerKeys(writers), sameTitle = next.filter(song => same(song.title) === same(work.title));
+      const keys = writerKeys(writers), sameTitle = next.filter(song => same(song.title) === same(work.title) || same(song.title) === same(work.original));
       if (sameTitle.some(song => song.writers.length && writerKeys(song.writers) === keys)) { result.already.push(work.title); continue; }
       const empty = sameTitle.find(song => !song.writers.length); // a song brought in from My songs without its writers
       if (empty && writers.length) { empty.writers = writers; if (!empty.iswc) empty.iswc = work.iswc; if (!empty.artist) empty.artist = artist; result.filled.push(work.title); bytes = JSON.stringify({ songs: next }).length; continue; }
-      if (sameTitle.length || works.some((other, at) => at !== index && same(other.title) === same(work.title))) result.twice.push(work.title);
+      if (sameTitle.length || works.some((other, at) => at !== index && same(other.original || other.title) === same(work.original || work.title))) result.twice.push(work.title);
       const song = { title: words(work.title, 200), artist, release: "", year: "", isrc: "", iswc: work.iswc, writers }, cost = JSON.stringify(song).length + 1;
       if (next.length >= LIMITS.songs || bytes + cost > LIMITS.bytes) { result.cut.push(work.title); continue; }
       next.push(song); bytes += cost; result.added.push(work.title);
@@ -234,6 +259,6 @@
     return works.length ? { works } : { works: [], problem: "empty" };
   }
 
-  return { LIMITS, csv, pdfRows, lines, fieldOf, nameOf, namesIn, roleOf, worksIn, merge, people, artists, groups, plan, read, keyOf, display, same, stageNames, mainOf, withActs,
+  return { LIMITS, csv, pdfRows, lines, fieldOf, nameOf, namesIn, roleOf, worksIn, merge, people, artists, groups, plan, tidy, publisherOf, read, keyOf, display, same, stageNames, mainOf, withActs,
     ACCEPT: ".csv,.xlsx,.pdf,.txt,.tsv,text/csv,text/comma-separated-values,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 });
