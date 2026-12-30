@@ -109,6 +109,7 @@ import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
 import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs";
 import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./press-pickup.mjs";
+import { CONNECTS_KEY, connectsNote, createSigmundConnects } from "./sigmund-connects.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./official-publicity.mjs";
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
@@ -584,6 +585,7 @@ const LAPTOP = Symbol("laptop"), asLaptop = userId => ({ [LAPTOP]: userId, heade
 const bandOrMember = async event => event[LAPTOP] || getAuthenticatedUser(event);
 // What DanzStak knows about the band, for its own chat with Sigmund (sigmund-band.mjs). Read only, by the member's own keys.
 const showsOf = async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } } })); const saved = JSON.parse(Item?.plan?.S || "{}"); return [...storedOwnShows(saved.ownShows), ...(Array.isArray(saved.venues) ? saved.venues : []).filter(venue => venue?.booking?.status === "Confirmed" && venue.booking.showDate).map(venue => ({ state: "Confirmed", date: String(venue.booking.showDate), venue: venue.name, town: venue.city || "" }))]; };
+async function royaltySheetOf(userId) { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: ROYALTY_KEY } } })); return Item?.plan?.S ? JSON.parse(Item.plan.S) : null; }
 const sigmundBand = createBand({ load: {
   kit: async (userId, id) => { const epkId = epkIdOf(id); if (!epkId) return null; const kit = epkKitOf((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } } }))).Item); return kit ? { kit, seen: epkForViewer(kit, true) } : null; },
   shop: async userId => {
@@ -592,7 +594,7 @@ const sigmundBand = createBand({ load: {
   },
   shows: userId => showsOf(userId),
   calls: userId => savedGigs.list(userId), desk: (userId, today) => sigmundDesk(userId, today), numbers: userId => myNumbers.forSigmund(userId),
-  royalties: async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: ROYALTY_KEY } } })); return Item?.plan?.S ? JSON.parse(Item.plan.S) : null; }
+  royalties: userId => royaltySheetOf(userId)
 } });
 const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
@@ -604,6 +606,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   // Like llm and search: a function that gives the reader. Given the reader itself, Sigmund called it with no address and never opened a page (8 to 23 Dec 2026).
   readPage: () => sigmundPages ||= withDanzstakEpks(safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }), publishedKit),
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
+  uses: async member => connectsNote(await sigmundConnects.mine(member)),
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
@@ -2704,6 +2707,17 @@ const pressPickup = () => pressPickupInstance ||= createPressPickup({
   }
 });
 
+// What a member uses (sigmund-connects.mjs): one record beside the Control Panel's layout, so the eraser takes it with the rest.
+const connectsRow = member => ({ userId: { S: DASH_PARTITION + member }, tourId: { S: CONNECTS_KEY } });
+const sigmundConnects = createSigmundConnects({ assets: async member => {
+  // The member's own five newest press kits and their royalty sheet. One that can't be read only leaves its own part out.
+  const [kits, sheet] = await Promise.all([epkSummaries(member).then(list => Promise.all(list.slice(0, 5).map(({ epkId }) => db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: member }, tourId: { S: epkRecordId(epkId) } } })).then(({ Item }) => epkKitOf(Item)).catch(() => null)))).catch(() => []), royaltySheetOf(member).catch(() => null)]), at = item => typeof item === "string" ? item : item?.url;
+  return { links: kits.filter(Boolean).flatMap(kit => [...(kit.musicLinks || []), ...(kit.socialLinks || []), ...(kit.videoLinks || [])].map(at)), society: sheet?.answers?.pro || "" };
+}, store: {
+  read: async member => { const text = (await db.send(new GetItemCommand({ TableName: toursTable, Key: connectsRow(member) }))).Item?.data?.S; try { return text ? JSON.parse(text) : null; } catch { return null; } },
+  write: (member, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...connectsRow(member), data: { S: JSON.stringify(value) } } })),
+  drop: member => db.send(new DeleteItemCommand({ TableName: toursTable, Key: connectsRow(member) }))
+} });
 // Your dashboard (spec 60): each member's own counts, one record a day in the tours table, one Query per read.
 const memberDash = createMemberDashboard({
   async readDays(member, from) {
@@ -2735,6 +2749,7 @@ const memberDash = createMemberDashboard({
   writeLayout: (member, layout) => db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: DASH_PARTITION + member }, tourId: { S: CP_KEY }, layout: { S: JSON.stringify(layout) } } })),
   deleteLayout: member => db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: DASH_PARTITION + member }, tourId: { S: CP_KEY } } })),
   followCounts: member => followsService().counts(member),
+  connects: sigmundConnects,
   // Signal sends a member made. Members' own sends start with The Signal's distribution; until then DanzStak's own
   // releases belong to the owner group's accounts.
   signalCampaigns: async member => (await ops.isOwner(member)) ? (await pressResults.list()).releases : [],

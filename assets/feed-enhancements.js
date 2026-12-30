@@ -1577,7 +1577,7 @@ function renderWorkspace(name) {
         updateNotificationCount(Object.values(notificationSourceCounts).reduce((total, count) => total + (count || 0), 0));
         list.replaceChildren();
         list.setAttribute("aria-busy", "false");
-        const rows = [];
+        const rows = [], his = [];
         if (reminderNeeded) { rows.push(reminder.row()); reminder.markSeen(); }
         const appendAvailabilityWarning = () => {
           const warning = document.createElement("p");
@@ -1676,7 +1676,13 @@ function renderWorkspace(name) {
           const unread = kind === "friend_accepted" ? false : notice.unread !== false;
           node = kit.row({ kind, unread, text, time: notice.createdAt, open, actions,
             avatar: { picture: person?.picture, initial: displayName, person, profileHref, profileLabel: feedFormat("Open {name} profile", { name: displayName }) } });
-          rows.push({ node, unread });
+          (["sigmund_todo", "sigmund_news"].includes(kind) ? his : rows).push({ node, unread, notice });
+        }
+        // Sigmund's notes lie in their own folder, one line above the rest (owner 30 Dec 2026).
+        if (his.length) {
+          const fresh = his.filter(item => item.unread).length;
+          list.append(kit.folder({ id: "sigmundNotes", picture: "assets/sigmund-face.jpg", rows: his, time: his[0].notice.createdAt, latest: String(his[0].notice.title || ""),
+            title: fresh ? feedFormat(fresh === 1 ? "{label}, {count} new notification" : "{label}, {count} new notifications", { label: "Sigmund", count: fresh }) : "Sigmund" }));
         }
         kit.place(list, rows);
         if (!notificationSourcesComplete) appendAvailabilityWarning();
