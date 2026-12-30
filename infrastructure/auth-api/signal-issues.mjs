@@ -82,14 +82,23 @@ export function monthBounds(month) {
   return { start, end, from: `${base36(start)}-`, to: `${base36(end - 1)}-zzzzzzzz` };
 }
 
-// The deck: the story's first sentence, at most 160 characters.
+// A dateline the writer already put at the start of a story: "SAN FRANCISCO, CA – December 30, 2026 – ", "BERLIN — ",
+// "LONDON, 3 Jan 2027 -". The place in capitals, an optional region or date after a comma, then a dash.
+export const DATELINE = /^\p{Lu}[\p{Lu}\p{N} .'’&-]{1,40}(?:,[^–—\n]{1,40})?\s+[–—-]\s+(?:[\p{L}]{3,9}\.?\s+\d{1,2},?\s+\d{4}\s+[–—-]\s+|\d{1,2}\s+[\p{L}]{3,9}\.?\s+\d{4}\s+[–—-]\s+)?/u;
+export function startsWithDateline(body) { return DATELINE.test(String(body || "").trim()); }
+
+// The deck: the story's first sentence, after any dateline, at most 160 characters. A long sentence ends at its last
+// comma or dash that keeps two thirds of it, so a summary never stops halfway through a phrase.
 export function deck(body, max = 160) {
-  const flat = String(body || "").replace(/\s+/g, " ").trim();
+  const flat = String(body || "").replace(/\s+/g, " ").trim().replace(DATELINE, "");
   if (!flat) return "";
   const match = flat.match(/^.+?[.!?…](?=\s+["'“‘(]?[\p{Lu}\p{N}]|\s*$)/u);
   const sentence = (match ? match[0] : flat).trim();
   if (sentence.length <= max) return sentence;
-  const cut = sentence.slice(0, max - 1), space = cut.lastIndexOf(" ");
+  const cut = sentence.slice(0, max - 1);
+  const clause = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf(" – "), cut.lastIndexOf(" — "), cut.lastIndexOf("; "));
+  if (clause > max * 0.66) return `${cut.slice(0, clause).trimEnd()}…`;
+  const space = cut.lastIndexOf(" ");
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 // "This week on the platform": the first sentence of each paragraph after the first, up to four.
