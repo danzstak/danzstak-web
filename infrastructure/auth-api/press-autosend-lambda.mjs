@@ -6,8 +6,15 @@
 // a story that isn't public yet sends nothing. Addresses come only from the private contact store
 // (contacts/outlets.json); the ledger keeps a hash of each address, never the address.
 import { addressHash, newUnsubKey, OFF_PREFIX, PRESS_UNSUBSCRIBE, pressToken, UNSUB_KEY } from "./press-unsub.mjs";
-import { RELEASE, runPress, runPressTest } from "./press-autosend.mjs";
+import { RELEASE, runPress, runPressTest, withFoundClubs, withFoundOutlets } from "./press-autosend.mjs";
 import { CLUB_NEWS, runClubNews } from "./club-news.mjs";
+
+// Sigmund's nightly finds (sigmund-finder-lambda.mjs FOUND_CONTACTS_KEY). Missing before his first find: nothing extra.
+export const FOUND_KEY = "contacts/sigmund-found.json";
+export async function readFound(s3, S3, bucket) {
+  try { return JSON.parse(await (await s3.send(new S3.GetObjectCommand({ Bucket: bucket, Key: FOUND_KEY }))).Body.transformToString()) || {}; }
+  catch (error) { if (error?.name === "NoSuchKey") return {}; throw error; }
+}
 
 const SIGNAL_API = "https://api.danzstak.com";
 const LEDGER = `press#${RELEASE.id}`;
@@ -41,7 +48,7 @@ export function createPressStore({ db, s3, ses, D, S3, SES, env, fetcher = fetch
   const outletsJson = async () => {
     if (outletsCache) return outletsCache;
     const object = await s3.send(new S3.GetObjectCommand({ Bucket: contacts, Key: "contacts/outlets.json" }));
-    return outletsCache = JSON.parse(await object.Body.transformToString());
+    return outletsCache = withFoundOutlets(JSON.parse(await object.Body.transformToString()), await readFound(s3, S3, contacts));
   };
   // One key for every link, made once: an old email's link keeps working after later runs.
   let unsubKey = "";
@@ -147,7 +154,7 @@ export function createClubStore({ db, s3, D, S3, env, press }) {
     } while (start);
     return ledgerCache = items;
   };
-  const assets = async () => assetsCache ||= JSON.parse(await (await s3.send(new S3.GetObjectCommand({ Bucket: contacts, Key: "contacts/assets.json" }))).Body.transformToString());
+  const assets = async () => assetsCache ||= withFoundClubs(JSON.parse(await (await s3.send(new S3.GetObjectCommand({ Bucket: contacts, Key: "contacts/assets.json" }))).Body.transformToString()), await readFound(s3, S3, contacts));
   return {
     assets,
     async clubNewsOn() { return (await db.send(new D.GetItemCommand({ TableName: memory, Key: { pk: { S: "settings" }, sk: { S: "club-news" } }, ConsistentRead: true }))).Item?.enabled?.BOOL === true; },

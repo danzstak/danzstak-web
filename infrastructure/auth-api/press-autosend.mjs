@@ -43,6 +43,29 @@ export function deskAddress(raw) {
   return email;
 }
 
+// What Sigmund verifies each night is kept in contacts/sigmund-found.json (key "<kind>:<host>" -> {kind, to, verdict,
+// checkedAt}), apart from the two older lists (owner 30 Dec 2026: "every news outlet and club in the dbase needs to get
+// one"). Both senders read it too. An entry already on the older list keeps the older list's row (its held and removed
+// marks); an address on both lists is still mailed once (the pickers skip a repeated address).
+export function withFoundOutlets(outlets = {}, found = {}) {
+  const all = { ...outlets };
+  for (const [key, entry] of Object.entries(found || {})) {
+    if (entry?.kind !== "outlet" || !key.startsWith("outlet:")) continue;
+    const host = key.slice(7);
+    if (!host || Object.hasOwn(all, host)) continue;
+    all[host] = { to: entry.to, verdict: entry.verdict, checkedAt: entry.checkedAt, source: "sigmund-found" };
+  }
+  return all;
+}
+export function withFoundClubs(assets = {}, found = {}) {
+  const all = { ...assets };
+  for (const [key, entry] of Object.entries(found || {})) {
+    if (entry?.kind !== "club" || Object.hasOwn(all, key)) continue;
+    all[key] = { kind: "club", to: entry.to, verdict: entry.verdict, checkedAt: entry.checkedAt, host: key.includes(":") ? key.slice(key.indexOf(":") + 1) : key, source: "sigmund-found" };
+  }
+  return all;
+}
+
 // Who gets the release now. outlets: contacts/outlets.json (host -> {to, verdict}); rows: host -> {verdict, status,
 // outletStatus, verifiedAt}; sent: hosts already sent this release; sentTo: addresses already sent this release (an
 // address listed under two sites gets it once, even when the two come up on different runs).
