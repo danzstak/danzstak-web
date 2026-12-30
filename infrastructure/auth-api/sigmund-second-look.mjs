@@ -33,11 +33,12 @@ export function stands(before, after, subject = "", film = false) {
   return (film ? [[[before[0]], [after[0]]], [[before.at(-1)], [after.at(-1)]]] : [[before, after]]).every(([was, is]) => named(was).every(root => named(is).includes(root)));
 }
 // Look, take out, and once more from the writer when the rest doesn't stand. `write(lines)` gets the lines that went; `without` gives null when nothing can be shown of what is left.
+// Nothing true left at all: null, never the first draft (his teacher: "exactly the worst case").
 export async function lookedOver(first, { linesOf, look, without, holdsUp, write, note }) {
   let best = null;
   for (const again of [false, true]) {
-    const found = again ? await write(note.gone) : first; if (!found) break; const lines = linesOf(found), wrong = await look(lines); if (!wrong) return again ? best || found : found;
+    const found = again ? await write(note.gone) : first; if (!found) break; const lines = linesOf(found), wrong = await look(lines); if (!wrong) return best || found;
     note.gone = [...wrong].map(at => lines[at]); note.all.push(...note.gone); const left = wrong.size ? without(found, wrong) : found; if (left && holdsUp(lines, linesOf(left), found, left)) return left; best ||= left;
   }
-  return best || first;
+  return best;
 }
