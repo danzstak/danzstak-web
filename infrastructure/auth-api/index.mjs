@@ -30,7 +30,7 @@ import {
   AdminDeleteUserCommand,
   AdminGetUserCommand
 } from "@aws-sdk/client-cognito-identity-provider";
-import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, CopyObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, CopyObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { cleanMediaCrop } from "./media-crop.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, publicPostData } from "./post-share-preview.mjs";
@@ -94,6 +94,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { SETTINGS_ID as SIGMUND_SETTINGS_ID, createSigmundTasks, securityAnswers, securitySummary } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { createSecurityDays } from "./security-days.mjs";
 import { IMAGINES_KEY } from "./sigmund-imagination.mjs";
 import { createTurnTest } from "./sigmund-turn-test.mjs";
 import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
@@ -108,6 +109,7 @@ import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
 import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs";
 import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./press-pickup.mjs";
+import { CONNECTS_KEY, connectsNote, createSigmundConnects } from "./sigmund-connects.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./official-publicity.mjs";
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
@@ -116,6 +118,7 @@ import { createSigmundNow } from "./sigmund-now.mjs";
 import { createSigmundBench } from "./sigmund-bench.mjs";
 import { createSigmundHome } from "./sigmund-danzstak.mjs";
 import { createSigmundTells } from "./sigmund-tell.mjs";
+import { createSigmundJobs, isJobsInvoke } from "./sigmund-jobs.mjs";
 import { createNotOurs } from "./sigmund-turn.mjs";
 import { createSigmundFlyers } from "./sigmund-flyers.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
@@ -141,6 +144,7 @@ import { createMarketplace, bazaarProductView } from "./marketplace.mjs";
 import { createTicketing } from "./ticketing.mjs";
 import { createPayouts } from "./payouts.mjs";
 import { createTicketOrders } from "./ticket-orders.mjs";
+import { createPaymentChecks } from "./payment-checks.mjs";
 import { memberLanguage, signInAlertEmail, takeDownEmail, letInEmail, ticketEmailWords, ticketWhen, cognitoLanguage } from "./member-emails.mjs";
 import { createPersonalPhoneService } from "./personal-phone-service.mjs";
 import { createTwilioVerifyClient, twilioCredentialsFromEnv, twilioCredentialsFromSecret, verifyLocale } from "./personal-phone-twilio.mjs";
@@ -187,7 +191,7 @@ import { createSavedGigs } from "./saved-gigs.mjs";
 import { createSignalChart } from "./signal-chart.mjs";
 import { createMyWatch, salesJumpFields } from "./my-watch.mjs";
 import { createReleaseWatch, releaseNoticeFields } from "./release-watch.mjs";
-import { STORE_CHECK, createSurroundings, surroundingFields } from "./sigmund-surroundings.mjs";
+import { LIST_PLACE, STORE_CHECK, TODO_TYPE, createSurroundings, surroundingFields, surroundingNotice } from "./sigmund-surroundings.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -581,6 +585,7 @@ const LAPTOP = Symbol("laptop"), asLaptop = userId => ({ [LAPTOP]: userId, heade
 const bandOrMember = async event => event[LAPTOP] || getAuthenticatedUser(event);
 // What DanzStak knows about the band, for its own chat with Sigmund (sigmund-band.mjs). Read only, by the member's own keys.
 const showsOf = async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } } })); const saved = JSON.parse(Item?.plan?.S || "{}"); return [...storedOwnShows(saved.ownShows), ...(Array.isArray(saved.venues) ? saved.venues : []).filter(venue => venue?.booking?.status === "Confirmed" && venue.booking.showDate).map(venue => ({ state: "Confirmed", date: String(venue.booking.showDate), venue: venue.name, town: venue.city || "" }))]; };
+async function royaltySheetOf(userId) { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: ROYALTY_KEY } } })); return Item?.plan?.S ? JSON.parse(Item.plan.S) : null; }
 const sigmundBand = createBand({ load: {
   kit: async (userId, id) => { const epkId = epkIdOf(id); if (!epkId) return null; const kit = epkKitOf((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: epkRecordId(epkId) } } }))).Item); return kit ? { kit, seen: epkForViewer(kit, true) } : null; },
   shop: async userId => {
@@ -589,7 +594,7 @@ const sigmundBand = createBand({ load: {
   },
   shows: userId => showsOf(userId),
   calls: userId => savedGigs.list(userId), desk: (userId, today) => sigmundDesk(userId, today), numbers: userId => myNumbers.forSigmund(userId),
-  royalties: async userId => { const { Item } = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: ROYALTY_KEY } } })); return Item?.plan?.S ? JSON.parse(Item.plan.S) : null; }
+  royalties: userId => royaltySheetOf(userId)
 } });
 const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
@@ -601,6 +606,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   // Like llm and search: a function that gives the reader. Given the reader itself, Sigmund called it with no address and never opened a page (8 to 23 Dec 2026).
   readPage: () => sigmundPages ||= withDanzstakEpks(safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }), publishedKit),
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
+  uses: async member => connectsNote(await sigmundConnects.mine(member)),
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
@@ -613,8 +619,8 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   openCalls: stageOpenCalls, gigs: postedGigs,
   // A message to one person from Ask Sigmund: the same doors as the Sigmund Server page, with this call's own sign-in. Stopped there is stopped here.
   sends: {
-    open: async (userId, event) => { if (!isHouseAccount(userId) || !(event.cookies?.length || event.headers?.cookie || event.headers?.authorization || event.headers?.Authorization)) return ""; const [stopped, level] = await Promise.all([sigmundMachine.stopped(userId), lockdown.lockdownLevel()]); return level >= 2 ? "" : stopped ? "stopped" : "open"; },
-    tell: (userId, event, turn, given) => sigmundBench.tell(userId, asMember(event), turn, given), send: (userId, event, one) => sigmundTells.send(userId, asMember(event), one)
+    open: async (userId, event) => { if (!isHouseAccount(userId) || !(typeof event.door === "function" || event.cookies?.length || event.headers?.cookie || event.headers?.authorization || event.headers?.Authorization)) return ""; const [stopped, level] = await Promise.all([sigmundMachine.stopped(userId), lockdown.lockdownLevel()]); return level >= 2 ? "" : stopped ? "stopped" : "open"; },
+    tell: (userId, event, turn, given) => sigmundBench.tell(userId, doorOf(event), turn, given), send: (userId, event, one) => sigmundTells.send(userId, doorOf(event), one)
   },
   onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId), roomy: userId => isHouseAccount(userId),
   imagines: async () => (await machineStore.list("sigmund-global", IMAGINES_KEY)).some(row => row.key === IMAGINES_KEY && row.on === true), // his course on imagination: a row, on after the owner has seen it
@@ -1081,6 +1087,17 @@ const asMember = event => async (method, path, body) => {
   try { const got = await fetch(`https://api.danzstak.com${path}`, { method, redirect: "error", signal: AbortSignal.timeout(7000), headers: { origin: "https://danzstak.com", ...(cookie ? { cookie } : {}), ...(bearer ? { authorization: bearer } : {}), ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: got.status, data: await got.json().catch(() => null) }; }
   catch (error) { console.warn("sigmund door didn't answer", { path, reason: error?.name || "Error" }); return { status: 0, data: null }; }
 };
+// The laptop has no sign-in of its own, only its key, and that key belongs to one band (owner, 30 Dec 2026: "it should come from the server"). So each knock on a message door gets a pass
+// for that band: these doors only, half a minute at most, taken back at once, and never handed to the laptop. It is no device of theirs, so it isn't listed as one.
+const BAND_DOORS = new Set(["GET /friends", "GET /conversations", "GET /tour-manager/outreach", "POST /messages", "POST /tour-manager/outreach/reply"]);
+const asBand = userId => async (method, path, body) => {
+  if (!isHouseAccount(userId) || !BAND_DOORS.has(`${method} ${path}`)) return { status: 403, data: null };
+  const pass = randomValue(), key = { sessionId: { S: sha256(pass) } }, at = { N: String(now()) };
+  await db.send(new PutItemCommand({ TableName: tableName, Item: { ...key, type: { S: "user_session" }, userId: { S: userId }, deviceId: { S: "sigmund-server" }, deviceLabel: { S: "Sigmund Server" }, createdAt: at, authenticatedAt: { N: "0" }, lastUsedAt: at, expiresAt: { N: String(now() + 30) } }, ConditionExpression: "attribute_not_exists(sessionId)" }));
+  try { return await asMember({ headers: { authorization: `Bearer ${pass}` } })(method, path, body); }
+  finally { await db.send(new DeleteItemCommand({ TableName: tableName, Key: key })).catch(error => console.warn("sigmund pass wasn't taken back", { reason: error?.name || "Error" })); }
+};
+const doorOf = event => typeof event.door === "function" ? event.door : asMember(event); // a door is a function of this server: no request can carry one
 const sigmundMachine = createSigmundMachine({
   opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, tells: sigmundTells,
   store: machineStore, setup: machineSetup,
@@ -1108,9 +1125,20 @@ const sigmundHome = createSigmundHome({
   publish: async (userId, body) => { const out = await createSecurePost({ headers: { origin: "https://danzstak.com", "content-type": "application/json" }, body: JSON.stringify(body) }, userId); return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; }
 });
 const sigmundBench = createSigmundBench({
-  home: sigmundHome, tells: sigmundTells, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
+  home: sigmundHome, tells: sigmundTells, band: asBand, jobs: { add: (...given) => sigmundJobs.add(...given), look: (...given) => sigmundJobs.look(...given), lines: (...given) => sigmundJobs.lines(...given), show: (...given) => sigmundJobs.show(...given), skip: (...given) => sigmundJobs.skip(...given), stop: (...given) => sigmundJobs.stop(...given), done: (...given) => sigmundJobs.done(...given), again: (...given) => sigmundJobs.again(...given) }, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
+});
+// Several jobs in one message (sigmund-jobs.mjs): each is another run of this very function, started and not waited for, so no phone has to stay open. The role may start only itself
+// (SigmundJobsSelf in aws-deploy-auth-api.ps1), and AWS tries a run that died twice more.
+const sigmundJobs = createSigmundJobs({
+  store: machineStore, work: (userId, body) => sigmundBench.aside(userId, body), renew: (...given) => sigmundBench.renew(...given), randomId: () => randomUUID(), log: (message, details) => console.warn(message, details),
+  start: async event => { const { client, InvokeCommand } = lambdaCalls(); await client.send(new InvokeCommand({ FunctionName: process.env.AWS_LAMBDA_FUNCTION_NAME, InvocationType: "Event", Payload: Buffer.from(JSON.stringify(event)) })); },
+  may: async userId => isHouseAccount(userId) && !await sigmundMachine.stopped(userId) && await lockdown.lockdownLevel() < 2,
+  tell: async (userId, list, n) => {
+    const email = await accountForSub(userId), language = await savedLanguage(String(email || "").trim().toLowerCase()) || "en", notice = surroundingNotice({ tableName: engagementNotificationsTable, email, language, at: new Date().toISOString(), event: { type: TODO_TYPE, kind: "list_done", key: `${userId}#${list}`, url: LIST_PLACE, n } });
+    if (notice) await db.send(new PutItemCommand(notice)).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
+  }
 });
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
@@ -1172,6 +1200,25 @@ const myWatch = createMyWatch({ db, commands: { GetItemCommand, PutItemCommand, 
 const signalChart = createSignalChart({ db, commands: { PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, corsHeaders, newId: length => randomUUID().replace(/-/g, "").slice(0, length), salesOf: (...args) => myNumbers.chartSales(...args), hidden: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending) });
 const myNumbers = createMyNumbers({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, marketplaceTable, watch: myWatch, chart: signalChart, newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 const savedGigs = createSavedGigs({ db, commands: { GetItemCommand, PutItemCommand }, tableName: toursTable, newId: length => randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length) });
+// Payment records (owner 2026-12-30): paid Stripe payments that didn't fit their order, one list a day in the sessions
+// table, for the owner's Admin page. Order, what didn't fit, test or live, and the time only.
+const paymentChecks = createPaymentChecks({
+  async save(id, entry, expiresAt, cap) {
+    const item = { M: { at: { S: entry.at }, orderKind: { S: entry.orderKind }, orderId: { S: entry.orderId }, kind: { S: entry.kind }, what: { S: entry.what.join(",") }, mode: { S: entry.mode } } };
+    await db.send(new UpdateItemCommand({
+      TableName: tableName, Key: { sessionId: { S: id } },
+      UpdateExpression: "SET #type = :type, expiresAt = if_not_exists(expiresAt, :expires), entries = list_append(if_not_exists(entries, :none), :one)",
+      ConditionExpression: "attribute_not_exists(entries) OR size(entries) < :cap",
+      ExpressionAttributeNames: { "#type": "type" },
+      ExpressionAttributeValues: { ":type": { S: "payment_check_day" }, ":expires": { N: String(expiresAt) }, ":none": { L: [] }, ":one": { L: [item] }, ":cap": { N: String(cap) } }
+    }));
+  },
+  async read(id) {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } } }));
+    return (found.Item?.entries?.L || []).map(({ M = {} }) => Object.fromEntries(Object.entries(M).map(([name, value]) => [name, value.S || ""])));
+  },
+  log: (...parts) => console.error(...parts)
+});
 const ticketOrders = createTicketOrders({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -1183,6 +1230,7 @@ const ticketOrders = createTicketOrders({
   emailForUser: userId => accountForSub(userId),
   sendTicketEmail,
   notifyMember: tellMember,
+  paymentCheck: paymentChecks.note,
   memberName: memberProfileName,
   gigBuyers,
   joinNewsletter: (artistId, memberId, language) => fanList.forMember(artistId, memberId, { join: true, language }),
@@ -1210,7 +1258,8 @@ const shopOrders = createShopOrders({
   signMedia: key => signedMediaUrl(key, 3600),
   paused: async userId => Boolean(await accountRestriction(userId)),
   notifySeller: async ({ sellerId, orderId, title, quantity, at, test }) => { if (!test) await myWatch.saw(sellerId).catch(error => console.error("Sales watch not noted", { errorName: error?.name || "Error" })); return await tellMember({ type: "shop_sale", userId: sellerId, id: orderId, title, quantity, at, test }); },
-  notifyMember: tellMember
+  notifyMember: tellMember,
+  paymentCheck: paymentChecks.note
 });
 const payouts = createPayouts({
   db,
@@ -2658,6 +2707,17 @@ const pressPickup = () => pressPickupInstance ||= createPressPickup({
   }
 });
 
+// What a member uses (sigmund-connects.mjs): one record beside the Control Panel's layout, so the eraser takes it with the rest.
+const connectsRow = member => ({ userId: { S: DASH_PARTITION + member }, tourId: { S: CONNECTS_KEY } });
+const sigmundConnects = createSigmundConnects({ assets: async member => {
+  // The member's own five newest press kits and their royalty sheet. One that can't be read only leaves its own part out.
+  const [kits, sheet] = await Promise.all([epkSummaries(member).then(list => Promise.all(list.slice(0, 5).map(({ epkId }) => db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: member }, tourId: { S: epkRecordId(epkId) } } })).then(({ Item }) => epkKitOf(Item)).catch(() => null)))).catch(() => []), royaltySheetOf(member).catch(() => null)]), at = item => typeof item === "string" ? item : item?.url;
+  return { links: kits.filter(Boolean).flatMap(kit => [...(kit.musicLinks || []), ...(kit.socialLinks || []), ...(kit.videoLinks || [])].map(at)), society: sheet?.answers?.pro || "" };
+}, store: {
+  read: async member => { const text = (await db.send(new GetItemCommand({ TableName: toursTable, Key: connectsRow(member) }))).Item?.data?.S; try { return text ? JSON.parse(text) : null; } catch { return null; } },
+  write: (member, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...connectsRow(member), data: { S: JSON.stringify(value) } } })),
+  drop: member => db.send(new DeleteItemCommand({ TableName: toursTable, Key: connectsRow(member) }))
+} });
 // Your dashboard (spec 60): each member's own counts, one record a day in the tours table, one Query per read.
 const memberDash = createMemberDashboard({
   async readDays(member, from) {
@@ -2689,6 +2749,7 @@ const memberDash = createMemberDashboard({
   writeLayout: (member, layout) => db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: DASH_PARTITION + member }, tourId: { S: CP_KEY }, layout: { S: JSON.stringify(layout) } } })),
   deleteLayout: member => db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: DASH_PARTITION + member }, tourId: { S: CP_KEY } } })),
   followCounts: member => followsService().counts(member),
+  connects: sigmundConnects,
   // Signal sends a member made. Members' own sends start with The Signal's distribution; until then DanzStak's own
   // releases belong to the owner group's accounts.
   signalCampaigns: async member => (await ops.isOwner(member)) ? (await pressResults.list()).releases : [],
@@ -2825,6 +2886,7 @@ const ops = createOps({
   ...assetOps(),
   // A tight database (owner 2026-12-13: "make a tight dbase"): the last count, and Count again counts it afresh.
   readTight: () => tightStore().read(),
+  readPaymentChecks: () => paymentChecks.recent(),
   recountTight: () => tightStore().count({ deadline: Date.now() + 20000 }),
   // The owner's Fill countries: the country from each row's own address, guarded, until done or 22 s (run again to go on).
   fillCountries: () => countryFill().fill({ deadline: Date.now() + 22000 }),
@@ -2864,6 +2926,15 @@ const sigmundTasks = createSigmundTasks({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, llm: async () => { await aiEpkHandler(); return aiLlmClient; }, runFinder: startSigmundFinder,
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// Admin → Watch → Security by day (security-days.mjs): the saved morning reports, read only (DanzStakSigmundPromptRead).
+const securityDays = createSecurityDays({
+  db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName, logTable: toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigins,
+  listReports: async () => { const keys = []; for (let token; ;) { const page = await s3.send(new ListObjectsV2Command({ Bucket: sigmundPromptBucket, Prefix: "reports/", ...(token ? { ContinuationToken: token } : {}) })); keys.push(...(page.Contents || []).map(item => item.Key)); token = page.NextContinuationToken; if (!token) return keys; } },
+  getReport: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
+  log: (message, name) => console.error(message, { errorName: name })
 });
 
 // SIGMUND-ART (sigmund-art.mjs): pictures behind Sigmund's `art` connector, saved in the media bucket under sigmund/art/.
@@ -9355,7 +9426,7 @@ const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type":
 
 // The five-minute timer: Instagram posts that are due, then messages to people who asked under a post. One failing never stops the other.
 const fiveMinutes = whenOpen(OUT_CLOSED, async () => { const deadline = Date.now() + 24000, instagram = await facebook.instagram({ deadline }).catch(error => { console.error("instagram run failed", { reason: error?.name || "Error" }); return null; }); return { instagram, comments: await facebook.comments({ deadline }) }; });
-export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isSelfTestInvoke(event) ? await selfTest()() : isModelTestInvoke(event) ? await modelTest()(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isJobsInvoke(event) ? await sigmundJobs.run(event) : isSelfTestInvoke(event) ? await selfTest()() : isModelTestInvoke(event) ? await modelTest()(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
@@ -9462,6 +9533,7 @@ async function routeRequest(event) {
     if (path === EVAL_PATH) { const evalResponse = await sigmundEval()(event, method, path); if (evalResponse) return evalResponse; }
     if (path === "/ops/sigmund") { const machineResponse = await sigmundMachine.desk(event, method, path); if (machineResponse) return machineResponse; }
     if (path === "/ops/sigmund") { const pageResponse = await facebook.ownPageDesk(event, method, path); if (pageResponse) return pageResponse; const ownResponse = await sigmundProfile.handle(event, method, path); if (ownResponse) return ownResponse; }
+    if (path === "/ops/sigmund") { const daysResponse = await securityDays.handle(event, method, path); if (daysResponse) return daysResponse; }
     if (path === "/ops/sigmund") { const publicityResponse = await publicity.handle(event, method, path); if (publicityResponse) return publicityResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }

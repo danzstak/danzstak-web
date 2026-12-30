@@ -16,14 +16,15 @@
   // publisher's or a co-writer's part is never answered: those are the member's to agree and to read.
   const ROYALTY = {
     me: [["first", "(legal )?(first|given) name( and middle name)?|(legal )?first and middle names?"], ["last", "(legal )?(last|family) name|(legal )?surname"], ["name", "(full )?legal name|full name|(legal )?first and last name"],
-      ["stage", "(solo |featured )?(artist|performer|stage|band|group)( or (band|group|artist|stage))? names?|stage name|band names?|artist names?"], ["label", "(record )?label names?|record label|name of (the |your )?label"], ["publisher", "(music )?publish(er|ing)( company)? name|music publisher"], ["ipi", "(your |writer )ipi( name)?( number)?"], ["publisherIpi", "publisher ipi( name)?( number)?"]],
+      ["stage", "(solo |featured )?(artist|performer|stage|band|group)( or (band|group|artist|stage))? names?|stage name|band names?|artist names?"], ["label", "(record )?label names?|record label|name of (the |your )?label"], ["publisher", "(music )?publish(er|ing)( company)? name|music publisher"], ["ipi", "(your |writer )ipi( name)?( number)?"], ["publisherIpi", "publisher ipi( name)?( number)?"],
+      ["isni", "(your )?isni( number| code| id)?"], ["member", "member name|name of (the )?member"]],
     song: [["title", "(song|work|track|recording|primary|original)( work)? title|title( of (the |your )?(song|work|recording|track))?"], ["artist", "(recording|featured|main|performing) artists?( name)?|artist( name)?|performer( name)?|recorded by"], ["isrc", "isrc( code| number)?"], ["iswc", "iswc( code| number)?"], ["release", "(release|album)( title| name)?"], ["year", "(release |recording )?year( of release| released)?"],
       ["writerFirst", "writer first( and middle)? names?"], ["writerLast", "writer (last|sur) ?name"], ["writerIpi", "writer ipi( name)?( number)?"]]
   };
   function royal(rawLabel, { me, song }) {
     const label = plain(rawLabel), none = { fact: "", values: [] }; if (!label || YOURS.test(label) || has(label, "co writer|manager|agent|heir|beneficiary|emergency|former|previous|parent|guardian|payee|company contact|authorized")) return none;
     const one = song?.writers.length === 1 ? song.writers[0] : {}; // more writers: which box is whose is the member's to say
-    const value = song ? { ...song, writerFirst: one.first, writerLast: one.last, writerIpi: one.ipi } : { ...me, name: me.first && me.last ? `${me.first} ${me.last}` : "", stage: me.stage.includes(",") && !/names$/.test(label) ? "" : me.stage };
+    const value = song ? { ...song, writerFirst: one.first, writerLast: one.last, writerIpi: one.ipi } : { ...me, name: me.first && me.last ? `${me.first} ${me.last}` : "", stage: me.stage.includes(",") && !/names$/.test(label) ? "" : me.stage, member: me.publisher || (me.first && me.last ? `${me.first} ${me.last}` : "") }; // The MLC: the publishing name if there is one, else the legal name
     const fact = ROYALTY[song ? "song" : "me"].find(([, words]) => only(label, words))?.[0] || "";
     return value[fact] ? { fact, values: [value[fact]] } : none;
   }

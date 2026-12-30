@@ -2,7 +2,7 @@
 // them (owner 26 Dec 2026: "the desk should send the newletter with the open calls request to every club that gets
 // verified", "all 1800 previous clubs and newly verified clubs", "yes its ok to contact the clubs asking for open calls
 // and send the news letter as well. showing that we are posting their open calls", then "yes you are approved to send"
-// to the draft and to 10 a day).
+// to the draft and to 10 a day; 30 Dec, asked "How fast should the clubs go: 50 or 100 a day?": "100").
 //
 // This file holds the pure rules; press-autosend-lambda.mjs wires them to AWS ({ clubNews: true } from its own daily rule).
 // - Who: every club in the private contact store (contacts/assets.json) whose verdict is "verified", not removed and
@@ -17,7 +17,10 @@
 import { BOUNCE_BRAKE, BRAKE_MIN, POSTAL_ADDRESS, REPLY_TO, deskAddress, sfDay } from "./press-autosend.mjs";
 
 export const CLUB_NEWS = Object.freeze({ id: "club-news-2026-12" });
-export const PER_DAY = 10;
+export const PER_DAY = 100;
+// With 100 a day the brakes and the clock are checked again during the run, not only before it.
+export const RECHECK_EVERY = 20;
+export const RUN_BUDGET_MS = 240_000; // the Lambda has 300 s
 export const CLUB_FROM = "DanzStak <press@danzstak.com>";
 export const SUBJECT = "Are you booking bands or DJs?";
 // Open calls DanzStak lists (owner-approved draft, 26 Dec). Named only as calls on the list, never as partners.
@@ -105,7 +108,13 @@ export async function runClubNews({ store, send, now = () => Date.now(), log = (
   const picked = pickClubs({ assets, sent: await store.sent(), sentTo: await store.sentTo(), suppressed: await store.suppressed(addresses), sentToday: await store.sentToday(day) });
   Object.assign(report, { waiting: picked.waiting, skipped: picked.skipped });
   if (countOnly) { Object.assign(report, { stopped: brake || "COUNT_ONLY", wouldSendToday: picked.today.length }); return report; }
+  const started = now();
   for (const club of picked.today) {
+    if (report.sent && report.sent % RECHECK_EVERY === 0) {
+      const mid = clubBrake(await store.counts());
+      if (mid) { report.stopped = mid; return report; }
+    }
+    if (now() - started > RUN_BUDGET_MS) { report.stopped = "OUT_OF_TIME"; return report; }
     if (!(await store.claim(club.id, club.to, day))) continue;
     try {
       const mail = clubMail({ to: club.to, unsubscribeLink: await store.unsubscribeLink(club.to), day });

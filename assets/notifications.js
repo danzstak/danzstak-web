@@ -11,7 +11,7 @@
   const BADGES = {
     reaction: ["thumbs-up", "accent"], comment: ["message-circle", "go"], reply: ["message-circle", "go"], tag: ["bell", "ink"],
     friend_request: ["user-plus", "ink"], friend_accepted: ["check", "go"], message: ["send", "accent"], plan: ["calendar", "accent"],
-    booking_reply: ["ticket", "accent"], group_everyone: ["users", "ink"], device: ["phone", "accent"], gift: ["sparkles", "accent"], set_list: ["music", "accent"], sales_jump: ["store", "go"], release: ["music", "accent"], gig_pitch: ["ticket", "go"], sigmund_todo: ["bell", "accent"], sigmund_news: ["check", "go"], shop_sale: ["store", "go"],
+    booking_reply: ["ticket", "accent"], group_everyone: ["users", "ink"], device: ["phone", "accent"], gift: ["sparkles", "accent"], folder: ["folder", "ink"], set_list: ["music", "accent"], sales_jump: ["store", "go"], release: ["music", "accent"], gig_pitch: ["ticket", "go"], sigmund_todo: ["bell", "accent"], sigmund_news: ["check", "go"], shop_sale: ["store", "go"],
     shop_bought: ["store", "accent"], shop_shipped: ["store", "accent"], shop_arrived: ["store", "go"], ticket_bought: ["ticket", "accent"], ticket_sold: ["ticket", "go"], gig_message: ["ticket", "accent"], purchase: ["check", "go"]
   };
 
@@ -93,6 +93,30 @@
     return button;
   }
 
+  // One line that holds a sender's own notes (owner 30 Dec 2026: Sigmund's filled the list). Closed until tapped; closed, it
+  // shows how many are new and the newest note, so nothing that waits for an answer is lost from sight.
+  function folder({ id, title, latest, time, picture, rows }) {
+    const inside = document.createElement("div");
+    inside.id = id; inside.hidden = true;
+    inside.append(...rows.map(item => item.node));
+    const text = document.createElement("p"), name = document.createElement("strong");
+    text.className = "ds-row__text"; name.textContent = title;
+    text.append(name, document.createElement("br"), latest);
+    const line = row({ kind: "folder", unread: rows.some(item => item.unread), text, time, avatar: { picture }, open: { onClick: () => {
+      inside.hidden = !inside.hidden;
+      target.setAttribute("aria-expanded", String(!inside.hidden));
+      const next = icon(inside.hidden ? "chevron-down" : "chevron-up"); next.classList.add("ds-row__chev"); mark.replaceWith(next); mark = next;
+    } } });
+    const target = line.querySelector(".ds-row__target");
+    target.setAttribute("aria-label", `${title}. ${latest}`);
+    target.setAttribute("aria-expanded", "false"); target.setAttribute("aria-controls", id);
+    line.querySelector(".ds-row__dot")?.remove();
+    let mark = icon("chevron-down"); mark.classList.add("ds-row__chev"); line.append(mark);
+    const section = document.createElement("section");
+    section.className = "ds-section"; section.append(line, inside);
+    return section;
+  }
+
   // New (unread) first, then Earlier; each section keeps the server's newest-first order.
   function place(list, rows) {
     const groups = [["New", rows.filter(item => item.unread)], ["Earlier", rows.filter(item => !item.unread)]];
@@ -124,5 +148,5 @@
     }
   }
 
-  window.danzstakNotifications = Object.freeze({ sentence, row, action, place, skeleton });
+  window.danzstakNotifications = Object.freeze({ sentence, row, action, place, folder, skeleton });
 })();

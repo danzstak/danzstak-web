@@ -55,7 +55,7 @@
   function royalty(sheet) {
     if (!sheet || typeof sheet !== "object" || !Array.isArray(sheet.songs)) return null;
     const me = sheet.me && typeof sheet.me === "object" ? sheet.me : {}, digits = value => typeof value === "string" && /^\d{9,11}$/.test(value) ? value : "";
-    const out = { me: { first: line(me.first, 100), last: line(me.last, 100), stage: line(me.stage, 300), label: line(me.label, 160), publisher: line(me.publisher, 160), ipi: digits(me.ipi), publisherIpi: digits(me.publisherIpi) },
+    const out = { me: { first: line(me.first, 100), last: line(me.last, 100), stage: line(me.stage, 300), label: line(me.label, 160), publisher: line(me.publisher, 160), ipi: digits(me.ipi), publisherIpi: digits(me.publisherIpi), isni: (isni => /^\d{15}[\dX]$/.test(isni) ? isni : "")(typeof me.isni === "string" ? me.isni.replace(/[\s-]/g, "").toUpperCase() : "") },
       songs: sheet.songs.slice(0, 500).map(song => ({ title: line(song?.title, 200), artist: line(song?.artist, 200), release: line(song?.release, 200), year: /^\d{4}$/.test(song?.year) ? song.year : "", isrc: /^[A-Z0-9]{12}$/.test(song?.isrc) ? song.isrc : "", iswc: /^T\d{10}$/.test(song?.iswc) ? song.iswc : "",
         writers: (Array.isArray(song?.writers) ? song.writers : []).slice(0, 20).map(writer => ({ first: line(writer?.first, 100), last: line(writer?.last, 100), ipi: digits(writer?.ipi) })) })).filter(song => song.title) };
     return out.songs.length || Object.values(out.me).some(Boolean) ? out : null;

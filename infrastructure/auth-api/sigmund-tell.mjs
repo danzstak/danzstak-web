@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { hasBlank } from "./sigmund-listen.mjs";
 
 const DAY = 86400000, text = { type: "string" }, LANGUAGES = { en: "English", it: "Italian", fr: "French", es: "Spanish" }, flat = value => String(value ?? "").normalize("NFC").replace(/[\p{C}\s]+/gu, " ").trim();
-export const TOLD_ROW = "SIGMUND#TOLD#", ONCE_ROW = "SIGMUND#ONCE#", TOLD_SWEEP = "sigmund-tells", TOLD_KEEP = 90 * DAY, TOLD_DAY = 30, TOLD_AGAIN = 10 * 60000, TELL_MOST = 1000, TELL_STEPS = Object.freeze(["order", "draft", "answered", "many"]);
+export const TOLD_ROW = "SIGMUND#TOLD#", ONCE_ROW = "SIGMUND#ONCE#", OPEN_ROW = "SIGMUND#TELLING", TOLD_SWEEP = "sigmund-tells", TOLD_KEEP = 90 * DAY, TOLD_DAY = 30, TOLD_AGAIN = 10 * 60000, TELL_MOST = 1000, TELL_STEPS = Object.freeze(["order", "draft", "answered", "many"]);
 
 // Where a message can go. The first two he sends himself; in the other two they press Send.
 export const PLACES = Object.freeze(["danzstak", "email", "facebook", "instagram"]), farAway = place => ["facebook", "instagram"].includes(place);
@@ -14,8 +14,10 @@ export const TELL_TURN_SCHEMA = { type: "object", additionalProperties: false, r
 export const TELL_TURN = [
   "tell: something goes to one person or one club (\"tell mary on sync ill be a little late\", \"get ahold of dave and tell him we're outside\", \"answer the oakley: load in at 6 works\", \"let him know\", \"tell her 20 min\", \"dm dave on fb\"), or it is about such a message. You find them among their DanzStak friends and the clubs they wrote to, and you send it. Never talk, and never say that you can't. A post for everybody is post; a first email to a club they never wrote to, or to the press, is talk. So is a message that threatens, insults, pressures or follows somebody who doesn't want it, or that pretends to come from someone else: that one is never written.",
   "tell.name: who it is for, copied as they typed it in <said>, <talk> or <table>, without \"on sync\" or \"by email\", with the last name or the club when they gave it. For \"him\", \"her\", \"them\" or \"this guy\": the one person just talked about; empty when you can't tell. tell.place: only when they say where it should go: danzstak (\"on sync\" is danzstak), email, facebook or instagram.",
-  "tell.step: order when they plainly want it to go out now (\"tell\", \"answer\", \"let know\", \"write to\", \"send\", \"get ahold of\"). draft when they only wonder, want to see words first, want the words on the table different, or say maybe (\"what could I write mary\", \"what should i say to her\", \"make it shorter\"). answered when they ask whether that person answered (\"did she answer\"). many when it should go to more than one, or when one line holds messages for two people (\"tell mary im late, tell dave to start without me\"): nothing is sent then, and you ask who is first. When a message to somebody is on the table and they only say yes or send it, next is yes. When <table> holds a message that waits for its words, what they type now is those words, or where it should go, so it is tell and an order, unless it is plainly about something else. For everything but tell, tell.name, tell.step and tell.place are empty."
+  "tell.step: order when they plainly want it to go out now (\"tell\", \"answer\", \"let know\", \"write to\", \"send\", \"get ahold of\"). draft when they only wonder, want to see words first, want the words on the table different, or say maybe (\"what could I write mary\", \"what should i say to her\", \"make it shorter\"). answered when they ask whether that person answered (\"did she answer\"). many when it should go to more than one: nothing is sent then, and you ask who is first. When a message to somebody is on the table and they only say yes or send it, next is yes. When <table> holds a message that waits for its words, what they type now is those words, or where it should go, so it is tell and an order, unless it is plainly about something else. For everything but tell, tell.name, tell.step and tell.place are empty."
 ].join(" ");
+// Only where he keeps no list (Ask Sigmund). On the Sigmund Server page two such messages are two jobs (sigmund-turn.mjs).
+export const TELL_TWO = "many also when one line holds messages for two people (\"tell mary im late, tell dave to start without me\").";
 
 // A plain order that he read as talk is looked at once more. Not a question, and not "tell me".
 const plain = value => String(value ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}@]+/gu, " ").trim();
@@ -47,7 +49,7 @@ export function findWho(name, people) {
 export const TELL_SCHEMA = { type: "object", additionalProperties: false, required: ["text", "hold"], properties: { text, hold: { type: "string", enum: ["", "bad", "missing", "harm"] } } };
 export const tellSystem = language => [
   "You are Sigmund, a band's right hand. Write the message they want one person to get. It goes out from their own account, under their own name, so it reads as if they typed it: I or we as they said it, the way people text. Usually one short sentence, two at most.",
-  "Say what they said and nothing more. Correct their typos. No reason, promise, time, place, number, apology or question they didn't give. No greeting beyond the first name, no signature, no hashtags, never that you are Sigmund or that they asked you.",
+  "They type the message, you carry it: send their own words, in their order (owner, 30 Dec 2026: \"i should type the message and not have you guess\"). Say what they said and nothing more. You only take off the part that was for you (\"tell mary\"), turn she, he or they into you when it is about the one who gets it, and correct typos, capitals and full stops. Never fill in what they left out: \"tell her 20 min\" is \"20 min.\", never \"I'll be 20 min late\". No reason, promise, time, place, number, apology or question they didn't give. No greeting and no name they didn't type, no signature, no hashtags, never that you are Sigmund or that they asked you.",
   "When <ask> holds no words for them, only who it is for, where it goes or why (\"send a message to mary\", \"message mary to see if this works\"), hold is \"missing\" and text is empty: you ask what to say, you never make it up. When the last line in <talk> asked what to say, <ask> is those words: \"say hey this is a test\" is \"Hey, this is a test.\"",
   "<before>, when there is one, is the message on the table: change what they ask and keep the rest. <talk> only helps you understand who and what they mean.",
   "Write only what is for the one in <to>. When <ask> also holds a message for somebody else, hold is \"missing\".",
@@ -67,9 +69,13 @@ export const hadLine = had => !had ? "" : had.wait ? `to ${had.who.name} (waits 
 const NAMED = { danzstak: "danzstak", sync: "danzstak", email: "email", "e mail": "email", mail: "email", facebook: "facebook", fb: "facebook", instagram: "instagram", insta: "instagram", ig: "instagram" };
 export const placeOnly = said => { const bare = plain(said).replace(/^(?:(?:ok|yes|just|send it|on|via|by|over|in|su|per|sur|par|en|por) )+/, "").replace(/ (?:please|per favore|s il te plait|por favor)$/, ""); return Object.hasOwn(NAMED, bare) ? NAMED[bare] : ""; };
 // → { text, hold } or null: a number or a link nobody gave is not sent. Nothing to write from ("what should i say to mary"): no text, and he answers in words.
-export function checkTell(raw, facts) {
+// A word nobody typed is a guess: he tries again, and what still holds one is shown, never sent by itself (`last`). Short words, a typo put right and she → you are no guess.
+const YOURS = new Set(["your", "yours", "youre", "youll", "youve", "have", "tuoi", "vous", "votre", "etes", "avez", "eres", "estas", "tienes"]), wordsOf = value => plain(String(value ?? "").replace(/(\p{L})['’](?=\p{L})/gu, "$1")).split(" ").filter(Boolean);
+const nearly = (a, b) => { if (a.slice(0, 4) === b.slice(0, 4)) return true; if (Math.abs(a.length - b.length) > 1) return false; let row = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i += 1) row = b.split("").reduce((next, letter, j) => [...next, Math.min(next[j] + 1, row[j + 1] + 1, row[j] + (a[i - 1] === letter ? 0 : 1))], [i]); return row[b.length] <= (a.length > 5 ? 2 : 1); };
+export const guessed = (text, facts) => { const typed = wordsOf(facts); return wordsOf(text).filter(word => word.length > 3 && !/\d/.test(word) && !YOURS.has(word) && !typed.some(one => one.length > 2 && nearly(word, one))); };
+export function checkTell(raw, facts, last = false) {
   const hold = ["bad", "missing", "harm"].includes(raw?.hold) ? raw.hold : "", said = cleanTell(raw?.text), known = new Set(numbers(facts)); if (hold === "harm" || hold === "missing" && (!said || hasBlank(said))) return { text: "", hold };
-  return said.length > 1 && said.length <= TELL_MOST && !hasBlank(said) && links(said).every(link => String(facts).includes(link)) && numbers(said).every(one => known.has(one)) ? { text: said, hold } : null;
+  return said.length > 1 && said.length <= TELL_MOST && !hasBlank(said) && links(said).every(link => String(facts).includes(link)) && numbers(said).every(one => known.has(one)) ? guessed(said, facts).length ? last ? { text: said, hold: hold || "missing" } : null : { text: said, hold } : null;
 }
 
 // The two doors. them(method, path, body) → { status, data }, as this very member; status 0 when nobody answered. store: sigmund-machine.mjs.
@@ -108,6 +114,12 @@ export function createSigmundTells({ store, randomId, clock = Date.now, log = ()
   }
   // The way that went to them before: taken again without asking, until they say another one.
   async function wayOf(userId, list) { const last = (await rows(userId)).find(one => one.state === "sent" && list.some(other => other.id === one.who)); return last ? last.way : ""; }
-  async function sweep() { try { for (const row of await store.list(TOLD_SWEEP, "")) { if (!(Date.parse(row.key.slice(0, 24)) < clock() - TOLD_KEEP)) break; for (const key of row.rows || []) if (row.user && [TOLD_ROW, ONCE_ROW].some(own => String(key).startsWith(own))) await store.take(row.user, key); await store.take(TOLD_SWEEP, row.key); } } catch (error) { log("old messages weren't cleared", { reason: error?.name || "Error" }); } }
-  return { people, send, answered, wayOf, sweep, shown };
+  // What lies between them in the laptop's window: his question ("what do you want to say?") or a message not sent yet. The window can't carry it, so it waits here, a quarter of an hour.
+  async function keep(userId, last) {
+    const one = last && !last.out ? cleanHad(last) : null; if (!one) return store.take(userId, OPEN_ROW); const at = new Date(clock()).toISOString();
+    await store.put(TOLD_SWEEP, `${at}#${userId}#open`, { user: userId, rows: [OPEN_ROW] }); await store.put(userId, OPEN_ROW, { ...one, at });
+  }
+  async function kept(userId) { const one = (await store.list(userId, OPEN_ROW)).find(row => row.key === OPEN_ROW); return one && Date.parse(one.at) > clock() - 15 * 60000 ? cleanHad(one) : null; }
+  async function sweep() { try { for (const row of await store.list(TOLD_SWEEP, "")) { if (!(Date.parse(row.key.slice(0, 24)) < clock() - TOLD_KEEP)) break; for (const key of row.rows || []) if (row.user && [TOLD_ROW, ONCE_ROW, OPEN_ROW].some(own => String(key).startsWith(own))) await store.take(row.user, key); await store.take(TOLD_SWEEP, row.key); } } catch (error) { log("old messages weren't cleared", { reason: error?.name || "Error" }); } }
+  return { people, send, answered, wayOf, keep, kept, sweep, shown };
 }

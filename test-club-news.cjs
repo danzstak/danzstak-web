@@ -1,4 +1,4 @@
-// DanzStak News for clubs (owner 26 Dec 2026, "yes you are approved to send"): who gets it, once each, 10 a day,
+// DanzStak News for clubs (owner 26 Dec 2026, "yes you are approved to send"): who gets it, once each, 100 a day,
 // the brakes, the unsubscribe, and the approved words.
 const assert = require("node:assert/strict");
 (async () => {
@@ -14,9 +14,9 @@ const assert = require("node:assert/strict");
   assert.equal(p.skipped.sameAddress, 1); assert.equal(p.skipped.held, 1); assert.equal(p.skipped.suppressed, 1);
   p = m.pickClubs({ assets, sent: new Set(["b"]), sentTo: new Set(["booking@a.com"]) });
   assert.deepEqual(p.today.map(c => c.id), ["g"], "an address already sent never gets it again, under any id");
-  const many = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`k${i}`, club(`b${i}@x${i}.com`, `2026-12-${String(i + 1).padStart(2, "0")}`)]));
-  assert.equal(m.pickClubs({ assets: many }).today.length, 10, "10 a day");
-  assert.equal(m.pickClubs({ assets: many, sentToday: 7 }).today.length, 3);
+  const many = Object.fromEntries(Array.from({ length: 130 }, (_, i) => [`k${i}`, club(`b${i}@x${i}.com`, new Date(Date.UTC(2026, 7, 1) + i * 86400000).toISOString().slice(0, 10))]));
+  assert.equal(m.pickClubs({ assets: many }).today.length, 100, "100 a day");
+  assert.equal(m.pickClubs({ assets: many, sentToday: 97 }).today.length, 3);
   assert.equal(m.clubBrake({ complaints: 1, sent: 3 }), "COMPLAINT");
   assert.equal(m.clubBrake({ bounces: 1, sent: 20 }), "");
   assert.equal(m.clubBrake({ bounces: 3, sent: 19 }), "", "too few sent to judge");
@@ -64,6 +64,18 @@ const assert = require("node:assert/strict");
   st = makeStore();
   r = await m.runClubNews({ store: st, send: async () => { throw new Error("must not send"); }, countOnly: true });
   assert.equal(r.stopped, "COUNT_ONLY"); assert.equal(r.wouldSendToday, 3);
+
+  // 100 a day: a complaint that lands mid-run stops it at the next check; so does the clock.
+  let complaints = 0, sends = 0;
+  st = makeStore({ assets: async () => many, counts: async () => ({ sent: sends, bounces: 0, complaints }) });
+  r = await m.runClubNews({ store: st, send: async () => { if (++sends === 25) complaints = 1; } });
+  assert.equal(r.stopped, "COMPLAINT"); assert.equal(r.sent, 40, "stops at the check after the complaint (every 20)");
+  st = makeStore({ assets: async () => many }); let clock = 0;
+  r = await m.runClubNews({ store: st, now: () => clock, send: async () => { clock += 10_000; } });
+  assert.equal(r.stopped, "OUT_OF_TIME"); assert.ok(r.sent >= 24 && r.sent <= 26, "stops before the Lambda's 300 s: " + r.sent);
+  st = makeStore({ assets: async () => many });
+  r = await m.runClubNews({ store: st, send: async () => {} });
+  assert.equal(r.sent, 100); assert.equal(r.stopped, "DONE");
 
   const fs = require("node:fs");
   const lambda = fs.readFileSync("infrastructure/auth-api/press-autosend-lambda.mjs", "utf8");

@@ -54,6 +54,8 @@ const want = {
         if (row.right > width + 0.5) failures.push(`${label}: gift row runs past the screen (${row.right}px)`);
         if (!/danzstak-logo/.test(row.img)) failures.push(`${label}: the gift row's picture is "${row.img}", not the DanzStak logo`);
       }
+      // His notes lie in one folder, closed until tapped (30 Dec 2026).
+      await page.locator('.notification-row[data-kind="folder"] .ds-row__target').click();
       const own = await page.$$eval('.notification-row[data-kind^="sigmund_"]', nodes => nodes.map(node => ({ text: node.querySelector(".ds-row__text")?.textContent.trim(), href: node.querySelector(".ds-row__target")?.getAttribute("href") || "", img: node.querySelector("img")?.getAttribute("src") || "", height: node.getBoundingClientRect().height, right: node.getBoundingClientRect().right })));
       if (own.length !== his.length) failures.push(`${label}: ${own.length} rows from Sigmund, expected ${his.length}`);
       for (const [, title, , opens] of his) { const row = own.find(item => item.text === `Sigmund: ${title}`); if (!row) failures.push(`${label}: no row "Sigmund: ${title}"`); else if (row.href !== opens || !/sigmund-face/.test(row.img) || row.height < 44 || row.right > width + 0.5) failures.push(`${label}: Sigmund's row is ${JSON.stringify(row)}`); }

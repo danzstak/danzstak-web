@@ -146,6 +146,7 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-code__status:empty{display:none}
 @media (max-width:359px){.ds .ops-code{grid-template-columns:1fr}.ds .ops-code__end{justify-content:flex-start}}
 .ds .ops-alarm-line{flex-basis:100%;margin:0;padding:8px 12px;border-radius:12px;background:var(--ds-danger);color:#fff;font-weight:700;font-size:14px;line-height:20px}
+.ds .ops-payments{flex-basis:100%;margin:0;padding:8px 12px 8px 28px;border-radius:12px;border:2px solid var(--ds-danger);font-size:14px;line-height:20px;overflow-wrap:anywhere}
 /* GROWTH part 3: sign-ups by the link people came from. */
 .ds .ops-sources__scroll{overflow-x:auto;border-radius:var(--ds-radius-card);background:var(--ds-surface);border:1px solid var(--ds-hairline)}
 .ds .ops-sources__table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px;color:var(--ds-ink)}
@@ -375,3 +376,23 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-watch-top{margin:0 0 16px}
 .ds .ops-watch-security{border:1px solid var(--ds-border,#e4e7ec);border-radius:14px;padding:14px 16px}
 .ds .ops-watch-security--red{border-color:var(--ds-danger);box-shadow:inset 4px 0 0 var(--ds-danger)}
+/* Security by day (docs/tasks/102-security-by-day.md): one fold per saved morning. The colour is always said in words too. */
+.ds .ops-secdays{margin-top:16px}
+.ds .ops-secdays [hidden]{display:none}
+.ds .ops-secdays__streak{margin:0;font-size:1.15rem;font-weight:700}
+.ds .ops-secdays__day,.ds .ops-secdays__what{border-top:1px solid var(--ds-hairline)}
+.ds .ops-secdays__day summary,.ds .ops-secdays__what summary,.ds .ops-secdays__day--none{min-height:52px;display:flex;align-items:center;padding:6px 0;box-sizing:border-box}
+.ds .ops-secdays summary{cursor:pointer}
+.ds .ops-secdays summary::after{content:"";flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ds .ops-secdays details[open]>summary::after{transform:rotate(225deg)}
+.ds .ops-secdays__what summary{font-weight:600}
+.ds .ops-secdays__head{display:flex;align-items:center;gap:12px;min-width:0}
+.ds .ops-secdays__dot{flex:none;width:14px;height:14px;border-radius:50%;box-sizing:border-box;border:2px solid currentColor}
+.ds .ops-secdays__dot--red{background:#c62828;border-color:#c62828}
+.ds .ops-secdays__dot--amber{background:#e0a100;border-color:#e0a100}
+.ds .ops-secdays__dot--green{background:#2e8b57;border-color:#2e8b57}
+.ds .ops-secdays__words{display:flex;flex-wrap:wrap;gap:0 10px;min-width:0;overflow-wrap:anywhere}
+.ds .ops-secdays__note{width:100%;box-sizing:border-box;min-height:88px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--ds-border,#e4e7ec);border-radius:10px;background:var(--ds-surface,transparent);color:var(--ds-ink);resize:vertical}
+.ds .ops-secdays__pdf{border-top:1px solid var(--ds-hairline);padding-top:14px}
+.ds .ops-secdays__dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.ds .ops-secdays__dates input{width:100%;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--ds-border,#e4e7ec);border-radius:10px;background:var(--ds-surface,transparent);color:var(--ds-ink)}
