@@ -337,6 +337,14 @@ try {
         Action = @("dynamodb:DeleteItem")
         Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
         Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("outreach") } }
+      },
+      @{
+        Sid = "SigmundJobsSelf"
+        Effect = "Allow"
+        # Several jobs in one message (sigmund-jobs.mjs): each job is another run of this same function, so the band's
+        # phone needn't stay open. Only itself.
+        Action = @("lambda:InvokeFunction")
+        Resource = "arn:aws:lambda:us-west-1:$($identity.Account):function:$FunctionName"
       }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $sigTablePolicy -Encoding ascii

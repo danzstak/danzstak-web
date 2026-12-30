@@ -31,6 +31,7 @@ const SAYS = {
   not_band: { en: "A band says I'm not theirs. I've stopped. Look at Admin.", it: "Una band dice che non sono suo. Mi sono fermato. Guarda Admin.", fr: "Un groupe dit que je ne suis pas à lui. J'ai arrêté. Regarde Admin.", es: "Una banda dice que no soy suyo. Me detuve. Mira Admin." },
   band_stop: { en: "A band wrote back \"stop\". I've stopped. Look at Admin.", it: "Una band ha risposto \"stop\". Mi sono fermato. Guarda Admin.", fr: "Un groupe a répondu « stop ». J'ai arrêté. Regarde Admin.", es: "Una banda respondió \"stop\". Me detuve. Mira Admin." },
   laptop_quiet: { en: "My laptop has gone quiet. Check its power and wifi, or sign in to Windows.", it: "Il mio portatile non risponde. Controlla corrente e wifi, o accedi a Windows.", fr: "Mon PC ne répond plus. Vérifie la prise et le wifi, ou ouvre ta session Windows.", es: "Mi portátil no responde. Revisa la corriente y el wifi, o entra en Windows." },
+  list_done: { en: "Your list is done. Ready for you: {n}.", it: "La tua lista è finita. Pronti per te: {n}.", fr: "Votre liste est finie. À regarder : {n}.", es: "Tu lista está lista. Para ti: {n}." },
   tickets: { en: "Support tickets waiting: {n}.", it: "Richieste di assistenza in attesa: {n}.", fr: "Demandes d'aide en attente : {n}.", es: "Solicitudes de ayuda pendientes: {n}." }
 };
 export const surroundingKinds = Object.keys(SAYS);
@@ -38,7 +39,8 @@ export const saySurrounding = (event, language) => { const words = SAYS[event.ki
 
 // Where a tap ends up: one of our own pages, the store page, or our own GitHub runs. Anything else is dropped.
 const OUR_RUN = /^https:\/\/github\.com\/danzstak\/danzstak-web\/actions\/runs\/\d{1,20}$/;
-export const safePlace = value => { const url = String(value || ""); return url === STORE_PAGE || OUR_RUN.test(url) || /^ops\.html(?:#(?:reports|sigmund|lockdown))?$/.test(url) || url === "facebook-page.html#week" ? url : "ops.html"; };
+export const LIST_PLACE = "sigmund-server.html#jobs"; // the list of jobs, on the page where they talk to him
+export const safePlace = value => { const url = String(value || ""); return url === STORE_PAGE || OUR_RUN.test(url) || /^ops\.html(?:#(?:reports|sigmund|lockdown))?$/.test(url) || ["facebook-page.html#week", LIST_PLACE].includes(url) ? url : "ops.html"; };
 
 // Google's own answer. null: not a clear answer, so nothing is concluded from it.
 export function storeAnswer(xml) {
