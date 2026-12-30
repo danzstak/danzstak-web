@@ -40,7 +40,7 @@ import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./s
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { STORE_SLOT, createStoreOffer } from "./sigmund-store.mjs";
 import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmund-first-job.mjs";
-import { TELL_AGAIN, TELL_SCHEMA, checkTell, cleanHad, ordersIt, tellSystem } from "./sigmund-tell.mjs";
+import { TELL_AGAIN, TELL_SCHEMA, checkTell, cleanHad, hadLine, ordersIt, placeOnly, tellSystem } from "./sigmund-tell.mjs";
 import { HEAR_SCHEMA, HEAR_SYSTEM, SENDS, SENDS_STOPPED, mayTell, tellWords } from "./sigmund-tell-chat.mjs";
 import { extensionRule, PHONE_HELPER, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
@@ -876,13 +876,13 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // A message to one person, typed in Ask Sigmund (sigmund-tell-chat.mjs). Read first, by a small question of its own; null: it is about something else, and he answers as always.
   async function hearTell({ said, talk, had = null, ai, charge }) {
-    const table = had ? `to ${had.who.name} (${had.out ? "it went out" : "shown to them, not sent"}): ${had.text}` : "", { talk: before } = talkOf(talk), user = `<table>\n${fence(table) || "(nothing)"}\n</table>\n<talk>\n${fence(before) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, began = clock();
+    const table = hadLine(had), { talk: before } = talkOf(talk), user = `<table>\n${fence(table) || "(nothing)"}\n</table>\n<talk>\n${fence(before) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, began = clock();
     const look = async more => { const got = await inTime(ai.complete({ purpose: "write", system: more ? `${HEAR_SYSTEM}\n${more}` : HEAR_SYSTEM, user, schema: HEAR_SCHEMA, maxTokens: 300 }), 6000); await charge(costCents(got)).catch(() => {}); return got.json?.next === "tell" ? checkTurn({ next: "tell", tell: got.json.tell }, { said, table, talked: before, now: clock(), zone: "UTC" })?.tell || null : null; };
     return await look("") || (ordersIt(said) && clock() - began < 4000 ? look(TELL_AGAIN) : null);
   }
   async function sendIt(event, userId, body, language, say, ai, question, history) {
     const talk = history.map(turn => ({ me: turn.role !== "sigmund", text: turn.text })), had = cleanHad(body.told); let turn = null;
-    try { turn = await hearTell({ said: question, talk, had, ai, charge: addCost }); } catch (error) { log("sigmund didn't hear a message", { reason: clean(error?.name || "error", 60) }); } if (!turn) return null;
+    const only = had?.wait ? placeOnly(question) : ""; if (only) turn = { name: "", step: "order", place: only }; else try { turn = await hearTell({ said: question, talk, had, ai, charge: addCost }); } catch (error) { log("sigmund didn't hear a message", { reason: clean(error?.name || "error", 60) }); } if (!turn) return null;
     let got; try { got = await sends.tell(userId, event, turn, { said: question, had, talk, zone: memberTimeZone(body.timeZone), order: String(body.order || "").slice(0, 60), language }); } catch (error) { log("sigmund message stopped", { reason: clean(error?.name || "error", 60) }); got = { status: 200, data: { state: "unsure" } }; }
     if (!got) return null; if (got.status !== 200) return reply(event, got.status, { error: got.data?.error || say.failed || say.off, ...(got.status === 429 ? { asksLeftToday: 0 } : {}) });
     return told(event, userId, question, got.data, body, language, say);
@@ -894,7 +894,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     return told(event, userId, cleanNow(one.said).slice(0, 100), data, body, language, say);
   }
   async function told(event, userId, question, data, body, language, say) {
-    const made = tellWords(data, { language: helpLanguage(language), zone: memberTimeZone(body.timeZone), failed: say.failed || say.off }), last = data.sent ? { who: { id: data.sent.id, name: data.sent.name }, text: data.sent.text, out: true } : data.draft ? { ...data.draft, out: false } : null;
+    const made = tellWords(data, { language: helpLanguage(language), zone: memberTimeZone(body.timeZone), failed: say.failed || say.off }), last = data.sent ? { who: { id: data.sent.id, name: data.sent.name }, text: data.sent.text, out: true } : data.draft ? { ...data.draft, out: false } : data.ask ? { who: data.ask.who, text: "", wait: true, place: data.ask.place } : null;
     if (memory && question) await memory.save(userId, question, { answer: made.answer }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
     return reply(event, 200, { ...made, tell: { ...made.tell, last }, sources: [], asksLeftToday: await asksLeft(userId) });
   }

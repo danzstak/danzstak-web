@@ -1237,7 +1237,7 @@ Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, tr
 
 ### Builder log (newest first)
 
-- 30 Dec 2026: "send da message to sfscoop" works in Ask Sigmund too, not only on the Sigmund Server page (`sigmund-tell-chat.mjs`): same people, same doors, same words, one Stop for both. "Message X" counts as an order, and a message "to see if this works" gets a short test line. House accounts only.
+- 30 Dec 2026: "send da message to sfscoop" works in Ask Sigmund too, not only on the Sigmund Server page (`sigmund-tell-chat.mjs`): same people, same doors, same words, one Stop for both. "Message X" counts as an order, and an order without words gets "OK. What do you want to say, and where should I send it?", never a made-up text. House accounts only.
 - 30 Dec 2026: first run of "tell mary" on the real model, 18 lines: "mary on sync" is read as Mary, and a question with nothing to write from gets an answer instead of an error (`sigmund-tell.mjs`).
 - 30 Dec 2026: "tell mary I'll be late" goes out (`sigmund-tell.mjs`, spec 100): on the phone, to one friend on DanzStak or a club they already wrote to, with their own sign-in. A plain order is the yes; a question, bad news or two people with that name wait. "Sent" only when the door said so.
 - 30 Dec 2026: a video for one song opens and closes with its name (`withName` in `sigmund-story.mjs`), and a post in which nothing was true is not shown: he asks for something real (`sigmund-second-look.mjs`).

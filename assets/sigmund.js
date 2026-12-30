@@ -530,13 +530,14 @@
   // A message to one person (sigmund-tell-chat.mjs on the server): who it went to, and what waits for a tap. Send it, or the one they mean, goes out as it stands there.
   let told = null; const newOrder = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   function tellButtons(item, tell) {
-    told = tell.last || null; const go = Array.isArray(tell.go) ? tell.go : []; if (!go.length && !tell.open) return;
+    told = tell.last || null; const go = Array.isArray(tell.go) ? tell.go : [], places = Array.isArray(tell.places) ? tell.places : []; if (!go.length && !places.length && !tell.open) return;
     const row = el("div", "sigmund-drive-pick"), order = newOrder(), all = [];
     for (const { id, name, label, text } of go) {
       const one = el("button", "sigmund-drive-button sigmund-tell-go", label); one.type = "button"; all.push(one);
       one.addEventListener("click", async () => { if (busy) return; for (const other of all) other.disabled = true; bubble("member", label); await send(label, { sendTo: { id, text, said: `${label}${label.includes(name) ? "" : ` (${name})`}` }, order }); });
       row.append(one);
     }
+    for (const place of places) { const one = el("button", "sigmund-drive-button sigmund-tell-go", place); one.type = "button"; all.push(one); one.addEventListener("click", async () => { if (busy) return; for (const other of all) other.disabled = true; bubble("member", place); await send(place); }); row.append(one); }
     if (tell.open) { const link = el("a", "sigmund-drive-button", tell.open); link.href = "/messages.html"; row.append(link); }
     item.append(row); list.scrollTop = list.scrollHeight;
   }
@@ -609,7 +610,7 @@
       const said = bubble("sigmund", data.answer, data.sources, data.cards, data.confidence); fixButton(said, data.epk);
       if (toPaste) { const copy = el("button", "sigmund-drive-button", words.copy); copy.type = "button"; copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(data.answer); copy.textContent = words.copied; } catch { copy.textContent = words.copy; } }); said.append(copy); }
       if (/Chrome Web Store/i.test(data.answer) && chromeHere()) storeButton(said);
-      if (data.tell) tellButtons(said, data.tell); if (data.first) firstButton(said, data.first);
+      if (data.tell) tellButtons(said, data.tell); else if (told?.wait) told = null; if (data.first) firstButton(said, data.first);
       if (helperHere() && /^https:\/\//.test(data.form || "")) offerHelper({ job: "form", to: data.form, found: true }); // the form he found himself
       else if (helperHere() && !data.mark && !data.first && !data.tell && jobFor(question)) offerHelper({ job: "do", to: "", ask: jobFor(question) });
       if (data.mark) offerNameSearch(String(data.mark));
