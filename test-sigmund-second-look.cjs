@@ -3,37 +3,36 @@ const assert = require("node:assert/strict"), path = require("node:path"), { pat
 const at = name => import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api", `${name}.mjs`)).href);
 (async () => {
   const L = await at("sigmund-second-look"), { createSigmund } = await at("sigmund"), S = await at("sigmund-story");
-  // Only words that really stand in the line, that the band didn't type, and a fix that brings nothing new.
-  const lines = ["Tin Orchard plays Friday.", "A cold wind blows through the hall.", "Come early."], given = "Tin Orchard. Show Friday 9 pm. Come early.";
-  const one = (line, what, fix = "") => [...L.wrongOf({ wrong: [{ line, what, fix }] }, lines, given)];
-  assert.deepEqual(one(2, "cold wind"), [[1, ""]]); assert.deepEqual(one(2, "warm wind"), [], "not in that line"); assert.deepEqual(one(3, "early"), [], "they typed it"); assert.deepEqual(one(9, "cold"), []); assert.deepEqual(one(2, ""), []);
-  assert.deepEqual(one(2, "cold wind", "Doors at 7."), [[1, ""]], "no number of its own"); assert.deepEqual(one(2, "cold wind", "Friday, 9 pm."), [[1, "Friday, 9 pm."]]); assert.deepEqual(one(2, "cold wind", "See https://x.test"), [[1, ""]]);
-  assert.deepEqual([...L.wrongOf({ wrong: [{ line: 2, what: "cold wind", fix: "" }] }, lines, given, lines[1])], [], "it stood in the post they already saw"); assert.deepEqual([...L.wrongOf(null, lines, given)], []);
-  assert.equal(L.putRight("Tin Orchard plays Friday.\nA cold wind blows. Come early.\nRust.\n\nDoors 9.", [], 0, new Map([[1, ""], [3, ""]])), "Tin Orchard plays Friday.\nCome early.\n\nDoors 9."); assert.equal(L.putRight("One. Two.", [], 4, new Map([[5, "$& three."]])), "One. $& three.");
-
-  // The first live run, 30 Dec 2026: a fix never says what another line says, and what they asked for stays named.
-  const fixed = (list, wrong, more) => [...L.wrongOf({ wrong }, list, "Tin Orchard, a duo from Yuma. They rehearse above a laundry. The singer welds her own mic stands. Rust Song.", "", more)];
-  const two = ["Our singer welds her own mic stands.", "We rehearse above a laundry.", "The spin cycle keeps time for us."]; for (const fix of ["We rehearse above a laundry.", "Yes, we rehearse up there.", "Above a laundry. We rehearse there."]) assert.deepEqual(fixed(two, [{ line: 3, what: "keeps time for us", fix }]), [[2, ""]], fix);
-  assert.deepEqual(fixed(["Sparks on the floor.", "Sparks in the van."], [{ line: 1, what: "Sparks", fix: "A duo from Yuma." }, { line: 2, what: "Sparks", fix: "A duo from Yuma." }]), [[0, "A duo from Yuma."], [1, ""]], "two fixes don't say the same");
-  assert.deepEqual(fixed(["Sparks on the floor.", "A duo from Yuma."], [{ line: 1, what: "Sparks", fix: "A duo from Yuma." }], { post: [0, 1] }), [[0, "A duo from Yuma."]], "another post may say it too");
-  const reel = ["Rust Song, off the barn floor.", "A duo from Yuma.", "Rust Song, loud as rain."], ends = { subject: "make a video for rust song", ends: [0, 2] };
-  assert.deepEqual(fixed(reel, [{ line: 1, what: "off the barn floor", fix: "Tin Orchard, from Yuma." }, { line: 3, what: "loud as rain", fix: "Rust Song. Tin Orchard." }], ends), [[2, "Rust Song. Tin Orchard."]], "the first line keeps the song's name");
-  assert.deepEqual(fixed(["Our singer sleeps on steel.", "A duo from Yuma."], [{ line: 1, what: "sleeps on steel", fix: "" }], { subject: "something about our singer" }), [], "the only line about it stays");
+  // Only words that really stand in the line, and that the band didn't type. It takes out; it can't write.
+  const lines = ["Tin Orchard plays Friday.", "A cold wind blows through the hall.", "Come early."], given = "Tin Orchard. Show Friday 9 pm. Come early.", one = (line, what, kept) => [...L.wrongOf({ wrong: [{ line, what, fix: "Snow falls." }] }, lines, given, kept)];
+  assert.deepEqual(one(2, "cold wind"), [1]); assert.deepEqual(one(2, "warm wind"), [], "not in that line"); assert.deepEqual(one(3, "early"), [], "they typed it"); assert.deepEqual(one(9, "cold"), []); assert.deepEqual(one(2, ""), []); assert.deepEqual(one(2, "cold wind", lines[1]), [], "it stood in the post they already saw"); assert.deepEqual([...L.wrongOf(null, lines, given)], []);
+  assert.deepEqual(Object.keys(L.LOOK_SCHEMA.properties.wrong.items.properties), ["line", "what"]); assert.match(L.lookSystem({}), /You write nothing yourself/);
+  assert.equal(L.takenOut("Tin Orchard plays Friday.\nA cold wind blows. Come early.\nRust.\n\nDoors 9.", 0, new Set([1, 3])), "Tin Orchard plays Friday.\nCome early.\n\nDoors 9."); assert.equal(L.takenOut("One. Two.", 4, new Set([5])), "One.");
+  // Does the rest stand? Two lines, three in a film, and the name they asked for where it was.
+  assert.equal(L.stands(["a line", "b line", "c line"], ["a line", "b line"]), true); assert.equal(L.stands(["a line", "b line"], ["a line"]), false); assert.equal(L.stands(["a line"], ["a line"]), true);
+  const reel = ["Rust Song.", "A duo.", "From Yuma.", "Rust Song. Loud."]; assert.equal(L.stands(reel, reel.slice(0, 3), "make a video for rust song", true), false, "the song's name is gone from the end"); assert.equal(L.stands(reel, [reel[0], reel[1], reel[3]], "make a video for rust song", true), true);
+  assert.equal(L.stands(["Our singer sleeps on steel.", "A duo.", "Yuma."], ["A duo.", "Yuma."], "something about our singer"), false);
 
   // The whole way: one look after the last draft, and the post goes on when the look fails, is late or finds nothing.
   let now = 1.8e12, post = "", look = null, scenes = null; const sent = [], llm = { complete: async request => { sent.push(request); if (request.schema === L.LOOK_SCHEMA) { if (look instanceof Error) throw look; return { json: { wrong: look || [] }, usage: { input: 10, output: 10 }, model: "claude-sonnet-5-6" }; } return { json: scenes ? { ideas: [{ turn: "a", picture: "b" }, { turn: "c", picture: "d" }, { turn: "e", picture: "f" }], obvious: 1, pick: 2, say: "Here.", about: "act", title: "Rust Song", song: "", scenes } : { say: "", voice: "", posts: [{ text: post, at: "", picture: 0, plan: "" }] }, usage: { input: 10, output: 10 }, model: "claude-sonnet-5-6" }; } };
-  const handler = createSigmund({ clock: () => now, db: { send: async () => ({}) }, commands: {}, authenticate: async () => "u", corsHeaders: () => ({}), tableName: "t", llm }), kit = "Tin Orchard\nduo from Yuma. Song: Rust Song, out May 5. Show: May 9, The Anchor.", ask = { want: "post our show", kit, zone: "UTC" }, write = async more => { sent.length = 0; return (await handler.post({ ...ask, ...more }, async () => {})).posts[0].text; };
-  post = "Tin Orchard, The Anchor, May 9.\nWritten in a flooded cellar."; look = [{ line: 2, what: "flooded cellar", fix: "" }]; assert.equal(await write(), "Tin Orchard, The Anchor, May 9."); assert.equal(sent.length, 2); assert.match(sent[1].user, /<given>[\s\S]*Yuma[\s\S]*2\. Written in a flooded cellar/);
-  look = []; assert.equal(await write(), post); look = new Error("off"); assert.equal(await write(), post); look = [{ line: 2, what: "flooded cellar", fix: "" }]; assert.equal(await write({ was: `${post}\nMore.` }), post, "a line they already saw stays");
-  look = [{ line: 1, what: "Tin Orchard", fix: "" }, { line: 2, what: "flooded cellar", fix: "" }]; assert.equal(await write({ about: ["The Anchor"] }), post, "what they named is never lost");
-
-  let seen = null; look = [{ line: 2, what: "flooded cellar", fix: "" }]; await write({ note: list => { seen = list; } }); assert.deepEqual(seen, [{ was: "Written in a flooded cellar.", now: "" }], "his teacher's test can see what went");
+  const handler = createSigmund({ clock: () => now, db: { send: async () => ({}) }, commands: {}, authenticate: async () => "u", corsHeaders: () => ({}), tableName: "t", llm }), kit = "Tin Orchard\nduo from Yuma. Song: Rust Song, out May 5. Show: May 9, The Anchor, doors 8.", ask = { want: "post our show", kit, zone: "UTC" }, write = async more => { sent.length = 0; return (await handler.post({ ...ask, ...more }, async () => {})).posts[0].text; };
+  // Answers in order: a draft, a look, and when the rest doesn't stand one more of each.
+  const base = "Tin Orchard, The Anchor, May 9.\nDoors 8.", cellar = [{ line: 3, what: "flooded cellar" }];
+  post = `${base}\nWritten in a flooded cellar.`; look = cellar; assert.equal(await write(), base); assert.equal(sent.length, 2, "what is left stands: nothing is written again"); assert.match(sent[1].user, /<given>[\s\S]*Yuma[\s\S]*3\. Written in a flooded cellar/);
+  look = []; assert.equal(await write(), post); assert.equal(sent.length, 2); look = new Error("off"); assert.equal(await write(), post); look = cellar; assert.equal(await write({ was: `${post}\nMore.` }), post, "a line they already saw stays");
+  let seen = null; await write({ note: list => { seen = list; } }); assert.deepEqual(seen, ["Written in a flooded cellar."], "his teacher's test can see what went");
+  // Too little left: the writer once more, told what to leave out; the new one is looked at too.
+  const turns = list => { let n = 0; const old = llm.complete; llm.complete = async request => { const [text, wrong] = list[Math.min(list.length - 1, Math.floor(n / 2))]; n += 1; post = text; look = wrong; return old(request); }; return () => { llm.complete = old; }; };
+  let back = turns([["Tin Orchard, May 9.\nWritten in a flooded cellar.", [{ line: 2, what: "flooded cellar" }]], [base, []]]); assert.equal(await write(), base); assert.equal(sent.length, 4); assert.match(sent[2].user, /<again>The artist never gave you this[^<]*flooded cellar/); back();
+  back = turns([["Tin Orchard, May 9.\nWritten in a flooded cellar.", [{ line: 2, what: "flooded cellar" }]]]); assert.equal(await write(), "Tin Orchard, May 9.", "wrong twice: only what is true goes"); assert.equal(sent.length, 4); back();
+  assert.match((await at("sigmund-posts")).postsSystem("en", false, 0), /the act is we and our/); assert.doesNotMatch((await at("sigmund-posts")).postsSystem("en", true, 0), /the act is we and our/);
 
   // A film: the show under the song's name gets its own word, and it never gets too short.
   const draw = ["type", "wave", "pulse", "city"]; scenes = ["Rust Song.", "A duo from Yuma.", "Sand in the amps.", "Rust Song. May 9."].map((words, i) => ({ words, draw: draw[i], picture: "", logo: "" }));
   const film = async () => { sent.length = 0; return (await handler.story({ want: "a video for rust song", seconds: 15, kit }, async () => {})).scenes.map(scene => scene.words); };
-  look = [{ line: 3, what: "Sand in the amps", fix: "" }, { line: 4, what: "May 9", fix: "Rust Song. Out May 5." }]; assert.deepEqual(await film(), ["Rust Song.", "A duo from Yuma.", "Rust Song. Out May 5."]); assert.match(sent.at(-1).system, /short video/);
-  look = [1, 2, 3].map(line => ({ line, what: scenes[line - 1].words, fix: "" })); assert.ok((await film()).length >= S.countFor(15).least);
+  look = [{ line: 3, what: "Sand in the amps" }]; assert.deepEqual(await film(), ["Rust Song.", "A duo from Yuma.", "Rust Song. May 9."]); assert.equal(sent.length, 2); assert.match(sent.at(-1).system, /short video/);
+  look = [{ line: 4, what: "May 9" }]; await film(); assert.equal(sent.length, 4, "the song's name went with the end: written once more"); assert.match(sent[2].user, /<again>The artist never gave you this[^<]*Rust Song\. May 9/);
+  look = [1, 2, 3].map(line => ({ line, what: scenes[line - 1].words })); assert.ok((await film()).length >= S.countFor(15).least);
   assert.match(S.storySystem({ seconds: 30, kinds: ["type"] }), /only what belongs to that song/);
   console.log("PASS the second look takes out what the band never said, and nothing else");
 })().catch(error => { console.error(error); process.exit(1); });
