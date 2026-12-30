@@ -12,6 +12,7 @@
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
 import { asksToConnect, connectKnowledge } from "./sigmund-connects.mjs";
+import { artistQuery, findTracks, musicAsk, trackNote } from "./sigmund-tracks.mjs";
 import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
 import { RELEASE_SCHEMA, releaseSystem } from "./sigmund-release.mjs";
 import { countFor, spokenDates, seenBefore, aboutHouse, beforeOf, checkStory, askedFor, withName, kindsFor, songsFor, storySchema, storySystem, thoughtOf, LOGOS, PRODUCTS, STORY_LONGEST } from "./sigmund-story.mjs";
@@ -607,7 +608,9 @@ const FULL_BOX = /Testing is full\.?\s*(?:Every place for this round is taken\.?
 export const doorsLine = open => open === true ? "DanzStak sign-up is open right now: anyone can join, free, at danzstak.com. This comes from the door itself and beats any page that says it is full or has a waitlist." : open === false ? "DanzStak sign-up is full right now; people can leave their email at danzstak.com for the waitlist." : "";
 export const withoutFullBox = (items, open) => open !== true ? items : items.map(item => /(^|\.)danzstak\.com$/.test(safeHost(item?.url)) ? { ...item, snippet: String(item.snippet || "").replace(FULL_BOX, " "), ...(item.page ? { page: item.page.replace(FULL_BOX, " ") } : {}) } : item);
 // An address in an answer goes, unless DanzStak itself gave it to him for this band (their shop, their press kit, their own links): letter for letter, or not at all.
-export const ownLinksOnly = (text, own = "") => { const mine = new Set(String(own).match(/https?:\/\/[^\s]+/g) || []); return String(text || "").replace(/https?:\/\/\S+/g, found => { const bare = found.replace(/[)\].,;:!?"'\u201d\u2019]+$/u, ""); return mine.has(found) ? found : mine.has(bare) ? found : ""; }); };
+const bareLink = found => found.replace(/[)\].,;:!?"'\u201d\u2019]+$/u, "");
+// A link he wasn't given goes, and the marks around it with it: "your Control Panel ( under" was left behind (30 Dec 2026).
+export const ownLinksOnly = (text, own = "") => { const mine = new Set((String(own).match(/https?:\/\/[^\s]+/g) || []).flatMap(found => [found, bareLink(found)])); return String(text || "").replace(/[ \t]*([(\[]?)(https?:\/\/\S+)/g, (whole, open, found) => { const bare = bareLink(found); if (mine.has(found) || mine.has(bare)) return whole; return found.slice(bare.length).replace(/[)\]]/, ""); }); };
 export function cleanAnswer(raw, sourceCount, given = [], own = "") {
   const answer = ownLinksOnly(clean(namedSources(noStars(keepAmounts(raw?.answer)).replace(/\r/g, ""), given.map(nameOf)), 4000), own).replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   const sources = [...new Set((Array.isArray(raw?.sources) ? raw.sources : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= sourceCount))].slice(0, 6);
@@ -667,7 +670,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, catalogue = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -1250,7 +1253,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const laptop = ownLaptop && asksHisLaptop(question) ? await ownLaptop(userId).catch(() => null) : null;
       const office = laptop || (siteNow && userId && (happening || asksForNumbers(question) || asksAboutHimself(question) || asksHisServer(question)) ? await siteNow.office(userId).catch(() => null) : null);
       const himself = siteNow?.himself && !happening && asksAboutHimself(question) ? await siteNow.himself().catch(() => null) : null;
-      if (!happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
+      const wantsMusic = files.length || danger ? null : musicAsk(question);
+      if (!wantsMusic && !happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
         await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
         const live = await banter({ question, history, timeZone, brain, charge, free: false });
@@ -1261,17 +1265,20 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       let webItems = [];
       // Sigmund surfs the web (owner 2026-12-08): a question that isn't a DanzStak how-to is searched even when the
       // sorter left the query empty, and the top pages are opened and read, not only their snippets.
-      const query = happening || office || mine || callList ? "" : musicQuery(question, clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : ""));
+      const query = wantsMusic ? (wantsMusic.kind === "artist" ? artistQuery(wantsMusic.name) : wantsMusic.name) : happening || office || mine || callList ? "" : musicQuery(question, clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : ""));
       const searcher = query && !himself ? await resolve(search) : null;
-      if (searcher) {
+      const lookedUp = async (words, count) => { const known = memory ? await memory.cachedSearch(words) : null; if (known) return known; const got = await searcher.search(words, count); spent += SEARCH_CENTS; if (memory) await memory.saveSearch(words, got.filter(item => item?.url)); return got; };
+      // A track or an album: Bandcamp, SoundCloud, Discogs, Spotify, then the other services (sigmund-tracks.mjs). When none of them has it, the web is searched like for anything else.
+      const tracks = searcher && wantsMusic?.kind === "track" ? await findTracks(wantsMusic.name, { search: words => lookedUp(words, 6), bad: isAdultResult, fetchJson: catalogue }) : null; if (tracks) webItems = tracks.items;
+      if (searcher && !webItems.length) {
         try {
           const known = memory ? await memory.cachedSearch(query) : null;
-          if (known) webItems = betterPages(known.filter(item => item?.url && !isAdultResult(item) && !isOwnCode(item))).slice(0, 5);
+          if (known) webItems = betterPages(known.filter(item => item?.url && !isAdultResult(item, wantsMusic?.name) && !isOwnCode(item))).slice(0, 5);
           else {
             const found = await searcher.search(query, 8);
             spent += SEARCH_CENTS;
             if (memory) await memory.saveSearch(query, found.filter(item => item?.url));
-            webItems = betterPages(found.filter(item => item?.url && !isAdultResult(item) && !isOwnCode(item))).slice(0, 5);
+            webItems = betterPages(found.filter(item => item?.url && !isAdultResult(item, wantsMusic?.name) && !isOwnCode(item))).slice(0, 5);
           }
         } catch { webItems = []; }
       }
@@ -1283,7 +1290,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
           webItems = [...official, ...webItems.filter(item => !official.some(page => normalUrl(page.url) === normalUrl(item.url)))].slice(0, 6);
         } catch { /* the first search stands */ }
       }
-      const plain = webItems.length ? await resolve(readPage) : null;
+      const plain = webItems.length && !tracks?.items.length ? await resolve(readPage) : null; // no page of a music service is opened
       const reader = plain && memory ? memory.remembering(plain) : plain;
       webItems = withUkVisaPages(question, webItems);
       if (reader) webItems = await readTopPages(reader, officialFirst(webItems));
@@ -1332,7 +1339,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         act ? `<act>\nYou are talking with ${fence(act.name) || "the act"}, the act you manage${kitText ? "; their press kit is in <epk>" : ""}.${act.link ? ` Its public address: ${act.link}` : ""} You know them: answer for this act, not for any band. When you write something for them, fill in their name, town, sound, shop, links, shows and contact from here yourself. Never ask for, or leave a [blank] for, what stands here. Ask only for what is really missing, one thing. When they ask for clubs, venues or promoters, it is to play there: never ask whether they want to play or to go out. End with the next step you can do, for the best one by its name: "Want me to write No Requests?" Nothing goes to anybody before they say so.${act.facts ? `\nWhat DanzStak has about them now; the addresses here are the one kind of link you may write in an answer, copied letter for letter, never one of your own making:\n${fence(act.facts)}` : ""}${act.own ? `\n<private>\nBetween you and them: fees, pitches and sales. Use it to answer them, never in a post or anything others will read:\n${fence(act.own)}\n</private>` : ""}\n</act>` : "",
         kitText ? `<epk>\n${kitText}\n</epk>` : "",
         `<help>\n${helpBlock || "(no matching Help answers)"}\n</help>`,
-        `<web>\n${webBlock || (query ? "(no web results)" : "(no web search for this question)")}\n</web>`,
+        `<web>\n${tracks ? `${fence(trackNote(wantsMusic.name, tracks.looked))}\n\n` : ""}${webBlock || (query ? "(no web results)" : "(no web search for this question)")}\n</web>`,
         `<danzstak>\n${countLine ? `${fence(countLine)}\n\n` : ""}${siteBlock || (siteAsk || happening ? "(nothing on DanzStak matches yet)" : "(no DanzStak listing search for this question)")}\n</danzstak>`,
         userId && docs && await docs.paid?.(userId) ? "<flyers>The flyer maker is open for this member.</flyers>" : "",
         postsBlock(did, memberTimeZone(timeZone)),
@@ -1347,7 +1354,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${able}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
         : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${able}${courses && `\n\n${courses}`}`, user: look ? [...docBlocks([look]), { type: "text", text: user }] : user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
       spent += costCents(result);
-      const out = cleanAnswer(result.json, sources.length, sources, act?.facts || "");
+      const out = cleanAnswer(result.json, sources.length, sources, `${act?.facts || ""}${signedIn && asksToConnect(question) ? `\n${connectKnowledge()}` : ""}`);
       // The second look (sigmund-writing.mjs): facts nobody gave come out before the member sees the text. A file's facts
       // aren't in words here, so an answer about files keeps the rule alone.
       if (writing && out.answer && !files.length) {

@@ -8,6 +8,7 @@ export const RECORD_SCHEMA = { ...POSTS_SCHEMA, required: ["record", ...POSTS_SC
 export const RECORD_RULE = [
   "record: fill this in first. name: the EP, album, single or song the post is about, exactly as it is written in <ask>, <talk>, <told> or <epk>. \"The new EP\" is the one those name as new. Empty when the post isn't about one record: a show, the shop, a shirt, the act itself, news.",
   "known: something that was said about that very record and that people would want to know: how it sounds, who is on it, what it is about, how it was made, its price or what is left in the shop. Copy it word for word. Whatever they say about it in <ask> counts, however short: \"it's about my grandmother's kitchen\" is known. Not enough, so leave known empty: its name, that it is new or an EP, its day, the act, the label, names of tracks, and anything said about the act or another record.",
+  "Which record a song is on stands in what they said or in <epk>, never in a file's name. Whose something is stays as they told it: \"my dad's drum machine\" is never \"our dad's\".",
   "plain: true when they want it written without more questions (\"just write it\"). language: the language they type in."
 ].join("\n");
 const ASK = {

@@ -604,7 +604,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   answerLlm: async () => { await aiEpkHandler(); return aiLlmClient && answerBrain({ before: aiLlmClient, next: aiLlmFor?.(ANSWER_MODEL), log: (message, details) => console.warn(message, details) }); },
   postLlm: async () => { const next = await testBrain(POST_MODEL).catch(() => null); return aiLlmClient && answerBrain({ before: aiLlmClient, next, log: (message, details) => console.warn(message, details) }); }, // posts and stories, while his course on imagination is on
-  search: async () => { await aiEpkHandler(); return sigmundSearch; },
+  search: async () => { await aiEpkHandler(); return sigmundSearch; }, catalogue: safeFetchJson({ hosts: ["api.deezer.com", "itunes.apple.com"], timeoutMs: 4000 }),
   // Like llm and search: a function that gives the reader. Given the reader itself, Sigmund called it with no address and never opened a page (8 to 23 Dec 2026).
   readPage: () => sigmundPages ||= withDanzstakEpks(safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }), publishedKit),
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
