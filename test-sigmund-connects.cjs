@@ -42,7 +42,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   assert.ok(words.length > 20);
   for (const line of ["I use TuneCore. How do I connect it to you?", "how do i connect my socials", "can you connect to bandcamp", "Uso TuneCore. Come lo collego?", "uso distrokid, como lo conecto", "comment relier mon SoundCloud"]) assert.equal(C.asksToConnect(line), true, line);
   for (const line of ["how do I connect with venues in Portland", "is my distributor any good", "write a post about the new ep", "my mic won't connect", "what's a fair split with a label"]) assert.equal(C.asksToConnect(line), false, line);
-  assert.match(C.connectKnowledge(), /"Connect Sigmund", they tap "Add what you use"/); assert.match(C.connectKnowledge(), /no sign-in/); assert.match(C.connectKnowledge(), /never ask for a password/i);
+  assert.match(C.connectKnowledge(), /"Connect Sigmund", they tap "Add what you use"/); assert.match(C.connectKnowledge(), /no sign-in/); assert.match(C.connectKnowledge(), /streams report there and add the file in Music HQ, My Numbers/); assert.match(C.connectKnowledge(), /Spotify's and YouTube's numbers stay on My Numbers/); assert.match(C.connectKnowledge(), /never ask for a password/i);
   assert.match(require("node:fs").readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8"), /signedIn && asksToConnect\(question\) && connectKnowledge\(\)/);
   console.log("PASS What a member uses: known places, their own, saved on their account, told as picked and never as connected");
 })().catch(error => { console.error(error); process.exitCode = 1; });
