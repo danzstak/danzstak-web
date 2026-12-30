@@ -65,6 +65,15 @@ const assert = require("node:assert/strict");
   // The email.
   const U = await import("./infrastructure/auth-api/press-unsub.mjs"), theKey = "ab".repeat(32), out = `${U.PRESS_UNSUBSCRIBE}${U.pressToken("News@a.com", theKey)}`;
   assert.throws(() => P.releaseMail({ story, link: story.link, to: "news@a.com" }), /no unsubscribe link/, "no email goes without a working link");
+
+  // Each email carries the San Francisco date it is sent; The Signal's story keeps its own.
+  { const jan10 = Date.parse("2027-01-10T18:00:00Z");
+    assert.equal(P.datedForSend("SAN FRANCISCO, CA – December 30, 2026 – Independent musicians, DJs…", jan10), "SAN FRANCISCO, CA – January 10, 2027 – Independent musicians, DJs…");
+    assert.equal(P.datedForSend("SAN FRANCISCO, December 30, 2026 /The Signal/ — x", jan10), "SAN FRANCISCO, December 30, 2026 /The Signal/ — x", "only the dash form is touched");
+    assert.equal(P.datedForSend("No dateline here, December 30, 2026 – x", jan10), "No dateline here, December 30, 2026 – x");
+    assert.equal(P.sendDate(Date.parse("2027-01-01T07:30:00Z")), "December 31, 2026", "San Francisco day, not UTC");
+    const dated = P.releaseMail({ story: { headline: "H", body: "SAN FRANCISCO, CA – December 30, 2026 – Body.\n\nMore." }, link: "https://danzstak.com/signal/x", to: "news@a.com", unsubscribeLink: out, sentAt: jan10 });
+    assert.match(dated.text, /SAN FRANCISCO, CA – January 10, 2027 – Body\./); assert.doesNotMatch(dated.text, /December 30/); }
   const mail = P.releaseMail({ story, link: story.link, to: "news@a.com", outletName: "A <b>", unsubscribeLink: out });
   assert.match(mail.raw, /^From: DanzStak Press <press@danzstak\.com>\r\n/);
   assert.ok(mail.raw.includes(`\r\nList-Unsubscribe: <${out}>, <mailto:press@danzstak.com?subject=unsubscribe>\r\n`), "one-click needs the https link, first"); assert.ok(mail.text.includes(out) && mail.html.includes(out));

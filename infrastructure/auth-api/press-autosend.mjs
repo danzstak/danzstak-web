@@ -91,10 +91,18 @@ const headerText = value => String(value ?? "").replace(/[\r\n]+/g, " ").trim();
 const word = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
 const b64 = text => Buffer.from(text, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n").trimEnd();
 
+// Each email carries the date it is sent (owner 30 Dec 2026: "for immeadiate release on each on with the correct date"):
+// a dateline such as "SAN FRANCISCO, CA – December 30, 2026 –" at the start of the story takes the San Francisco date of
+// the send. The story on The Signal keeps its own date. A story without that dateline is sent as written.
+const DATELINE = /^([A-Z][A-Z .'-]*(?:, [A-Z][A-Za-z.]*)?\s*[–—-]\s*)([A-Z][a-z]+ \d{1,2}, \d{4})(\s*[–—-])/;
+export const sendDate = (ms = Date.now()) => new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", year: "numeric" }).format(new Date(ms));
+export const datedForSend = (paragraph, ms = Date.now()) => String(paragraph).replace(DATELINE, (_, place, _old, dash) => `${place}${sendDate(ms)}${dash}`);
+
 // The email: the story as written, its link, contact lines and the unsubscribe. Raw MIME for SES.
-export function releaseMail({ story, link, to, outletName = "", unsubscribeLink = "", boundary = "danzstak-press" }) {
+export function releaseMail({ story, link, to, outletName = "", unsubscribeLink = "", boundary = "danzstak-press", sentAt = Date.now() }) {
   const subject = headerText(story.headline).slice(0, 180);
   const paras = String(story.body).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  if (paras.length) paras[0] = datedForSend(paras[0], sentAt);
   const unsubscribe = String(unsubscribeLink); if (!/^https:\/\/api\.danzstak\.com\/outreach\/unsubscribe\/p\.[A-Za-z0-9_-]+$/.test(unsubscribe)) throw new Error("no unsubscribe link"); // no email goes without a working one
   const why = `You are getting this because ${outletName ? headerText(outletName) + " lists" : "your outlet lists"} this address for news on its own website. Reply "unsubscribe" or use the link below and we will not write again.`;
   const text = ["FOR IMMEDIATE RELEASE", "", subject, "", ...paras.flatMap(p => [p, ""]), `Read it on The Signal: ${link}`, "", "Media contact:", "DanzStak", REPLY_TO, "https://danzstak.com", "", "###", "", why, `Unsubscribe: ${unsubscribe}`, POSTAL_ADDRESS].join("\n");
@@ -143,7 +151,7 @@ export async function runPress({ store, send, now = () => Date.now(), log = () =
   for (const outlet of queue) {
     if (!(await store.claim(outlet.host, outlet.lane, sfDay(now())))) continue;
     try {
-      const mail = releaseMail({ story, link: story.link, to: outlet.to, outletName: outlet.name, unsubscribeLink: await store.unsubscribeLink(outlet.to) });
+      const mail = releaseMail({ story, link: story.link, to: outlet.to, outletName: outlet.name, unsubscribeLink: await store.unsubscribeLink(outlet.to), sentAt: now() });
       await send(mail.raw, { host: outlet.host, release: RELEASE.id });
     } catch (error) {
       await store.release(outlet.host);
