@@ -17,7 +17,8 @@
   // send(file, step): a file to the laptop's own Sigmund folder → { id } or { code }.
   function mount({ work, more, stop, open, send }) {
     const root = el("div", "dk dk--chat"), rail = el("div", "dk-rail"), notes = el("div", "dk-notes"), talk = el("section", "dk-talk"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), behind = el("section", "dk-behind-more");
-    let busy = false, gone = false, page = "", shot = null, post = null, press = null, sheet = null, story = null, board = null, theirs = false, card = null, shown = null, waiting = "", talked = [], put = null, ratio = 0; // ratio: the shape of the video on the card. put: the post they last said Yes to, so "stop that post" is that one
+    let busy = false, gone = false, page = "", shot = null, post = null, press = null, sheet = null, story = null, board = null, theirs = false, card = null, shown = null, waiting = "", talked = [], put = null, ratio = 0, dm = null, note = null, opened = null, pending = false; // dm: a message to one person, not opened yet. opened: the last one whose profile they opened. pending: "Did they answer?" waits.
+    // ratio: the shape of the video on the card. put: the post they last said Yes to, so "stop that post" is that one
     const halt = button(t("stop"), "dk-stop", () => stop()), other = button(t("w_more"), "dk-more", () => side(behind.hidden)); rail.append(notes, other, halt);
     lines.setAttribute("role", "log"); lines.setAttribute("aria-live", "polite"); behind.hidden = true;
     const add = button("+", "dk-add", () => files.click()), go = el("button", "dk-go"), icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -62,6 +63,27 @@
       if (status === 400 || status === 409 && data.code === "STOPPED") { say(wrong(got)); return; } clear(); say(t("f_unsure")); // no answer: nothing here can send it twice
     }
 
+    // A message to one person (sigmund-dm.mjs). Yes copies it and opens the profile, a link of its own in a new tab; writing in that chat and Send are theirs.
+    const SPOTS = { facebook: "Facebook", instagram: "Instagram" }, called = one => one.name || SPOTS[one.place] || "";
+    function letter() {
+      note?.remove(); note = null; if (!dm) return; note = el("article", "dk-card dk-dm"); const head = el("header"), acts = el("div", "dk-acts"), where = SPOTS[dm.place] || ""; head.append(el("b", "", dm.name && where ? t("dm_to", { name: dm.name, place: where }) : dm.name || where)); note.append(head, el("p", "", dm.text));
+      if (dm.url) { const yes = out(t("dm_yes"), dm.url, "dk-btn dk-btn--go"); yes.addEventListener("click", event => { if (busy || !copied(dm.text)) { event.preventDefault(); if (!busy) say(t("w_fail")); return; } const sent = dm; setTimeout(() => { if (gone || dm !== sent) return; opened = sent; dm = null; letter(); offer(); say(t("dm_copied")); void work({ do: "dm-open", dm: sent, language: lang, zone }).catch(() => {}); }); }); acts.append(yes); }
+      acts.append(button(t("w_change"), "dk-btn", () => { if (!busy) box.focus(); })); note.append(acts); lines.append(note); down();
+    }
+    // Copied within the tap itself, before the new tab takes over.
+    function copied(text) { const hold = el("textarea"); hold.value = text; hold.readOnly = true; hold.className = "dk-hold"; root.append(hold); hold.select(); hold.setSelectionRange(0, text.length); let done = false; try { done = document.execCommand("copy"); } catch {} hold.remove(); return done; }
+    function written(data) {
+      if (data.full) { dm = null; letter(); return say(t("dm_full")); } dm = data.dm; letter(); if (dm.need === "who") return say(t("dm_who"));
+      if (dm.need === "where") { say(t("dm_where")); return offer(...Object.values(SPOTS).map(word => [word, async () => { offer(); say(word, true); const got = await ask({ do: "dm-aim", dm, said: word }); if (gone) return; if (got.status !== 200) return say(wrong(got)); written(got.data); }])); }
+      if (data.lately) say(t("dm_lately", { name: called(dm), day: new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" }).format(new Date(data.lately)) }));
+    }
+    // Once, two days after they opened a profile, and one reminder a week later.
+    function asks({ ask: one, nudge }) {
+      const name = called(one || nudge); pending = true; const tap = (word, run, kind = "") => [t(word), async () => { pending = false; offer(); say(t(word), true); await run(); }, kind];
+      if (nudge) { say(t("dm_nudge", { name })); return offer(tap("dm_y", async () => { const got = await ask({ do: "dm-nudge", id: nudge.id }); if (gone) return; if (got.status !== 200) return say(wrong(got)); written(got.data); }, "is-go"), tap("c_leave", async () => say(t("c_left")))); }
+      const told = said => async () => { const got = await ask({ do: "dm-said", id: one.id, said }); if (gone) return; if (got.status !== 200) return say(wrong(got)); if (got.data.dm) return written(got.data); say(t("c_today")); };
+      say(t("dm_ask", { name })); offer(tap("dm_y", told("answered")), tap("dm_n", told("waiting")), tap("dm_un", told("unsent")));
+    }
     // A press release as it will be printed. Saving puts it on the laptop; The Signal is there only when nothing the press needs is missing, and only their tap publishes it.
     function paper() {
       sheet?.remove(); sheet = null; if (!press) return; sheet = el("article", "dk-card dk-press"); const acts = el("div", "dk-acts"), tap = run => () => { if (!busy) void run(); };
@@ -85,11 +107,15 @@
     }
 
     // The talk goes, on the screen and in this visit, with a post or press release nobody said Yes to. What is planned on their Page stays, and so does a file on its way.
-    function wipe() { press = null; card = null; story = null; clear(); paper(); lay(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); }
+    function wipe() { press = null; card = null; story = null; dm = null; opened = null; pending = false; clear(); paper(); lay(); letter(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); }
     async function heard(text, again = false, more = {}) {
       if (CLEAR_ASK.test(plainAsk(text))) return wipe();
-      const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file || post?.file ? { file: shot?.file || post.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}), ...(story ? { story } : {}), ...(put && !card ? { sent: put } : {}), ...more };
+      if (pending) { pending = false; const meant = [...chips.children].find(one => plainAsk(one.textContent) === plainAsk(text)); if (meant) return meant.click(); }
+      const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file || post?.file ? { file: shot?.file || post.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}), ...(story ? { story } : {}), ...(dm || opened ? { dm: dm || { ...opened, opened: true } } : {}), ...(put && !card ? { sent: put } : {}), ...more };
       if (!again) say(text, true); offer(); const got = await ask(job); if (gone) return; const { status, data } = got; if (status !== 200) return say(data?.code === "THERE_STILL" ? t("o_still") : wrong(got)); if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late")); if (data.atOnce) say(t("d_once")); if (data.lost) return say(t("d_lost"));
+      if (data.next === "dm") { if (!data.say) return written(data); say(t({ many: "dm_many", send: "dm_send", sent: "dm_sent" }[data.say])); return letter(); }
+      if (data.next === "yes" && dm && !post) { letter(); return dm.url ? undefined : say(t(dm.need === "where" ? "dm_where" : "dm_who")); } // the profile opens only from their own tap
+      if (data.next === "drop" && dm && !post) { dm = null; return letter(); }
       if (data.press) { press = { parts: data.press, page: data.page, missing: data.missing || [] }; return paper(); }
       if (data.story) { story = data.story; theirs = false; return lay(); }
       if (data.next === "yes" && story) return void film(); // making it on their own laptop sends nothing out, so a typed yes is enough
@@ -111,6 +137,7 @@
       if (data.next === "open") return void opening(data);
       if (data.next === "talk") pages(data);
       if (data.next === "talk" && press && !post) paper();
+      if (data.next === "talk" && dm && !post) return letter();
       if (data.next === "talk" && story) return lay();
       if (data.next === "talk" && post) draw(); // the post stays the last thing they see
     }
@@ -174,11 +201,12 @@
     // Opening: what was said in this visit is still there. A post he had planned is put on the table once, so "that's not mine" has something to land on.
     (async () => {
       let had = []; try { had = JSON.parse(sessionStorage.getItem(KEY) || "[]"); } catch {} if (Array.isArray(had)) for (const one of had.slice(-KEEP)) if (typeof one?.text === "string") say(one.text, one.me === true); if (!talked.length) say(t("c_today"));
+      const due = await work({ do: "dm-due", language: lang }).catch(() => null); if (gone) return; if (due?.status === 200 && (due.data?.ask || due.data?.nudge) && !busy && !dm && !chips.children.length) asks(due.data);
       const state = await work({ do: "page", language: lang }).catch(() => null); if (gone || state?.status !== 200 || !state.data.page) return; page = state.data.page.name; if (state.data.page.check) return;
-      const week = await work({ do: "show", language: lang }).catch(() => null), next = week?.status === 200 && (week.data.cards || []).find(one => one.who === "sigmund" && !one.past && ["open", "ready"].includes(one.state)); if (gone || !next || post || card) return;
+      const week = await work({ do: "show", language: lang }).catch(() => null), next = week?.status === 200 && (week.data.cards || []).find(one => one.who === "sigmund" && !one.past && ["open", "ready"].includes(one.state)); if (gone || !next || post || card || pending) return;
       card = next; const line = t("c_had", { topic: next.topic, time: when(next.at) }); if (!talked.some(one => one.text === line)) say(line);
     })();
-    return { root, tell: ({ note, files: waits = [] }) => { notes.replaceChildren(note); for (const [id, { node, name }] of going) if (!waits.some(one => one.id === id)) { going.delete(id); set(node, t("c_there", { name })); } }, again: () => { if (!behind.hidden) behind.replaceChildren(more()); }, away: () => { gone = true; }, idle: () => !busy && !post && !press && !story && !shot && !box.value && !going.size && !chips.children.length };
+    return { root, tell: ({ note, files: waits = [] }) => { notes.replaceChildren(note); for (const [id, { node, name }] of going) if (!waits.some(one => one.id === id)) { going.delete(id); set(node, t("c_there", { name })); } }, again: () => { if (!behind.hidden) behind.replaceChildren(more()); }, away: () => { gone = true; }, idle: () => !busy && !post && !press && !story && !dm && !shot && !box.value && !going.size && !chips.children.length };
   }
   window.sigmundChat = { mount };
 })();

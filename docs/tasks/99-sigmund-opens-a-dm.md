@@ -1,7 +1,7 @@
 # 99. Sigmund writes a DM and opens the chat
 
 Owner, 30 Dec 2026, passed on by Sigmund's teacher: "Need to teach Sigmund open a Facebook profile and send a dm" and "Also the ext should open a Instagram profile and send a dm".
-**Plan only. Nothing here is built. New words on screen and the privacy line need the owner's OK first.**
+**Part 1, the phone, is built (30 Dec 2026; owner: "Words are OK"). Parts 2 and 3 wait until the owner has tried it on their phone.**
 
 ## What the band does
 

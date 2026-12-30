@@ -178,6 +178,8 @@
 .dk-card .dk-acts { margin: 0; padding: 14px 16px 16px; }
 .srv .dk-card .dk-btn { padding: 0 18px; background: #e9e7e1; color: #141414; }
 .srv .dk .dk-card .dk-btn--go { background: #15803d; color: #fff; }
+.srv .dk-card a.dk-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; font-weight: 700; }
+.dk-hold { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
 .dk--chat .dk-lines > .is-file { align-self: flex-end; max-width: 90%; padding: 4px 2px; background: none; color: var(--mut); font-size: 14px; text-align: right; }
 /* Pages under an answer, and an address inside one: big enough for a thumb. */
 .dk-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
