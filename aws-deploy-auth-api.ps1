@@ -633,6 +633,7 @@ try {
   # bucket danzstak-sigmund-private under sigmund/; this managed policy lets the Auth API read only those objects.
   # The owner's "Run the test" (sigmund-eval.mjs, finder.md Part 24) writes Sigmund's answers to the listing test under
   # sigmund-eval/ in the same bucket and reads them back to gather the day's file: that prefix only, read and write.
+  # Admin's Security by day (security-days.mjs) lists and reads the saved morning reports under reports/, and never writes there.
   $sigmundPolicyName = "DanzStakSigmundPromptRead"
   $sigmundPolicyArn = "arn:aws:iam::$($identity.Account):policy/$sigmundPolicyName"
   $sigmundPolicy = Join-Path $TempRoot "danzstak-sigmund-prompt-policy.json"
@@ -640,7 +641,9 @@ try {
     Version = "2012-10-17"
     Statement = @(
       @{ Sid = "SigmundPrompt"; Effect = "Allow"; Action = @("s3:GetObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund/*" },
-      @{ Sid = "SigmundEval"; Effect = "Allow"; Action = @("s3:GetObject", "s3:PutObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund-eval/*" }
+      @{ Sid = "SigmundEval"; Effect = "Allow"; Action = @("s3:GetObject", "s3:PutObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund-eval/*" },
+      @{ Sid = "SecurityReports"; Effect = "Allow"; Action = @("s3:GetObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/reports/*" },
+      @{ Sid = "SecurityReportList"; Effect = "Allow"; Action = @("s3:ListBucket"); Resource = "arn:aws:s3:::danzstak-sigmund-private"; Condition = @{ StringLike = @{ "s3:prefix" = "reports/*" } } }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $sigmundPolicy -Encoding ascii
   $sigmundLive = aws iam get-policy --policy-arn $sigmundPolicyArn --output json 2>$null | ConvertFrom-Json

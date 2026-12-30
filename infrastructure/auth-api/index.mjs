@@ -30,7 +30,7 @@ import {
   AdminDeleteUserCommand,
   AdminGetUserCommand
 } from "@aws-sdk/client-cognito-identity-provider";
-import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, CopyObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, CopyObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { cleanMediaCrop } from "./media-crop.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, publicPostData } from "./post-share-preview.mjs";
@@ -94,6 +94,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { SETTINGS_ID as SIGMUND_SETTINGS_ID, createSigmundTasks, securityAnswers, securitySummary } from "./sigmund-tasks.mjs";
 import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { createSecurityDays } from "./security-days.mjs";
 import { IMAGINES_KEY } from "./sigmund-imagination.mjs";
 import { createTurnTest } from "./sigmund-turn-test.mjs";
 import { createSelfTest, isSelfTestInvoke } from "./sigmund-self-test.mjs";
@@ -2887,6 +2888,15 @@ const sigmundTasks = createSigmundTasks({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, llm: async () => { await aiEpkHandler(); return aiLlmClient; }, runFinder: startSigmundFinder,
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// Admin → Watch → Security by day (security-days.mjs): the saved morning reports, read only (DanzStakSigmundPromptRead).
+const securityDays = createSecurityDays({
+  db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName, logTable: toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigins,
+  listReports: async () => { const keys = []; for (let token; ;) { const page = await s3.send(new ListObjectsV2Command({ Bucket: sigmundPromptBucket, Prefix: "reports/", ...(token ? { ContinuationToken: token } : {}) })); keys.push(...(page.Contents || []).map(item => item.Key)); token = page.NextContinuationToken; if (!token) return keys; } },
+  getReport: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
+  log: (message, name) => console.error(message, { errorName: name })
 });
 
 // SIGMUND-ART (sigmund-art.mjs): pictures behind Sigmund's `art` connector, saved in the media bucket under sigmund/art/.
@@ -9485,6 +9495,7 @@ async function routeRequest(event) {
     if (path === EVAL_PATH) { const evalResponse = await sigmundEval()(event, method, path); if (evalResponse) return evalResponse; }
     if (path === "/ops/sigmund") { const machineResponse = await sigmundMachine.desk(event, method, path); if (machineResponse) return machineResponse; }
     if (path === "/ops/sigmund") { const pageResponse = await facebook.ownPageDesk(event, method, path); if (pageResponse) return pageResponse; const ownResponse = await sigmundProfile.handle(event, method, path); if (ownResponse) return ownResponse; }
+    if (path === "/ops/sigmund") { const daysResponse = await securityDays.handle(event, method, path); if (daysResponse) return daysResponse; }
     if (path === "/ops/sigmund") { const publicityResponse = await publicity.handle(event, method, path); if (publicityResponse) return publicityResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
