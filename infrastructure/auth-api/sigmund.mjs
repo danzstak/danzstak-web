@@ -12,7 +12,7 @@
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
 import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
-import { DM_SCHEMA, checkDm, dmSystem } from "./sigmund-dm.mjs";
+import { DM_AGAIN, DM_SCHEMA, asksForDm, checkDm, dmSystem } from "./sigmund-dm.mjs";
 import { countFor, spokenDates, seenBefore, aboutHouse, beforeOf, checkStory, askedFor, withName, kindsFor, songsFor, storySchema, storySystem, thoughtOf, LOGOS, PRODUCTS, STORY_LONGEST } from "./sigmund-story.mjs";
 import { asksAboutHimself, asksForCalls, asksForNumbers, asksHisLaptop, asksHisServer, asksWhatsNew } from "./sigmund-now.mjs";
 import { limitMessage } from "./ai-limits.mjs";
@@ -41,7 +41,7 @@ import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./s
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { STORE_SLOT, createStoreOffer } from "./sigmund-store.mjs";
 import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmund-first-job.mjs";
-import { extensionRule, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
+import { extensionRule, PHONE_HELPER, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, checkPage, cleanNow, pageSchema, pageSystem } from "./sigmund-page.mjs";
@@ -919,6 +919,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const up = (Array.isArray(ask.up) ? ask.up : []).filter(one => one && Number.isFinite(Date.parse(one.at))).slice(0, 6), read = more => ai.complete({ purpose: "write", system: more ? `${turnSystem(language)}\n${more}` : turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n${folder}<told>\n${fence(String(ask.told || "").slice(0, 3000)) || "(nothing yet)"}\n</told>\n<up>\n${fence(upLines(up, ask.zone)) || "(nothing yet)"}\n</up>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
     const look = async more => { const result = await read(more); await charge(costCents(result)).catch(() => {}); return checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone, had: String(ask.at || ""), post: ask.post, folder: inside, songs, talked, clip: String(ask.clip || ""), up }); };
     let found = await look(); if (found && onlyGrave(said) && ["post", "change", "time", "week", "film", "press", "yes", "ask", "dm"].includes(found.next)) found = { ...CARE, worried: false }; // whatever he read, nothing is made
+    if (found?.next === "talk" && !found.worried && asksForDm(said)) { const again = await look(DM_AGAIN).catch(() => null); if (again?.next === "dm") found = again; }
     if (found?.next === "ask" && askedBefore(found.answer, ask.talk)) found = await look(ANSWERED).catch(() => null) || found; if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
     if (ask.instagram !== true && ["instagram", "both"].includes(found.where) && ["post", "change", "time"].includes(found.next)) found.answer = ""; // "On it" over a place he can't get to says two things: the page's own line says it
     return found;
@@ -1285,7 +1286,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       ].filter(Boolean).join("\n\n");
       // Files (SIGMUND-DOCS): read before the question, with his rules for documents; the answer also says whether one
       // was a deal, so a deal's answer always ends with the line that it isn't legal advice.
-      const extension = extensionRule(Boolean(userId && docs && await docs.onFor(userId).catch(() => false)), history.some(turn => turn.role === "sigmund" && /Chrome Web Store/i.test(turn.text || "")));
+      const extension = table ? PHONE_HELPER : extensionRule(Boolean(userId && docs && await docs.onFor(userId).catch(() => false)), history.some(turn => turn.role === "sigmund" && /Chrome Web Store/i.test(turn.text || "")));
       const result = await ai.complete(files.length
         ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
         : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: look ? [...docBlocks([look]), { type: "text", text: user }] : user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
