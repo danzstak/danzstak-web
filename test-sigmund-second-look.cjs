@@ -6,7 +6,10 @@ const at = name => import(pathToFileURL(path.join(__dirname, "infrastructure/aut
   // Only words that really stand in the line, and that the band didn't type. It takes out; it can't write.
   const lines = ["Tin Orchard plays Friday.", "A cold wind blows through the hall.", "Come early."], given = "Tin Orchard. Show Friday 9 pm. Come early.", one = (line, what, kept) => [...L.wrongOf({ wrong: [{ line, what, fix: "Snow falls." }] }, lines, given, kept)];
   assert.deepEqual(one(2, "cold wind"), [1]); assert.deepEqual(one(2, "warm wind"), [], "not in that line"); assert.deepEqual(one(3, "early"), [], "they typed it"); assert.deepEqual(one(9, "cold"), []); assert.deepEqual(one(2, ""), []); assert.deepEqual(one(2, "cold wind", lines[1]), [], "it stood in the post they already saw"); assert.deepEqual([...L.wrongOf(null, lines, given)], []);
-  assert.deepEqual(Object.keys(L.LOOK_SCHEMA.properties.wrong.items.properties), ["line", "what"]); assert.match(L.lookSystem({}), /You write nothing yourself/);
+  // The press kit's words about the band, under a new record: they go, unless the band said them of it.
+  const sound = (sound, said) => [...L.wrongOf({ wrong: [{ line: 1, what: "Cold drums", sound }] }, ["Cold drums. Hard focus."], "Seattle act. Cold drums. Hard focus.", "", said)];
+  assert.deepEqual([sound(true, "write a post about the new ep"), sound(true, "the ep is cold drums. hard focus."), sound(false, "write a post about the new ep")], [[0], [], []]); assert.match(L.lookSystem({}), /and not about that one/);
+  assert.deepEqual(Object.keys(L.LOOK_SCHEMA.properties.wrong.items.properties), ["line", "what", "sound"]); assert.match(L.lookSystem({}), /You write nothing yourself/);
   assert.equal(L.takenOut("Tin Orchard plays Friday.\nA cold wind blows. Come early.\nRust.\n\nDoors 9.", 0, new Set([1, 3])), "Tin Orchard plays Friday.\nCome early.\n\nDoors 9."); assert.equal(L.takenOut("One. Two.", 4, new Set([5])), "One.");
   // Does the rest stand? Two lines, three in a film, and the name they asked for where it was.
   assert.equal(L.stands(["a line", "b line", "c line"], ["a line", "b line"]), true); assert.equal(L.stands(["a line", "b line"], ["a line"]), false); assert.equal(L.stands(["a line"], ["a line"]), true);
