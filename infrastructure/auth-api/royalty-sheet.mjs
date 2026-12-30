@@ -20,6 +20,8 @@ const number = (value, clean, shape) => { const word = clean(text(value, 40)); r
 // A dash pattern like 123-45-6789 is a Social Security number, not an IPI.
 const ipi = value => /\d{3}-\d{2}-\d{4}/.test(String(value || "")) ? null : number(value, word => word.replace(/[\s.]/g, ""), /^\d{9,11}$/);
 const isrc = value => number(value, word => word.replace(/[\s-]/g, "").toUpperCase(), /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/);
+// ISNI: 15 digits and a check digit or X, written with or without spaces.
+const isni = value => number(value, word => word.replace(/[\s-]/g, "").toUpperCase(), /^\d{15}[\dX]$/);
 const iswc = value => number(value, word => word.replace(/[\s.-]/g, "").toUpperCase(), /^T\d{10}$/);
 
 export function cleanSheet(input) {
@@ -36,8 +38,8 @@ export function cleanSheet(input) {
     if (!Array.isArray(said.joined) || said.joined.length > JOINED_MAX) return unread;
     answers.joined = [...new Set(said.joined.filter(id => SERVICE_IDS.has(id)))];
   }
-  const mine = { first: text(me.first, 100), last: text(me.last, 100), stage: text(me.stage, 300), label: text(me.label, 160), publisher: text(me.publisher, 160), ipi: ipi(me.ipi), publisherIpi: ipi(me.publisherIpi) };
-  if (mine.ipi === null || mine.publisherIpi === null) return { error: BAD };
+  const mine = { first: text(me.first, 100), last: text(me.last, 100), stage: text(me.stage, 300), label: text(me.label, 160), publisher: text(me.publisher, 160), ipi: ipi(me.ipi), publisherIpi: ipi(me.publisherIpi), isni: isni(me.isni) };
+  if (mine.ipi === null || mine.publisherIpi === null || mine.isni === null) return { error: BAD };
   for (const entry of source.songs) {
     const row = record(entry); if (!row) return unread;
     const song = { title: text(row.title, 200), artist: text(row.artist, 200), release: text(row.release, 200), year: /^(19|20)\d{2}$/.test(row.year) ? row.year : "", isrc: isrc(row.isrc), iswc: iswc(row.iswc), writers: [] };
