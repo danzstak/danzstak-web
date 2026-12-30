@@ -68,7 +68,8 @@ function scan(root) {
   return { refs, problems };
 }
 
-const fingerprint = (root, file) => crypto.createHash("sha256").update(fs.readFileSync(path.join(root, file))).digest("hex").slice(0, 16);
+// Line endings do not count: a Windows checkout turns every \n into \r\n, and the site is served from the \n copy.
+const fingerprint = (root, file) => crypto.createHash("sha256").update(fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
 const manifestPath = root => path.join(root, "scripts", "asset-versions.json");
 const readManifest = root => fs.existsSync(manifestPath(root)) ? JSON.parse(fs.readFileSync(manifestPath(root), "utf8")) : {};
 

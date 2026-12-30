@@ -35,6 +35,10 @@ test("the checker catches a changed file whose ?v= did not move, and a link with
     assert.match(check(tmp).join("\n"), /page\.html links \/assets\/b\.js without a \?v=/);
     fs.writeFileSync(path.join(tmp, "page.html"), '<script src="assets/a.js?v=2"></script><script src="assets/b.js?v=4"></script><link href="assets/b.js?v=3">');
     assert.match(check(tmp).join("\n"), /assets\/b\.js is linked with different \?v= values/);
+    fs.writeFileSync(path.join(tmp, "page.html"), '<script src="assets/a.js?v=2"></script><script src="assets/b.js?v=4"></script><script src="assets/c.js?v=1"></script>');
+    fs.writeFileSync(path.join(tmp, "assets", "c.js"), "line one\nline two\n"); write(tmp);
+    fs.writeFileSync(path.join(tmp, "assets", "c.js"), "line one\r\nline two\r\n");
+    assert.deepEqual(check(tmp).filter(line => line.includes("c.js")), [], "a Windows checkout's line endings are not a change");
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
