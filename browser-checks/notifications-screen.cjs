@@ -32,7 +32,7 @@ function engagement() {
   ] };
 }
 
-async function open(browser, width, { dark = false, italian = false, holdNotifications = false } = {}) {
+async function open(browser, width, { dark = false, italian = false, holdNotifications = false, notes = [] } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true, serviceWorkers: "block", colorScheme: dark ? "dark" : "light" });
   const page = await context.newPage(), errors = [], posts = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -45,7 +45,7 @@ async function open(browser, width, { dark = false, italian = false, holdNotific
     if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111", email: "me@danzstak.test" } }));
     if (p === "/profiles") return route.fulfill(json({ profile: { isOwner: true, cloudProfile: true, name: "Night Shift", handle: "nightshift" } }));
     if (p === "/notifications") { if (holdNotifications) await held; return route.fulfill(json(social())); }
-    if (p === "/engagement-notifications") { if (holdNotifications) await held; return route.fulfill(json(engagement())); }
+    if (p === "/engagement-notifications") { if (holdNotifications) await held; return route.fulfill(json({ notifications: [...notes, ...engagement().notifications] })); }
     if (p === "/calls/directory") return route.fulfill(json({ users: [{ email: "cleo@danzstak.test", name: "Cleo Park", memberId: "cccccccc-3333-4333-8333-333333333333" }] }));
     if (p === "/calls/devices") return route.fulfill(json({ accountTag: "a1", currentDeviceRegistered: true, devices: [] }));
     if (p === "/friends") return route.fulfill(json({ friends: [] }));
@@ -88,7 +88,7 @@ const measure = page => page.evaluate(() => {
 });
 
 (async () => {
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: "msedge", headless: true });
   fs.mkdirSync("docs/screenshots/launch", { recursive: true });
   try {
     for (const width of [320, 360, 390, 430]) for (const dark of [false, true]) {
@@ -144,6 +144,32 @@ const measure = page => page.evaluate(() => {
         await run.page.waitForURL(/profile\.html\?member=/, { timeout: 5000 });
       }
       assert.deepEqual(run.errors, [], `${label}: page errors ${run.errors.join(" | ")}`);
+      await run.context.close();
+    }
+    // Sigmund's notes lie in one folder above the rest (owner 30 Dec 2026): closed it shows how many are new and the newest one.
+    const notes = [{ type: "sigmund_news", title: "The site's server update is live.", place: "ops.html", createdAt: ago(25), unread: true }, { type: "sigmund_todo", title: "Update #343 waits for your Approve in GitHub.", place: "https://github.com/danzstak/danzstak-web/actions/runs/343", createdAt: ago(360), unread: true }, { type: "sigmund_news", title: "The site's server update is live.", place: "ops.html", createdAt: ago(420), unread: false }];
+    for (const width of [320, 360, 390, 430, 1280]) for (const dark of [false, true]) {
+      const label = `Sigmund's folder ${width}px ${dark ? "Night" : "Day"}`, run = await open(browser, width, { dark, notes, italian: width === 320 && dark });
+      await ready(run.page);
+      const look = () => run.page.evaluate(() => { const list = [...document.querySelectorAll(".notification-list")].find(l => l.getBoundingClientRect().height > 0), line = list.querySelector('[data-kind="folder"]'), r = line.getBoundingClientRect(), chev = line.querySelector(".ds-row__chev").getBoundingClientRect();
+        return { first: list.querySelector(".ds-row") === line, count: list.querySelectorAll('[data-kind="folder"]').length, text: line.querySelector(".ds-row__text").innerText, open: line.querySelector(".ds-row__target").getAttribute("aria-expanded"), height: r.height, chevInside: chev.right <= r.right && chev.width > 8, x: r.left + r.width / 2, y: r.top + r.height / 2,
+          his: [...list.querySelectorAll('[data-kind^="sigmund_"]')].filter(row => row.getBoundingClientRect().height > 0).map(row => row.querySelector(".ds-row__target").getAttribute("href")), loose: list.querySelectorAll('.ds-section__title ~ [data-kind^="sigmund_"]').length, others: [...list.querySelectorAll(".ds-section__title ~ .ds-row")].map(row => row.dataset.kind), overflow: document.documentElement.scrollWidth - innerWidth }; });
+      const shut = await look();
+      assert.ok(shut.first && shut.count === 1, `${label}: one line, on top`);
+      assert.match(shut.text, /^Sigmund, 2 .+\nThe site's server update is live\.$/, `${label}: how many are new and the newest, got "${shut.text}"`);
+      if (!(width === 320 && dark)) assert.match(shut.text, /2 new notifications/);
+      assert.deepEqual([shut.open, shut.his, shut.loose], ["false", [], 0], `${label}: his notes are out of the list until it is opened`);
+      assert.deepEqual(shut.others, ["friend_request", "reaction", "comment", "tag"], `${label}: everybody else's stay where they were`);
+      assert.ok(shut.height >= 56 && shut.chevInside && shut.overflow <= 0, `${label}: fits`);
+      await run.page.touchscreen.tap(shut.x, shut.y);
+      const wide = await look();
+      assert.equal(wide.open, "true", `${label}: a tap opens it`);
+      assert.deepEqual(wide.his, ["ops.html", "https://github.com/danzstak/danzstak-web/actions/runs/343", "ops.html"], `${label}: each note still opens its own place`);
+      assert.ok(wide.overflow <= 0, `${label}: open, no sideways scroll`);
+      if ([390, 1280].includes(width)) await run.page.screenshot({ path: `docs/screenshots/launch/notifications-sigmund-${width}-${dark ? "night" : "day"}.png` });
+      await run.page.touchscreen.tap(wide.x, wide.y);
+      assert.deepEqual((await look()).his, [], `${label}: another tap closes it`);
+      assert.deepEqual(run.errors, [], `${label}: page errors`);
       await run.context.close();
     }
     // Italian: the section titles and the sentences come from the translation layer.
