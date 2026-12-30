@@ -692,7 +692,7 @@ const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: testBrain, costCents: result => sigmundHandler().costOf(result),
   ...examObjects, log: (message, details) => console.log(message, details)
 }));
-const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), tell: (ask, charge) => sigmundHandler().tell(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), tell: (ask, charge) => sigmundHandler().tell(ask, charge), hear: (ask, charge) => sigmundHandler().hear(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
 const modelTest = () => event => (event.turns || event.talks || event.imagines || event.tells ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
