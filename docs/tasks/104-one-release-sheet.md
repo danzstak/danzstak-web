@@ -71,7 +71,7 @@ Short, and never about terms, tables or connections.
 ## Steps, each with its own yes
 
 0. "Vinyl only" on a song: he never uses it by himself.
-1. The release on the sheet, vinyl part and BMI's part first (that is all Seven Judges needs), with the checks and the questions in the chat. He asks for the track list; nobody has given him a number of tracks.
+1. The release on the sheet for every form, with the checks and the questions in the chat; the vinyl part follows, Seven Judges is for February. He asks for the track list; nobody has given him a number of tracks.
 2. The copy window: BMI first (its order is on the sheet), then TuneCore once its order is known.
 3. SoundExchange and The MLC filled from the release too.
 4. A site switched to `fill` after its written yes.
