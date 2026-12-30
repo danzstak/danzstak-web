@@ -32,6 +32,11 @@ function plan(root, { shell, assets }) {
   const read = file => changes.get(file) ?? fs.readFileSync(path.join(root, file), "utf8");
   const write = (file, text) => { if (text !== read(file)) changes.set(file, text); };
   const html = listFiles(root, ".", n => n.endsWith(".html"));
+  // Speed step 1 (owner 29 Dec 2026): code and style files are kept by browsers for a year, so a link inside another
+  // asset (a loader in epk.js, a worker's importScripts) must move with the pages, or it keeps the old copy.
+  const assetCode = [];
+  const walkAssets = dir => { for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) { const rel = `${dir}/${entry.name}`; if (entry.isDirectory()) walkAssets(rel); else if (/\.(js|css)$/.test(entry.name)) assetCode.push(rel); } };
+  if (fs.existsSync(path.join(root, "assets"))) walkAssets("assets");
   // test-dev-scripts.cjs holds sample pages for this script (its own fixtures), not pins: bumping event.js once rewrote them.
   const pins = [...listFiles(root, ".", n => /^test-.*\.cjs$/.test(n) && n !== "test-dev-scripts.cjs"), ...listFiles(root, "browser-checks", n => n.endsWith(".cjs"))];
 
@@ -44,6 +49,7 @@ function plan(root, { shell, assets }) {
     const literal = new RegExp(`(?<![\\w-])${escapeRe(name)}\\?v=(\\d+)`, "g");
     const olds = new Set();
     for (const file of html) { const text = read(file); for (const m of text.matchAll(literal)) olds.add(m[1]); write(file, text.replace(literal, `${name}?v=${version}`)); }
+    for (const file of assetCode) { const text = read(file); write(file, text.replace(literal, `${name}?v=${version}`)); }
     const [base, ext] = [name.slice(0, name.lastIndexOf(".")), name.slice(name.lastIndexOf(".") + 1)];
     for (const old of olds) for (const file of pins) {
       let text = read(file);
@@ -62,6 +68,8 @@ if (require.main === module) {
   // Task 34: /sync/ (SYNC as its own app) is generated from messages.html; keep it in step with every bump.
   const syncChanged = require("./build-sync-app.cjs").write({ dryRun: options.dryRun });
   if (syncChanged) console.log(`${options.dryRun ? "would update" : "updated"} sync/index.html`);
+  // Record the new ?v= numbers and fingerprints for test-asset-versions.cjs (scripts/asset-versions.json).
+  if (!options.dryRun) { const refused = require("./asset-versions.cjs").write(root); if (refused.length) console.log(`asset-versions.json: still to fix:\n${refused.join("\n")}`); }
   const total = changes.size + (syncChanged && !changes.has("sync/index.html") ? 1 : 0);
   console.log(`${total} file${total === 1 ? "" : "s"} ${options.dryRun ? "would change" : "changed"}.`);
 }

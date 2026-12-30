@@ -28,7 +28,8 @@ const runtime = [
 // token logo", "link to app.sfscoop.com"): the Share sheet has an SFScoop button beside Facebook, WhatsApp and the rest.
 // It is a plain outbound link. Everything else stays as it was: no SFScoop login, API, token or billing anywhere, nothing
 // on the server, nothing in any page's own markup.
-const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js", "infrastructure/auth-api/sigmund-help.mjs", "infrastructure/auth-api/sigmund.mjs", "infrastructure/auth-api/sigmund-eval-questions.mjs"]);
+// i18n-words.<code>.js are made from i18n.js (scripts/make-i18n-split.cjs): the same words, split by language.
+const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/i18n-words.it.js", "assets/i18n-words.fr.js", "assets/i18n-words.es.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js", "infrastructure/auth-api/sigmund-help.mjs", "infrastructure/auth-api/sigmund.mjs", "infrastructure/auth-api/sigmund-eval-questions.mjs"]);
 // sigmund-eval-questions.mjs: the owner's private listing test asks Sigmund "is sfscoop part of danzstak" (set 2, #107), words only.
 // sigmund.mjs: one rule in words only (owner 2026-12-20: "If some questions about playlists or streaming direct them to
 // SFScoop", corrected 20 Dec: "a proof of Engagement platform", "Artist send pitches to playlist curators. Users engage with artists to earn"). No SFScoop address or call in it (checked below).
