@@ -47,7 +47,8 @@ export const artistQuery = name => `${name} music artist`;
 const hostOf = url => { try { return new URL(url).hostname.toLowerCase(); } catch { return ""; } }, at = (url, hosts) => hosts.some(host => hostOf(url) === host || hostOf(url).endsWith(`.${host}`));
 // Every place at once, answers kept in the order above. Only pages that carry the words of the name, the best match first; a place that didn't answer is told apart from one with nothing.
 export async function findTracks(name, { search, bad = () => false, fetchJson = null }) {
-  const wanted = words(name).filter(word => !SMALL.has(word)), score = item => { const all = words(`${item.title} ${item.snippet} ${decodeURIComponent(String(item.url).replace(/%(?![0-9a-f]{2})/gi, ""))}`), has = new Set(all), run = all.join(" "); return wanted.filter(word => has.has(word) || word.length > 3 && run.includes(word)).length / (wanted.length || 1); };
+  // The "s" of "She's" goes too: with it Apple found nothing (30 Dec 2026). A name of single letters keeps them.
+  const bare = words(name).filter(word => !SMALL.has(word)), wanted = bare.some(word => word.length > 1) ? bare.filter(word => word.length > 1) : bare, score = item => { const all = words(`${item.title} ${item.snippet} ${decodeURIComponent(String(item.url).replace(/%(?![0-9a-f]{2})/gi, ""))}`), has = new Set(all), run = all.join(" "); return wanted.filter(word => has.has(word) || word.length > 3 && run.includes(word)).length / (wanted.length || 1); };
   const looked = await Promise.all(TRACK_PLACES.map(async ([place, hosts]) => {
     try {
       const hits = fetchJson && CATALOGUES[place] ? await fromCatalogue(place, name, wanted, fetchJson) : await search(`${name} ${hosts.map(host => `site:${host}`).join(" OR ")}`); const seen = new Set();
