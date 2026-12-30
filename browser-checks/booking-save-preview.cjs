@@ -140,6 +140,7 @@ const startingWorkspace = () => ({
       await dialog.waitFor({ state:"detached" });
       await page.locator("#selectedVenueCards article", { hasText:"Email accepted by the provider" }).waitFor();
       assert.equal(sendCount, 1, `${width}px approved review must send exactly once`);
+      for (const until = Date.now() + 5000; saveCount < 2 && Date.now() < until;) await page.waitForTimeout(50); // the sent status is saved a moment after it shows
       assert.ok(saveCount >= 2, `${width}px must save before review and persist the sent status`);
       assert.ok(order.indexOf("save") < order.indexOf("share"), `${width}px workspace save must precede private-share creation: ${order.join(" → ")}`);
       assert.ok(order.indexOf("share") < order.indexOf("preflight") && order.indexOf("preflight") < order.indexOf("send"), `${width}px outreach order is unsafe: ${order.join(" → ")}`);
