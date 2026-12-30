@@ -117,6 +117,7 @@ import { createSigmundNow } from "./sigmund-now.mjs";
 import { createSigmundBench } from "./sigmund-bench.mjs";
 import { createSigmundHome } from "./sigmund-danzstak.mjs";
 import { createSigmundTells } from "./sigmund-tell.mjs";
+import { createSigmundJobs, isJobsInvoke } from "./sigmund-jobs.mjs";
 import { createNotOurs } from "./sigmund-turn.mjs";
 import { createSigmundFlyers } from "./sigmund-flyers.mjs";
 import { createMachineStore, createSigmundMachine } from "./sigmund-machine.mjs";
@@ -188,7 +189,7 @@ import { createSavedGigs } from "./saved-gigs.mjs";
 import { createSignalChart } from "./signal-chart.mjs";
 import { createMyWatch, salesJumpFields } from "./my-watch.mjs";
 import { createReleaseWatch, releaseNoticeFields } from "./release-watch.mjs";
-import { STORE_CHECK, createSurroundings, surroundingFields } from "./sigmund-surroundings.mjs";
+import { LIST_PLACE, STORE_CHECK, TODO_TYPE, createSurroundings, surroundingFields, surroundingNotice } from "./sigmund-surroundings.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -1120,9 +1121,20 @@ const sigmundHome = createSigmundHome({
   publish: async (userId, body) => { const out = await createSecurePost({ headers: { origin: "https://danzstak.com", "content-type": "application/json" }, body: JSON.stringify(body) }, userId); return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; }
 });
 const sigmundBench = createSigmundBench({
-  home: sigmundHome, tells: sigmundTells, band: asBand, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
+  home: sigmundHome, tells: sigmundTells, band: asBand, jobs: { add: (...given) => sigmundJobs.add(...given), look: (...given) => sigmundJobs.look(...given), lines: (...given) => sigmundJobs.lines(...given), show: (...given) => sigmundJobs.show(...given), skip: (...given) => sigmundJobs.skip(...given), stop: (...given) => sigmundJobs.stop(...given), done: (...given) => sigmundJobs.done(...given), again: (...given) => sigmundJobs.again(...given) }, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
+});
+// Several jobs in one message (sigmund-jobs.mjs): each is another run of this very function, started and not waited for, so no phone has to stay open. The role may start only itself
+// (SigmundJobsSelf in aws-deploy-auth-api.ps1), and AWS tries a run that died twice more.
+const sigmundJobs = createSigmundJobs({
+  store: machineStore, work: (userId, body) => sigmundBench.aside(userId, body), renew: (...given) => sigmundBench.renew(...given), randomId: () => randomUUID(), log: (message, details) => console.warn(message, details),
+  start: async event => { const { client, InvokeCommand } = lambdaCalls(); await client.send(new InvokeCommand({ FunctionName: process.env.AWS_LAMBDA_FUNCTION_NAME, InvocationType: "Event", Payload: Buffer.from(JSON.stringify(event)) })); },
+  may: async userId => isHouseAccount(userId) && !await sigmundMachine.stopped(userId) && await lockdown.lockdownLevel() < 2,
+  tell: async (userId, list, n) => {
+    const email = await accountForSub(userId), language = await savedLanguage(String(email || "").trim().toLowerCase()) || "en", notice = surroundingNotice({ tableName: engagementNotificationsTable, email, language, at: new Date().toISOString(), event: { type: TODO_TYPE, kind: "list_done", key: `${userId}#${list}`, url: LIST_PLACE, n } });
+    if (notice) await db.send(new PutItemCommand(notice)).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
+  }
 });
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
@@ -9376,7 +9388,7 @@ const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type":
 
 // The five-minute timer: Instagram posts that are due, then messages to people who asked under a post. One failing never stops the other.
 const fiveMinutes = whenOpen(OUT_CLOSED, async () => { const deadline = Date.now() + 24000, instagram = await facebook.instagram({ deadline }).catch(error => { console.error("instagram run failed", { reason: error?.name || "Error" }); return null; }); return { instagram, comments: await facebook.comments({ deadline }) }; });
-export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isSelfTestInvoke(event) ? await selfTest()() : isModelTestInvoke(event) ? await modelTest()(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isJobsInvoke(event) ? await sigmundJobs.run(event) : isSelfTestInvoke(event) ? await selfTest()() : isModelTestInvoke(event) ? await modelTest()(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
