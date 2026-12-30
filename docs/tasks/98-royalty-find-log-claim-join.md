@@ -220,7 +220,20 @@ Each socket also says its state in words for a screen reader, and color is never
 
 ### Step 6. The MLC looks by itself
 
-The MLC has a Public Search API. It needs an account at its Data Access Hub. **The cost isn't on its page and the terms weren't read.** Read both, tell the owner, and wait for a yes before signing up.
+The MLC has a Public Search API. It needs an account at its Data Access Hub. Owner, 30 Dec 2026: "Add it to the plan" (in his Duet chat). That puts it in the plan; it is not a yes to pay or enroll.
+
+**What it would do for an artist, with nothing uploaded:**
+1. **Find missing songs:** look up each of the artist's titles and mark the ones The MLC doesn't have.
+2. **Spot mistakes:** compare the writers and publishers listed there with the artist's own sheet.
+3. **Send them to the fix:** a list of what to register or correct, with the answers ready to copy (step 3's steps).
+
+It covers only US streaming and download mechanicals for songwriters. It shows no money owed, registers nothing and doesn't cover BMI or ASCAP.
+
+**Read 30 Dec 2026 (by the Duet chat; check again before enrolling):**
+- Cost, from the API's page in the Data Access Hub: "The Bulk Data Access and Public Search API have a $100 initial setup fee with one month access. For continued access, there is a $25 per month subscription." Some licensees get it free under the Copyright Act; DanzStak doesn't look like one.
+- What it is: GET look-ups of musical works by title, writers and publishers.
+- Terms: the Musical Works Database Terms of Use (updated April 11, 2022) say "You may use the data in the Database for any lawful purpose", with the data as is and no promise it is complete. No clause was found on showing results to members, caching or rate limits, and no terms just for the API were found. **Before paying, check that DanzStak may show the results to members.**
+- Enrolling is a form with terms, so it is the owner's to do. Enroll only when this step is ready to test, since the first month starts with the setup fee.
 
 If yes: a server look by title and writer, at most once a week a song, results saved as a look with `by: "danzstak"`. Show "Not on the list. Sigmund looked today." Until then this column works by hand like the others, and steps 1 to 5 need nothing from it.
 
@@ -350,7 +363,7 @@ In the private design "DanzStak Royalties". Rust Choir, Ana and Ben are invented
 ## 11. What waits for the owner
 
 1. Going live: each merge that publishes, and each Auth API deploy.
-2. The MLC's search account, after its terms and cost are read (step 6).
+2. The MLC's search account (step 6): $100 to set up with one month, then $25 a month. Enroll when step 6 is ready to test, after checking the results may be shown to members.
 3. New words for the live Sigmund (step 7).
 4. A price, if he ever wants one. The plan assumes free, as today.
 5. The first real try of the claim steps at The MLC and SoundExchange, with his own account.
