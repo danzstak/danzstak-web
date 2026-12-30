@@ -59,7 +59,8 @@ export function createTurnTest({ turn, answer = null, post = null, story = null,
     const got = await Promise.all([1, 2].map(() => turn(ask, async spent => { cents += spent; }).catch(error => ({ failed: String(error?.message || "error").slice(0, 120) }))));
     // A line that is talk gets its full answer too, once, with the same table: that is what the band reads.
     const flyer = ask.picture ? await getObject("sigmund-eval/self-test/picture.txt").catch(() => "") : "", look = flyer ? { type: "image/jpeg", bytes: Buffer.from(flyer, "base64") } : null;
-    if (answer && got[0]?.next === "talk") got.push({ full: await answer({ did: samplePosts(clock()), look, question: ask.said, language: "en", signedIn: true, timeZone: ask.zone, table: { post: ask.post, picture: ask.picture }, charge: async spent => { cents += spent; } }).then(({ data }) => String(data?.answer || data?.error || ""), error => `failed: ${String(error?.message || "error").slice(0, 120)}`) });
+    if (answer && got[0]?.next === "talk") got.push({ full: await answer({ did: samplePosts(clock()), look, act: { name: String(ask.act || "Eroticon").slice(0, 80), kit: "", link: "", facts: "", own: "" }, // he answers as their manager, as in the band's own chat
+      question: ask.said, language: "en", signedIn: true, timeZone: ask.zone, table: { post: ask.post, picture: ask.picture }, charge: async spent => { cents += spent; } }).then(({ data }) => String(data?.answer || data?.error || ""), error => `failed: ${String(error?.message || "error").slice(0, 120)}`) });
     kept.turns.push({ at, table, said: line.said, pass: line.pass, got }); kept.cents = round(kept.cents + cents); await putObject(key, JSON.stringify(kept, null, 1)); return { at, got, cents: round(cents), run: kept.cents };
   };
 }

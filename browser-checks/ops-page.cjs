@@ -55,6 +55,7 @@ const SUMMARY = {
     detail: { duplicates: { groups: 128, extra: 141, sure: { groups: 112, extra: 119 }, look: { groups: 16, extra: 22, twoOwnSites: 12, twoVerified: 1, twoStreets: 3 }, otherTowns: 10, marked: 0 }, unchecked: { noWebsite: 1033, withWebsite: 229 }, addresses: { moveOut: { total: 279, "free-mail": 132, "maybe-person": 0, "not-on-site": 144, "none-on-site": 3, "site-down": 0, "no-mx": 0, bounced: 0 }, recheck: { withSite: 13, noSite: 56 }, blocked: 24, held: 8, sent: 0, other: {} }, noCountry: { fillable: 2847, byCountry: { US: 2331, IT: 100 } } }
   },
   money: null,
+  payments: { days: 30, live: 1, test: 0, records: [{ at: "2026-12-30T19:00:00.000Z", orderKind: "ticket", orderId: "ord_ABC12345", kind: "paid_mismatch", what: ["amount"], mode: "live" }] },
   health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null, alarms: { total: 9, firing: ["DanzStak-Api-5xx-Rate", "DanzStak-Sms-Failures"] } }
 };
 
@@ -264,6 +265,9 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.ok(await page.locator(".ops-chip--red").first().evaluate(node => /Allarmi|Alarms/.test(node.textContent)));
         assert.equal(await page.locator(".ops-alarm-line").textContent(), italian ? "Attivi: Errori del server oltre l'1%, SMS che non partono" : "Going off: Server errors over 1%, Texts failing");
         assert.ok(await page.locator(".ops-chip--unknown").count() >= 1, "the live check nobody read is grey --");
+        // Payment records (owner 2026-12-30): a real payment that didn't fit its order turns its light red and is listed.
+        assert.ok(await page.locator(".ops-chip--red").filter({ hasText: italian ? /Pagamenti da controllare/ : /Payments to check/ }).count() === 1, "a real payment to check is a red light");
+        assert.match(await page.locator(".ops-payments li").first().textContent(), italian ? /Dec 30.*PT · Reale · Biglietti ord_ABC1: Pagato, ma non corrisponde all'ordine \(importo\)/ : /Dec 30.*PT · Real · Tickets ord_ABC1: Paid, but it doesn't match the order \(amount\)/);
         const text = await page.locator("body").innerText();
         assert.ok(!/@[a-z]|\+\d{6,}/i.test(text), "no email or phone number on the page");
         if (italian) assert.ok(!/\b(Places taken|Waitlist|Posts reported|Errors)\b/.test(text), "Italian page has no English labels");
