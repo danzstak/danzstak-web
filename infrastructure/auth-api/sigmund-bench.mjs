@@ -31,7 +31,7 @@ export const wantOf = ({ said, clip = null, file = "", now = "" }) => ["One post
 const storyOn = story => story && Array.isArray(story.scenes) ? `${story.scenes.map((one, i) => `${i + 1}. ${String(one?.words || "").slice(0, 80)}`).join(" ")} (${Number(story.seconds) || 0} seconds)`.slice(0, 900) : "";
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
 // A message to one person, as the page hands it back: whom, the words, and whether it went out already.
-export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, film = null, shows = async () => [], signal = null, home = null, tells = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
+export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, film = null, shows = async () => [], signal = null, home = null, tells = null, band = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
   // A video to make or change on the laptop. What is missing comes back as one thing to say; a song waits until they said once that it is their own (part 3e).
   async function reel(userId, want) {
@@ -62,6 +62,13 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     if (sure.length !== 1) { const some = (sure.length ? sure : near).slice(0, 6).map(tells.shown); return on(some.length ? { pick: some, text: some.length === 1 ? spelled(text, who, some[0].name) : text, go } : { none: who }); }
     if (!go) return on({ draft: { who: tells.shown(sure[0]), text } }); return on(await tells.send(userId, them, { id: sure[0].id, text, order, zone, among: people }));
   }
+  // His talk in the window. The owner's own numbers never go to a laptop: DanzStak's account talks to him on DanzStak. door: how a message goes out from here, as this very account (index.mjs). What waits between them is kept with their account.
+  async function spoken(userId, given, language, door, here = false) {
+    if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const told = given.question ? await tells.kept(userId).catch(() => null) : null;
+    const { status, data } = read(await chat({ ...as(userId), body: JSON.stringify({ ...given, ...(told ? { told } : {}), language }), door })), { go = [], places = [], last = null } = data.tell || {};
+    if (told || data.tell) await tells.keep(userId, last).catch(error => log("a waiting message wasn't kept", { reason: error?.name || "Error" }));
+    return { status, data: { answer: String(data.answer || ""), ...(data.tell ? { tell: { go, places, wait: Boolean(last && !last.out) } } : {}), ...(data.error ? { error: data.error } : {}) } };
+  }
   async function work(userId, body, here = false, them = null) { // here: signed in on DanzStak itself, not a laptop's key
     const language = String(body.language || "en").slice(0, 2), ask = data => ({ ...as(userId), body: JSON.stringify({ ...data, language }) });
     if (WEEK_WORK.includes(body.do)) { const given = Object.fromEntries(GIVEN.filter(key => body[key] !== undefined).map(key => [key, body[key]])); return read(await facebook(ask({ facebook: { ...given, action: "week", do: body.do === "picture" ? "photo" : body.do } }))); }
@@ -81,6 +88,8 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     }
     // "Yes, it's ours" under his pick: the same video again, looked at anew against what lies there.
     // They tapped Send it, or the person: that is the order, and nothing is read or written again. Phone only, with their own sign-in.
+    // One tap in the laptop's window under a message he showed. The answer comes in words, like his others there.
+    if (body.do === "tell-send" && !here && tells && band) return spoken(userId, { sendTo: { id: String(body.id || ""), text: String(body.text || ""), said: "" }, timeZone: body.zone }, language, band(userId));
     if (body.do === "tell-send") return !here || !tells || !them ? { status: 403, data: { code: "THERE" } } : { status: 200, data: { next: "tell", ...await tells.send(userId, them, { id: String(body.id || ""), text: hideSecrets(String(body.text || "")), order: body.order, zone: body.zone }) } };
     if (body.do === "song") {
       if (!here) return { status: 403, data: { code: "THERE" } }; const wish = body.film && typeof body.film === "object" ? body.film : {}; if (wish.scenes) return work(userId, { ...body, do: "story", story: wish, ours: true }, here); const there = (shelf ? await shelf.inside(userId).catch(() => null) : null)?.map(one => one.name) || [], want = cleanFilm({ ...wish, files: wish.names, ours: true }, there);
@@ -181,7 +190,11 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       return { status, data: one?.ok ? { at } : { stuck: true, ...(landed ? { at, missed } : {}), ...(data.plan ? { plan: data.plan } : {}) } };
     }
     // The owner's own numbers never go to a laptop: DanzStak's account talks to him on DanzStak.
-    if (body.do === "say") { if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat({ ...ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone, ...(here && body.worried === true ? { worried: true } : {}), ...(here && body.table ? { table: body.table } : {}) }), ...(here && (body.worried === true || body.table) ? { fromDesk: true } : {}) })); const links = here && body.table ? pagesOf(data) : []; return { status, data: { answer: String(data.answer || ""), ...(links.length ? { links } : {}), ...(here && body.table && data.mark ? { mark: String(data.mark).slice(0, 80) } : {}), ...(data.error ? { error: data.error } : {}) } }; }
+    if (body.do === "say") {
+      const quiet = here && (body.worried === true || Boolean(body.table)), door = quiet || !tells ? null : them || band?.(userId) || null; // a message they order here goes out as the account this window belongs to
+      if (door) return spoken(userId, { question: String(body.question || "").slice(0, 1000), timeZone: body.zone }, language, door, here);
+      if (!here && await isOwner(userId)) return { status: 403, data: { code: "THERE" } }; const { status, data } = read(await chat({ ...ask({ question: String(body.question || "").slice(0, 1000), timeZone: body.zone, ...(here && body.worried === true ? { worried: true } : {}), ...(here && body.table ? { table: body.table } : {}) }), ...(here && (body.worried === true || body.table) ? { fromDesk: true } : {}) })); const links = here && body.table ? pagesOf(data) : []; return { status, data: { answer: String(data.answer || ""), ...(links.length ? { links } : {}), ...(here && body.table && data.mark ? { mark: String(data.mark).slice(0, 80) } : {}), ...(data.error ? { error: data.error } : {}) } };
+    }
     return { status: 400, data: { code: "BAD" } };
   }
   // The same message, typed in Ask Sigmund itself (sigmund-tell-chat.mjs): one way of finding, writing and sending, whichever chat they are in.

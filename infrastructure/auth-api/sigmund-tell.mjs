@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { hasBlank } from "./sigmund-listen.mjs";
 
 const DAY = 86400000, text = { type: "string" }, LANGUAGES = { en: "English", it: "Italian", fr: "French", es: "Spanish" }, flat = value => String(value ?? "").normalize("NFC").replace(/[\p{C}\s]+/gu, " ").trim();
-export const TOLD_ROW = "SIGMUND#TOLD#", ONCE_ROW = "SIGMUND#ONCE#", TOLD_SWEEP = "sigmund-tells", TOLD_KEEP = 90 * DAY, TOLD_DAY = 30, TOLD_AGAIN = 10 * 60000, TELL_MOST = 1000, TELL_STEPS = Object.freeze(["order", "draft", "answered", "many"]);
+export const TOLD_ROW = "SIGMUND#TOLD#", ONCE_ROW = "SIGMUND#ONCE#", OPEN_ROW = "SIGMUND#TELLING", TOLD_SWEEP = "sigmund-tells", TOLD_KEEP = 90 * DAY, TOLD_DAY = 30, TOLD_AGAIN = 10 * 60000, TELL_MOST = 1000, TELL_STEPS = Object.freeze(["order", "draft", "answered", "many"]);
 
 // Where a message can go. The first two he sends himself; in the other two they press Send.
 export const PLACES = Object.freeze(["danzstak", "email", "facebook", "instagram"]), farAway = place => ["facebook", "instagram"].includes(place);
@@ -108,6 +108,12 @@ export function createSigmundTells({ store, randomId, clock = Date.now, log = ()
   }
   // The way that went to them before: taken again without asking, until they say another one.
   async function wayOf(userId, list) { const last = (await rows(userId)).find(one => one.state === "sent" && list.some(other => other.id === one.who)); return last ? last.way : ""; }
-  async function sweep() { try { for (const row of await store.list(TOLD_SWEEP, "")) { if (!(Date.parse(row.key.slice(0, 24)) < clock() - TOLD_KEEP)) break; for (const key of row.rows || []) if (row.user && [TOLD_ROW, ONCE_ROW].some(own => String(key).startsWith(own))) await store.take(row.user, key); await store.take(TOLD_SWEEP, row.key); } } catch (error) { log("old messages weren't cleared", { reason: error?.name || "Error" }); } }
-  return { people, send, answered, wayOf, sweep, shown };
+  // What lies between them in the laptop's window: his question ("what do you want to say?") or a message not sent yet. The window can't carry it, so it waits here, a quarter of an hour.
+  async function keep(userId, last) {
+    const one = last && !last.out ? cleanHad(last) : null; if (!one) return store.take(userId, OPEN_ROW); const at = new Date(clock()).toISOString();
+    await store.put(TOLD_SWEEP, `${at}#${userId}#open`, { user: userId, rows: [OPEN_ROW] }); await store.put(userId, OPEN_ROW, { ...one, at });
+  }
+  async function kept(userId) { const one = (await store.list(userId, OPEN_ROW)).find(row => row.key === OPEN_ROW); return one && Date.parse(one.at) > clock() - 15 * 60000 ? cleanHad(one) : null; }
+  async function sweep() { try { for (const row of await store.list(TOLD_SWEEP, "")) { if (!(Date.parse(row.key.slice(0, 24)) < clock() - TOLD_KEEP)) break; for (const key of row.rows || []) if (row.user && [TOLD_ROW, ONCE_ROW, OPEN_ROW].some(own => String(key).startsWith(own))) await store.take(row.user, key); await store.take(TOLD_SWEEP, row.key); } } catch (error) { log("old messages weren't cleared", { reason: error?.name || "Error" }); } }
+  return { people, send, answered, wayOf, keep, kept, sweep, shown };
 }
