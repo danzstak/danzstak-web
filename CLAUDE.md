@@ -1236,6 +1236,7 @@ Overlaps: A2 = T2a/T2b, A10 is part of 5a2, B10 includes T2g, C4 = T2h/T2i, D1 =
 Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, translate), Twilio upgrade, Stripe test keys, live testing on two real phones.
 
 ### Builder log (newest first)
+- 2026-12-30: Sigmund finds a track or an album at Bandcamp, SoundCloud, Discogs and Spotify, then Apple Music, Deezer, Tidal, Beatport and YouTube Music; an artist by a web search (owner). `sigmund-tracks.mjs`, `test-sigmund-tracks.cjs`. Needs an auth-api update.
 
 - 30 Dec 2026, after #346 on the real model: "I use TuneCore. How do I connect it to you?" got "I don't know of any way". Whoever asks that is now sent to Connect Sigmund in the Control Panel (`connectKnowledge`). Needs an auth-api update.
 - 30 Dec 2026, after #345 on the real model: the question before a post works, but "make a post for the EP, it's about my dad's old drum machine" was asked all the same. What they say in the ask counts, also in slightly other words (`sigmund-record.mjs`). A club list ends with "Want me to write <the first>?" in code (`offersFirst`), and a number nobody gave stays out of the line that comes with a post (`givenCounts`). Needs an auth-api update.

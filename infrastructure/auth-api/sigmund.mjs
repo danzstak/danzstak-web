@@ -12,6 +12,7 @@
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
 import { asksToConnect, connectKnowledge } from "./sigmund-connects.mjs";
+import { artistQuery, findTracks, mayOpen, musicAsk, trackNote } from "./sigmund-tracks.mjs";
 import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
 import { countFor, spokenDates, seenBefore, aboutHouse, beforeOf, checkStory, askedFor, withName, kindsFor, songsFor, storySchema, storySystem, thoughtOf, LOGOS, PRODUCTS, STORY_LONGEST } from "./sigmund-story.mjs";
 import { asksAboutHimself, asksForCalls, asksForNumbers, asksHisLaptop, asksHisServer, asksWhatsNew } from "./sigmund-now.mjs";
@@ -1238,7 +1239,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const laptop = ownLaptop && asksHisLaptop(question) ? await ownLaptop(userId).catch(() => null) : null;
       const office = laptop || (siteNow && userId && (happening || asksForNumbers(question) || asksAboutHimself(question) || asksHisServer(question)) ? await siteNow.office(userId).catch(() => null) : null);
       const himself = siteNow?.himself && !happening && asksAboutHimself(question) ? await siteNow.himself().catch(() => null) : null;
-      if (!happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
+      const wantsMusic = files.length || danger ? null : musicAsk(question);
+      if (!wantsMusic && !happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
         await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
         const live = await banter({ question, history, timeZone, brain, charge, free: false });
@@ -1249,17 +1251,20 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       let webItems = [];
       // Sigmund surfs the web (owner 2026-12-08): a question that isn't a DanzStak how-to is searched even when the
       // sorter left the query empty, and the top pages are opened and read, not only their snippets.
-      const query = happening || office || mine || callList ? "" : musicQuery(question, clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : ""));
+      const query = wantsMusic ? (wantsMusic.kind === "artist" ? artistQuery(wantsMusic.name) : wantsMusic.name) : happening || office || mine || callList ? "" : musicQuery(question, clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : ""));
       const searcher = query && !himself ? await resolve(search) : null;
-      if (searcher) {
+      const lookedUp = async (words, count) => { const known = memory ? await memory.cachedSearch(words) : null; if (known) return known; const got = await searcher.search(words, count); spent += SEARCH_CENTS; if (memory) await memory.saveSearch(words, got.filter(item => item?.url)); return got; };
+      // A track or an album: Bandcamp, SoundCloud, Discogs, Spotify, then the other services (sigmund-tracks.mjs). When none of them has it, the web is searched like for anything else.
+      const tracks = searcher && wantsMusic?.kind === "track" ? await findTracks(wantsMusic.name, { search: words => lookedUp(words, 6), bad: isAdultResult }) : null; if (tracks) webItems = tracks.items;
+      if (searcher && !webItems.length) {
         try {
           const known = memory ? await memory.cachedSearch(query) : null;
-          if (known) webItems = betterPages(known.filter(item => item?.url && !isAdultResult(item) && !isOwnCode(item))).slice(0, 5);
+          if (known) webItems = betterPages(known.filter(item => item?.url && !isAdultResult(item, wantsMusic?.name) && !isOwnCode(item))).slice(0, 5);
           else {
             const found = await searcher.search(query, 8);
             spent += SEARCH_CENTS;
             if (memory) await memory.saveSearch(query, found.filter(item => item?.url));
-            webItems = betterPages(found.filter(item => item?.url && !isAdultResult(item) && !isOwnCode(item))).slice(0, 5);
+            webItems = betterPages(found.filter(item => item?.url && !isAdultResult(item, wantsMusic?.name) && !isOwnCode(item))).slice(0, 5);
           }
         } catch { webItems = []; }
       }
@@ -1271,8 +1276,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
           webItems = [...official, ...webItems.filter(item => !official.some(page => normalUrl(page.url) === normalUrl(item.url)))].slice(0, 6);
         } catch { /* the first search stands */ }
       }
-      const plain = webItems.length ? await resolve(readPage) : null;
-      const reader = plain && memory ? memory.remembering(plain) : plain;
+      const plain = webItems.length ? await resolve(readPage) : null, opens = url => !tracks?.items.length || mayOpen({ url }); // of the music services only Bandcamp's page is opened
+      const pages = plain && memory ? memory.remembering(plain) : plain, reader = pages && (async url => opens(url) ? pages(url) : null);
       webItems = withUkVisaPages(question, webItems);
       if (reader) webItems = await readTopPages(reader, officialFirst(webItems));
       const onDanzStak = signupOpen && (aboutDanzStak(question, history) || webItems.some(item => /(^|\.)danzstak\.com$/.test(safeHost(item?.url))));
@@ -1320,7 +1325,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         act ? `<act>\nYou are talking with ${fence(act.name) || "the act"}, the act you manage${kitText ? "; their press kit is in <epk>" : ""}.${act.link ? ` Its public address: ${act.link}` : ""} You know them: answer for this act, not for any band. When you write something for them, fill in their name, town, sound, shop, links, shows and contact from here yourself. Never ask for, or leave a [blank] for, what stands here. Ask only for what is really missing, one thing. When they ask for clubs, venues or promoters, it is to play there: never ask whether they want to play or to go out. End with the next step you can do, for the best one by its name: "Want me to write No Requests?" Nothing goes to anybody before they say so.${act.facts ? `\nWhat DanzStak has about them now; the addresses here are the one kind of link you may write in an answer, copied letter for letter, never one of your own making:\n${fence(act.facts)}` : ""}${act.own ? `\n<private>\nBetween you and them: fees, pitches and sales. Use it to answer them, never in a post or anything others will read:\n${fence(act.own)}\n</private>` : ""}\n</act>` : "",
         kitText ? `<epk>\n${kitText}\n</epk>` : "",
         `<help>\n${helpBlock || "(no matching Help answers)"}\n</help>`,
-        `<web>\n${webBlock || (query ? "(no web results)" : "(no web search for this question)")}\n</web>`,
+        `<web>\n${tracks ? `${fence(trackNote(wantsMusic.name, tracks.looked))}\n\n` : ""}${webBlock || (query ? "(no web results)" : "(no web search for this question)")}\n</web>`,
         `<danzstak>\n${countLine ? `${fence(countLine)}\n\n` : ""}${siteBlock || (siteAsk || happening ? "(nothing on DanzStak matches yet)" : "(no DanzStak listing search for this question)")}\n</danzstak>`,
         userId && docs && await docs.paid?.(userId) ? "<flyers>The flyer maker is open for this member.</flyers>" : "",
         postsBlock(did, memberTimeZone(timeZone)),
