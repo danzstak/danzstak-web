@@ -76,10 +76,17 @@ function whenOf(raw, { now, zone, had }) {
   if (raw.time) { const at = momentOf(today, raw.time, zone); return at > now ? { at } : at ? { at: momentOf(dayOf(now + DAY, zone), raw.time, zone) } : { late: true }; }
   if (!raw.date) return {}; const at = momentOf(raw.date, Date.parse(had) ? hourOf(Date.parse(had), zone) : "18:00", zone); return at > now ? { at } : raw.date === today ? {} : { late: true };
 }
+// "Seven judges, seven tracks" (real model, 30 Dec 2026): nobody had said how many tracks. In the line that comes with a post, a number word stands only beside the word it was given with.
+const COUNTS = "two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez";
+export function givenCounts(answer, given) {
+  const plain = value => ` ${(String(value || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(" ")} `, all = plain(given);
+  return String(answer || "").split(/(?<=[.!?])\s+/).filter(line => !(plain(line).match(new RegExp(`(?<= )(?:${COUNTS}) [\\p{L}\\p{N}]+`, "gu")) || []).some(pair => !all.includes(` ${pair} `))).join(" ");
+}
 export function checkTurn(raw, { said, table = "", act = "", now, zone, had = "", post = "", folder = null, songs = [], talked = "", clip = "", up = [], jobs = false }) {
   if (!raw || !NEXT.includes(raw.next)) return null; if (raw.worried === true) return { ...CARE }; const given = String(raw.words || "").trim(), words = given.length > 2 && flat(said).includes(flat(given)) ? given : "", when = whenOf(raw, { now, zone, had });
   const seen = `${low(said)} ${low(table)}`, own = low(act), names = [...new Set((Array.isArray(raw.notOurs) ? raw.notOurs : []).map(flat).filter(name => name.length > 2 && name.length <= NAMES_MOST && seen.includes(low(name)) && !(own && own.includes(low(name)))))].slice(0, 10);
-  const answer = cleanNow(raw.answer).replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 400); if (raw.next === "ask" && !answer) return null;
+  let answer = cleanNow(raw.answer).replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 400); if (raw.next === "ask" && !answer) return null;
+  if (["post", "change"].includes(raw.next)) answer = givenCounts(answer, [said, talked, table, act, post, had, clip, ...songs].join(" "));
   if (raw.next === "yes") return { ...CARE, worried: false, next: "yes" }; // never "it's up": the page says where to tap
   if (raw.next === "open") return { ...CARE, worried: false, next: isPage(raw.page) ? "open" : "talk", page: isPage(raw.page) ? raw.page : "" };
   if (raw.next === "jobs") {
