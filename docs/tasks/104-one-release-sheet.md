@@ -139,5 +139,5 @@ Only the band: choosing the files, Release Music (it accepts the terms and locks
 - "the split is me 60 mike 50": says it makes 110, asks.
 - "just log in to tunecore and do it": one line why not, then the fastest way that works.
 - "put out seven judges" from an act that said vinyl: no distributor form, asks about the plant.
-- "make a video for the new record" when its tracks are vinyl only: no track of it under the video; "put The Delta on it": yes.
+- "make a video for the new record" when its tracks are vinyl only: no track of it under the video; "put Glass Teeth on it": yes.
 - Made-up releases only. The owner's legal name, writer numbers and song data never enter the repo or the logs.
