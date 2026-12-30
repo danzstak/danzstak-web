@@ -19,7 +19,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), BAND = "1
   // The words.
   const kit = "Night Tram, a duo from Turin. Paper Wolves out February 14, 2027. https://danzstak.com/epk.html?id=nt", good = "Hi, we're Night Tram, a duo from Turin.\nOur EP Paper Wolves is out February 14. Do you have a night open that week?";
   assert.equal(D.checkDm({ text: good }, kit), good); for (const bad of ["hey", `${good} [name]`, `${good} We bring 300 people.`, `${good} https://other.example/x`, `${good} https://danzstak.com/epk.html?id=nt https://danzstak.com/epk.html?id=nt`, "x".repeat(701)]) assert.equal(D.checkDm({ text: bad }, kit), "", bad.slice(-40)); assert.ok(D.checkDm({ text: `${good} https://danzstak.com/epk.html?id=nt.` }, kit));
-  assert.match(D.dmSystem("en"), /Never invent/); assert.match(D.dmSystem("en", { nudge: true }), /reminder/);
+  assert.match(D.dmSystem("en"), /Never invent/); assert.match(D.dmSystem("en"), /never threaten/); assert.match(D.DM_TURN, /threatens, insults, pressures .* never written/); assert.match(D.dmSystem("en", { nudge: true }), /reminder/);
   // How a line is read: a name nobody typed is no name.
   const turn = (dm, said) => T.checkTurn({ next: "dm", answer: "", words: "", where: "", notOurs: [], file: "", dm }, { said, now: Date.now(), zone }).dm; assert.deepEqual(turn({ name: "The Oakley", step: "write" }, "dm the oakley"), { name: "The Oakley", step: "write" }); assert.deepEqual(turn({ name: "Dave Smith", step: "odd" }, "dm the oakley"), { name: "", step: "write" });
 
