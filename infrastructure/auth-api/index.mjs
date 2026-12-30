@@ -111,6 +111,7 @@ import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs"
 import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./press-pickup.mjs";
 import { CONNECTS_KEY, connectsNote, createSigmundConnects } from "./sigmund-connects.mjs";
 import { createSigmundVinyl, vinylNote } from "./sigmund-vinyl.mjs";
+import { createSigmundRelease } from "./sigmund-release.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createPublicity, isPublicityInvoke, PUBLICITY_PARTITION } from "./official-publicity.mjs";
 import { ASKED_PARTITION, createSigmundProfile, PROFILE_PARTITION, SIGMUND_HANDLE } from "./sigmund-profile.mjs";
@@ -1083,6 +1084,11 @@ const sigmundPress = createSigmundPress({ store: machineStore, randomId: () => r
 const sigmundFilm = createSigmundFilm({ store: machineStore, randomId: () => randomUUID().replace(/-/g, "") });
 // A message to one person goes through the two doors the member's own pages use, with the sign-in that came with this very call: who may write to whom is decided there.
 const sigmundVinyl = createSigmundVinyl({ store: machineStore });
+// The sheet for a release takes what stands on their royalty sheet already: their name, their society, who wrote which song.
+const sigmundRelease = createSigmundRelease({ store: machineStore, vinyl: sigmundVinyl, facts: async userId => {
+  const soft = (run, none) => Promise.resolve().then(run).catch(() => none), [sheet, picks, artist] = await Promise.all([soft(() => royaltySheetOf(userId), null), soft(() => sigmundConnects.mine(userId), []), soft(() => sigmundMachine.act(userId).then(({ band }) => band), "")]), name = one => [one?.first, one?.last].filter(Boolean).join(" ");
+  return { artist: artist || "", me: name(sheet?.me), society: sheet?.answers?.pro || "", picks, songs: (sheet?.songs || []).map(song => ({ title: song.title, isrc: song.isrc || "", writers: (song.writers || []).map(one => ({ name: name(one), share: one.share, ipi: one.ipi || "" })) })) };
+} });
 const sigmundTells = createSigmundTells({ store: machineStore, randomId: () => randomUUID(), log: (message, details) => console.warn(message, details) });
 const asMember = event => async (method, path, body) => {
   const cookie = [...(event.cookies || []), ...String(event.headers?.cookie || "").split(";")].map(one => String(one).trim()).find(one => one.startsWith("__Host-danzstak_session=")), bearer = event.headers?.authorization || event.headers?.Authorization;
@@ -1127,7 +1133,7 @@ const sigmundHome = createSigmundHome({
   publish: async (userId, body) => { const out = await createSecurePost({ headers: { origin: "https://danzstak.com", "content-type": "application/json" }, body: JSON.stringify(body) }, userId); return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; }
 });
 const sigmundBench = createSigmundBench({
-  home: sigmundHome, tells: sigmundTells, vinyl: sigmundVinyl, band: asBand, jobs: { add: (...given) => sigmundJobs.add(...given), look: (...given) => sigmundJobs.look(...given), lines: (...given) => sigmundJobs.lines(...given), show: (...given) => sigmundJobs.show(...given), skip: (...given) => sigmundJobs.skip(...given), stop: (...given) => sigmundJobs.stop(...given), done: (...given) => sigmundJobs.done(...given), again: (...given) => sigmundJobs.again(...given) }, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
+  home: sigmundHome, tells: sigmundTells, vinyl: sigmundVinyl, release: sigmundRelease, band: asBand, jobs: { add: (...given) => sigmundJobs.add(...given), look: (...given) => sigmundJobs.look(...given), lines: (...given) => sigmundJobs.lines(...given), show: (...given) => sigmundJobs.show(...given), skip: (...given) => sigmundJobs.skip(...given), stop: (...given) => sigmundJobs.stop(...given), done: (...given) => sigmundJobs.done(...given), again: (...given) => sigmundJobs.again(...given) }, flyers: sigmundFlyers, notOurs, shelf: sigmundFiles, opens: sigmundOpens, press: sigmundPress, film: sigmundFilm, shows: showsOf, signal: (userId, story) => signalService().publishFor(userId, story),
   facebook: event => facebook.handle(event, "POST", "/sigmund/chat"), chat: event => sigmundHandler()(event), as: asLaptop, isOwner: userId => ops.isOwner(userId), sign: (userId, files, language) => sigmundDocs().sign(userId, files, language),
   put: async (url, bytes) => { const got = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes, signal: AbortSignal.timeout(10000) }); if (!got.ok) throw new Error("upload"); }, log: (message, details) => console.warn(message, details)
 });
