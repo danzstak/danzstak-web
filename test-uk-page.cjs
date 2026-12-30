@@ -32,7 +32,7 @@ assert.doesNotMatch(page, /<script>|style="/, "no inline script or style under t
 const keys = [...page.matchAll(/data-t="([a-z0-9]+)"/g)].map(match => match[1]);
 for (const code of ["it", "fr", "es"]) {
   const block = script.match(new RegExp(`\\b${code}: \\{([^\\n]+)\\}`))[1];
-  for (const key of [...keys, "left", "wait", "full"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
+  for (const key of [...keys, "left"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
 }
 assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/uk\.html"/);
 // DanzStak is for everybody (owner 2026-12-08: "its for everybody", "all types of users"): the page never addresses
@@ -41,6 +41,8 @@ assert.doesNotMatch(page, /underground/i, "the UK page speaks to everyone, not o
 assert.match(page, /Sell what you make/, "makers and sellers are invited");
 assert.match(page, /Chat and call free/, "chat and calls are offered");
 assert.match(page, /Play music\? Get booked/, "music stays one section, not the whole page");
+// No waitlist (owner 29 Dec 2026: "there should be no wait-list"): the buttons always say sign up.
+assert.doesNotMatch(script, /waitlist|\bwait: "|status\.open === false/i, "no waitlist words or full state");
 console.log("UK page: preview tags, 1200x630 card, every button to sign-up with ?src=uk, counted, nothing personal, it/fr/es.");
 
 // Amplify can serve this page at /uk/ as well as /uk.html: a relative "assets/..." then points at /uk/assets/ and the page

@@ -69,10 +69,6 @@ const REPORTS = { open: 2, reports: [
   { id: "aaaaaaa4-aaaa-4aaa-8aaa-aaaaaaaaaaaa", status: "open", overdue: false, reason: "other", details: "This Tribe is all ads", at: "2026-12-06T10:00:00.000Z", target: { type: "tribe", groupId: "default-1" }, author: null },
   { id: "aaaaaaa5-aaaa-4aaa-8aaa-aaaaaaaaaaaa", status: "closed", outcome: "taken_down", overdue: false, reason: "harassment", details: "", at: "2026-12-01T10:00:00.000Z", target: { type: "post", postId: "c", text: "", reports: 0 }, author: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift", handle: "nightshift" } }
 ] };
-const WAITLIST = { waiting: [
-  { id: "a".repeat(64), email: "a-very-long-address-for-a-small-phone@example.test", language: "it", at: "2026-12-01T10:00:00.000Z" },
-  { id: "b".repeat(64), email: "second@example.test", language: "en", at: "2026-12-02T10:00:00.000Z" }
-], letIn: [{ id: "c".repeat(64), email: "old@example.test", language: "fr", at: "2026-11-30T10:00:00.000Z", letInAt: "2026-12-05T10:00:00.000Z" }] };
 const CODES = { unused: 1, redeemed: 1, kinds: ["aiEpk", "aiShop", "translation", "aiProfile"], codes: [
   { id: "d".repeat(64), kind: "aiEpk", tail: "7K2Q", state: "unused", createdAt: "2026-12-06T10:00:00.000Z", expiresAt: "2027-02-04T10:00:00.000Z", redeemedAt: "", redeemedBy: null },
   { id: "e".repeat(64), kind: "translation", tail: "M4XP", state: "redeemed", createdAt: "2026-12-05T10:00:00.000Z", expiresAt: "2027-02-03T10:00:00.000Z", redeemedAt: "2026-12-06T09:00:00.000Z", redeemedBy: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift With A Very Long Band Name Indeed", handle: "nightshift" } }
@@ -169,11 +165,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
       if (url.pathname === "/ops/log" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ entries: [{ action: "pause", reason: "spam", note: "Fake tickets", at: "2026-12-06T19:00:00.000Z", account: { id: MEMBERS[0].id, name: MEMBERS[0].name, handle: "nightshift" }, by: "Owner" }, { action: "give_credits", product: "aiEpk", quantity: 1, reason: "", note: "Tester", at: "2026-12-06T18:00:00.000Z", account: { id: MEMBERS[1].id, name: "Member 1", handle: "member1" }, by: "Owner" }] }) });
       if (url.pathname === "/ops/reports" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(REPORTS) });
       if (url.pathname === "/ops/report" && who === "owner") { const body = JSON.parse(route.request().postData() || "{}"); calls.reports.push(body); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action, closed: 2 }) }); }
-      if (url.pathname === "/ops/waitlist" && who === "owner") {
-        if (route.request().method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(WAITLIST) });
-        const body = JSON.parse(route.request().postData() || "{}"); calls.waits.push(body);
-        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action }) });
-      }
+      if (url.pathname === "/ops/waitlist") { calls.waits.push(route.request().method()); return route.fulfill({ status: 404, headers: cors, body: "{}" }); }
       if (url.pathname === "/ops/codes" && who === "owner") {
         if (route.request().method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(CODES) });
         const body = JSON.parse(route.request().postData() || "{}"); calls.codes.push(body);
@@ -227,14 +219,14 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.evaluate(() => document.fonts?.ready);
         assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
         assert.equal(await page.locator(".ops-section").count(), 13, "Our assets, Tight database, Press releases, Campaign results, Doors, Visitors, Sigmund's builds, Where people come from, People, Content, SYNC, Money, Reports");
-        // GROWTH part 3: sign-ups and waitlist joins by source, most first, 7 and 30 days, inside the screen.
+        // GROWTH part 3: sign-ups by source (no waitlist since 29 Dec 2026), most first, 7 and 30 days, inside the screen.
         const sources = await page.evaluate(() => {
           const rows = [...document.querySelectorAll(".ops-sources__table tbody tr")].map(row => [...row.children].map(cell => cell.textContent.trim()));
           const box = document.querySelector(".ops-sources__scroll").getBoundingClientRect(), table = document.querySelector(".ops-sources__table");
           return { rows, out: box.left < 0 || box.right > document.documentElement.clientWidth + 0.5, scrolls: table.scrollWidth > table.parentElement.clientWidth + 1 };
         });
-        assert.deepEqual(sources.rows[0], [italian ? "Negozi di dischi" : "Record shops", "2", "5", "0", "0"], "the source with most first");
-        assert.deepEqual(sources.rows.map(row => row[0]), italian ? ["Negozi di dischi", "Nessun link", "TikTok", "Biglietto di Natale", "Altri link"] : ["Record shops", "No link", "TikTok", "Christmas card", "Other links"]);
+        assert.deepEqual(sources.rows[0], [italian ? "Negozi di dischi" : "Record shops", "2", "5"], "the source with most first");
+        assert.deepEqual(sources.rows.map(row => row[0]), italian ? ["Negozi di dischi", "Nessun link", "TikTok"] : ["Record shops", "No link", "TikTok"]);
         assert.equal(sources.out, false, "the sources table sits inside the screen");
         assert.equal(sources.scrolls, false, `the sources table fits without scrolling at ${width}px`);
         const layout = await page.evaluate(() => {
@@ -610,31 +602,13 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForFunction(() => /Closed\.|Chiusa\./.test(document.body.innerText));
         assert.equal(calls.reports[1].action, "close");
 
-        // Waitlist: oldest first, Let in at once, Remove on a second tap; people let in listed apart without buttons.
-        await centreTap(page, "#opsTabWaitlist");
-        await page.waitForSelector("#opsWaitRows .ops-wait", { timeout: 5000 });
-        assert.ok(await page.locator("#opsReports").isHidden(), "Reports hides while the Waitlist shows");
-        assert.equal(await page.locator("#opsWaitRows .ops-wait").count(), 2);
-        assert.match(await page.locator("#opsWaitCount").textContent(), italian ? /2 in attesa/ : /2 waiting/);
-        assert.equal(await page.locator("#opsWaitDone .ops-wait button").count(), 0, "someone already let in has no buttons");
-        assert.ok(await page.locator("#opsWaitDoneTitle").isVisible());
-        const waitLayout = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, buttons: [...document.querySelectorAll(".ops-wait__actions button")].every(button => { const box = button.getBoundingClientRect(); return box.height >= 44 && box.right <= view + 0.5; }) }; });
-        assert.ok(waitLayout.overflow <= 0, "a long address never pushes the page sideways");
-        assert.ok(waitLayout.buttons, "waitlist buttons are 44px and inside the screen");
-        await centreTap(page, "#opsWaitRows .ops-wait:nth-child(2) .ops-wait__out");
-        assert.equal(calls.waits.length, 0, "the first Remove tap only asks to confirm");
-        if (width < 900) await page.screenshot({ path: path.join(output, `waitlist-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
-        await centreTap(page, "#opsWaitRows .ops-wait:first-child .ops-wait__in");
-        await page.waitForFunction(() => /30/.test(document.querySelector("#opsWaitRows .ops-wait:first-child .ops-wait__status")?.textContent || ""));
-        assert.deepEqual([calls.waits[0].action, calls.waits[0].id], ["letin", WAITLIST.waiting[0].id]);
-        await centreTap(page, "#opsWaitRows .ops-wait:nth-child(2) .ops-wait__out");
-        await page.waitForFunction(() => /Removed\.|Tolto\./.test(document.querySelector("#opsWaitRows .ops-wait:nth-child(2) .ops-wait__status")?.textContent || ""));
-        assert.equal(calls.waits[1].action, "remove");
+        // No waitlist (owner 29 Dec 2026: "there should be no wait-list"): no tab, no panel, never asked for.
+        assert.equal(await page.locator("#opsTabWaitlist, #opsWaitlist").count(), 0, "no Waitlist tab in Admin");
+        assert.equal(calls.waits.length, 0, "Admin never asks for the waitlist");
 
         // Codes: pick a product, how many, make them; the new codes show once; every code's state; a two-tap Cancel.
         await centreTap(page, "#opsTabCodes");
         await page.waitForSelector("#opsCodeList .ops-code", { timeout: 5000 });
-        assert.ok(await page.locator("#opsWaitlist").isHidden(), "the Waitlist hides while Codes shows");
         assert.equal(await page.locator('input[name="opsCodeKind"]').count(), 5, "five products");
         assert.match(await page.locator("#opsCodeKinds").innerText(), italian ? /EPK con AI[\s\S]*Traduzione SYNC, 30 minuti[\s\S]*Sigmund, 20 domande/ : /AI EPK[\s\S]*SYNC Translation, 30 minutes[\s\S]*Sigmund, 20 questions/);
         await centreTap(page, "#opsCodeKinds .ops-product:nth-child(3)");

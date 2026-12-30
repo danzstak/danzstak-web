@@ -32,7 +32,7 @@ assert.doesNotMatch(page, /<script>|style="/, "no inline script or style under t
 const keys = [...page.matchAll(/data-t="([a-z0-9]+)"/g)].map(match => match[1]);
 for (const code of ["it", "fr", "es", "de"]) {
   const block = script.match(new RegExp(`\\b${code}: \\{([^\\n]+)\\}`))[1];
-  for (const key of [...keys, "left", "wait", "full"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
+  for (const key of [...keys, "left"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
 }
 assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/eu\.html", "\/assets\/eu\.js"/);
 // DanzStak is for everybody (owner 2026-12-08: "its for everybody", "all types of users"): the page never addresses
@@ -44,6 +44,8 @@ assert.match(page, /Play music\? Get booked/, "music stays one section, not the 
 assert.match(page, /href="\/assets\/uk\.css\?v=\d+"/, "shares the UK page's styles, no second copy");
 assert.doesNotMatch(page + script, /UK ·|in the UK|Regno Unito|Royaume-Uni|Reino Unido/, "nothing left over from the UK page");
 assert.match(fs.readFileSync("infrastructure/amplify-custom-rules.json", "utf8"), /"source": "\/eu\.html\/"/);
+// No waitlist (owner 29 Dec 2026: "there should be no wait-list"): the buttons always say sign up.
+assert.doesNotMatch(script, /waitlist|\bwait: "|status\.open === false/i, "no waitlist words or full state");
 console.log("Europe page: preview tags, 1200x630 card, every button to sign-up with ?src=eu, counted, nothing personal, it/fr/es/de.");
 
 // Amplify can serve this page at /eu/ as well as /eu.html: a relative "assets/..." then points at /eu/assets/ and the page

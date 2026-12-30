@@ -6,8 +6,10 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   assert.equal(S.noStars("In ordine:\n1. **Il tuo EPK** (gratis): il link.\n2. **Passaparola, uno a uno:** a DJ"), "In ordine:\n1. Il tuo EPK (gratis): il link.\n2. Passaparola, uno a uno: a DJ");
   for (const kept of ["Tune the kick to 50 Hz ** see the sheet", "* one\n* two", "2 * 3 * 4", "a_snake__name__here", "****"]) assert.equal(S.noStars(kept), kept);
   assert.equal(S.cleanAnswer({ answer: "**Yes.** Go.", sources: [], confidence: "guess" }, 0).answer, "Yes. Go.");
-  // The words he fell for are the page's own, so a change there is caught here.
-  const box = home.match(/<form id="waitlist"[\s\S]*?<\/form>/)[0].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); assert.match(home, /<form id="waitlist"[^>]* hidden/); assert.match(box, /Testing is full/);
+  // The words he fell for were the home page's hidden waitlist box. The box is gone (owner 29 Dec 2026: "there should be
+  // no wait-list"), but old copies of the page in search results still carry them, so he must still not trust them.
+  assert.doesNotMatch(home, /id="waitlist"|Testing is full/, "the home page has no waitlist box");
+  const box = "Testing is full Every place for this round is taken. Leave your email and we'll write once when new places open. Email Join the waitlist";
   const asked = async (open, question = "how do we make DanzStak known") => {
     let user = "", reads = 0; class Command { constructor(input) { this.input = input; } }
     const llm = { complete: async request => { if (request.purpose !== "write") return { json: { music: true, search: "danzstak", help: [], notes: [], now: false, site: { kind: "none", query: "", place: "" }, courses: [] }, usage: {} }; user = request.user; return { json: { answer: "Yes.", confidence: "guess", sources: [] }, usage: {} }; } };
