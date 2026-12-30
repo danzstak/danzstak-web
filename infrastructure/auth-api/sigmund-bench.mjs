@@ -7,6 +7,7 @@ import { cleanFilm } from "./sigmund-film.mjs";
 import { cleanHad, farAway, findWho, hadLine, placeOnly, spelled } from "./sigmund-tell.mjs";
 import { cleanStory, STORY_LONGEST, STORY_SHORTEST } from "./sigmund-story.mjs";
 import { POST_MOST, isPicture, isSong, songsOf, titleOf } from "./sigmund-files.mjs";
+import { mayUse } from "./sigmund-vinyl.mjs";
 import { cleanPress, missingOf, pageOf, storyOf } from "./sigmund-press.mjs";
 import { HIDDEN, hideSecrets } from "./sigmund-safety.mjs";
 export const WEEK_WORK = Object.freeze(["show", "set", "next", "who", "write", "picture", "yes", "back", "made", "skip"]), WORK = Object.freeze([...WEEK_WORK, "page", "photo", "say", "flyer", "put", "due", "drawn", "flyer-show", "flyer-no", "turn", "clip", "opened", "off", "press-save", "press-state", "press-signal", "film-state", "board", "song", "story", "tell-send", "jobs", "job-show", "job-skip", "job-done", "job-again", "jobs-stop"]);
@@ -31,7 +32,7 @@ export const wantOf = ({ said, clip = null, file = "", now = "" }) => ["One post
 const storyOn = story => story && Array.isArray(story.scenes) ? `${story.scenes.map((one, i) => `${i + 1}. ${String(one?.words || "").slice(0, 80)}`).join(" ")} (${Number(story.seconds) || 0} seconds)`.slice(0, 900) : "";
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
 // A message to one person, as the page hands it back: whom, the words, and whether it went out already.
-export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, film = null, shows = async () => [], signal = null, home = null, tells = null, band = null, jobs = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
+export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, film = null, vinyl = null, shows = async () => [], signal = null, home = null, tells = null, band = null, jobs = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
   // A video to make or change on the laptop. What is missing comes back as one thing to say; a song waits until they said once that it is their own (part 3e).
   async function reel(userId, want) {
@@ -39,12 +40,15 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     const song = want.song ? titleOf(want.song) : ""; if (song && !want.ours && !await film.own(userId, want.song)) return { mine: song, wish: want }; if (song && want.ours) await film.keep(userId, want.song);
     return { making: await film.ask(userId, want), ...(song ? { song, start: !want.from } : {}) };
   }
+  // Songs kept to vinyl aren't his to pick, unless the band's own lines name the track (sigmund-vinyl.mjs). When that can't be read, he picks none.
+  const typed = (said, talk) => [said, ...(Array.isArray(talk) ? talk : []).filter(line => line?.me === true).map(line => String(line.text || ""))].join("\n");
+  const kept = userId => vinyl ? vinyl.names(userId).catch(error => { log("the vinyl list wasn't read", { reason: error?.name || "Error" }); return null; }) : [], allowed = (songs, marks, words) => marks ? mayUse(songs, marks, words) : [];
   // A video that tells something (sigmund-story.mjs). First the lines, for them to look at; the laptop gets them only after their tap. How long is asked once, when nobody ever said:
   // their words wait on the phone, and one tap on a length goes on from there.
   async function tale(userId, want, { said, talk, now, inside, ask }) {
     if (!film || !await film.ready(userId, false, true)) return { status: 200, data: { app: true, tale: true } }; const lately = await film.lately(userId), seconds = want.seconds || Number(now?.seconds) || (want.again ? lately[0]?.seconds : 0) || 0;
     if (!seconds) return { status: 200, data: { long: true, wish: { said, film: want } } }; if (seconds > STORY_LONGEST) return { status: 200, data: { far: true } }; const long = Math.max(STORY_SHORTEST, seconds), pictures = (inside || []).filter(one => isPicture(one.name) && !/(^|\/)screen\.png$/i.test(one.name)).slice(0, 60).map(one => one.name);
-    const { status, data } = read(await chat({ ...ask({ story: { want: said, talk, seconds: long, now: now || null, again: want.again, photos: want.photos, quiet: want.quiet, song: want.wanted, songs: want.quiet ? [] : songsOf(inside), pictures: want.photos && want.names.length ? want.names : pictures, lately } }), fromDesk: true })); if (status !== 200) return { status, data };
+    const { status, data } = read(await chat({ ...ask({ story: { want: said, talk, seconds: long, now: now || null, again: want.again, photos: want.photos, quiet: want.quiet, song: want.wanted, songs: want.quiet ? [] : allowed(songsOf(inside), await kept(userId), typed(said, talk)), pictures: want.photos && want.names.length ? want.names : pictures, lately } }), fromDesk: true })); if (status !== 200) return { status, data };
     const { say, ...story } = data.story; return { status: 200, data: { answer: say, story: { ...story, seconds: long, shape: want.shape || now?.shape || "9:16", from: want.from, want: said.slice(0, 300) } } };
   }
   // A message to one person. A plain order goes out at once (owner, 29 Dec 2026: "my order is the yes"). It waits on the table when they only wondered, when two people fit, when a name is
@@ -111,13 +115,14 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     if (body.do === "turn") {
       if (!here) return { status: 403, data: { code: "THERE" } }; const said = hideSecrets(body.said), secret = HIDDEN.test(said) ? { secret: true } : {}, long = body.long && typeof body.long === "object" ? body.long : null, file = String(body.file || ""), post = body.post && typeof body.post === "object" ? body.post : null, now = String(post?.text || "").slice(0, 1500);
       const told = cleanHad(body.tell), { data: state } = read(await facebook(ask({ facebook: { action: "status" } }))), page = state.page && !state.page.check ? String(state.page.name || "") : "", up = home ? await home.lately(userId).catch(() => []) : [];
-      const inside = !file && shelf ? await shelf.inside(userId).catch(() => null) : null, folder = inside?.filter(one => !isSong(one.name)).slice(0, 60).map(one => one.name) || null, songs = songsOf(inside), talk = (Array.isArray(body.talk) ? body.talk : []).slice(-12), list = aside || !jobs ? [] : await jobs.lines(userId).catch(() => []);
+      const inside = !file && shelf ? await shelf.inside(userId).catch(() => null) : null, talk = (Array.isArray(body.talk) ? body.talk : []).slice(-12), words = typed(said, talk), marks = inside ? await kept(userId) : [], folder = inside?.filter(one => !isSong(one.name) && !(/ \+ /.test(one.name) && !mayUse([one.name], marks, words).length)).slice(0, 60).map(one => one.name) || null, songs = allowed(songsOf(inside), marks, words), list = aside || !jobs ? [] : await jobs.lines(userId).catch(() => []);
       // They tapped a length under his question: what they asked for is known, so nothing is read again.
       if (long && here && String(long.said || "").trim()) { const want = cleanFilm({ ...long.film, files: long.film?.names, song: long.film?.wanted, story: true, seconds: Number(long.seconds) || 0 }, (inside || []).map(one => one.name)); if (want?.seconds) { const out = await tale(userId, want, { said: hideSecrets(String(long.said).slice(0, 1500)), talk, now: null, inside, ask }); return { status: out.status, data: out.status === 200 ? { next: "film", answer: "", ...out.data } : out.data }; } }
       const only = told?.wait && tells && them ? placeOnly(said) : ""; if (only) return tell(userId, them, { name: "", step: "order", place: only }, { said, had: told, talk, zone: body.zone, order: String(body.order || ""), ask });
       const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), press: String(body.press?.headline || "").slice(0, 200), sent: String(body.sent?.text || "").slice(0, 300), clip: String(post?.clip?.name || "").slice(0, 200), picture: Boolean(file), folder, songs, story: storyOn(body.story), tell: hadLine(told), instagram: Boolean(state.page?.instagram), up, talk: body.talk, zone: body.zone, ...(aside ? { one: true } : list.length ? { jobs: list } : {}) } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
       if (turn.worried) return work(userId, { do: "say", question: said, zone: body.zone, language, worried: true }, here).then(({ status: code, data }) => ({ status: code, data: { next, worried: true, ...data } }));
       if (turn.names?.length && notOurs) await notOurs.add(userId, turn.names);
+      if (turn.vinyl && vinyl) await vinyl.mark(userId, turn.vinyl);
       if (next === "jobs" && jobs && !aside) {
         const { do: what, lines, numbers = [] } = turn.jobs; if (what === "start") return { status: 200, data: { next, answer: "", ...secret, started: true, ...await jobs.add(userId, lines, { zone: body.zone, language, file }) } };
         const now = await jobs.look(userId); return { status: 200, data: { next, answer: "", jobs: what === "skip" ? await jobs.skip(userId, now.filter(one => numbers.includes(one.n)).map(one => one.id)) : what === "stop" ? await jobs.stop(userId) : now } };
