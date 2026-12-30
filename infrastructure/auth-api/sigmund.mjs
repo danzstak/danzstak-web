@@ -12,6 +12,7 @@
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
 import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
+import { DM_AGAIN, DM_SCHEMA, asksForDm, checkDm, dmSystem } from "./sigmund-dm.mjs";
 import { countFor, spokenDates, seenBefore, aboutHouse, beforeOf, checkStory, askedFor, withName, kindsFor, songsFor, storySchema, storySystem, thoughtOf, LOGOS, PRODUCTS, STORY_LONGEST } from "./sigmund-story.mjs";
 import { asksAboutHimself, asksForCalls, asksForNumbers, asksHisLaptop, asksHisServer, asksWhatsNew } from "./sigmund-now.mjs";
 import { limitMessage } from "./ai-limits.mjs";
@@ -40,7 +41,7 @@ import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./s
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { STORE_SLOT, createStoreOffer } from "./sigmund-store.mjs";
 import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmund-first-job.mjs";
-import { extensionRule, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
+import { extensionRule, PHONE_HELPER, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
 import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, checkPage, cleanNow, pageSchema, pageSystem } from "./sigmund-page.mjs";
@@ -860,6 +861,20 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     } catch (error) { log("sigmund press release not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
   }
 
+  // A private message to one person (sigmund-dm.mjs), for the band and for his teacher's test alike. Read once more beside what they gave, like a post.
+  async function writeDm({ want, name = "", now = "", nudge = false, kit, told = "", talk = "", said = "", language, ai, charge, note }) {
+    const facts = [kit, told, said, want, now].join("\n"), began = clock(), user = `<epk>\n${fence(kit) || "(none)"}\n</epk>\n<told>\n${fence(told) || "(nothing)"}\n</told>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<before>\n${fence(now) || "(none yet)"}\n</before>\n<to>\n${fence(name) || "(no name given)"}\n</to>\n<ask>\n${fence(want)}\n</ask>`;
+    const drafted = async more => { for (const again of [false, true]) { const asked = ai.complete({ purpose: "write", system: dmSystem(language, { nudge }), user: again ? `${user}${more}\n<again>Your last try was too long, had a [blank], a number or link nobody gave you, or two links. Leave out what you don't have.</again>` : `${user}${more}`, schema: DM_SCHEMA, maxTokens: 1500 }), result = again || more ? await inTime(asked, Math.max(1000, 20000 - (clock() - began))) : await asked; await charge(costCents(result)).catch(() => {}); const words = checkDm(result.json, facts); if (words) return words; } return null; };
+    const first = await drafted(""); if (!first) return ""; const over = { gone: [], all: [] };
+    const done = await lookedOver(first, { note: over, linesOf: sentences, look: lines => secondLook({ lines, given: `${facts}\n${name}`, kept: now, began, ai, charge }), without: (words, wrong) => takenOut(words, 0, wrong) || null, holdsUp: (before, after) => stands(before, after), write: gone => onceMore(began, gone, drafted) }); note?.(over.all); return done || "";
+  }
+  async function oneDm(event, userId, body, language, say, ai) {
+    const ask = body.dm, want = hideSecrets(cleanNow(ask.want)).slice(0, SAID_MOST), now = cleanNow(ask.now).slice(0, 900); if (want.length < 2) return reply(event, 400, { error: "Type something first." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    const kit = await bandKit(userId), { talk, said } = talkOf(ask.talk), told = !memory ? "" : (await memory.notes(userId).catch(() => [])).filter(note => !note.askOn).slice(0, 20).map(note => cleanNow(note.text)).join("\n"); if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
+    try { const words = await writeDm({ want, name: cleanNow(ask.name).slice(0, 60), now, nudge: ask.nudge === true, kit, told, talk, said, language, ai, charge: addCost }); if (words) return reply(event, 200, { text: words, asksLeftToday: await asksLeft(userId) }); throw new Error("no message"); }
+    catch (error) { log("sigmund message not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+
   // The story of a video, for the band and for his teacher's test alike.
   async function writeStory({ ask, want, seconds, kit, told, talk, said, lately = [], now = null, language, imagine, ai, charge, note }) {
     const names = (list, most) => (Array.isArray(list) ? list : []).slice(0, most).map(String);
@@ -899,11 +914,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
   // One message read. His test (sigmund-turn-test.mjs) comes in here too, with nobody's account.
   async function readTurn(ask, said, language, ai, charge, counted = async () => {}) {
-    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `Their Instagram: ${ask.instagram === true ? "connected" : "not connected"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The video on that post: ${cleanNow(ask.clip).slice(0, 200) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`, `Already planned from this talk, waiting to go up: ${cleanNow(ask.sent).slice(0, 300) || "(none)"}`, `The press release on the table: ${cleanNow(ask.press).slice(0, 200) || "(none)"}`, `The story for a video on the table, its lines shown to them and not made yet: ${cleanNow(ask.story).slice(0, 900) || "(none)"}`].join("\n"), { talk, said: talked } = talkOf(ask.talk), moment = clock(); const inside = ask.picture !== true && Array.isArray(ask.folder) ? ask.folder.map(String).slice(0, 60) : null, songs = inside && Array.isArray(ask.songs) ? ask.songs.map(String).slice(0, 60) : [];
+    const table = [`Their Page: ${cleanNow(ask.page).slice(0, 100) || "(none connected)"}`, `Their Instagram: ${ask.instagram === true ? "connected" : "not connected"}`, `A picture they sent: ${ask.picture === true ? "yes" : "no"}`, `The post on the table: ${cleanNow(ask.post).slice(0, 1500) || "(none)"}`, `The video on that post: ${cleanNow(ask.clip).slice(0, 200) || "(none)"}`, `The planned post on the table: ${cleanNow(ask.card).slice(0, 300) || "(none)"}`, `Already planned from this talk, waiting to go up: ${cleanNow(ask.sent).slice(0, 300) || "(none)"}`, `The press release on the table: ${cleanNow(ask.press).slice(0, 200) || "(none)"}`, `The message to one person on the table, or just opened: ${cleanNow(ask.dm).slice(0, 900) || "(none)"}`, `The story for a video on the table, its lines shown to them and not made yet: ${cleanNow(ask.story).slice(0, 900) || "(none)"}`].join("\n"), { talk, said: talked } = talkOf(ask.talk), moment = clock(); const inside = ask.picture !== true && Array.isArray(ask.folder) ? ask.folder.map(String).slice(0, 60) : null, songs = inside && Array.isArray(ask.songs) ? ask.songs.map(String).slice(0, 60) : [];
     const folder = ask.picture === true ? "" : `<folder>\n${inside ? inside.map(fence).join("\n") || "(no picture or video in it)" : "You can't see into it yet: the Sigmund app on their laptop is an older one. The new app, 0.5.0, lets you."}\n</folder>\n${inside ? `<songs>\n${songs.map(fence).join("\n") || "(none found)"}\n</songs>\n` : ""}`;
     const up = (Array.isArray(ask.up) ? ask.up : []).filter(one => one && Number.isFinite(Date.parse(one.at))).slice(0, 6), read = more => ai.complete({ purpose: "write", system: more ? `${turnSystem(language)}\n${more}` : turnSystem(language), user: `<when>\n${calendar(moment, ask.zone)}\n</when>\n<table>\n${fence(table)}\n</table>\n${folder}<told>\n${fence(String(ask.told || "").slice(0, 3000)) || "(nothing yet)"}\n</told>\n<up>\n${fence(upLines(up, ask.zone)) || "(nothing yet)"}\n</up>\n<talk>\n${fence(talk) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, schema: TURN_SCHEMA, maxTokens: 1500 });
     const look = async more => { const result = await read(more); await charge(costCents(result)).catch(() => {}); return checkTurn(result.json, { said, table, act: ask.page, now: moment, zone: ask.zone, had: String(ask.at || ""), post: ask.post, folder: inside, songs, talked, clip: String(ask.clip || ""), up }); };
-    let found = await look(); if (found && onlyGrave(said) && ["post", "change", "time", "week", "film", "press", "yes", "ask"].includes(found.next)) found = { ...CARE, worried: false }; // whatever he read, nothing is made
+    let found = await look(); if (found && onlyGrave(said) && ["post", "change", "time", "week", "film", "press", "yes", "ask", "dm"].includes(found.next)) found = { ...CARE, worried: false }; // whatever he read, nothing is made
+    if (found?.next === "talk" && !found.worried && asksForDm(said)) { const again = await look(DM_AGAIN).catch(() => null); if (again?.next === "dm") found = again; }
     if (found?.next === "ask" && askedBefore(found.answer, ask.talk)) found = await look(ANSWERED).catch(() => null) || found; if (!found) throw new Error("no turn"); if (found.next === "ask") await counted();
     if (ask.instagram !== true && ["instagram", "both"].includes(found.where) && ["post", "change", "time"].includes(found.next)) found.answer = ""; // "On it" over a place he can't get to says two things: the page's own line says it
     return found;
@@ -1068,6 +1084,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
     if (body.posts && typeof body.posts === "object") return pagePosts(event, userId, body, language, say, ai);
     if (event.fromDesk === true && body.press && typeof body.press === "object") return onePress(event, userId, body, language, say, ai);
+    if (event.fromDesk === true && body.dm && typeof body.dm === "object") return oneDm(event, userId, body, language, say, ai);
     if (event.fromDesk === true && body.story && typeof body.story === "object") return oneStory(event, userId, body, language, say, ai);
     if (event.fromDesk === true && body.turn && typeof body.turn === "object") return oneTurn(event, userId, body, language, say, ai);
     if (event.fromFacebook === true && body.week && typeof body.week === "object") return planWeek(event, userId, body, language, say, ai);
@@ -1269,7 +1286,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       ].filter(Boolean).join("\n\n");
       // Files (SIGMUND-DOCS): read before the question, with his rules for documents; the answer also says whether one
       // was a deal, so a deal's answer always ends with the line that it isn't legal advice.
-      const extension = extensionRule(Boolean(userId && docs && await docs.onFor(userId).catch(() => false)), history.some(turn => turn.role === "sigmund" && /Chrome Web Store/i.test(turn.text || "")));
+      const extension = table ? PHONE_HELPER : extensionRule(Boolean(userId && docs && await docs.onFor(userId).catch(() => false)), history.some(turn => turn.role === "sigmund" && /Chrome Web Store/i.test(turn.text || "")));
       const result = await ai.complete(files.length
         ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
         : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: look ? [...docBlocks([look]), { type: "text", text: user }] : user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
@@ -1396,6 +1413,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // The words of a post for his talk test: the same writer, with nobody's account.
   handler.post = async ({ want, talk: lines, kit, told = "", about = [], was = "", zone, had = [], imagine = false, brain = null, note }, charge) => { const { talk, said } = talkOf(lines), moment = clock(), words = `<when>\n${calendar(moment, zone)}\n</when>\n<page-now>\n(nothing yet)\n</page-now>\n<epk>\n${fence(kit)}\n</epk>${told ? `\n<told>\n${fence(told)}\n</told>` : ""}${talk ? `\n<talk>\n${fence(talk)}\n</talk>` : ""}\n<ask>\n${fence(want)}\n</ask>`; return writePosts({ words, facts: `${kit}\n${told}\n${said}\n${want}`, names: about, was, moment, zone, system: postsSystem("en", false, 0, false, true, { talk: Boolean(talk), told: Boolean(told), imagine }), ai: brain || await resolve(llm), charge, imagine, had, said: `${said}\n${want}`, kit, typed: typedIn(want), note }); };
   handler.story = async ({ want, talk: lines, seconds = 30, kit, told = "", lately = [], imagine = false, brain = null, note }, charge) => writeStory({ ask: { talk: lines }, want, seconds, kit, told, ...talkOf(lines), lately, language: "en", imagine, ai: brain || await resolve(llm), charge, note });
+  handler.dm = async ({ want, name, now, nudge, kit, told = "", talk: lines, note }, charge) => writeDm({ want, name, now, nudge, kit, told, ...talkOf(lines), language: "en", ai: await resolve(llm), charge, note });
   handler.turn = async (ask, charge) => { const said = hideSecrets(String(ask.said || "").trim()); return soundsInDanger(said) ? { ...CARE } : readTurn(ask, said, "en", await resolve(llm), charge); }; // his turn test only
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
   handler.draft = draft;
