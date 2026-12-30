@@ -32,7 +32,7 @@ The first question, because it decides the rest. Only what fits is asked after i
 1. **The release itself.** Title, version, artist as spelled in the stores, date, label, genre, language, UPC, recording owner and year; per track its order, version, producer, explicit or clean, own song or cover, samples. The release points at songs already on the sheet, so writers and shares are typed once.
 2. **The way in from the chat.** "Put out my new ep", "register these songs with bmi" start or go on with the same sheet, wherever he is talking to them.
 3. **The answer window for a site he may not fill.** The answers in that form's order; a tap copies one and shows the next.
-4. **The forms' own order.** TuneCore's single is written down now: four parts (Release Details, Stores, Track, Artwork), every field in order. It comes from two real releases of the owner's, not from TuneCore's own pages, so it's kept as one list that is easy to correct, in the private course. DistroKid and the rest: not known yet; until then the answers stand in the sheet's own order, and he says so.
+4. **The forms' own order.** TuneCore's single is written down now: four parts (Release Details, Stores, Track, Artwork), every field in order. It comes from two real releases of the owner's, not from TuneCore's own pages, so it's kept as one list that is easy to correct (below). DistroKid and the rest: not known yet; until then the answers stand in the sheet's own order, and he says so.
 5. **What stays the same per act.** Label, language, genre, writer, roles and producer are kept, so for the next single he asks title, date, file, cover and "Anything different this time?".
 
 ## Who types where
@@ -82,6 +82,18 @@ Short, and never about terms, tables or connections.
 - On a form he doesn't: "Tap, paste, next." [Copy] [Skip]
 - Asked to sign in there: "You sign in. I've got the answers ready."
 - Vinyl: "When does the plant deliver?" · "That's after your release day. Move the day?" [Move it] [Keep it]
+
+## TuneCore, a single
+
+Written down after two real releases of the owner's, 30 Dec 2026. Not read on TuneCore's own pages: correct it here when the form shows something else.
+
+1. **Release Details**: Release Title, Version info, Main Artist Name, Language, Primary Genre, Label Name, Release date, Previously released (yes, no). Title and artist are required.
+2. **Stores**: stores and social platforms are picked already. Beatport isn't. Content ID is on by itself: off when a loop or sample isn't only the band's.
+3. **Track**: Songwriter Name and Role, Performer Roles, Producer / Engineer Roles; yes or no to Cover song, Contains lyrics, Explicit, Explicit version exists; the audio as WAV, not MP3. Look again that the performer roles stayed ticked. Stay on the page while it uploads.
+4. **Artwork**: square, 1600 to 3000 pixels a side, only the artist and the title as text; no "LP", catalog number or white border.
+5. **Review**: 4 / 4, Ready to Submit, Beatport still ticked, every field and the total shown to the band.
+
+Only the band: choosing the files, Release Music (it accepts the terms and locks the artwork), anything that costs. Afterwards it says "Submitted to TuneCore, Awaiting Review". Other releases are never touched.
 
 ## Steps, each with its own yes
 
