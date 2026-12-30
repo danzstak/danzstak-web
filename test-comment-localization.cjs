@@ -39,7 +39,7 @@ assert.match(html, /<script src="assets\/time-label\.js\?v=\d+"><\/script>/, "Mi
 assert.match(feed, /attributeFilter: \["lang"\]/, "comment translations must observe live language changes");
 assert.match(feed, /dataset\.replyName/, "member names must be preserved separately from translated interface copy");
 assert.match(html, /assets\/i18n-core\.js\?v=\d+/); // made from assets/i18n.js (scripts/make-i18n-split.cjs)
-assert.match(html, /assets\/feed-enhancements\.js\?v=635/);
-assert.match(serviceWorker, /danzstak-shell-v1551/);
+assert.match(html, /assets\/feed-enhancements\.js\?v=637/);
+assert.match(serviceWorker, /danzstak-shell-v1560/);
 
 console.log("Comment localization checks passed: all 15 languages cover composing, sorting, named replies, accessibility labels, and live language changes.");

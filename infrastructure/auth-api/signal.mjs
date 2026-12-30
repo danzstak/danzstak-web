@@ -21,7 +21,7 @@
 // it was made from, so an edit translates again); a slow translation never holds the page: it shows the original.
 import { createHash } from "node:crypto";
 import { sceneRowCount, mixOutlets } from "./signal-feeds.mjs";
-import { DANZSTAK_LOGO, DRAWN_COVERS, HELD_ISSUE, ISSUE_SEEDS, heldMonth, SIGNAL_CARD, SIGNAL_MARK, deck, issueMonth, issueNumber, kindCounts, lastDay, monthBounds, nextMonth, pacificMonth, pickCover, pickEditor, points, storyIssue } from "./signal-issues.mjs";
+import { DANZSTAK_LOGO, DRAWN_COVERS, HELD_ISSUE, ISSUE_SEEDS, heldMonth, SIGNAL_CARD, SIGNAL_MARK, deck, issueMonth, startsWithDateline, issueNumber, kindCounts, lastDay, monthBounds, nextMonth, pacificMonth, pickCover, pickEditor, points, storyIssue } from "./signal-issues.mjs";
 
 export const SIGNAL_PARTITION = "signal";
 export const ISSUE_PARTITION = "signal-issue";
@@ -258,7 +258,7 @@ export function articlePage(story, context = {}) {
   const month = context.month || heldMonth(pacificMonth(story.createdAt)) || "2026-12";
   const description = story.deck || summary(story.body, 160);
   const paragraphs = story.body.split(/\n{2,}/).map(part => part.trim()).filter(Boolean);
-  const dateline = story.city ? `<span class="signal-dateline">${escapeHtml(story.city.toUpperCase())}</span> — ` : "";
+  const dateline = story.city && !startsWithDateline(paragraphs[0]) ? `<span class="signal-dateline">${escapeHtml(story.city.toUpperCase())}</span> — ` : "";
   const bodyHtml = paragraphs.map((part, index) => `<p>${index === 0 ? dateline : ""}${escapeHtml(part).replace(/\n/g, "<br>")}</p>`).join("");
   const headHtml = head({
     title: `${story.headline} | The Signal by DanzStak`, description, url: story.url, image: story.picture, type: "article", imageAlt: `${story.act}: ${story.headline}`,
