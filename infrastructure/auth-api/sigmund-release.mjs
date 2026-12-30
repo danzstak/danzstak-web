@@ -35,13 +35,14 @@ const whole = writers => writers.length > 0 && writers.every(one => one.share !=
 // Puts it on the sheet. typed: everything the band itself wrote, with what its own sheets hold: a name that stands nowhere in it is left out. taps skip that, and may only be yes, no or a place.
 export function fill(sheet, set, { typed = "", me = "", kept = () => false, known = () => null, asked = "" } = {}) {
   const next = structuredClone(sheet), said = bare(typed), there = value => said.includes(bare(value)), words = value => (bare(value).match(/[\p{L}\p{N}]+/gu) || []).every(word => said.includes(` ${word} `)), find = title => next.tracks.find(one => same(one.title, title)), forTracks = (title, run) => { const one = title && find(title); if (title && !one) return; for (const track of one ? [one] : next.tracks) run(track); };
-  const add = title => { if (!title || find(title) || next.tracks.length >= TRACKS_MOST) return; const had = known(title) || {}, track = trackOf(title); next.tracks.push({ ...track, ...had, title, where: kept(title) ? "vinyl" : "" }); };
+  const add = title => { if (!title || find(title) || next.tracks.length >= TRACKS_MOST) return; const had = known(title) || {}, track = trackOf(title); next.tracks.push({ ...track, ...had, title, where: next.where === "online" ? "online" : kept(title) ? "vinyl" : "" }); };
   const list = (Array.isArray(set) ? set : []).slice(0, 80).map(one => ({ field: one?.field, track: flat(one?.track), value: flat(one?.value, one?.field === "writers" ? 1000 : 300) })).filter(one => FIELDS.includes(one.field) && one.value);
   for (const { field, value } of list) if (field === "title" && there(value)) { next.title = value; if (kept(value)) next.where = "vinyl"; }
   for (const { field, value } of list) if (field === "track" && there(value)) add(value);
   for (const { field, track, value } of list) {
     const low = value.toLowerCase(), yes = YESNO.includes(low) ? low : "";
-    if (field === "where" && WHERE.includes(low)) { if (track) { forTracks(track, one => { one.where = low === "online" ? "both" : low; }); } else { next.where = low; if (low !== "both") for (const one of next.tracks) if (low === "vinyl" || !kept(one.title)) one.where = low; } }
+    // A digital version is a track of its own, also when the one on vinyl has the same name (owner, 30 Dec 2026).
+    if (field === "where" && WHERE.includes(low)) { if (track) { forTracks(track, one => { one.where = low === "online" ? "both" : low; }); } else { next.where = low; if (low !== "both") for (const one of next.tracks) one.where = low; } }
     else if (field === "date" && (low === "asap" || dayOk(low))) { next.date = low; next.keep = false; } else if (field === "delivers" && dayOk(low)) { next.delivers = low; next.keep = false; }
     else if (field === "before" && yes) next.before = yes;
     else if (field === "version" && words(value)) next.version = value;
