@@ -10,6 +10,9 @@
 import { randomUUID } from "node:crypto";
 import { orderTotals } from "./fees.mjs";
 import { PAYOUT_COUNTRIES, sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
+import { paymentProblem } from "./payment-checks.mjs";
+// Where a shop order can be once its payment went through; any other closed order ("expired", "failed") was never paid.
+export const SHOP_DONE = ["paid", "shipped", "received", "released", "disputed", "refunded"];
 
 export const FEE_LINE_NAME = "DanzStak fee";
 export const MAX_ITEMS_PER_ORDER = 10;
@@ -66,7 +69,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createShopOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, emailForUser, signMedia = () => "", notifySeller = async () => {}, notifyMember = async () => {}, paused = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createShopOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, emailForUser, signMedia = () => "", notifySeller = async () => {}, notifyMember = async () => {}, paymentCheck = async () => {}, paused = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const nowIso = () => new Date(clock()).toISOString();
@@ -189,13 +192,16 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     const orderId = session?.metadata?.danzstak_order || session?.client_reference_id;
     if (!ID.test(String(orderId || ""))) return;
     const order = await get(orderKey(orderId));
-    if (!order || text(order, "status") !== "pending") return; // idempotent: already paid or closed
+    // A paid payment that doesn't fit its order is refused and recorded for the owner's Admin page (payment-checks.mjs).
+    const refuse = fits => paymentCheck("shop", orderId, paymentProblem({ session, order, status: order ? text(order, "status") : undefined, environment: order ? text(order, "environment") : undefined, fits, doneStatuses: SHOP_DONE }), session);
+    if (!order || text(order, "status") !== "pending") return refuse(); // idempotent: already paid or closed
     // STRIPE-LIVE: a test payment never pays a live order, and a live payment never a test one (no environment = test).
-    if ((session.livemode === true ? "live" : "test") !== (text(order, "environment") || "test")) return;
+    if ((session.livemode === true ? "live" : "test") !== (text(order, "environment") || "test")) return refuse();
     const expected = shopOrderTotals({ priceCents: num(order, "unitCents"), quantity: num(order, "quantity"), shippingCents: num(order, "shippingCents") });
-    if (session.payment_status !== "paid" || session.currency !== "usd" || Number(session.amount_total) !== expected.totalCents || num(order, "totalCents") !== expected.totalCents) {
+    const fits = { status: session.payment_status === "paid", currency: session.currency === "usd", amount: Number(session.amount_total) === expected.totalCents && num(order, "totalCents") === expected.totalCents };
+    if (!Object.values(fits).every(Boolean)) {
       console.error("Shop order total mismatch", orderId);
-      return;
+      return refuse(fits);
     }
     const address = shippingAddress(session);
     const at = nowIso();

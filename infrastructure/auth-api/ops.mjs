@@ -176,7 +176,7 @@ export function createOps({
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   pressResults = null,
   campaignResults = null,
-  readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
+  readAlarms = async () => null, readPaymentChecks = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], listTaskAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
   readTight = async () => null, recountTight = async () => null, fillCountries = async () => { throw new Error("not wired"); }, markDoubles = async () => { throw new Error("not wired"); }, moveOutAddresses = async () => { throw new Error("not wired"); },
   readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }), inviteOutlet = async () => ({ status: 503, error: "Invites aren't switched on." }),
@@ -237,7 +237,7 @@ export function createOps({
       health = { lambda, mail: email, alarms: alarmsOf(alarms) }; healthAt = clock();
     }
     if (!github || clock() - githubAt > GITHUB_CACHE_MS) { github = await settle(githubRuns); githubAt = clock(); }
-    const [seats, waiting, epks, assetTotals, more, tightSaved] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished), settle(readAssetTotals), settle(business), settle(readTight)]);
+    const [seats, waiting, epks, assetTotals, more, tightSaved, payments] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished), settle(readAssetTotals), settle(business), settle(readTight), settle(readPaymentChecks)]);
     return {
       generatedAt: new Date(clock()).toISOString(),
       days,
@@ -256,6 +256,8 @@ export function createOps({
       // A tight database (owner 2026-12-13: "make a tight dbase"): the last daily count, counts only, and its 14-day lines.
       tight: tightOf(days, records, tightSaved),
       money: null,
+      // Payment records (payment-checks.mjs): Stripe payments refused because they did not fit their order, last 30 days.
+      payments: payments ?? null,
       health: { ...health, deploy: github?.deploy ?? null, liveCheck: github?.liveCheck ?? null }
     };
   }

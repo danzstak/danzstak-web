@@ -8,6 +8,7 @@ import { FEE_PERCENT, SMALL_ORDER_FEE_CENTS, SMALL_ORDER_LIMIT_CENTS, buyerFees 
 import { sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
 import { eventEnd, salesEnd } from "./ticketing.mjs";
 import { ticketPaymentKey, ticketReleaseKey, validPaymentIntent } from "./ticket-release.mjs";
+import { paymentProblem } from "./payment-checks.mjs";
 export const FEE_LINE_NAME = "DanzStak fee";
 
 const ID = /^[a-f0-9-]{36}$/i;
@@ -20,6 +21,8 @@ export const DANZSTAK_FEE_RATE = FEE_PERCENT / 100;
 export const DANZSTAK_SMALL_ORDER_FEE_CENTS = SMALL_ORDER_FEE_CENTS;
 export const DANZSTAK_SMALL_ORDER_LIMIT_CENTS = SMALL_ORDER_LIMIT_CENTS;
 export const PROBLEM_WINDOW_DAYS = 3;
+// Where a ticket order can be once its payment went through; any other closed order ("expired", "failed") was never paid.
+export const TICKET_DONE = ["held", "released", "disputed", "refunded"];
 const APP = "https://danzstak.com";
 
 export function ticketCode(bytes = randomBytes(8)) { let out = ""; for (const b of bytes) out += CODE_ALPHABET[b % CODE_ALPHABET.length]; return out.slice(0, 4) + "-" + out.slice(4, 8); }
@@ -46,7 +49,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, signMedia = () => "", otherStripeEvents = async () => false, ticketDispute = async () => false, ticketRefund = async () => false, paused = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, paymentCheck = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, signMedia = () => "", otherStripeEvents = async () => false, ticketDispute = async () => false, ticketRefund = async () => false, paused = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -147,12 +150,15 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const orderId = session?.metadata?.danzstak_order || session?.client_reference_id;
     if (!ID.test(String(orderId || ""))) return;
     const order = await get(orderKey(orderId));
-    if (!order || order.status?.S !== "pending") return; // idempotent: already fulfilled or released
+    // A paid payment that doesn't fit its order is refused and recorded for the owner's Admin page (payment-checks.mjs).
+    const refuse = fits => paymentCheck("ticket", orderId, paymentProblem({ session, order, status: order?.status?.S, environment: order?.environment?.S, fits, doneStatuses: TICKET_DONE }), session);
+    if (!order || order.status?.S !== "pending") return refuse(); // idempotent: already fulfilled or released
     // STRIPE-LIVE: a test payment never fulfils a live order, and a live payment never a test one (no environment = test).
-    if ((session.livemode === true ? "live" : "test") !== (order.environment?.S || "test")) return;
+    if ((session.livemode === true ? "live" : "test") !== (order.environment?.S || "test")) return refuse();
     // Task 12: Stripe must have collected exactly the ticket price plus the buyer fee recorded at checkout.
     const subtotal = num(order, "subtotalCents");
-    if (session.payment_status !== "paid" || num(order, "feeCents") !== feeCents(subtotal) || Number(session.amount_total) !== subtotal + feeCents(subtotal) || session.currency !== "usd") return;
+    const fits = { status: session.payment_status === "paid", fee: num(order, "feeCents") === feeCents(subtotal), amount: Number(session.amount_total) === subtotal + feeCents(subtotal), currency: session.currency === "usd" };
+    if (!Object.values(fits).every(Boolean)) return refuse(fits);
     const ev = await get(eventKey(order.eventId.S)), tier = await get(tierKey(order.eventId.S, order.tierId.S));
     const quantity = num(order, "quantity"), named = order.named?.BOOL !== false, attendees = (order.attendees?.L || []).map(v => v.S), at = nowIso();
     const tickets = Array.from({ length: quantity }, (_, i) => ({ code: ticketCode(), name: named ? attendees[i] : "" }));
