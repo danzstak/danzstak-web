@@ -161,8 +161,13 @@ ${normalizeLine}
  // loads it once, then translates again.
  const wordFiles=${JSON.stringify(wordFiles)},wordLoads={},wordBase=document.currentScript?.src||location.href;
  function loadWords(language){
-  if(!wordFiles[language]||window.danzstakWordsLoaded?.[language]||wordLoads[language])return null;
-  return wordLoads[language]=new Promise(resolve=>{const script=document.createElement('script');script.src=new URL(wordFiles[language],wordBase).href;script.onload=script.onerror=()=>{delete patternCache[language];resolve();};document.head.appendChild(script);});
+  if(wordLoads[language])return null;
+  const loaded=window.danzstakWordsLoaded||{},add=src=>new Promise(resolve=>{const script=document.createElement('script');script.src=src;script.onload=script.onerror=resolve;document.head.appendChild(script);});
+  // The page's word groups (i18n-music/people/sync) first, then the main words: the order they ran in when the page loaded.
+  const groups=Object.entries(window.danzstakWordGroups||{}).filter(([group,info])=>info.files[language]&&!loaded[group+':'+language]).map(([,info])=>new URL(info.files[language],info.base).href);
+  const main=wordFiles[language]&&!loaded[language]?new URL(wordFiles[language],wordBase).href:'';
+  if(!groups.length&&!main)return null;
+  return wordLoads[language]=Promise.all(groups.map(add)).then(()=>main&&add(main)).then(()=>{delete patternCache[language];});
  }
  function apply(){
   queued=false;{const loading=loadWords(normalize(document.documentElement.lang));if(loading)loading.then(schedule);}if(!document.body)return;`, "the start of apply()");
@@ -175,8 +180,54 @@ ${normalizeLine}
     do { depth += (data[j].match(/[{[(]/g) || []).length - (data[j].match(/[}\])]/g) || []).length; shared.push(data[j]); j++; } while (depth > 0 && j < data.length);
   }
   const core = [...coreHead, " // Templates the translator reads directly, for every language.", ...shared, ...coreEngine].join("\n");
-  return { files, wordFiles, pick, core, codes: Object.keys(files), skipped };
+  const groups = Object.fromEntries(GROUPS.map(group => [group, buildGroup(group, languages, normalizeLine)]));
+  return { files, wordFiles, pick, core, codes: Object.keys(files), skipped, groups };
 }
+
+// Word groups (speed, owner 29 Dec 2026: "Split the other three"): i18n-music.js, i18n-people.js and i18n-sync.js are plain
+// word lists, each loaded by the pages that need it. They stay the files people edit; from each this makes one file per
+// language (i18n-<group>.<code>.js, exactly the words and patterns the whole file gives that language) and a small
+// i18n-<group>-pick.js that sits in the old tag's place and writes the reader's one file into the page.
+const GROUPS = ["music", "people", "sync"];
+function buildGroup(group, languages, normalizeLine) {
+  const window = {};
+  vm.runInNewContext(read(`assets/i18n-${group}.js`), { window }, { filename: `assets/i18n-${group}.js` });
+  const all = window.danzstakTranslations || {}, patterns = window.danzstakPatterns || {};
+  const json = value => JSON.stringify(value);
+  const files = {}, skipped = [];
+  for (const code of new Set([...Object.keys(all), ...Object.keys(patterns)])) {
+    const words = all[code] || {}, list = patterns[code] || [];
+    if (!Object.keys(words).length && !list.length) continue;
+    if (code === "en" || !languages.includes(code)) { skipped.push(code); continue; }
+    files[code] = `"use strict";
+// Made by scripts/make-i18n-split.cjs from assets/i18n-${group}.js: the ${code} words only. Do not edit; change i18n-${group}.js and run it.
+(()=>{
+const all=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
+Object.assign(all[${json(code)}]||(all[${json(code)}]={}),${json(words)});
+${list.length ? `const patterns=window.danzstakPatterns||(window.danzstakPatterns={});(patterns[${json(code)}]||(patterns[${json(code)}]=[])).push(...${json(list)});\n` : ""}(window.danzstakWordsLoaded||(window.danzstakWordsLoaded={}))[${json(`${group}:${code}`)}]=true;
+})();
+`;
+  }
+  const wordFiles = Object.fromEntries(Object.entries(files).map(([code, text]) => [code, `i18n-${group}.${code}.js?v=${version(text)}`]));
+  const pick = `"use strict";
+// Made by scripts/make-i18n-split.cjs. Sits where assets/i18n-${group}.js used to be loaded and runs while the page is still
+// being read: it writes the reader's one i18n-${group}.<code>.js into the page here, so the words load in the same order
+// as before. An English reader loads nothing more. i18n-core.js loads another language's file when the member switches.
+(()=>{
+ const files=${json(wordFiles)};
+ const supported=new Set(${json(languages)});
+${normalizeLine}
+ let saved='';try{saved=localStorage.getItem('danzstak_language')||'';}catch{}
+ let regional='';try{regional=normalize((navigator.languages&&navigator.languages[0])||navigator.language||'en');}catch{}
+ const base=(document.currentScript&&document.currentScript.src)||location.href;
+ (window.danzstakWordGroups||(window.danzstakWordGroups={}))[${json(group)}]={files,base};
+ const file=files[normalize(saved||regional||document.documentElement.lang||'en')];
+ if(file)document.write('<script src="'+new URL(file,base).href+'" defer><\\/script>');
+})();
+`;
+  return { files, wordFiles, pick, skipped };
+}
+const groupTag = group => new RegExp(`<script src="assets/i18n-${group}\\.js\\?v=\\d+" defer></script>|<script src="assets/i18n-${group}-pick\\.js\\?v=\\d+"></script>`);
 
 // Pages: the old i18n.js tag becomes the pick script then the core, both deferred-order safe.
 const PAGE_TAG = /<script src="assets\/i18n\.js\?v=\d+" defer><\/script>|<script src="assets\/i18n-pick\.js\?v=\d+"><\/script>\s*<script src="assets\/i18n-core\.js\?v=\d+" defer><\/script>/;
@@ -191,6 +242,17 @@ function pages() {
   return out.sort();
 }
 
+function groupPages() {
+  const out = [], any = new RegExp(GROUPS.map(group => groupTag(group).source).join("|"));
+  const walk = dir => { for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = dir === "." ? entry.name : `${dir}/${entry.name}`;
+    if (entry.isDirectory()) { if (!/^(node_modules|\.git|docs|browser-checks|infrastructure|apps|tools|scripts|assets)$/.test(entry.name)) walk(rel); }
+    else if (rel.endsWith(".html") && any.test(read(rel))) out.push(rel);
+  } };
+  walk(".");
+  return out.sort();
+}
+
 function plan() {
   const built = build(), changes = new Map();
   const want = (file, text) => { const now = fs.existsSync(path.join(root, file)) ? read(file) : null; if (now !== text) changes.set(file, text); };
@@ -198,10 +260,23 @@ function plan() {
   want("assets/i18n-pick.js", built.pick);
   for (const [code, text] of Object.entries(built.files)) want(`assets/i18n-words.${code}.js`, text);
   const stale = fs.readdirSync(path.join(root, "assets")).filter(name => /^i18n-words\..+\.js$/.test(name) && !built.files[name.slice(11, -3)]);
+  for (const [group, made] of Object.entries(built.groups)) {
+    want(`assets/i18n-${group}-pick.js`, made.pick);
+    for (const [code, text] of Object.entries(made.files)) want(`assets/i18n-${group}.${code}.js`, text);
+    const prefix = `i18n-${group}.`;
+    stale.push(...fs.readdirSync(path.join(root, "assets")).filter(name => name.startsWith(prefix) && name.endsWith(".js") && name !== `i18n-${group}.js` && !made.files[name.slice(prefix.length, -3)]));
+  }
   const tags = `<script src="assets/i18n-pick.js?v=${version(built.pick)}"></script>\n<script src="assets/i18n-core.js?v=${version(built.core)}" defer></script>`;
+  const pageTexts = new Map();
   for (const page of pages()) {
     const text = read(page), match = text.match(PAGE_TAG), indent = text.slice(text.lastIndexOf("\n", match.index) + 1, match.index);
-    want(page, text.replace(PAGE_TAG, tags.replace("\n", `\n${/^\s*$/.test(indent) ? indent : ""}`)));
+    pageTexts.set(page, text.replace(PAGE_TAG, tags.replace("\n", `\n${/^\s*$/.test(indent) ? indent : ""}`)));
+  }
+  for (const page of groupPages()) if (!pageTexts.has(page)) pageTexts.set(page, read(page));
+  for (const [page, text] of pageTexts) {
+    let next = text;
+    for (const [group, made] of Object.entries(built.groups)) next = next.replace(groupTag(group), `<script src="assets/i18n-${group}-pick.js?v=${version(made.pick)}"></script>`);
+    want(page, next);
   }
   // The offline list: the core, the pick script and every words file (no ?v=: the worker fetches them fresh).
   const worker = read("service-worker.js");
@@ -209,6 +284,13 @@ function plan() {
   let next = worker.replace(/"\/assets\/i18n\.js",\s*/, "").replace(/"\/assets\/i18n-(?:pick|core|words\.[\w-]+)\.js",\s*/g, "");
   next = next.replace(/"\/assets\/i18n-home\.js",/, `"/assets/i18n-home.js", ${listed.map(item => JSON.stringify(item)).join(", ")},`);
   if (!next.includes('"/assets/i18n-core.js"')) throw new Error("service-worker.js: cannot find /assets/i18n-home.js in the offline list");
+  for (const [group, made] of Object.entries(built.groups)) {
+    const items = [`/assets/i18n-${group}-pick.js`, ...Object.keys(made.files).map(code => `/assets/i18n-${group}.${code}.js`)].map(item => JSON.stringify(item)).join(", ");
+    next = next.replace(new RegExp(`"/assets/i18n-${group}\\.(?!js")[\\w-]+\\.js",\\s*`, "g"), "");
+    const anchor = new RegExp(`"/assets/i18n-${group}(?:-pick)?\\.js"`);
+    if (!anchor.test(next)) throw new Error(`service-worker.js: cannot find /assets/i18n-${group}.js in the offline list`);
+    next = next.replace(anchor, items);
+  }
   want("service-worker.js", next);
   return { built, changes, stale };
 }
@@ -218,7 +300,7 @@ if (require.main === module) {
   const { changes, stale, built } = plan();
   if (check) {
     if (changes.size || stale.length) { console.error(`Out of date: ${[...changes.keys(), ...stale.map(name => `assets/${name} (no longer made)`)].join(", ")}. Run: node scripts/make-i18n-split.cjs`); process.exit(1); }
-    console.log(`i18n split up to date (${built.codes.length} words files).`);
+    console.log(`i18n split up to date (${built.codes.length} words files, ${Object.values(built.groups).reduce((sum, made) => sum + Object.keys(made.files).length, 0)} group files).`);
   } else {
     for (const [file, text] of changes) fs.writeFileSync(path.join(root, file), text);
     for (const name of stale) fs.unlinkSync(path.join(root, "assets", name));
@@ -227,4 +309,4 @@ if (require.main === module) {
     console.log(`Wrote ${changes.size} file(s)${stale.length ? `, removed ${stale.length}` : ""}: ${[...changes.keys()].join(", ") || "nothing to change"}`);
   }
 }
-module.exports = { build, splitSource, version };
+module.exports = { build, splitSource, version, GROUPS };
