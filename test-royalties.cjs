@@ -15,15 +15,19 @@ const R = require("./assets/royalties-core.js"), match = require("./extensions/s
   for (const [id, org] of Object.entries(R.ORGS)) { assert.equal(new URL(org.form).protocol, "https:"); assert.equal(sites.reason(org.form) === "", org.fill, id); assert.ok(R.yours(id).length); }
   assert.deepEqual(Object.entries(R.ORGS).filter(([, org]) => org.fill).map(([id]) => id), ["soundexchange", "mlc"]);
 
-  const me = { first: "Ana Maria", last: "Rossi", stage: "Night Shift", label: "Dock Records", publisher: "Rossi Songs", ipi: "00123456789", publisherIpi: "00987654321" };
+  const me = { first: "Ana Maria", last: "Rossi", stage: "Night Shift", label: "Dock Records", publisher: "Rossi Songs", ipi: "00123456789", publisherIpi: "00987654321", isni: "0000 0001 2345 678x" };
   const song = (title, writers, more = {}) => ({ title, artist: "Night Shift", release: "", year: "2026", isrc: "", iswc: "", writers, ...more }), ana = { first: "Ana", last: "Rossi", ipi: "00123456789", role: "CA", share: 60, me: true }, bo = { first: "Bo", last: "Lee", ipi: "", role: "A", share: 40, me: false };
   // The sheet: known fields only, numbers that can't be right refused, and no place for a secret.
   const { sheet } = cleanSheet({ answers: { ...all, ssn: "1" }, me: { ...me, ssn: "123-45-6789", bank: "1" }, password: "x", songs: [song("Harbour", [ana, bo], { isrc: "us-abc-26-00001", iswc: "T-034.524.680-1" })] });
   assert.deepEqual([sheet.songs[0].isrc, sheet.songs[0].iswc], ["USABC2600001", "T0345246801"]); assert.ok(!/ssn|bank|password|123-45/.test(JSON.stringify(sheet)));
-  for (const bad of [{ me: { ipi: "123-45-6789" }, songs: [] }, { me: { ipi: "12345678" }, songs: [] }, { songs: [song("x", [], { isrc: "1" })] }, { songs: [song("", [])] }, { songs: [song("x", [{ ...ana, share: 101 }])] }, { songs: Array(501).fill(song("x", [])) }, {}, null]) assert.ok(cleanSheet(bad).error, JSON.stringify(bad)?.slice(0, 60));
+  assert.equal(sheet.me.isni, "000000012345678X", "an ISNI keeps its 16 characters, spaces out");
+  for (const bad of [{ me: { isni: "12345" }, songs: [] }, { me: { ipi: "123-45-6789" }, songs: [] }, { me: { ipi: "12345678" }, songs: [] }, { songs: [song("x", [], { isrc: "1" })] }, { songs: [song("", [])] }, { songs: [song("x", [{ ...ana, share: 101 }])] }, { songs: Array(501).fill(song("x", [])) }, {}, null]) assert.ok(cleanSheet(bad).error, JSON.stringify(bad)?.slice(0, 60));
   // Shares, and what each form gets.
   assert.deepEqual(R.problems(sheet.songs[0]), []); assert.equal(R.problems(song("x", [ana]))[0][1].n, 60); assert.equal(R.problems(song("x", [{ ...ana, role: "A", share: 100 }]))[0][0], "Someone has to have written the music."); assert.equal(R.problems(song("x", []))[0][0], "Add the writers.");
   assert.equal(R.mineOf(sheet.songs[0]), 60); assert.match(R.songRows("mlc", sheet.songs[0], sheet).find(([name]) => name === "Writers")[1], /Ana Rossi, Music and words, 60%, IPI 00123456789\nBo Lee, Words, 40%/); assert.deepEqual(R.details("mlc", { ...sheet, answers: { ...all, pro: "bmi" } })[0], ["Legal name", "Ana Maria Rossi"]);
+  // The MLC's Create a Member form (owner 29 Dec 2026: "sigmund should fil out these forms for artsit"): member name is the publishing name, else the legal name.
+  assert.deepEqual(R.details("mlc", sheet).filter(([name]) => /Member name|ISNI/.test(name)), [["Member name", "Rossi Songs"], ["Your ISNI", "000000012345678X"]]);
+  assert.deepEqual(R.details("mlc", { ...sheet, me: { ...sheet.me, publisher: "" } }).find(([name]) => name === "Member name"), ["Member name", "Ana Maria Rossi"]);
   // The MLC's file: its own headings decide, one title once, a formula stays words, 300 rows a file.
   const heads = ["Primary Title*", "MLC Song Code", "ISWC", "Writer Last Name*", "Writer First Name", "Writer IPI Name Number", "Writer Role Code*", "Publisher Name", "Publisher IPI Number*", "Collection Share*", "Recording Title", "Recording Artist Name", "Something New*"], found = R.template([[["Notes"]], [["Bulk Work Registration"], heads]]);
   assert.deepEqual(found.unknown, ["Something New*"]); assert.equal(R.template([[["Title", "Artist"]]]), null);
@@ -34,10 +38,12 @@ const R = require("./assets/royalties-core.js"), match = require("./extensions/s
   // The extension: only these fields, and only labels it knows.
   const held = facts.royalty({ me: { ...me, ssn: "1" }, answers: all, songs: [...sheet.songs, song("Solo", [{ ...ana, share: 100 }])] }); assert.deepEqual(Object.keys(held), ["me", "songs"]); assert.equal(held.me.ssn, undefined); assert.equal(facts.royalty({ me: {}, songs: [] }), null);
   const fact = (label, which) => match.royal(label, { me: held.me, song: which === undefined ? null : held.songs[which] }).fact;
-  for (const [label, want] of Object.entries({ "First Name*": "first", "Legal last name": "last", "Full legal name": "name", "Stage name": "stage", "Record label name": "label", "Publisher Name": "publisher", "Writer IPI": "ipi", "Publisher IPI": "publisherIpi" })) assert.equal(fact(label), want, label);
+  for (const [label, want] of Object.entries({ "First Name*": "first", "Legal last name": "last", "Full legal name": "name", "Stage name": "stage", "Record label name": "label", "Publisher Name": "publisher", "Writer IPI": "ipi", "Publisher IPI": "publisherIpi", "ISNI": "isni", "Member Name*": "member" })) assert.equal(fact(label), want, label);
   for (const label of ["Social Security Number", "Tax ID", "Date of birth", "Gender", "Bank account number", "Password", "Username", "Signature", "Payee first name", "Manager last name", "Street address", "IPI", "Email", "Name on account", "I agree to the terms", "Percent claimed", ""]) assert.equal(fact(label), "", label);
   for (const [label, want] of Object.entries({ "Work Title": "title", "ISRC": "isrc", "ISWC": "iswc", "Recording Artist": "artist", "Year of release": "year", "Writer last name": "writerLast" })) assert.equal(fact(label, want.startsWith("writer") ? 1 : 0), want, label);
   assert.equal(fact("Writer last name", 0), "", "two writers: which box is whose is the member's to say"); for (const label of ["Collection share", "Ownership %", "Writer role", "Co-writer last name", "Publisher share"]) assert.equal(fact(label, 1), "", label);
+  assert.equal(held.me.isni, "000000012345678X"); assert.equal(match.royal("Member Name*", { me: held.me }).values[0], "Rossi Songs"); assert.equal(match.royal("Member Name*", { me: { ...held.me, publisher: "" } }).values[0], "Ana Maria Rossi");
+  for (const label of ["Member type", "Phone number", "Address line 1", "City", "Postal code", "Email address"]) assert.equal(fact(label), "", `${label}: the member's own`);
   assert.equal(match.royal("Stage name", { me: { ...held.me, stage: "A, B" } }).fact, ""); assert.equal(match.royal("Band names", { me: { ...held.me, stage: "A, B" } }).values[0], "A, B");
 
   // Saving through /set-lists, and the watch, on one stand-in table.

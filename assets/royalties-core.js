@@ -11,7 +11,7 @@
     songtrust: { name: "Songtrust", form: "https://app.songtrust.com/signup", fill: false, readOn: "2026-12-26" }, // "any robot, spider, or other automatic device, process, or means"
     hfa: { name: "Harry Fox Agency (HFA)", form: "https://account.harryfox.com/apply", fill: false, readOn: "2026-12-26" } // "robots or intelligent agents"
   };
-  const blank = () => ({ answers: {}, me: { first: "", last: "", stage: "", label: "", publisher: "", ipi: "", publisherIpi: "" }, songs: [] });
+  const blank = () => ({ answers: {}, me: { first: "", last: "", stage: "", label: "", publisher: "", ipi: "", publisherIpi: "", isni: "" }, songs: [] });
   const shareOf = value => Math.round((Number(value) || 0) * 100) / 100;
   // The questions still to ask, in order. A question only comes when an earlier answer makes it matter.
   // An older sheet said only whether they live in the US (spec 98: "Where do you live?" now). "Yes" becomes US; "no" asks again.
@@ -62,11 +62,11 @@
   // [label, value, translate the value?] for one organisation. Only what the artist typed; an empty one is left out.
   const DETAILS = {
     ascap: ["name", "stage", "publisher"], bmi: ["name", "stage", "publisher"], pro: ["name", "stage", "publisher"],
-    soundexchange: ["role", "name", "stage", "label"], mlc: ["name", "publisher", "pro", "ipi", "publisherIpi"], songtrust: ["name", "stage", "pro", "ipi"], hfa: ["name", "publisher", "ipi", "publisherIpi"]
+    soundexchange: ["role", "name", "stage", "label"], mlc: ["name", "member", "publisher", "pro", "ipi", "publisherIpi", "isni"], songtrust: ["name", "stage", "pro", "ipi"], hfa: ["name", "publisher", "ipi", "publisherIpi"]
   };
-  const LABEL = { name: "Legal name", stage: "Artist and band names", label: "Label name", publisher: "Publisher name", ipi: "Your writer IPI", publisherIpi: "Your publisher IPI", pro: "Your society", role: "Register as" };
+  const LABEL = { name: "Legal name", stage: "Artist and band names", label: "Label name", publisher: "Publisher name", ipi: "Your writer IPI", publisherIpi: "Your publisher IPI", isni: "Your ISNI", member: "Member name", pro: "Your society", role: "Register as" };
   const AS = { performer: "Performer", owner: "Sound Recording Copyright Owner", both: "Both (Performer and Sound Recording Copyright Owner)" };
-  const details = (org, sheet) => DETAILS[org].map(field => [LABEL[field], field === "name" ? writerName(sheet.me) : field === "pro" ? PRO[sheet.answers.pro] || "" : field === "role" ? AS[sheet.answers.role] || "" : sheet.me[field] || ""]).filter(([, value]) => value);
+  const details = (org, sheet) => DETAILS[org].map(field => [LABEL[field], field === "name" ? writerName(sheet.me) : field === "member" ? sheet.me.publisher || writerName(sheet.me) : field === "pro" ? PRO[sheet.answers.pro] || "" : field === "role" ? AS[sheet.answers.role] || "" : sheet.me[field] || ""]).filter(([, value]) => value);
   // What only the artist does there. The first three come from each organisation's own pages, read 26 Dec 2026.
   const YOURS = {
     ascap: ["A government ID and a live check of your face", "The writer applies in person. A manager can't do it for you.", "Birth date, address and tax number", "The agreement, and Submit"],
