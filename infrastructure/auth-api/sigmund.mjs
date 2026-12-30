@@ -607,7 +607,9 @@ const FULL_BOX = /Testing is full\.?\s*(?:Every place for this round is taken\.?
 export const doorsLine = open => open === true ? "DanzStak sign-up is open right now: anyone can join, free, at danzstak.com. This comes from the door itself and beats any page that says it is full or has a waitlist." : open === false ? "DanzStak sign-up is full right now; people can leave their email at danzstak.com for the waitlist." : "";
 export const withoutFullBox = (items, open) => open !== true ? items : items.map(item => /(^|\.)danzstak\.com$/.test(safeHost(item?.url)) ? { ...item, snippet: String(item.snippet || "").replace(FULL_BOX, " "), ...(item.page ? { page: item.page.replace(FULL_BOX, " ") } : {}) } : item);
 // An address in an answer goes, unless DanzStak itself gave it to him for this band (their shop, their press kit, their own links): letter for letter, or not at all.
-export const ownLinksOnly = (text, own = "") => { const mine = new Set(String(own).match(/https?:\/\/[^\s]+/g) || []); return String(text || "").replace(/https?:\/\/\S+/g, found => { const bare = found.replace(/[)\].,;:!?"'\u201d\u2019]+$/u, ""); return mine.has(found) ? found : mine.has(bare) ? found : ""; }); };
+const bareLink = found => found.replace(/[)\].,;:!?"'\u201d\u2019]+$/u, "");
+// A link he wasn't given goes, and the marks around it with it: "your Control Panel ( under" was left behind (30 Dec 2026).
+export const ownLinksOnly = (text, own = "") => { const mine = new Set((String(own).match(/https?:\/\/[^\s]+/g) || []).flatMap(found => [found, bareLink(found)])); return String(text || "").replace(/[ \t]*([(\[]?)(https?:\/\/\S+)/g, (whole, open, found) => { const bare = bareLink(found); if (mine.has(found) || mine.has(bare)) return whole; return found.slice(bare.length).replace(/[)\]]/, ""); }); };
 export function cleanAnswer(raw, sourceCount, given = [], own = "") {
   const answer = ownLinksOnly(clean(namedSources(noStars(keepAmounts(raw?.answer)).replace(/\r/g, ""), given.map(nameOf)), 4000), own).replace(/[ \t]?\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   const sources = [...new Set((Array.isArray(raw?.sources) ? raw.sources : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= sourceCount))].slice(0, 6);
@@ -1340,7 +1342,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${able}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
         : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${able}${courses && `\n\n${courses}`}`, user: look ? [...docBlocks([look]), { type: "text", text: user }] : user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
       spent += costCents(result);
-      const out = cleanAnswer(result.json, sources.length, sources, act?.facts || "");
+      const out = cleanAnswer(result.json, sources.length, sources, `${act?.facts || ""}${signedIn && asksToConnect(question) ? `\n${connectKnowledge()}` : ""}`);
       // The second look (sigmund-writing.mjs): facts nobody gave come out before the member sees the text. A file's facts
       // aren't in words here, so an answer about files keeps the rule alone.
       if (writing && out.answer && !files.length) {
