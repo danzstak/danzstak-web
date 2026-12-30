@@ -83,6 +83,10 @@ Short, and never about terms, tables or connections.
 - Asked to sign in there: "You sign in. I've got the answers ready."
 - Vinyl: "When does the plant deliver?" · "That's after your release day. Move the day?" [Move it] [Keep it]
 
+## When the societies come
+
+Owner: "i dont do bmi until its released". For Eroticon: the distributor first, BMI once the record is out. The sheet keeps the answers, and he comes back by himself on the day: "{song} is out. Your BMI answers are ready." The daily release watch (`release-watch.mjs`) notices it. A vinyl-only record shows up on no store, so there he asks on the release day: "Is Seven Judges out? Then BMI is next." It is this act's way, kept as its own fact; another band may do it before.
+
 ## TuneCore, a single
 
 Written down after two real releases of the owner's, 30 Dec 2026. Not read on TuneCore's own pages: correct it here when the form shows something else.
