@@ -12,7 +12,7 @@
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
 import { asksToConnect, connectKnowledge } from "./sigmund-connects.mjs";
-import { artistQuery, findTracks, mayOpen, musicAsk, trackNote } from "./sigmund-tracks.mjs";
+import { artistQuery, findTracks, musicAsk, trackNote } from "./sigmund-tracks.mjs";
 import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
 import { countFor, spokenDates, seenBefore, aboutHouse, beforeOf, checkStory, askedFor, withName, kindsFor, songsFor, storySchema, storySystem, thoughtOf, LOGOS, PRODUCTS, STORY_LONGEST } from "./sigmund-story.mjs";
 import { asksAboutHimself, asksForCalls, asksForNumbers, asksHisLaptop, asksHisServer, asksWhatsNew } from "./sigmund-now.mjs";
@@ -669,7 +669,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, catalogue = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -1257,7 +1257,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const searcher = query && !himself ? await resolve(search) : null;
       const lookedUp = async (words, count) => { const known = memory ? await memory.cachedSearch(words) : null; if (known) return known; const got = await searcher.search(words, count); spent += SEARCH_CENTS; if (memory) await memory.saveSearch(words, got.filter(item => item?.url)); return got; };
       // A track or an album: Bandcamp, SoundCloud, Discogs, Spotify, then the other services (sigmund-tracks.mjs). When none of them has it, the web is searched like for anything else.
-      const tracks = searcher && wantsMusic?.kind === "track" ? await findTracks(wantsMusic.name, { search: words => lookedUp(words, 6), bad: isAdultResult }) : null; if (tracks) webItems = tracks.items;
+      const tracks = searcher && wantsMusic?.kind === "track" ? await findTracks(wantsMusic.name, { search: words => lookedUp(words, 6), bad: isAdultResult, fetchJson: catalogue }) : null; if (tracks) webItems = tracks.items;
       if (searcher && !webItems.length) {
         try {
           const known = memory ? await memory.cachedSearch(query) : null;
@@ -1278,8 +1278,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
           webItems = [...official, ...webItems.filter(item => !official.some(page => normalUrl(page.url) === normalUrl(item.url)))].slice(0, 6);
         } catch { /* the first search stands */ }
       }
-      const plain = webItems.length ? await resolve(readPage) : null, opens = url => !tracks?.items.length || mayOpen({ url }); // of the music services only Bandcamp's page is opened
-      const pages = plain && memory ? memory.remembering(plain) : plain, reader = pages && (async url => opens(url) ? pages(url) : null);
+      const plain = webItems.length && !tracks?.items.length ? await resolve(readPage) : null; // no page of a music service is opened
+      const reader = plain && memory ? memory.remembering(plain) : plain;
       webItems = withUkVisaPages(question, webItems);
       if (reader) webItems = await readTopPages(reader, officialFirst(webItems));
       const onDanzStak = signupOpen && (aboutDanzStak(question, history) || webItems.some(item => /(^|\.)danzstak\.com$/.test(safeHost(item?.url))));
