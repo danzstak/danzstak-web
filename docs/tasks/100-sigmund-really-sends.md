@@ -1,6 +1,6 @@
 # 100. One Yes, and it is sent
 
-**Plan only. Nothing here is built.** Owner, 29 Dec 2026, about plan 99 (he copies a DM, you paste it), told to Sigmund's teacher: "Then why even have him do this. He could just do that, like I am on a train or something". Parts 2 and 3 of plan 99 (extension, laptop) wait.
+**Plan only. Nothing here is built. Part of plan 101.** Owner, 29 Dec 2026, about plan 99 (he copies a DM, you paste it), told to Sigmund's teacher: "Then why even have him do this. He could just do that, like I am on a train or something". Parts 2 and 3 of plan 99 (extension, laptop) wait.
 
 "Tell the oakley we're in" → he writes it, one Yes on the phone, and it is sent. He picks the way himself, the first one below that is there for this person. He says "sent" only when our server has it back from the service that sends it.
 
@@ -24,7 +24,7 @@ Limits stay as they are: 20 new pitches in 24 hours, 30 days before the same clu
 3. **The band's own Gmail, send only.** He never reads the mailbox. Needs Google's sign-in screen and new privacy words.
 4. **Facebook and Instagram inbox**, once Meta says yes: he shows what somebody wrote and an answer, one Yes sends it.
 
-The copy way of plan 99 stays for number 6, said in one line.
+Number 6: he says he can't send there and gives the words, in two lines. The card of plan 99 does not go live (the owner, through the teacher: "But I can open the app ifvits not going to do this").
 
 ## Needs the owner
 
