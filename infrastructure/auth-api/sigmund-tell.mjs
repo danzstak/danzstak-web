@@ -8,18 +8,26 @@ import { hasBlank } from "./sigmund-listen.mjs";
 const DAY = 86400000, text = { type: "string" }, LANGUAGES = { en: "English", it: "Italian", fr: "French", es: "Spanish" }, flat = value => String(value ?? "").normalize("NFC").replace(/[\p{C}\s]+/gu, " ").trim();
 export const TOLD_ROW = "SIGMUND#TOLD#", ONCE_ROW = "SIGMUND#ONCE#", TOLD_SWEEP = "sigmund-tells", TOLD_KEEP = 90 * DAY, TOLD_DAY = 30, TOLD_AGAIN = 10 * 60000, TELL_MOST = 1000, TELL_STEPS = Object.freeze(["order", "draft", "answered", "many"]);
 
-export const TELL_TURN_SCHEMA = { type: "object", additionalProperties: false, required: ["name", "step", "place"], properties: { name: text, step: { type: "string", enum: ["", ...TELL_STEPS] }, place: { type: "string", enum: ["", "facebook", "instagram"] } } };
+// Where a message can go. The first two he sends himself; in the other two they press Send.
+export const PLACES = Object.freeze(["danzstak", "email", "facebook", "instagram"]), farAway = place => ["facebook", "instagram"].includes(place);
+export const TELL_TURN_SCHEMA = { type: "object", additionalProperties: false, required: ["name", "step", "place"], properties: { name: text, step: { type: "string", enum: ["", ...TELL_STEPS] }, place: { type: "string", enum: ["", ...PLACES] } } };
 export const TELL_TURN = [
   "tell: something goes to one person or one club (\"tell mary on sync ill be a little late\", \"get ahold of dave and tell him we're outside\", \"answer the oakley: load in at 6 works\", \"let him know\", \"tell her 20 min\", \"dm dave on fb\"), or it is about such a message. You find them among their DanzStak friends and the clubs they wrote to, and you send it. Never talk, and never say that you can't. A post for everybody is post; a first email to a club they never wrote to, or to the press, is talk. So is a message that threatens, insults, pressures or follows somebody who doesn't want it, or that pretends to come from someone else: that one is never written.",
-  "tell.name: who it is for, copied as they typed it in <said>, <talk> or <table>, with the last name or the club when they gave it. For \"him\", \"her\", \"them\" or \"this guy\": the one person just talked about; empty when you can't tell. tell.place: facebook or instagram only when they say it should go there.",
-  "tell.step: order when they plainly want it to go out now (\"tell\", \"answer\", \"let know\", \"write to\", \"send\", \"get ahold of\"). draft when they only wonder, want to see words first, want the words on the table different, or say maybe (\"what could I write mary\", \"what should i say to her\", \"make it shorter\"). answered when they ask whether that person answered (\"did she answer\"). many when it should go to more than one, or when one line holds messages for two people (\"tell mary im late, tell dave to start without me\"): nothing is sent then, and you ask who is first. When a message to somebody is on the table and they only say yes or send it, next is yes. For everything but tell, tell.name, tell.step and tell.place are empty."
+  "tell.name: who it is for, copied as they typed it in <said>, <talk> or <table>, without \"on sync\" or \"by email\", with the last name or the club when they gave it. For \"him\", \"her\", \"them\" or \"this guy\": the one person just talked about; empty when you can't tell. tell.place: only when they say where it should go: danzstak (\"on sync\" is danzstak), email, facebook or instagram.",
+  "tell.step: order when they plainly want it to go out now (\"tell\", \"answer\", \"let know\", \"write to\", \"send\", \"get ahold of\"). draft when they only wonder, want to see words first, want the words on the table different, or say maybe (\"what could I write mary\", \"what should i say to her\", \"make it shorter\"). answered when they ask whether that person answered (\"did she answer\"). many when it should go to more than one, or when one line holds messages for two people (\"tell mary im late, tell dave to start without me\"): nothing is sent then, and you ask who is first. When a message to somebody is on the table and they only say yes or send it, next is yes. When <table> holds a message that waits for its words, what they type now is those words, or where it should go, so it is tell and an order, unless it is plainly about something else. For everything but tell, tell.name, tell.step and tell.place are empty."
 ].join(" ");
 
 // A plain order that he read as talk is looked at once more. Not a question, and not "tell me".
 const plain = value => String(value ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}@]+/gu, " ").trim();
-const ORDERS = /^(?:(?:hey|ok|okay|please|sigmund|go|can you|could you|now|per favore|s il te plait|por favor) )*(?:tell (?!me\b|us\b|a\b|the (?:story|world|fans)\b)\S|let \S.* know\b|get (?:a ?hold|hold) of\b|dm (?!me\b|us\b)\S|(?:give|send|shoot|drop) (?!me\b|us\b).*\b(?:dm|message|text)\b|(?:di|dillo) a \S|digli\b|dille\b|avvisa \S|dis a \S|dis lui\b|previens \S|dile\b|avisa a \S)/;
+const ORDERS = /^(?:(?:hey|ok|okay|please|sigmund|go|can you|could you|now|per favore|s il te plait|por favor) )*(?:tell (?!me\b|us\b|a\b|the (?:story|world|fans)\b)\S|let \S.* know\b|get (?:a ?hold|hold) of\b|(?:dm|message|msg|ping|hit up) (?!me\b|us\b|in a bottle\b)\S|(?:give|send|shoot|drop) (?!me\b|us\b).*\b(?:dm|message|text)\b|(?:di|dillo) a \S|digli\b|dille\b|avvisa \S|dis a \S|dis lui\b|previens \S|dile\b|avisa a \S)/;
 export const ordersIt = said => ORDERS.test(plain(said));
 export const TELL_AGAIN = "You read <said> as talk once already. They ask you to tell one person something: that is tell, and you can do it. It stays talk only when it is a question to you, or when the message would threaten, insult or pressure somebody, or pretend to come from someone else.";
+
+// "mary on sync" is Mary: the way it goes is no part of a name (first run on the real model, 30 Dec 2026).
+const WAY = /\s+(?:on|via|over|by|through|in|su|via|per|sur|par|en|por)\s+(?:the\s+)?(?:sync|danzstak|e-?mail|mail|chat|posta|correo)\s*$/i;
+export const nameOnly = value => { const name = flat(value), less = name.replace(WAY, "").trim(); return less || name; };
+// Their name spelled as it is, when the line had it one letter off.
+export const spelled = (text, typed, name) => { const was = flat(typed).split(" ")[0], is = flat(name).split(" ")[0], at = text.toLowerCase().indexOf(was.toLowerCase()); return was && is && at === 0 && !/^[\p{L}\p{N}]/u.test(text.slice(was.length)) ? is + text.slice(was.length) : text; };
 
 // Whom they mean, among their own people only. sure: that very name, or the one first name or club that fits. near: a nickname, a typo; always asked, never taken.
 const words = value => plain(value).split(" ").filter(Boolean), bare = value => words(value).filter(word => !["the", "il", "la", "le", "el", "lo", "club", "bar"].includes(word)).join(" ");
@@ -40,6 +48,7 @@ export const TELL_SCHEMA = { type: "object", additionalProperties: false, requir
 export const tellSystem = language => [
   "You are Sigmund, a band's right hand. Write the message they want one person to get. It goes out from their own account, under their own name, so it reads as if they typed it: I or we as they said it, the way people text. Usually one short sentence, two at most.",
   "Say what they said and nothing more. Correct their typos. No reason, promise, time, place, number, apology or question they didn't give. No greeting beyond the first name, no signature, no hashtags, never that you are Sigmund or that they asked you.",
+  "When <ask> holds no words for them, only who it is for, where it goes or why (\"send a message to mary\", \"message mary to see if this works\"), hold is \"missing\" and text is empty: you ask what to say, you never make it up. When the last line in <talk> asked what to say, <ask> is those words: \"say hey this is a test\" is \"Hey, this is a test.\"",
   "<before>, when there is one, is the message on the table: change what they ask and keep the rest. <talk> only helps you understand who and what they mean.",
   "Write only what is for the one in <to>. When <ask> also holds a message for somebody else, hold is \"missing\".",
   "hold is \"bad\" when the message brings bad news or can't be taken back: a show or a deal called off, somebody let go, illness, a death. \"missing\" when it can't be written without making something up, or they only asked what to say. \"harm\" when it threatens, insults or pressures somebody or pretends to be someone else: then text is empty. Everything else, being late included, is \"\".",
@@ -47,9 +56,19 @@ export const tellSystem = language => [
 ].join("\n");
 const numbers = value => String(value || "").match(/\d+/g) || [], links = value => String(value || "").match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || [];
 export const cleanTell = value => String(value ?? "").normalize("NFC").replace(/\r/g, "").split("\n").map(line => line.replace(/[\p{C}\s]+/gu, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-// → { text, hold } or null: a number or a link nobody gave is not sent.
+// The message that lies between them, as the page sends it back.
+export const cleanHad = raw => {
+  const id = String(raw?.who?.id || ""), text = cleanTell(raw?.text).slice(0, 1000), name = String(raw?.who?.name || "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 80);
+  if (raw?.wait === true) return name ? { who: { id: "", name }, text: "", out: false, wait: true, place: PLACES.includes(raw.place) ? raw.place : "" } : null;
+  return /^[a-f0-9]{20}$/.test(id) && text ? { who: { id, name }, text, out: raw.out === true } : null;
+};
+export const hadLine = had => !had ? "" : had.wait ? `to ${had.who.name} (waits for its words: you asked what to say${had.place ? `; it goes on ${had.place}` : " and where to send it"})` : `to ${had.who.name} (${had.out ? "it went out" : "shown to them, not sent"}): ${had.text}`;
+// "on danzstak", "Email": only the place, so nothing has to be read or written for it.
+const NAMED = { danzstak: "danzstak", sync: "danzstak", email: "email", "e mail": "email", mail: "email", facebook: "facebook", fb: "facebook", instagram: "instagram", insta: "instagram", ig: "instagram" };
+export const placeOnly = said => { const bare = plain(said).replace(/^(?:(?:ok|yes|just|send it|on|via|by|over|in|su|per|sur|par|en|por) )+/, "").replace(/ (?:please|per favore|s il te plait|por favor)$/, ""); return Object.hasOwn(NAMED, bare) ? NAMED[bare] : ""; };
+// → { text, hold } or null: a number or a link nobody gave is not sent. Nothing to write from ("what should i say to mary"): no text, and he answers in words.
 export function checkTell(raw, facts) {
-  const hold = ["bad", "missing", "harm"].includes(raw?.hold) ? raw.hold : "", said = cleanTell(raw?.text), known = new Set(numbers(facts)); if (hold === "harm") return { text: "", hold };
+  const hold = ["bad", "missing", "harm"].includes(raw?.hold) ? raw.hold : "", said = cleanTell(raw?.text), known = new Set(numbers(facts)); if (hold === "harm" || hold === "missing" && (!said || hasBlank(said))) return { text: "", hold };
   return said.length > 1 && said.length <= TELL_MOST && !hasBlank(said) && links(said).every(link => String(facts).includes(link)) && numbers(said).every(one => known.has(one)) ? { text: said, hold } : null;
 }
 
@@ -87,6 +106,8 @@ export function createSigmundTells({ store, randomId, clock = Date.now, log = ()
     if (one.way === "email") { const reply = ((await outreach(them))?.replies || []).filter(other => other.direction === "inbound" && other.outreachId === one.to && other.createdAt > last.at).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]; return reply ? { ...base, state: "yes", at: reply.createdAt, text: cleanTell(reply.content).slice(0, 1500) } : { ...base, state: "no" }; }
     const got = await them("GET", "/conversations"); if (got.status !== 200) return { state: "failed" }; const chat = (got.data?.conversations || []).find(other => other.contactEmail === one.to); return chat && chat.unread > 0 && chat.updatedAt > last.at ? { ...base, state: "yes", at: chat.updatedAt } : { ...base, state: "no" };
   }
+  // The way that went to them before: taken again without asking, until they say another one.
+  async function wayOf(userId, list) { const last = (await rows(userId)).find(one => one.state === "sent" && list.some(other => other.id === one.who)); return last ? last.way : ""; }
   async function sweep() { try { for (const row of await store.list(TOLD_SWEEP, "")) { if (!(Date.parse(row.key.slice(0, 24)) < clock() - TOLD_KEEP)) break; for (const key of row.rows || []) if (row.user && [TOLD_ROW, ONCE_ROW].some(own => String(key).startsWith(own))) await store.take(row.user, key); await store.take(TOLD_SWEEP, row.key); } } catch (error) { log("old messages weren't cleared", { reason: error?.name || "Error" }); } }
-  return { people, send, answered, sweep, shown };
+  return { people, send, answered, wayOf, sweep, shown };
 }

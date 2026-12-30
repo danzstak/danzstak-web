@@ -271,7 +271,7 @@
       if (!armed) { armed = true; all.textContent = words.forgetAgain; return; }
       all.disabled = true;
       const { status: code } = await call("/sigmund/forget", { method: "POST", body: JSON.stringify({ all: true }) });
-      if (code === 200) { history.length = 0; state.notes = []; state.saved = []; renderStart(); setStatus(words.forgotten); }
+      if (code === 200) { history.length = 0; told = null; state.notes = []; state.saved = []; renderStart(); setStatus(words.forgotten); }
       else { all.disabled = false; armed = false; all.textContent = words.forgetAll; setStatus(code === 0 ? words.offline : words.down); }
     });
     const back = el("button", "sigmund-back", words.backToChat); back.type = "button";
@@ -518,12 +518,27 @@
       busy = true; clear.disabled = true;
       const { status: code } = state?.memory ? await call("/sigmund/forget", { method: "POST", body: JSON.stringify({ chat: true }) }) : { status: 200 };
       busy = false;
-      if (code === 200) { history.length = 0; renderStart(); if (!input.disabled) { setStatus(words.cleared); input.focus(); } }
+      if (code === 200) { history.length = 0; told = null; renderStart(); if (!input.disabled) { setStatus(words.cleared); input.focus(); } }
       else { clear.disabled = false; setStatus(code === 0 ? words.offline : words.down); }
     });
     const save = el("button", "sigmund-drive-button sigmund-save", words.saveFirst); save.type = "button";
     save.addEventListener("click", async () => { save.disabled = true; await saveChat(); if (state?.saved?.length) item.scrollIntoView({ block: "nearest" }); else save.disabled = false; });
     row.append(clear); if (state?.memory && history.length) row.append(save);
+    item.append(row); list.scrollTop = list.scrollHeight;
+  }
+
+  // A message to one person (sigmund-tell-chat.mjs on the server): who it went to, and what waits for a tap. Send it, or the one they mean, goes out as it stands there.
+  let told = null; const newOrder = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  function tellButtons(item, tell) {
+    told = tell.last || null; const go = Array.isArray(tell.go) ? tell.go : [], places = Array.isArray(tell.places) ? tell.places : []; if (!go.length && !places.length && !tell.open) return;
+    const row = el("div", "sigmund-drive-pick"), order = newOrder(), all = [];
+    for (const { id, name, label, text } of go) {
+      const one = el("button", "sigmund-drive-button sigmund-tell-go", label); one.type = "button"; all.push(one);
+      one.addEventListener("click", async () => { if (busy) return; for (const other of all) other.disabled = true; bubble("member", label); await send(label, { sendTo: { id, text, said: `${label}${label.includes(name) ? "" : ` (${name})`}` }, order }); });
+      row.append(one);
+    }
+    for (const place of places) { const one = el("button", "sigmund-drive-button sigmund-tell-go", place); one.type = "button"; all.push(one); one.addEventListener("click", async () => { if (busy) return; for (const other of all) other.disabled = true; bubble("member", place); await send(place); }); row.append(one); }
+    if (tell.open) { const link = el("a", "sigmund-drive-button", tell.open); link.href = "/messages.html"; row.append(link); }
     item.append(row); list.scrollTop = list.scrollHeight;
   }
 
@@ -587,7 +602,7 @@
       keys = sent.keys; picked = []; renderChips();
       thinking.querySelector(".sigmund-text").textContent = words.thinking;
     }
-    const { status: code, data } = await call("/sigmund/chat", { method: "POST", timeout: attached.length ? 90000 : 45000, body: JSON.stringify({ ...(keys.length ? { files: keys } : {}), ...extra, question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
+    const { status: code, data } = await call("/sigmund/chat", { method: "POST", timeout: attached.length ? 90000 : 45000, body: JSON.stringify({ ...(keys.length ? { files: keys } : {}), order: newOrder(), ...(told ? { told } : {}), ...extra, question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
     thinking.remove();
     busy = false; sendButton.disabled = false;
     if (code === 200 && data.answer) {
@@ -595,9 +610,9 @@
       const said = bubble("sigmund", data.answer, data.sources, data.cards, data.confidence); fixButton(said, data.epk);
       if (toPaste) { const copy = el("button", "sigmund-drive-button", words.copy); copy.type = "button"; copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(data.answer); copy.textContent = words.copied; } catch { copy.textContent = words.copy; } }); said.append(copy); }
       if (/Chrome Web Store/i.test(data.answer) && chromeHere()) storeButton(said);
-      if (data.first) firstButton(said, data.first);
+      if (data.tell) tellButtons(said, data.tell); else if (told?.wait) told = null; if (data.first) firstButton(said, data.first);
       if (helperHere() && /^https:\/\//.test(data.form || "")) offerHelper({ job: "form", to: data.form, found: true }); // the form he found himself
-      else if (helperHere() && !data.mark && !data.first && jobFor(question)) offerHelper({ job: "do", to: "", ask: jobFor(question) });
+      else if (helperHere() && !data.mark && !data.first && !data.tell && jobFor(question)) offerHelper({ job: "do", to: "", ask: jobFor(question) });
       if (data.mark) offerNameSearch(String(data.mark));
       if (state) { state.asksLeftToday = data.asksLeftToday; if (Array.isArray(data.notes)) state.notes = data.notes; if (state.files && keys.length) state.files.leftToday = Math.max(0, (state.files.leftToday || 0) - keys.length); }
       setStatus(Number.isFinite(data.asksLeftToday) ? leftWords(data.asksLeftToday) : "");
