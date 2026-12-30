@@ -13,3 +13,11 @@
 .roy-file{min-height:44px;max-width:100%}.roy-file span{overflow-wrap:anywhere}.roy-file.is-busy{opacity:.6;pointer-events:none}
 .roy-work,.roy-pick{display:flex;align-items:flex-start;gap:8px}.roy-work input[type=checkbox],.roy-pick input[type=checkbox]{flex:none;width:24px;height:24px;margin:10px}.roy-work .num-field{margin:0}.roy-pick{cursor:pointer;min-height:44px}
 .roy-move{display:grid;gap:8px}.roy-move--on{position:sticky;bottom:0;z-index:5;padding:8px 0 12px;background:var(--ds-surface,#fff);box-shadow:0 -1px 0 var(--ds-hairline,#d0d5dd)}.roy-move__to{display:flex;flex-wrap:wrap;gap:8px}.roy-move__to .ds-btn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Spec 98 step 1: Services */
+.roy-state--fits,.roy-state--joined{color:var(--ds-btn-go,#15803d)}.roy-state--notnow,.roy-state--all{color:var(--ds-muted)}
+.roy-sigmund{margin:0;padding:12px 14px;border-left:4px solid var(--ds-focus,currentColor);font-size:15px;line-height:21px}
+.roy-fact{display:grid;gap:2px;font-size:15px;line-height:21px}.roy-fact strong{font-size:14px}
+.roy-where{margin:0;font-size:14px;color:var(--ds-muted)}.roy-join{justify-self:start;text-decoration:none}
+.roy-service .num-row__copy{min-width:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-look=zine]):not([data-look=studio]) :is(.roy-state--fits,.roy-state--joined){color:#4ade80}}
+:root[data-theme=dark]:not([data-look=zine]):not([data-look=studio]) :is(.roy-state--fits,.roy-state--joined),:root[data-look=afterhours] :is(.roy-state--fits,.roy-state--joined){color:#4ade80}
