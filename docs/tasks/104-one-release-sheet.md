@@ -14,7 +14,7 @@ The first question, because it decides the rest. Only what fits is asked after i
 
 - **Online**: the distributor and the societies below.
 - **Vinyl**: side and order of each track, lengths, catalog number, label text, sleeve, how many, which plant, are the masters ready, when does the plant deliver. He holds that day against the release day and says early when it doesn't fit. No distributor form, and he never talks a vinyl act into going online. The societies still matter for vinyl and shows: BMI or ASCAP, and who wrote what.
-- **Both**: each track says where it may go.
+- **Both**: asked for each track, not for the record. A digital single that leads up to a vinyl record is a normal case (the owner's own: two online singles now, the vinyl in February). The singles are free for posts and films and may name the vinyl that is coming.
 
 **A band's own rule, kept for good.** Eroticon: vinyl tracks never go to streaming. For a track kept to vinyl there is no streaming link, no "out on all platforms", no distributor form and no clip, unless the band asks for that very track. Posts say vinyl and where to get it. It is a fact of that band, not a rule for others.
 
