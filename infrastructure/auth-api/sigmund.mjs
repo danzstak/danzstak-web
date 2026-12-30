@@ -40,7 +40,8 @@ import { PUBLICIST_RULE, asksAboutPress, lessons, publicistKnowledge } from "./s
 import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { STORE_SLOT, createStoreOffer } from "./sigmund-store.mjs";
 import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmund-first-job.mjs";
-import { TELL_AGAIN, TELL_SCHEMA, checkTell, ordersIt, tellSystem } from "./sigmund-tell.mjs";
+import { TELL_AGAIN, TELL_SCHEMA, checkTell, cleanHad, ordersIt, tellSystem } from "./sigmund-tell.mjs";
+import { HEAR_SCHEMA, HEAR_SYSTEM, SENDS, SENDS_STOPPED, mayTell, tellWords } from "./sigmund-tell-chat.mjs";
 import { extensionRule, PHONE_HELPER, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
@@ -655,7 +656,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -871,6 +872,31 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     try { const made = await writeTell({ want, name: cleanNow(ask.name).slice(0, 80), now: cleanNow(ask.now).slice(0, 1000), ...talkOf(ask.talk), language, ai, charge: addCost }); if (made) return reply(event, 200, { ...made, asksLeftToday: await asksLeft(userId) }); throw new Error("no message"); }
     catch (error) { log("sigmund message not written", { reason: clean(error?.name || "error", 60) }); await addAsk(userId, -1).catch(() => {}); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+
+  // A message to one person, typed in Ask Sigmund (sigmund-tell-chat.mjs). Read first, by a small question of its own; null: it is about something else, and he answers as always.
+  async function hearTell({ said, talk, had = null, ai, charge }) {
+    const table = had ? `to ${had.who.name} (${had.out ? "it went out" : "shown to them, not sent"}): ${had.text}` : "", { talk: before } = talkOf(talk), user = `<table>\n${fence(table) || "(nothing)"}\n</table>\n<talk>\n${fence(before) || "(nothing yet)"}\n</talk>\n<said>\n${fence(said)}\n</said>`, began = clock();
+    const look = async more => { const got = await inTime(ai.complete({ purpose: "write", system: more ? `${HEAR_SYSTEM}\n${more}` : HEAR_SYSTEM, user, schema: HEAR_SCHEMA, maxTokens: 300 }), 6000); await charge(costCents(got)).catch(() => {}); return got.json?.next === "tell" ? checkTurn({ next: "tell", tell: got.json.tell }, { said, table, talked: before, now: clock(), zone: "UTC" })?.tell || null : null; };
+    return await look("") || (ordersIt(said) && clock() - began < 4000 ? look(TELL_AGAIN) : null);
+  }
+  async function sendIt(event, userId, body, language, say, ai, question, history) {
+    const talk = history.map(turn => ({ me: turn.role !== "sigmund", text: turn.text })), had = cleanHad(body.told); let turn = null;
+    try { turn = await hearTell({ said: question, talk, had, ai, charge: addCost }); } catch (error) { log("sigmund didn't hear a message", { reason: clean(error?.name || "error", 60) }); } if (!turn) return null;
+    let got; try { got = await sends.tell(userId, event, turn, { said: question, had, talk, zone: memberTimeZone(body.timeZone), order: String(body.order || "").slice(0, 60), language }); } catch (error) { log("sigmund message stopped", { reason: clean(error?.name || "error", 60) }); got = { status: 200, data: { state: "unsure" } }; }
+    if (!got) return null; if (got.status !== 200) return reply(event, got.status, { error: got.data?.error || say.failed || say.off, ...(got.status === 429 ? { asksLeftToday: 0 } : {}) });
+    return told(event, userId, question, got.data, body, language, say);
+  }
+  // One tap under a message he showed: Send it, or the one they mean. Nothing is read or written again.
+  async function sendTo(event, userId, body, language, say) {
+    if (!sends || await sends.open(userId, event).catch(() => "") !== "open") return reply(event, 403, { error: say.failed || say.off }); const one = body.sendTo;
+    const data = await sends.send(userId, event, { id: String(one.id || ""), text: hideSecrets(String(one.text || "")), order: String(body.order || "").slice(0, 60), zone: memberTimeZone(body.timeZone) }).catch(() => ({ state: "unsure" }));
+    return told(event, userId, cleanNow(one.said).slice(0, 100), data, body, language, say);
+  }
+  async function told(event, userId, question, data, body, language, say) {
+    const made = tellWords(data, { language: helpLanguage(language), zone: memberTimeZone(body.timeZone), failed: say.failed || say.off }), last = data.sent ? { who: { id: data.sent.id, name: data.sent.name }, text: data.sent.text, out: true } : data.draft ? { ...data.draft, out: false } : null;
+    if (memory && question) await memory.save(userId, question, { answer: made.answer }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
+    return reply(event, 200, { ...made, tell: { ...made.tell, last }, sources: [], asksLeftToday: await asksLeft(userId) });
   }
 
   // The story of a video, for the band and for his teacher's test alike.
@@ -1093,6 +1119,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (body.message && typeof body.message === "object") return socialMessage(event, userId, body, language, say, ai);
     if (typeof body.roast === "string") return roast(event, userId, body, language, say);
     if (typeof body.fix === "string") return fix(event, userId, body, language, say, ai);
+    if (body.sendTo && typeof body.sendTo === "object") return sendTo(event, userId, body, language, say);
     const question = cleanQuestion(body.question);
     if (!question) return reply(event, 400, { error: say.ask });
     // With memory, the talk so far is the member's own stored chat (on any device), not what the page sends.
@@ -1103,7 +1130,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const live = small ? await banter({ question, history, timeZone: body.timeZone }) : null, worried = event.fromDesk === true && body.worried === true, danger = live?.kind === "danger"; // then it is no small talk: he answers in full
     if (small && !danger && !worried) {
       const answer = live?.say || small.answer;
-      if (memory) await memory.save(userId, question, answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
+      if (memory) await memory.save(userId, question, { answer }).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
       return reply(event, 200, { answer, sources: [], smallTalk: true, asksLeftToday: await asksLeft(userId) });
     }
     const notes = memory ? await memory.notes(userId).catch(() => []) : [];
@@ -1117,6 +1144,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error });
       files = loaded.files;
     }
+    const sending = !event.fromDesk && sends ? await sends.open(userId, event).catch(() => "") : "";
+    if (sending === "open" && !files.length && !danger && mayTell(question, history, body.told)) { const done = await sendIt(event, userId, body, language, say, ai, question, history); if (done) return done; }
     if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (files.length) {
       const room = await docs.take(userId, files.length, language);
@@ -1124,7 +1153,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
     // From the Sigmund Server chat: what lies between them, his own posts, and the picture they sent, which he looks at.
     const table = event.fromDesk ? body.table : null, [did, act, look] = table ? await Promise.all([ownPosts ? ownPosts(userId).catch(() => null) : null, theAct(userId).catch(() => null), pictureOf && table.file ? pictureOf(userId, String(table.file), language).catch(() => null) : null]) : [], desk = { table, did, act, look };
-    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger: danger || worried, ...desk });
+    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files, danger: danger || worried, sending, ...desk });
     if (out.status !== 200) {
       await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
       if (files.length) await docs.giveBack(userId, files.length);
@@ -1146,7 +1175,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
-  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null, danger = false, table = null, did = null, act = null, look = null }) {
+  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId), charge = addCost, brain = null, danger = false, table = null, did = null, act = null, look = null, sending = "" }) {
     // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
     const small = files.length || danger || look ? null : smallTalk(question, { talking: history.length > 0 }), greeted = small ? await banter({ question, history, timeZone, brain, charge }) : null;
     if (greeted?.kind === "danger") danger = true;
@@ -1284,10 +1313,10 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       ].filter(Boolean).join("\n\n");
       // Files (SIGMUND-DOCS): read before the question, with his rules for documents; the answer also says whether one
       // was a deal, so a deal's answer always ends with the line that it isn't legal advice.
-      const extension = table ? PHONE_HELPER : extensionRule(Boolean(userId && docs && await docs.onFor(userId).catch(() => false)), history.some(turn => turn.role === "sigmund" && /Chrome Web Store/i.test(turn.text || "")));
+      const extension = table ? PHONE_HELPER : extensionRule(Boolean(userId && docs && await docs.onFor(userId).catch(() => false)), history.some(turn => turn.role === "sigmund" && /Chrome Web Store/i.test(turn.text || ""))), able = sending === "open" ? `\n\n${SENDS}` : sending === "stopped" ? `\n\n${SENDS_STOPPED}` : "";
       const result = await ai.complete(files.length
-        ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
-        : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${courses && `\n\n${courses}`}`, user: look ? [...docBlocks([look]), { type: "text", text: user }] : user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
+        ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${able}${courses && `\n\n${courses}`}`, user: [...docBlocks(files), { type: "text", text: user }], schema: askAbout.length ? withAsked(DOC_ANSWER_SCHEMA) : DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
+        : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${table ? phoneRules() : RULES}\n\n${dataKnowledge()}\n\n${ownerKnowledge()}\n\n${extension}${able}${courses && `\n\n${courses}`}`, user: look ? [...docBlocks([look]), { type: "text", text: user }] : user, schema: askAbout.length ? withAsked(ANSWER_SCHEMA) : ANSWER_SCHEMA, maxTokens: writing ? WRITING_MAX_TOKENS : ANSWER_MAX_TOKENS });
       spent += costCents(result);
       const out = cleanAnswer(result.json, sources.length, sources, act?.facts || "");
       // The second look (sigmund-writing.mjs): facts nobody gave come out before the member sees the text. A file's facts
@@ -1411,6 +1440,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // The words of a post for his talk test: the same writer, with nobody's account.
   handler.post = async ({ want, talk: lines, kit, told = "", about = [], was = "", zone, had = [], imagine = false, brain = null, note }, charge) => { const { talk, said } = talkOf(lines), moment = clock(), words = `<when>\n${calendar(moment, zone)}\n</when>\n<page-now>\n(nothing yet)\n</page-now>\n<epk>\n${fence(kit)}\n</epk>${told ? `\n<told>\n${fence(told)}\n</told>` : ""}${talk ? `\n<talk>\n${fence(talk)}\n</talk>` : ""}\n<ask>\n${fence(want)}\n</ask>`; return writePosts({ words, facts: `${kit}\n${told}\n${said}\n${want}`, names: about, was, moment, zone, system: postsSystem("en", false, 0, false, true, { talk: Boolean(talk), told: Boolean(told), imagine }), ai: brain || await resolve(llm), charge, imagine, had, said: `${said}\n${want}`, kit, typed: typedIn(want), note }); };
   handler.story = async ({ want, talk: lines, seconds = 30, kit, told = "", lately = [], imagine = false, brain = null, note }, charge) => writeStory({ ask: { talk: lines }, want, seconds, kit, told, ...talkOf(lines), lately, language: "en", imagine, ai: brain || await resolve(llm), charge, note });
+  handler.hear = async (one, charge) => hearTell({ ...one, ai: await resolve(llm), charge });
   handler.tell = async ({ want, name, now, talk: lines }, charge) => writeTell({ want, name, now, ...talkOf(lines), language: "en", ai: await resolve(llm), charge });
   handler.turn = async (ask, charge) => { const said = hideSecrets(String(ask.said || "").trim()); return soundsInDanger(said) ? { ...CARE } : readTurn(ask, said, "en", await resolve(llm), charge); }; // his turn test only
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);

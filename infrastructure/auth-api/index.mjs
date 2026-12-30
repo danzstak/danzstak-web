@@ -611,6 +611,11 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   ownDesk: sigmundDesk,
   loadPrompt: sigmundPrompt,
   openCalls: stageOpenCalls, gigs: postedGigs,
+  // A message to one person from Ask Sigmund: the same doors as the Sigmund Server page, with this call's own sign-in. Stopped there is stopped here.
+  sends: {
+    open: async (userId, event) => { if (!isHouseAccount(userId) || !(event.cookies?.length || event.headers?.cookie || event.headers?.authorization || event.headers?.Authorization)) return ""; const [stopped, level] = await Promise.all([sigmundMachine.stopped(userId), lockdown.lockdownLevel()]); return level >= 2 ? "" : stopped ? "stopped" : "open"; },
+    tell: (userId, event, turn, given) => sigmundBench.tell(userId, asMember(event), turn, given), send: (userId, event, one) => sigmundTells.send(userId, asMember(event), one)
+  },
   onPlan: async userId => isHouseAccount(userId), serverOpen: userId => isHouseAccount(userId), roomy: userId => isHouseAccount(userId),
   imagines: async () => (await machineStore.list("sigmund-global", IMAGINES_KEY)).some(row => row.key === IMAGINES_KEY && row.on === true), // his course on imagination: a row, on after the owner has seen it
   lockdownLevel: () => lockdown.lockdownLevel(),

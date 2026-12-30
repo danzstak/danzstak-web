@@ -17,7 +17,7 @@ export const TELL_TURN = [
 
 // A plain order that he read as talk is looked at once more. Not a question, and not "tell me".
 const plain = value => String(value ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}@]+/gu, " ").trim();
-const ORDERS = /^(?:(?:hey|ok|okay|please|sigmund|go|can you|could you|now|per favore|s il te plait|por favor) )*(?:tell (?!me\b|us\b|a\b|the (?:story|world|fans)\b)\S|let \S.* know\b|get (?:a ?hold|hold) of\b|dm (?!me\b|us\b)\S|(?:give|send|shoot|drop) (?!me\b|us\b).*\b(?:dm|message|text)\b|(?:di|dillo) a \S|digli\b|dille\b|avvisa \S|dis a \S|dis lui\b|previens \S|dile\b|avisa a \S)/;
+const ORDERS = /^(?:(?:hey|ok|okay|please|sigmund|go|can you|could you|now|per favore|s il te plait|por favor) )*(?:tell (?!me\b|us\b|a\b|the (?:story|world|fans)\b)\S|let \S.* know\b|get (?:a ?hold|hold) of\b|(?:dm|message|msg|ping|hit up) (?!me\b|us\b|in a bottle\b)\S|(?:give|send|shoot|drop) (?!me\b|us\b).*\b(?:dm|message|text)\b|(?:di|dillo) a \S|digli\b|dille\b|avvisa \S|dis a \S|dis lui\b|previens \S|dile\b|avisa a \S)/;
 export const ordersIt = said => ORDERS.test(plain(said));
 export const TELL_AGAIN = "You read <said> as talk once already. They ask you to tell one person something: that is tell, and you can do it. It stays talk only when it is a question to you, or when the message would threaten, insult or pressure somebody, or pretend to come from someone else.";
 
@@ -46,6 +46,7 @@ export const TELL_SCHEMA = { type: "object", additionalProperties: false, requir
 export const tellSystem = language => [
   "You are Sigmund, a band's right hand. Write the message they want one person to get. It goes out from their own account, under their own name, so it reads as if they typed it: I or we as they said it, the way people text. Usually one short sentence, two at most.",
   "Say what they said and nothing more. Correct their typos. No reason, promise, time, place, number, apology or question they didn't give. No greeting beyond the first name, no signature, no hashtags, never that you are Sigmund or that they asked you.",
+  "When they give no words and only want to see whether it works or arrives (\"send a message to mary to see if this works\"), the message is a short, friendly line that this is a test. When they give no words and no purpose at all, hold is \"missing\" and text is empty.",
   "<before>, when there is one, is the message on the table: change what they ask and keep the rest. <talk> only helps you understand who and what they mean.",
   "Write only what is for the one in <to>. When <ask> also holds a message for somebody else, hold is \"missing\".",
   "hold is \"bad\" when the message brings bad news or can't be taken back: a show or a deal called off, somebody let go, illness, a death. \"missing\" when it can't be written without making something up, or they only asked what to say. \"harm\" when it threatens, insults or pressures somebody or pretends to be someone else: then text is empty. Everything else, being late included, is \"\".",
@@ -53,6 +54,8 @@ export const tellSystem = language => [
 ].join("\n");
 const numbers = value => String(value || "").match(/\d+/g) || [], links = value => String(value || "").match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || [];
 export const cleanTell = value => String(value ?? "").normalize("NFC").replace(/\r/g, "").split("\n").map(line => line.replace(/[\p{C}\s]+/gu, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+// The message that lies between them, as the page sends it back.
+export const cleanHad = raw => { const id = String(raw?.who?.id || ""), text = cleanTell(raw?.text).slice(0, 1000); return /^[a-f0-9]{20}$/.test(id) && text ? { who: { id, name: String(raw.who.name || "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 80) }, text, out: raw.out === true } : null; };
 // → { text, hold } or null: a number or a link nobody gave is not sent. Nothing to write from ("what should i say to mary"): no text, and he answers in words.
 export function checkTell(raw, facts) {
   const hold = ["bad", "missing", "harm"].includes(raw?.hold) ? raw.hold : "", said = cleanTell(raw?.text), known = new Set(numbers(facts)); if (hold === "harm" || hold === "missing" && (!said || hasBlank(said))) return { text: "", hold };
