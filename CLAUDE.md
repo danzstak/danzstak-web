@@ -1236,6 +1236,7 @@ Overlaps: A2 = T2a/T2b, A10 is part of 5a2, B10 includes T2g, C4 = T2h/T2i, D1 =
 Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, translate), Twilio upgrade, Stripe test keys, live testing on two real phones.
 
 ### Builder log (newest first)
+- 2026-12-31 (extension 2.9.0, full copy only): Sigmund fills TuneCore's form from the release sheet (owner: "no switch it on for tunecore", "claude was able to do it so sigmund should be able to do it"). His own acts first; not in the store's copy. Nothing on that site goes to the AI. `test-sigmund-release-fill.cjs`. Needs auth-api and site.
 - 2026-12-30: Sigmund finds a track or an album at Bandcamp, SoundCloud, Discogs and Spotify, then Apple Music, Deezer, Tidal, Beatport and YouTube Music; an artist by a web search (owner). `sigmund-tracks.mjs`, `test-sigmund-tracks.cjs`. Needs an auth-api update.
 
 - 30 Dec 2026: one sheet for a release (docs/tasks/104 step 1, and step 2 as copy). "Do a release for ..." in the phone chat: one question at a time, taps where a tap is enough, what stayed the same is kept for the next one, vinyl-only tracks never on a store form (`SIGMUND#RELEASE`, `sigmund-release.mjs`). Then each form's answers in its own order, one after the other to copy. He opens and fills nobody's site. New words need the owner's OK; needs an auth-api update.

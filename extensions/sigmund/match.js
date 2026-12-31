@@ -28,6 +28,18 @@
     const fact = ROYALTY[song ? "song" : "me"].find(([, words]) => only(label, words))?.[0] || "";
     return value[fact] ? { fact, values: [value[fact]] } : none;
   }
+  // A distributor's release form, from the release sheet. An answer that differs from song to song is the band's to place; so is a writer or performer with more than one name.
+  const MUSIC = [["Release Title", "(release|single|album|ep) (title|name)|title of (the |your )?(release|single|album)"], ["Version", "(release )?version( info| information| title)?"], ["Main Artist Name", "(main|primary) artists?( names?)?|artist names?"], ["Language", "(release |lyrics? |title )?language( of (the )?(lyrics|release|title))?"], ["Primary Genre", "(primary|main) genre|genre"], ["Label Name", "(record )?label( name)?"], ["Release Date", "(digital |sales? |planned )?release date"],
+    ["Previously Released", "previously released|(has|was) (this|the) (release|single|album|song|track) (been )?(previously )?released( before| previously)?|is this (release|single|album) previously released"], ["Track Title", "(track|song) (title|name)"], ["Songwriter", "songwriters?( names?)?"], ["Performers", "performers?( names?)?"], ["Producer / Engineer", "producers?( names?)?|producer engineer( names?)?"],
+    ["Cover song", "cover song|is (this|it|the song|the track|this song|this track) a cover( song| version)?"], ["Contains lyrics", "contains lyrics|(does|do) (this|the|your) (song|track) (contain|have) lyrics"], ["Explicit", "explicit( lyrics| content)?|(is|does) (this|the|your) (song|track) (explicit|contain explicit (lyrics|content))"], ["ISRC", "isrc( code| number)?"]];
+  function musical(rawLabel, options, rows, date = false, hint = "") {
+    const label = plain(String(rawLabel || "").replace(/\(?\b[mdy]{2,4}\s?[/-]\s?[mdy]{2}\s?[/-]\s?[mdy]{2,4}\b\)?/i, " ")), none = { fact: "", values: [], picks: [] }; if (!label || YOURS.test(label)) return none;
+    const fact = MUSIC.find(([, words]) => only(label, words))?.[0]; if (!fact) return none;
+    const values = [...new Set(rows.filter(row => row.label === fact).map(row => row.value))], value = values.length === 1 && !values[0].includes("\n") ? values[0] : ""; if (!value) return none;
+    if (options) { const hits = options.flatMap((option, at) => option && plain(option) === plain(value) ? [at] : []); return hits.length === 1 ? { fact, values: [], picks: hits } : none; }
+    if (fact === "Release Date" && !date) { const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value), shape = /\b(mm ?\/ ?dd ?\/ ?yyyy|dd ?\/ ?mm ?\/ ?yyyy|yyyy-mm-dd)\b/i.exec(`${hint} ${rawLabel}`)?.[1].toLowerCase().replace(/ /g, ""); return day && shape ? { fact, values: [shape.startsWith("mm") ? `${day[2]}/${day[3]}/${day[1]}` : shape.startsWith("dd") ? `${day[3]}/${day[2]}/${day[1]}` : value], picks: [] } : none; }
+    return { fact, values: [value], picks: [] };
+  }
   // { fact, values }: the values from longest to shortest; the first that fits the box is used whole.
   function answer(rawLabel, type, act, release, mode) {
     // "Group Name* as it should appear on the schedule": the question ends at its star, the rest is help.
@@ -112,6 +124,6 @@
     return { words: read("words?|parole|mots|palabras"), characters: Math.min(read("characters?|chars?|caratteri|caracteres|signs"), maxLength > 0 ? maxLength : Infinity) };
   }
   const fits = (value, most) => value.length <= most.characters && value.split(/\s+/).filter(Boolean).length <= most.words;
-  const api = { answer, royal, choose, photo, stops, limit, fits, yours: label => YOURS.test(plain(label)), plain };
+  const api = { answer, royal, musical, choose, photo, stops, limit, fits, yours: label => YOURS.test(plain(label)), plain };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundMatch = api;
 })(typeof self === "undefined" ? this : self);

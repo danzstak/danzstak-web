@@ -60,6 +60,12 @@
         writers: (Array.isArray(song?.writers) ? song.writers : []).slice(0, 20).map(writer => ({ first: line(writer?.first, 100), last: line(writer?.last, 100), ipi: digits(writer?.ipi) })) })).filter(song => song.title) };
     return out.songs.length || Object.values(out.me).some(Boolean) ? out : null;
   }
+  // A release from its sheet (sigmund-release.mjs): each answer under the form's own label, and the part or song it belongs to.
+  function music(found) {
+    if (!found || typeof found !== "object") return null;
+    const rows = lines(found.rows, 200, item => { const label = line(item?.label, 80), value = block(item?.value, 300); return label && value ? { part: line(item.part, 200), label, value } : null; }), title = rows.find(row => row.label === "Release Title")?.value || "";
+    return title ? { id: line(found.form?.id, 20), title, rows } : null;
+  }
   // A social message from social.html, and the same words for one person: their name once, a line of their own after the first sentence.
   function message(found) { const text = typeof found?.text === "string" ? found.text.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim() : ""; return text && text.length <= 1000 ? { text } : null; }
   function personal(text, name, own) {
@@ -78,6 +84,6 @@
     const ask = { goal: pick(found?.goal, ["book", "listen", "tickets", "merch", "press", "move"]), want: text(found?.want, 1000), now: text(found?.now, 6000), language: pick(found?.language, ["en", "it", "fr", "es"]), pictures: (Array.isArray(found?.pictures) ? found.pictures : []).filter(shot => typeof shot === "string" && shot.length <= 2500000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(shot)).slice(0, 3) };
     return ask.goal || ask.want || ask.now || ask.pictures.length ? ask : null;
   }
-  const api = { pageask, makeover, message, personal, act, release, photos, gig, page, press, royalty };
+  const api = { pageask, makeover, message, personal, act, release, photos, gig, page, press, royalty, music };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);

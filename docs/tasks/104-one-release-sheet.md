@@ -45,6 +45,8 @@ The first question, because it decides the rest. Only what fits is asked after i
 
 TuneCore's terms bar automated means without its written permission, and BMI's bar robots (read by Sigmund's teacher on 30 and 22 Dec 2026; read again before building). One setting per site says `fill` or `copy`. For TuneCore the filling can be built behind it, switched off. It changes to `fill` only when that site has said yes in writing and the owner has said go.
 
+**Owner, 30 Dec 2026: "no switch it on for tunecore", "claude was able to do it so sigmund should be able to do it".** TuneCore is `fill` for the owner's own acts, in DanzStak's own full copy of the extension (2.9.0). Files, payment, terms and Release Music stay with the band.
+
 A release service with its own official connection for assistants would be another way, as the band's choice. Its documents, terms and price are read and it is tried for real before anybody hears about it.
 
 ## Always the band

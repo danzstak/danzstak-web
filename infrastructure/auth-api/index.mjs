@@ -612,6 +612,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
+  releaseForm: async (member, site) => site === "tunecore" && isHouseAccount(member) ? sigmundRelease.form(member, site) : undefined, // the owner's own acts first (30 Dec 2026)
   notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
