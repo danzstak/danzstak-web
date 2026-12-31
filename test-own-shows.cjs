@@ -115,7 +115,7 @@ const read = file => fs.readFileSync(`${__dirname}/${file}`, "utf8").replace(/\r
   assert.match(gig, /\$\{API\}\/booking-pipeline`, \{ method: "POST"[^\n]*action: "own_show"/);
   assert.doesNotMatch(gig, /innerHTML|insertAdjacentHTML|outerHTML/);
   assert.match(tm, /ownShows = Array\.isArray\(data\.ownShows\) \? data\.ownShows : \[\];/, "the Tour Manager loads the same own shows");
-  assert.match(tm, /show\.outside \? " · Booked outside DanzStak" : ""/, "and lists them on its calendar");
+  assert.match(tm, /kit\.shows\(venues, ownShows,/, "and lists them on its calendar (test-tour-calendar.cjs)");
   assert.match(css, /\.gig-calendar-add,[^{]*\{[^}]*min-height:44px/, "44px tap targets");
   assert.match(css, /\.gig-calendar-field input,[^{]*\{[^}]*font-size:16px/, "16px inputs so iPhones don't zoom");
   assert.match(read("service-worker.js"), /"\/assets\/gig-calendar\.js"/);

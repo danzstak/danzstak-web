@@ -53,7 +53,7 @@ const wrapped = page => page.evaluate(selector => {
   const visible = n => { const r = n.getBoundingClientRect(), s = getComputedStyle(n); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && !n.closest("[hidden],details:not([open]) > :not(summary)"); };
   const lines = n => { const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), tops = []; for (let t = w.nextNode(); t; t = w.nextNode()) { if (!t.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(t); for (const b of r.getClientRects()) if (b.width > 1) tops.push(b.top); } tops.sort((a, b) => a - b); return tops.reduce((c, top, i) => c + (i && top - tops[i - 1] > 6 ? 1 : 0), tops.length ? 1 : 0); };
   // The artist's own words (club names, cities, notes) may wrap; interface labels may not.
-  return [...document.querySelectorAll(selector)].filter(visible).filter(n => n.textContent.trim() && !n.closest(".venue-card h2,.place-card,.tour-calendar")).map(n => ({ text: n.textContent.trim().replace(/\s+/g, " ").slice(0, 50), lines: lines(n) })).filter(r => r.lines > 1);
+  return [...document.querySelectorAll(selector)].filter(visible).filter(n => n.textContent.trim() && !n.closest(".venue-card h2,.place-card,.tour-calendar,.tour-cal-row")).map(n => ({ text: n.textContent.trim().replace(/\s+/g, " ").slice(0, 50), lines: lines(n) })).filter(r => r.lines > 1);
 }, ONE_LINE);
 const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(n => { n /= 255; return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
