@@ -1514,9 +1514,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // A club's answer, read for the band beside it in SYNC (sigmund-reply.mjs). No question of theirs is used; undefined while he rests. Only what DanzStak spends a day holds it.
   handler.club = async ({ club, ours, written, language }, charge = addCost) => {
     const ai = enabled && await resolve(llm); if (!ai || await spentToday() >= dailyCents) return undefined;
-    // A yes or a choice whose days didn't come along is read once more (one of twelve on the real model, 31 Dec 2026).
-    const began = clock(), look = async () => { const result = await inTime(ai.complete({ purpose: "write", system: readReplySystem(language), user: `<written>\n${fence(calendar(Date.parse(written) || clock(), "UTC"))}\n</written>\n<ours>\n${fence(ours)}\n</ours>\n<club>\n${fence(club)}\n</club>`, schema: READ_REPLY_SCHEMA, maxTokens: 2500 }), REPLY_WAIT); await charge(costCents(result)).catch(() => {}); return result.json || null; };
-    const first = await look(); return ["yes", "choice"].includes(first?.kind) && !first.dates?.length && clock() - began < 9000 ? await look().catch(() => null) || first : first;
+    const result = await inTime(ai.complete({ purpose: "write", system: readReplySystem(language), user: `<written>\n${fence(calendar(Date.parse(written) || clock(), "UTC"))}\n</written>\n<ours>\n${fence(ours)}\n</ours>\n<club>\n${fence(club)}\n</club>`, schema: READ_REPLY_SCHEMA, maxTokens: 2500 }), REPLY_WAIT); await charge(costCents(result)).catch(() => {}); return result.json || null;
   };
   handler.turn = async (ask, charge) => { const said = hideSecrets(String(ask.said || "").trim()); return soundsInDanger(said) ? { ...CARE } : readTurn(ask, said, "en", await resolve(llm), charge); }; // his turn test only
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
