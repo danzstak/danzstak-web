@@ -43,6 +43,6 @@ export function createBand({ load, clock = Date.now, waitMs = 2500 }) {
     const facts = bandFacts({ userId, kit: kit?.kit, seen: kit?.seen, kits, shop: store?.shop, goods: store?.goods || [], shows: shows || [], calls: calls || [], today });
     // A shop that couldn't be read is not a shop they don't have.
     if (store === undefined) facts.open = facts.open.replace("They have no shop on DanzStak yet.", "Their shop couldn't be read just now.");
-    return { open: facts.open, own: [desk?.facts, facts.calls, sheet === undefined ? "" : royaltyFacts(sheet), numbers?.facts].filter(Boolean).join("\n").slice(0, 6000) };
+    return { open: facts.open, own: [desk?.facts, facts.calls, sheet === undefined ? "" : royaltyFacts(sheet), numbers?.facts].filter(Boolean).join("\n").slice(0, 8000) };
   };
 }

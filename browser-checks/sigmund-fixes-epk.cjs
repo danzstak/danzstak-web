@@ -64,7 +64,7 @@ async function tap(locator, label = "") {
       await page.goto(`${baseUrl}/profile.html`, { waitUntil: "domcontentloaded" }); await panel(page, label);
       const button = page.locator(".sigmund-fix-now"); assert.equal((await button.textContent()).trim(), w.fix); assert.match(await page.locator(".sigmund-fix-cost").textContent(), /1/);
       if (snap) await page.screenshot({ path: path.join(output, `1-button-${lang}-${width}.png`), animations: "disabled" });
-      await tap(button, `${label} fix`); await page.waitForURL(new RegExp(`epk\\.html\\?epk=${SECOND}`), { timeout: 15000 });
+      await tap(button, `${label} fix`); await page.waitForURL(new RegExp(`epk\\.html\\?epk=${SECOND}`), { timeout: 15000, waitUntil: "domcontentloaded" });
       await says(page, w.done, label);
       assert.equal(state.fixes.length, 1); assert.equal(state.fixes[0].fix, SECOND, `${label}: the one he roasted`); assert.match(state.fixes[0].kit.bio, /Oakland punk band/, `${label}: the boxes' own words`);
       assert.equal(await box(page, "shortBio"), "Night Shift are an Oakland punk band, and they play fast."); assert.equal(await box(page, "releases"), "Signal Lost — 2024\nNight Bus — 2019");
@@ -82,7 +82,7 @@ async function tap(locator, label = "") {
       await page.goto(`${baseUrl}/profile.html`, { waitUntil: "domcontentloaded" }); await panel(page, label); await type(page, w.ask, label);
       await page.locator(".sigmund-roast-pick .sigmund-saved-open").first().waitFor(); assert.equal(await page.locator(".sigmund-roast-pick .sigmund-saved-open").count(), 2); assert.match(await page.locator(".sigmund-panel").textContent(), w.which);
       if (snap) await page.screenshot({ path: path.join(output, `3-which-${lang}-${width}.png`), animations: "disabled" });
-      await type(page, "Epk2", label); await page.waitForURL(new RegExp(`epk\\.html\\?epk=${SECOND}`), { timeout: 15000 }); await says(page, w.done, label);
+      await type(page, "Epk2", label); await page.waitForURL(new RegExp(`epk\\.html\\?epk=${SECOND}`), { timeout: 15000, waitUntil: "domcontentloaded" }); await says(page, w.done, label);
       assert.equal(state.fixes[0].question, w.ask, `${label}: what he was asked goes along`); assert.equal(state.asked.length, 0, `${label}: no to-do list instead`); assert.deepEqual(state.errors, []); await ctx.close();
     }
     { // He can't: the boxes stay as they were.

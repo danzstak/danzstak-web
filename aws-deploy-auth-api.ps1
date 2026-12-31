@@ -211,6 +211,7 @@ try {
           "arn:aws:ses:us-east-1:$($identity.Account):identity/danzstak.com",
           "arn:aws:ses:us-east-1:$($identity.Account):identity/support@danzstak.com",
           "arn:aws:ses:us-east-1:$($identity.Account):identity/signal.danzstak.com",
+          "arn:aws:ses:us-east-1:$($identity.Account):identity/book.danzstak.com",
           "arn:aws:ses:us-east-1:$($identity.Account):configuration-set/DanzStakTourManager"
         )
       },
