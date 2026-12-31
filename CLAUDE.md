@@ -1241,6 +1241,7 @@ Overlaps: A2 = T2a/T2b, A10 is part of 5a2, B10 includes T2g, C4 = T2h/T2i, D1 =
 Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, translate), Twilio upgrade, Stripe test keys, live testing on two real phones.
 
 ### Builder log (newest first)
+- 2026-12-31: A band's own booking address (owner: "book.danzstak"). Mail to `<name>@book.danzstak.com` opens a booking thread in that band's SYNC with the phone notice, and the band answers there (`infrastructure/booking-inbound/fresh.mjs`). First one: Eroticon. Mail in Italian letter sets, web-page-only mail and quoted text in it/fr/es/de read right too.
 
 - **2026-12-31 — Club replies land in SYNC.** The mail function (`infrastructure/booking-inbound`) could not write to the table the replies live in, so not one emailed reply was ever saved; it also dropped a club that answered from another mailbox, and never sent the phone notice. Both setup scripts grant what it uses and `test-booking-email-sync-bridge.cjs` checks it. Live only after the function, its role and its setting are updated (owner's yes), then one real answer to a pitch as the test.
 - 2026-12-31: Clubs as a list to tap in Ask Sigmund and on the phone page; "Write these" opens The Stage with those clubs, dates and towns; "Plan my run" opens the tour planner filled in; towns and dates come from the talk before the home town (`sigmund-run.mjs`, spec 71 part 2). An EP not out yet is "comes out on", never "is out on". `test-sigmund-club-list.cjs`, `browser-checks/sigmund-club-list.cjs`. Needs auth-api and site.

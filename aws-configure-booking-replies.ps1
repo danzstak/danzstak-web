@@ -34,7 +34,7 @@ try {
   node --check (Join-Path $Source "index.mjs")
   Assert-Success "Inbound booking handler validation failed."
 
-  @{ Comment = "Route DanzStak booking replies to SES"; Changes = @(@{ Action = "UPSERT"; ResourceRecordSet = @{ Name = "reply.danzstak.com"; Type = "MX"; TTL = 300; ResourceRecords = @(@{ Value = "10 inbound-smtp.$Region.amazonaws.com" }) } }) } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $DnsFile -Encoding ascii
+  @{ Comment = "Route DanzStak booking replies to SES"; Changes = @("reply.danzstak.com", "book.danzstak.com" | ForEach-Object { @{ Action = "UPSERT"; ResourceRecordSet = @{ Name = $_; Type = "MX"; TTL = 300; ResourceRecords = @(@{ Value = "10 inbound-smtp.$Region.amazonaws.com" }) } } }) } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $DnsFile -Encoding ascii
   aws route53 change-resource-record-sets --hosted-zone-id $HostedZoneId --change-batch "file://$DnsFile" --output json | Out-Null
   Assert-Success "Booking reply MX record failed."
 
@@ -92,7 +92,7 @@ try {
   aws lambda wait function-updated --region $Region --function-name $FunctionName
   aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowSesBookingReplies --action lambda:InvokeFunction --principal ses.amazonaws.com --source-account $AccountId --source-arn "arn:aws:ses:${Region}:${AccountId}:receipt-rule-set/${RuleSet}:receipt-rule/$Rule" --output json 2>$null | Out-Null
 
-  @{ RuleSetName = $RuleSet; Rule = @{ Name = $Rule; Enabled = $true; TlsPolicy = "Require"; Recipients = @("reply.danzstak.com"); ScanEnabled = $true; Actions = @(@{ S3Action = @{ BucketName = $Bucket; ObjectKeyPrefix = "incoming/" } }, @{ LambdaAction = @{ FunctionArn = "arn:aws:lambda:${Region}:${AccountId}:function:$FunctionName"; InvocationType = "Event" } }) } } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $RuleFile -Encoding ascii
+  @{ RuleSetName = $RuleSet; Rule = @{ Name = $Rule; Enabled = $true; TlsPolicy = "Require"; Recipients = @("reply.danzstak.com", "eroticon@book.danzstak.com"); ScanEnabled = $true; Actions = @(@{ S3Action = @{ BucketName = $Bucket; ObjectKeyPrefix = "incoming/" } }, @{ LambdaAction = @{ FunctionArn = "arn:aws:lambda:${Region}:${AccountId}:function:$FunctionName"; InvocationType = "Event" } }) } } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $RuleFile -Encoding ascii
   aws ses create-receipt-rule --region $Region --cli-input-json "file://$RuleFile" 2>$null
   if ($LASTEXITCODE -ne 0) { aws ses update-receipt-rule --region $Region --cli-input-json "file://$RuleFile"; Assert-Success "Booking reply receipt rule update failed." }
   aws ses set-active-receipt-rule-set --region $Region --rule-set-name $RuleSet

@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { DynamoDBClient, GetItemCommand, PutItemCommand, TransactWriteItemsCommand, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
-import { headerValue, decodePart, decodeSubject, cleanReply, receiptIsSafe, replySender } from "./mime.mjs";
+import { headerValue, decodePart, decodeSubject, cleanReply, fromAddress, receiptIsSafe, replySender } from "./mime.mjs";
 import { bookingReplyNotice, bookingNoticeWrites } from "./notice.mjs";
 import { pressTokenKey, senderMatches } from "./press-reply-core.mjs";
 import { acceptPressReply } from "./press.mjs";
 import { acceptNoteAnswer, noteRoute } from "./note.mjs";
+import { acceptFreshMail, bandName } from "./fresh.mjs";
 import { writtenByAMachine } from "./sigmund-note-core.mjs";
 
 const inboundRegion = process.env.AWS_REGION || "us-east-1";
@@ -36,7 +37,7 @@ export async function handler(event) {
   const record = event?.Records?.[0]?.ses, messageId = record?.mail?.messageId || "", receipt = record?.receipt;
   if (!bucket || !messageId || !receiptIsSafe(receipt)) return { accepted: false };
   const routedAddress = (receipt.recipients || []).map(normalizeEmail).find(address => /^[a-f0-9]{64}@reply\.danzstak\.com$/.test(address));
-  if (!routedAddress) return { accepted: false };
+  if (!routedAddress) return await freshMail(record, messageId, bandName(receipt.recipients));
   const token = routedAddress.split("@")[0], route = (await db.send(new GetItemCommand({ TableName: tableName, Key: tokenKey(token), ConsistentRead: true }))).Item;
   // Not a booking route: a reply to one of DanzStak's own press releases (PRESS-REPLIES) goes to the official account's SYNC.
   if (!route) return await pressReply(record, messageId, token);
@@ -54,24 +55,35 @@ export async function handler(event) {
   try {
     await db.send(new TransactWriteItemsCommand({ TransactItems: [
       { Put: { TableName: tableName, Item: { ...replyKey, outreachId: { S: route.outreachId.S }, venueKey: { S: route.venueKey?.S || "" }, direction: { S: "inbound" }, action: { S: "reply" }, content: { S: content }, source: { S: "email" }, sender: { S: sender }, providerMessageId: { S: messageId }, createdAt: { S: at } }, ConditionExpression: "attribute_not_exists(userId)" } },
-      { Update: { TableName: tableName, Key: sendKey(route.artistId.S, route.outreachId.S), UpdateExpression: "SET #status = :replied, repliedAt = :at", ConditionExpression: "attribute_exists(userId)", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":replied": { S: "replied" }, ":at": { S: at } } } }
+      { Update: { TableName: tableName, Key: sendKey(route.artistId.S, route.outreachId.S), UpdateExpression: "SET #status = :replied, repliedAt = :at", ConditionExpression: "attribute_exists(userId)", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":replied": { S: source.direction?.S === "inbound" ? "received" : "replied" }, ":at": { S: at } } } } // mail that came in by itself never becomes a sent pitch
     ] }));
     // Shared venue freshness (task 07): a real reply proves the club is alive. Dates only; best effort.
     const venueKey = route.venueKey?.S || "";
     if (venueKey.length >= 6 && venueKey.length <= 240 && /^[a-zA-Z0-9_.:-]+$/.test(venueKey)) {
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: { userId: { S: "BOOKING#VENUE_SIGNAL" }, tourId: { S: venueKey } }, UpdateExpression: "SET lastReplyAt = :at", ConditionExpression: "attribute_not_exists(lastReplyAt) OR lastReplyAt < :at", ExpressionAttributeValues: { ":at": { S: at } } })).catch(error => { if (error.name !== "ConditionalCheckFailedException") console.error("Venue signal not recorded:", error.name); });
     }
-    // Bell notification for the artist (owner 2026-11-16). Best effort: the reply is already saved.
-    try {
-      const notice = bookingReplyNotice({ tableName: noticeTable, artistEmail: source.artistEmail?.S, outreachId: route.outreachId.S, dedupe: dedupe.slice(0, 40), venueName: source.venueName?.S, action: "reply", preview: content, at });
-      if (notice) await db.send(new TransactWriteItemsCommand({ TransactItems: bookingNoticeWrites(notice, outboxTable) })); // 16-F: bell + lock-screen push
-    } catch (error) { if (error.name !== "ConditionalCheckFailedException" && error.name !== "TransactionCanceledException") console.error("Booking reply notice not saved:", error.name); }
+    await tellArtist({ artistEmail: source.artistEmail?.S, outreachId: route.outreachId.S, dedupe: dedupe.slice(0, 40), venueName: source.venueName?.S, preview: content, at });
     return { accepted: true };
   } catch (error) {
     const existing = await db.send(new GetItemCommand({ TableName: tableName, Key: replyKey, ConsistentRead: true }));
     if (existing.Item) return { accepted: true, duplicate: true };
     throw error;
   }
+}
+
+// Bell notification for the artist (owner 2026-11-16). Best effort: the reply is already saved. 16-F: bell + lock-screen push.
+async function tellArtist(about) {
+  try {
+    const notice = bookingReplyNotice({ tableName: noticeTable, action: "reply", ...about });
+    if (notice) await db.send(new TransactWriteItemsCommand({ TransactItems: bookingNoticeWrites(notice, outboxTable) }));
+  } catch (error) { if (error.name !== "ConditionalCheckFailedException" && error.name !== "TransactionCanceledException") console.error("Booking reply notice not saved:", error.name); }
+}
+
+// Mail to a band's own address (fresh.mjs).
+async function freshMail(record, messageId, name) {
+  if (!name) return { accepted: false };
+  const raw = await rawMail(messageId), from = headerValue(raw, "From"); if (!raw) return { accepted: false };
+  return acceptFreshMail({ db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName, name, sender: fromAddress(from), from: decodeSubject(from), subject: decodeSubject(headerValue(raw, "Subject")), content: cleanReply(decodePart(raw)), messageId, automatic: isAutomatic(raw), tell: tellArtist });
 }
 
 // Sigmund's setup note (docs/tasks/89-sigmund-server-setup.md): "this isn't the band" and "stop". An answer that can't be read still means a person has to look.

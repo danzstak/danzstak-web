@@ -13,9 +13,9 @@ BUCKET="danzstak-booking-replies-$ACCOUNT-$REGION"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 node --check "$SRC/index.mjs"
 
-echo "1/6 MX for reply.danzstak.com"
+echo "1/6 MX for reply.danzstak.com and book.danzstak.com (a band's own address, fresh.mjs)"
 cat > "$TMP/dns.json" <<JSON
-{"Comment":"Route DanzStak booking replies to SES","Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"reply.danzstak.com","Type":"MX","TTL":300,"ResourceRecords":[{"Value":"10 inbound-smtp.$REGION.amazonaws.com"}]}}]}
+{"Comment":"Route DanzStak booking replies to SES","Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"reply.danzstak.com","Type":"MX","TTL":300,"ResourceRecords":[{"Value":"10 inbound-smtp.$REGION.amazonaws.com"}]}},{"Action":"UPSERT","ResourceRecordSet":{"Name":"book.danzstak.com","Type":"MX","TTL":300,"ResourceRecords":[{"Value":"10 inbound-smtp.$REGION.amazonaws.com"}]}}]}
 JSON
 aws route53 change-resource-record-sets --hosted-zone-id "$ZONE" --change-batch "file://$TMP/dns.json" --query ChangeInfo.Status --output text
 
@@ -70,7 +70,7 @@ aws lambda add-permission --region "$REGION" --function-name "$FN" --statement-i
 
 echo "5/6 receipt rule (support@ rule untouched)"
 cat > "$TMP/rule.json" <<JSON
-{"RuleSetName":"$RULE_SET","Rule":{"Name":"$RULE","Enabled":true,"TlsPolicy":"Require","Recipients":["reply.danzstak.com"],"ScanEnabled":true,
+{"RuleSetName":"$RULE_SET","Rule":{"Name":"$RULE","Enabled":true,"TlsPolicy":"Require","Recipients":["reply.danzstak.com","eroticon@book.danzstak.com"],"ScanEnabled":true,
  "Actions":[{"S3Action":{"BucketName":"$BUCKET","ObjectKeyPrefix":"incoming/"}},{"LambdaAction":{"FunctionArn":"arn:aws:lambda:$REGION:$ACCOUNT:function:$FN","InvocationType":"Event"}}]}}
 JSON
 aws ses create-receipt-rule --region "$REGION" --cli-input-json "file://$TMP/rule.json" 2>/dev/null || aws ses update-receipt-rule --region "$REGION" --cli-input-json "file://$TMP/rule.json"
