@@ -44,7 +44,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.equal(S.isOwnCode({ url: "https://raw.githubusercontent.com/danzstak/danzstak-web/main/x" }), true);
   assert.equal(S.isOwnCode({ url: "https://github.com/someone-else/tools" }), false);
   const source = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8").replace(/\r\n/g, "\n");
-  assert.equal((source.match(/!isAdultResult\(item\) && !isOwnCode\(item\)/g) || []).length, 3, "all three web paths drop DanzStak's own code");
+  assert.equal((source.match(/!isAdultResult\(item(?:, wantsMusic\?\.name)?\) && !isOwnCode\(item\)/g) || []).length, 3, "all three web paths drop DanzStak's own code");
 
   // Questions 37, 41, 47: the rules.
   for (const rule of [/Visas, work permits and border rules: never state one from memory/, /never add a Help fact that has nothing to do with the question/, /Never say what language you are answering in/, /never say \\"about 0\\"/])

@@ -121,7 +121,7 @@
   }
   const photoTypes = (field, label) => match.photo(label) && !match.yours(about(field)) ? ["image/jpeg", "image/png"].filter(type => { const takes = (field.accept || "").toLowerCase().split(",").map(part => part.trim()).filter(Boolean); return !takes.length || takes.some(part => part === type || part === "image/*" || part === "*/*" || (type === "image/jpeg" ? [".jpg", ".jpeg"] : [".png"]).includes(part)); }) : [];
 
-  async function fill({ act, release, royalty, mode }) {
+  async function fill({ act, release, royalty, music, mode }) {
     // Tapped again: the boxes in view are done afresh, and photos and other pages stay as they are.
     lastMode = mode; unmark(); const afresh = item => here(item) && !item.file; filled = [...filled.filter(item => !afresh(item)), ...takeBack(filled.filter(afresh))]; yours = yours.filter(item => !here(item));
     const fields = every(), all = fields.filter(shown), had = filled.length + yours.length;
@@ -137,12 +137,12 @@
         if (group.fields.some(other => match.yours(about(other)) || /^(cc-|one-time-code|bday|sex|new-password|current-password|username)/.test(other.autocomplete || "")) || match.yours(label)) continue;
         if (isChoice(field) && group.fields.length > 1 || type === "select") {
           const options = type === "select" ? [...field.options].map(option => option.disabled || !option.value ? "" : option.text.trim()) : group.fields.map(optionText);
-          const found = match.choose(label, options, act, type === "checkbox" || field.multiple === true, Boolean(group.other && !group.other.value && !group.other.disabled));
+          const found = mode === "music" ? match.musical(label, options, music.rows) : match.choose(label, options, act, type === "checkbox" || field.multiple === true, Boolean(group.other && !group.other.value && !group.other.disabled));
           if (!field.disabled && !group.fields.some(other => other.disabled)) Object.assign(item, { fact: found.fact, picks: found.picks, other: found.write ? group.other : null, write: found.write || "", value: found.write || found.picks.map(at => options[at]).join(", ") });
           continue;
         }
-        if (!usable(field)) continue;
-        const found = mode === "royalty" ? match.royal(label, royalty) : match.answer(label, type, act, release, mode), most = match.limit(`${label} | ${field.placeholder || ""} | ${byIds(field.getAttribute("aria-describedby"))}`, field.maxLength);
+        const day = mode === "music" && type === "date" && !field.disabled && !field.readOnly; if (!usable(field) && !day) continue;
+        const found = mode === "music" ? match.musical(label, null, music.rows, day, field.placeholder) : mode === "royalty" ? match.royal(label, royalty) : match.answer(label, type, act, release, mode), most = match.limit(`${label} | ${field.placeholder || ""} | ${byIds(field.getAttribute("aria-describedby"))}`, field.maxLength);
         Object.assign(item, { fact: found.fact, value: found.values.find(value => match.fits(value, most) && (type === "textarea" || !value.includes("\n"))) || "" });
       }
       return items;
@@ -156,7 +156,7 @@
     for (const item of best) if (split && item.fact === "bookingPhone" || address && item.fact === "hometown" && /^(city|town|citta|ville|ciudad)\b/.test(match.plain(item.label)) || mailing && item.fact === "country") item.value = "";
     // A page the form drew again has new boxes: his own words in them are still his to undo.
     // One song, one writer: a second row of writer boxes stays empty.
-    const once = new Set(); if (mode === "royalty") for (const item of best) if (item.value) { if (once.has(item.fact)) item.value = ""; else once.add(item.fact); }
+    const once = new Set(); if (/^(royalty|music)$/.test(mode)) for (const item of best) if (item.value) { if (once.has(item.fact)) item.value = ""; else once.add(item.fact); }
     const page = best.map(item => item.label).join("|"), gone = [...filled, ...yours].filter(item => item.page === page && !item.field.isConnected); filled = filled.filter(item => !gone.includes(item)); yours = yours.filter(item => !gone.includes(item));
     for (const { field, fields, label, value, picks, other, write } of best) {
       const item = { field, fields, label: label.slice(0, 120), value, page, ...(write ? { other, write } : {}) };
