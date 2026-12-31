@@ -61,9 +61,9 @@ for (const [file, expected] of [
   ["profile.html", "assets/mobile-design-system.css?v=25"],
   ["record-stores.html", "assets/mobile-design-system.css?v=25"],
   ["feed.html", "assets/feed-enhancements.css?v=542"],
-  ["feed.html", "assets/pwa.js?v=437"],
-  ["messages.html", "assets/pwa.js?v=437"],
-  ["profile.html", "assets/pwa.js?v=437"],
+  ["feed.html", "assets/pwa.js?v=438"],
+  ["messages.html", "assets/pwa.js?v=438"],
+  ["profile.html", "assets/pwa.js?v=438"],
   ["record-stores.html", "assets/record-stores-pagination.css?v=3"],
   ["record-stores.html", "assets/record-stores.js?v=9"],
   ["feed.html", "assets/identity-media.js?v=2"],
@@ -91,3 +91,8 @@ for (const [file, expected] of [
 }
 
 console.log("PWA shell refresh checks passed.");
+// Mix and SYNC take a new version only while out of sight (owner 31 Dec 2026: "sync is janky like its refreshing or something").
+assert.doesNotMatch(pwa, /document\.visibilityState !== "visible" \|\| hasPendingUserWork\(\)\) return;\s*activateWaitingWorker/, "no reload in front of the member");
+assert.match(pwa, /if \(document\.visibilityState !== "hidden"\) return;/, "the update waits until the page is out of sight");
+assert.match(pwa, /if \(waitingWorker !== worker \|\| hasPendingUserWork\(\)\) return;/, "never over a draft, a picked photo or a call");
+console.log("Mix and SYNC update only while out of sight.");

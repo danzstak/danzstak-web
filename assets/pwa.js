@@ -108,13 +108,24 @@ function resetUpdateButton() {
   updateButton.textContent = "Update DanzStak";
 }
 
+// Mix and SYNC take a new version by themselves, but only while they're out of sight (owner 31 Dec 2026: "sync is janky
+// like its refreshing or something", "its been doing this for a couple of days"): each merge made a new version, and the
+// page reloaded in front of the member 3 seconds after finding it. Now it waits until the member leaves the page (another
+// app, the home screen, the phone locked) and reloads then, so it's already new when they come back. Update still takes
+// it at once.
+let quietUpdateArmed = false;
 function scheduleSafeUpdate(worker) {
   clearTimeout(safeUpdateTimer);
-  if (!/(?:feed|messages)\.html$/i.test(window.location.pathname)) return;
-  safeUpdateTimer = setTimeout(() => {
-    if (waitingWorker !== worker || document.visibilityState !== "visible" || hasPendingUserWork()) return;
+  if (!/(?:feed|messages)\.html$/i.test(window.location.pathname) || quietUpdateArmed) return;
+  quietUpdateArmed = true;
+  const whenHidden = () => {
+    if (document.visibilityState !== "hidden") return;
+    if (waitingWorker !== worker || hasPendingUserWork()) return; // a draft, a picked photo or a call: next time
+    document.removeEventListener("visibilitychange", whenHidden);
+    quietUpdateArmed = false;
     activateWaitingWorker(worker);
-  }, 3000);
+  };
+  document.addEventListener("visibilitychange", whenHidden);
 }
 
 function offerUpdate(worker) {
