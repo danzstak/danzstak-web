@@ -54,7 +54,7 @@ async function centreTap(page, locator, label) {
       assert.ok(state.scrollWidth <= width && state.bodyWidth <= width, `${width}px overflow: ${JSON.stringify(state)}`);
       assert.equal(state.canvas, "rgb(244, 244, 242)", `${width}px kit canvas`);
       assert.equal(state.motif, false, `${width}px no motif behind the page`);
-      assert.match(state.font, /^Archivo/, `${width}px kit type`); assert.equal(state.h1, "28px");
+      assert.match(state.font, /^Archivo/, `${width}px kit type`); assert.ok(parseFloat(state.h1) >= 34, `${width}px the poster headline of the venue map's backstage panel (owner 31 Dec: "The site needs fluidity"): ${state.h1}`);
       assert.deepEqual(state.card, { left:"0px", top:"1px", radius:"0px" }, `${width}px sections keep 15-D's hairlines, no boxes`);
       assert.equal(state.countsShown, 1, `${width}px one booking-email count`);
       assert.equal(state.refresh, "Refresh", `${width}px Refresh keeps its word`);
