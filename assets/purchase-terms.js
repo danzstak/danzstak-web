@@ -36,6 +36,7 @@
     style.textContent = `.ds-terms-dialog{max-width:min(440px,calc(100vw - 32px));border:1px solid #2b2b2e;border-radius:12px;padding:20px;background:#111113;color:#ededea;font:inherit}
 .ds-terms-dialog::backdrop{background:rgba(0,0,0,.6)}
 .ds-terms-dialog h2{margin:0 0 12px;font-size:1.15rem}
+.ds-terms-dialog h3{margin:4px 0 8px;font-size:1rem}
 .ds-terms-dialog ul{margin:0 0 14px;padding-left:20px;line-height:1.45}
 .ds-terms-dialog table{width:100%;border-collapse:collapse;margin:0 0 14px;color:inherit;font:inherit}
 .ds-terms-dialog td{padding:6px 0;border-bottom:1px solid #2b2b2e}.ds-terms-dialog td:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -88,9 +89,12 @@
 
   window.danzstakConfirmPurchase = async ({ kind = "credits", priceCents } = {}) => {
     const terms = TERMS[kind] || TERMS.credits;
+    // Owner 31 Dec 2026: "refund policy comes before the payment", "make users tick the box", "that they have read the
+    // refund policy", "its need to be the refund policy that users tick". The policy is shown here; the box says they read it.
+    const policyHeading = Object.assign(document.createElement("h3"), { className: "ds-terms-policy", textContent: "Refund policy" });
     const list = document.createElement("ul");
     for (const point of terms.points) list.append(Object.assign(document.createElement("li"), { textContent: point }));
-    const nodes = [list];
+    const nodes = [policyHeading, list];
     if (Number(priceCents) > 0) {
       const fees = window.DanzStakFees;
       const { subtotalCents, feeCents, totalCents } = fees ? fees.withFees(priceCents) : { subtotalCents: Number(priceCents), feeCents: 0, totalCents: Number(priceCents) };
@@ -105,7 +109,7 @@
     const termsLink = document.createElement("p");
     termsLink.innerHTML = 'Full rules: <a href="terms.html#refunds" target="_blank" rel="noopener">Terms of Service, Refunds</a>.';
     nodes.push(termsLink);
-    return openDialog({ title: terms.title, bodyNodes: nodes, checkboxText: "I understand. Delivery starts now, I can't get a refund after I use it, and any refund is minus Stripe's fee.", okText: "Continue to payment" });
+    return openDialog({ title: terms.title, bodyNodes: nodes, checkboxText: "I have read the refund policy.", okText: "Continue to payment" });
   };
 
   window.danzstakConfirmRefund = quote => {
