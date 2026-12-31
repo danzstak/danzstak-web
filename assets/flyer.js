@@ -57,7 +57,7 @@
     main.replaceChildren(top(), section(t("Pick the one you like"), whichShow(), el("p", "num-note", t("Tap a flyer to finish it.")), missing.length ? el("p", "num-small", t("Not on it yet: {list}. Add them under the flyer you pick.", { list: missing.join(", ") })) : null, grid));
   }
   async function file() {
-    const canvas = draw(el("canvas"), chosen, shown(), art, size), jpeg = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("No picture")), "image/jpeg", 0.92)), print = size[4], blob = print ? kit.pdfOf(new Uint8Array(await jpeg.arrayBuffer()), size[2], size[3], print) : jpeg;
+    const canvas = draw(el("canvas"), chosen, shown(), art, size), jpeg = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("No picture")), "image/jpeg", 0.92)).then(kit.marked), print = size[4], blob = print ? kit.pdfOf(new Uint8Array(await jpeg.arrayBuffer()), size[2], size[3], print) : jpeg;
     const name = plain(facts.act).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "flyer"; return new File([blob], `${name}-${facts.date}-${size[0]}.${print ? "pdf" : "jpg"}`, { type: print ? "application/pdf" : "image/jpeg" });
   }
   // Counted when a flyer leaves the page: the same show and act is the same flyer.

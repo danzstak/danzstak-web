@@ -1,0 +1,18 @@
+/* A press kit in the club's own language (assets/epk-languages.js). */
+.epk-translated{margin:0 0 14px;font-size:14px;line-height:1.5;opacity:.85}
+.epk-translated a{display:inline-block;padding:12px 0;color:inherit;font-weight:700;text-decoration:underline}
+.epk-tongues{margin:16px 0}.epk-tongues[hidden]{display:none}
+.epk-tongues__list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.epk-tongues__one{display:grid;gap:2px;min-height:56px;min-width:0;padding:10px 14px;text-align:left;font:inherit;cursor:pointer}
+.epk-tongues__one span{font-size:13px;font-weight:400}
+.epk-tongue__list{display:grid;gap:16px;margin:12px 0}
+.epk-tongue__label{margin:0;font-size:13px;opacity:.8}
+.epk-tongue__row{display:grid;gap:6px;min-width:0}
+.epk-tongue__from{font-size:14px;line-height:1.45;opacity:.75;white-space:pre-line;overflow-wrap:anywhere}
+.epk-tongue__gap{font-size:14px;font-weight:700}
+.epk-tongue__row textarea{box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:10px 12px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:16px;line-height:1.45;resize:vertical}
+.epk-tongue__agree{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700;cursor:pointer}.epk-tongue__agree[hidden]{display:none}
+.epk-tongue__agree input{flex:none;width:24px;height:24px;margin:0}
+.epk-tongue .epk-fb-actions button:not(.epk-fb-add){background:transparent;border:1px solid currentColor;color:inherit}
+@media print{.epk-translated a{display:none}}
+.epk-tongue .hint{color:inherit;opacity:.8}.epk-tongue__row textarea{font-weight:400}

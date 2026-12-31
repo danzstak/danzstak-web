@@ -2,6 +2,7 @@
 // the band's SYNC. The band answers there like in any other thread: the thread holds a reply token, and what comes back to it lands in the same place.
 // The band behind a name is a row (userId "BAND_MAIL", tourId "<name>": artistId, artistName, artistEmail), never written in code. No row, no mail.
 import { createHash, randomBytes } from "node:crypto";
+import { pitchOf } from "./thread.mjs";
 export const BAND_MAIL_OWNER = "BAND_MAIL", MAX_NEW_THREADS_A_DAY = 100;
 const hash = value => createHash("sha256").update(String(value || "")).digest("hex"), flat = value => String(value || "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -21,21 +22,23 @@ export function freshWrites({ tableName, band, id, sender, name, subject, conten
   ];
 }
 
-export async function acceptFreshMail({ db, commands, tableName, name, sender, from, subject, content, messageId, automatic, tell, now = () => new Date().toISOString() }) {
-  if (!name || !sender || automatic || /@(?:[a-z0-9-]+\.)*danzstak\.com$/.test(sender)) return { accepted: false };
+export async function acceptFreshMail({ db, commands, tableName, name, sender, from, subject, content, messageId, automatic, answers = [], tell, now = () => new Date().toISOString() }) {
+  if (!name || !sender || /@(?:[a-z0-9-]+\.)*danzstak\.com$/.test(sender)) return { accepted: false, why: "no_sender" };
   const read = async Key => (await db.send(new commands.GetItemCommand({ TableName: tableName, Key, ConsistentRead: true }))).Item;
   const band = await read({ userId: { S: BAND_MAIL_OWNER }, tourId: { S: name } });
-  if (!band?.artistId?.S || band.off?.BOOL) return { accepted: false };
+  if (!band?.artistId?.S || band.off?.BOOL) return { accepted: false, why: "no_band" };
   // A club the band wrote to, answering by hand to the band's address: its mail belongs in the thread of that pitch.
-  const pitched = (await read({ userId: band.artistId, tourId: { S: `TOUR_MANAGER#RECIPIENT_COOLDOWN#${hash(sender)}` } }))?.sendId?.S || "", own = pitched ? await read({ userId: band.artistId, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${pitched}` } }) : null;
-  const id = own?.recipient?.S === sender ? pitched : threadId(band.artistId.S, sender), messageHash = hash(messageId), at = now(), title = flat(subject).slice(0, 180) || "Email", who = senderName(from, sender);
+  const named = await pitchOf({ read, ids: answers, artistId: band.artistId.S }), answered = named ? await read({ userId: band.artistId, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${named}` } }) : null;
+  if (automatic && answered?.recipient?.S !== sender) return { accepted: false, why: "machine" }; // "I'm away until Monday" from the club itself is worth knowing
+  const pitched = answered ? named : (await read({ userId: band.artistId, tourId: { S: `TOUR_MANAGER#RECIPIENT_COOLDOWN#${hash(sender)}` } }))?.sendId?.S || "", own = answered || (pitched ? await read({ userId: band.artistId, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${pitched}` } }) : null);
+  const other = Boolean(answered) && answered.recipient?.S !== sender, id = other || own?.recipient?.S === sender ? pitched : threadId(band.artistId.S, sender), messageHash = hash(messageId), at = now(), title = flat(subject).slice(0, 180) || "Email", who = senderName(from, sender);
   // Only plain words are kept: a picture or a file isn't opened, and he is told so instead of seeing nothing.
-  const words = content || "(No text in this email.)";
+  const words = `${other ? `From: ${sender}\n\n` : ""}${content || "(No text in this email.)"}`; // a colleague answered: the band sees who
   const known = id === pitched ? own : await read({ userId: band.artistId, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${id}` } });
-  try { await db.send(new commands.TransactWriteItemsCommand({ TransactItems: freshWrites({ tableName, band, id, sender, name: who, subject: title, content: known ? `${title}\n\n${words}`.slice(0, 4000) : words, messageHash, messageId, at, known, token: randomBytes(32).toString("hex") }) })); }
+  try { await db.send(new commands.TransactWriteItemsCommand({ TransactItems: freshWrites({ tableName, band, id, sender, name: who, subject: title, content: known && !answered ? `${title}\n\n${words}`.slice(0, 4000) : words, messageHash, messageId, at, known, token: randomBytes(32).toString("hex") }) })); }
   catch (error) {
     if (await read({ userId: band.artistId, tourId: { S: `TOUR_MANAGER#BOOKING_REPLY#${id}#email#${messageHash}` } })) return { accepted: true, duplicate: true };
-    if (!known && error.CancellationReasons?.at(-1)?.Code === "ConditionalCheckFailed") return { accepted: false, review: "too_many" };
+    if (!known && error.CancellationReasons?.at(-1)?.Code === "ConditionalCheckFailed") return { accepted: false, why: "too_many", review: "too_many" };
     throw error;
   }
   await tell({ artistEmail: band.artistEmail?.S, outreachId: id, dedupe: messageHash.slice(0, 40), venueName: known?.venueName?.S || who, preview: words, at });

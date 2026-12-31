@@ -165,7 +165,7 @@ const assert = require("node:assert/strict");
 
   // Delete my account takes the promoter's event pictures: their rows, and their files with their own folder.
   const fs = require("node:fs");
-  assert.match(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8"), /`event-art#\$\{m\.userId\}`\]\) if \(!\(await wipe\(partition\)\)\)/, "the eraser takes the event art rows");
+  assert.match(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8"), /`event-art#\$\{m\.userId\}`, `\$\{AI_LOG\}\$\{m\.userId\}`\]\) if \(!\(await wipe\(partition\)\)\)/, "the eraser takes the event art rows");
   assert.match(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8"), /"sigmund\/art"\]/, "and the sigmund/art/<prefix>/ folder that holds the files");
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"GET \/sigmund\/event-art", "POST \/sigmund\/event-art"/, "both routes are deployed");
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /\["Event flyers and logos", "\/sigmund\/event-art"\]/, "the deploy smoke checks the route");

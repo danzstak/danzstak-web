@@ -77,7 +77,7 @@ export function safeFetchImage({ fetcher = fetch, resolver = lookup, timeoutMs =
   };
 }
 
-export function createAiShop({ db, commands, authenticate, corsHeaders, tableName, llm = null, fetchImage = null, clock = Date.now, log = (...args) => console.log(...args), dailyCalls = AI_SHOP_DAILY_CALLS }) {
+export function createAiShop({ db, commands, authenticate, corsHeaders, tableName, llm = null, fetchImage = null, clock = Date.now, log = (...args) => console.log(...args), dailyCalls = AI_SHOP_DAILY_CALLS, aiLog = null }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const read = async (userId, tourId) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, tourId), ConsistentRead: true }))).Item || null;
@@ -115,6 +115,7 @@ export function createAiShop({ db, commands, authenticate, corsHeaders, tableNam
     try {
       const result = await llm.complete({ purpose: "write", system: SETUP_SYSTEM, user, schema: SETUP_SCHEMA, maxTokens: 700 });
       const draft = validateSetup(result.json);
+      await aiLog?.made(userId, { kind: "shop", texts: Object.values(draft).filter(value => typeof value === "string") });
       await update(userId, AI_SHOP_KEYS.credits, "ADD setupDrafts :one", { ":one": { N: "1" } }); // counts as used (Terms 8A)
       log("ai-shop setup", { inputTokens: result.usage.input, outputTokens: result.usage.output });
       return reply(event, 200, { draft });
@@ -145,6 +146,7 @@ export function createAiShop({ db, commands, authenticate, corsHeaders, tableNam
     try {
       const result = await llm.complete({ purpose: "write", system: LISTING_SYSTEM, user: content, schema: LISTING_SCHEMA, maxTokens: 900 });
       const draft = validateListing(result.json);
+      await aiLog?.made(userId, { kind: "shop", texts: [draft.title, draft.description] });
       log("ai-shop listing", { inputTokens: result.usage.input, outputTokens: result.usage.output, photo: Boolean(image) });
       return reply(event, 200, { draft, listingsLeft: listingsLeft(await read(userId, AI_SHOP_KEYS.credits)) });
     } catch (error) {

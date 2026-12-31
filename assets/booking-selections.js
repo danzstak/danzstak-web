@@ -255,7 +255,8 @@
   }
 
   function reviewSend({ venue, to, subject, message }) {
-    if (typeof HTMLDialogElement === "undefined") return window.danzstakConfirm(`Recipient: ${to}\nSubject: ${subject}\nCost: 1 booking-email credit\n\n${message}`, { title: `Review ${venue.name} email`, confirmLabel: "Approve and send" });
+    const yes = approved => approved ? window.danzstakApproveEmail({ to, subject, message }) : null;
+    if (typeof HTMLDialogElement === "undefined") return window.danzstakConfirm(`Recipient: ${to}\nSubject: ${subject}\nCost: 1 booking-email credit\n\n${message}`, { title: `Review ${venue.name} email`, confirmLabel: "Approve and send" }).then(yes);
     return new Promise(resolve => {
       const opener = document.activeElement, dialog = document.createElement("dialog"), formNode = document.createElement("form"), title = document.createElement("h2"), meta = document.createElement("dl"), preview = document.createElement("pre"), approval = document.createElement("label"), check = document.createElement("input"), actions = document.createElement("div"), cancel = document.createElement("button"), confirm = document.createElement("button");
       dialog.className = "booking-send-review"; dialog.setAttribute("aria-labelledby", "bookingSendReviewTitle"); formNode.method = "dialog";
@@ -265,7 +266,7 @@
       approval.className = "booking-send-approval"; check.type = "checkbox"; approval.append(check, document.createTextNode(" I reviewed this exact recipient and message and approve sending it."));
       actions.className = "booking-send-actions"; cancel.type = "submit"; cancel.value = "cancel"; cancel.textContent = "Keep editing"; confirm.type = "submit"; confirm.value = "confirm"; confirm.textContent = "Approve and send · 1 credit"; confirm.className = "primary"; confirm.disabled = true; check.addEventListener("change", () => { confirm.disabled = !check.checked; });
       actions.append(cancel, confirm); formNode.append(title, meta, preview, approval, actions); dialog.append(formNode); document.body.append(dialog);
-      let settled = false; const finish = approved => { if (settled) return; settled = true; dialog.remove(); if (opener instanceof HTMLElement && opener.isConnected) opener.focus(); resolve(approved); };
+      let settled = false; const finish = approved => { if (settled) return; settled = true; dialog.remove(); if (opener instanceof HTMLElement && opener.isConnected) opener.focus(); resolve(yes(approved)); };
       dialog.addEventListener("close", () => finish(dialog.returnValue === "confirm" && check.checked), { once:true }); dialog.addEventListener("cancel", event => { event.preventDefault(); dialog.close("cancel"); }); dialog.showModal(); cancel.focus();
     });
   }
@@ -281,8 +282,8 @@
     await fetchWithTimeout("https://api.danzstak.com/epk/outreach-share", { method:"POST", credentials:"include", cache:"no-store", headers:{"content-type":"application/json"}, body:JSON.stringify({ action:"revoke", venueKey:identity(venue), outreachId }) }).catch(() => null);
   }
 
-  async function createOutreachPreflight(venue, email, outreachId, followUpTo = "") {
-    const response = await fetchWithTimeout("https://api.danzstak.com/tour-manager/outreach/preflight", { method:"POST", credentials:"include", cache:"no-store", headers:{"content-type":"application/json"}, body:JSON.stringify({ venueKey:identity(venue), to:email, outreachId, ...(followUpTo ? { followUpTo } : {}) }) });
+  async function createOutreachPreflight(venue, email, outreachId, followUpTo = "", message = "") {
+    const response = await fetchWithTimeout("https://api.danzstak.com/tour-manager/outreach/preflight", { method:"POST", credentials:"include", cache:"no-store", headers:{"content-type":"application/json"}, body:JSON.stringify({ venueKey:identity(venue), to:email, outreachId, ...(followUpTo ? { followUpTo } : {}), ...(message ? { message } : {}) }) });
     const data = await response.json().catch(() => ({})), footer = String(data.footer || "");
     if (!response.ok || !footer.includes("DanzStak LLC, 2063 Main St. #237, Oakley, CA 94561, USA") || !/https:\/\/danzstak\.com\/booking-opt-out\.html#token=[a-f0-9]{64}/.test(footer)) throw new Error(data.error || "DanzStak could not verify this contact for review.");
     return data;
@@ -910,12 +911,13 @@
         button.textContent = "Creating private EPK link…";
         outreachId = crypto.randomUUID().replaceAll("-", "");
         const share = await createVenueEpkShare(venue, outreachId, allowPdf.checked);
-        const preflight = await createOutreachPreflight(venue, email, outreachId);
+        const preflight = await createOutreachPreflight(venue, email, outreachId, "", currentMessage);
         const reviewedMessage = `${currentMessage.replaceAll(currentArtist.epk, share.shareUrl)}\n\n---\n${preflight.footer}`;
         if (reviewedMessage.length > 5000) { await revokeVenueEpkShare(venue, outreachId); throw new Error("Shorten the pitch so the required postal and opt-out footer fits in the email."); }
-        if (!(await reviewSend({ venue, to:email, subject:currentSubject, message:reviewedMessage }))) { await revokeVenueEpkShare(venue, outreachId); button.disabled = false; button.textContent = "Preview exact email"; return; }
+        const approval = await reviewSend({ venue, to:email, subject:currentSubject, message:reviewedMessage });
+        if (!approval) { await revokeVenueEpkShare(venue, outreachId); button.disabled = false; button.textContent = "Preview exact email"; return; }
         button.textContent = "Sending…";
-        await window.danzstakSendBookingEmail({ venueKey: identity(venue), to: email, subject: currentSubject, message: reviewedMessage, template:template.value, artistApproved:true, idempotencyKey:outreachId });
+        await window.danzstakSendBookingEmail({ venueKey: identity(venue), to: email, subject: currentSubject, message: reviewedMessage, template:template.value, artistApproved:true, approval, idempotencyKey:outreachId });
         venue.booking.status = "Email sent";
         persist();
         render();
@@ -964,10 +966,11 @@
           if (!publicEpk || !baseMessage.includes(publicEpk)) { window.danzstakShowFeedback?.("Keep your published EPK link in the follow-up so DanzStak can swap in this venue's private link.", { urgent:true }); return; }
           followButton.disabled = true; followButton.textContent = "Preparing private EPK link…";
           try {
-            const firstEpk = outreachShares.find(item => item.outreachId === initialPitch.id)?.epkId, share = await createVenueEpkShare(venue, outreachId, booking.allowEpkPdfDownload === true, epkChoices.some(item => item.epkId === firstEpk) ? firstEpk : sendWithEpk(venue)), preflight = await createOutreachPreflight(venue, email, outreachId, initialPitch.id), reviewedMessage = `${baseMessage.replaceAll(publicEpk, share.shareUrl)}\n\n---\n${preflight.footer}`;
-            if (!(await reviewSend({ venue, to:email, subject:subjectText, message:reviewedMessage }))) { await revokeVenueEpkShare(venue, outreachId); followButton.disabled = false; followButton.textContent = "Review one follow-up · 1 credit"; return; }
+            const firstEpk = outreachShares.find(item => item.outreachId === initialPitch.id)?.epkId, share = await createVenueEpkShare(venue, outreachId, booking.allowEpkPdfDownload === true, epkChoices.some(item => item.epkId === firstEpk) ? firstEpk : sendWithEpk(venue)), preflight = await createOutreachPreflight(venue, email, outreachId, initialPitch.id, baseMessage), reviewedMessage = `${baseMessage.replaceAll(publicEpk, share.shareUrl)}\n\n---\n${preflight.footer}`;
+            const approval = await reviewSend({ venue, to:email, subject:subjectText, message:reviewedMessage });
+            if (!approval) { await revokeVenueEpkShare(venue, outreachId); followButton.disabled = false; followButton.textContent = "Review one follow-up · 1 credit"; return; }
             followButton.textContent = "Sending follow-up…";
-            await window.danzstakSendBookingEmail({ venueKey:identity(venue), to:email, subject:subjectText, message:reviewedMessage, template:booking.pitchTemplate || "band", artistApproved:true, idempotencyKey:outreachId, followUpTo:initialPitch.id });
+            await window.danzstakSendBookingEmail({ venueKey:identity(venue), to:email, subject:subjectText, message:reviewedMessage, template:booking.pitchTemplate || "band", artistApproved:true, approval, idempotencyKey:outreachId, followUpTo:initialPitch.id });
             await window.danzstakTourManagerBilling?.refreshOutreach?.();
             render();
           } catch (error) { window.danzstakShowFeedback?.(error.message, { urgent:true }); followButton.disabled = false; followButton.textContent = "Review one follow-up · 1 credit"; }

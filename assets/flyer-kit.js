@@ -103,8 +103,15 @@
   // size: a row of event-art's SIZES; share: 1 for the real thing, less for a preview.
   function draw(canvas, layout, facts, art, size, share = 1) {
     const [, , fullWidth, fullHeight, print] = size, w = Math.round(fullWidth * share), h = Math.round(fullHeight * share), ctx = canvas.getContext("2d"); canvas.width = w; canvas.height = h;
-    LAYOUTS[layout](ctx, w, h, print ? Math.round(8 / 25.4 * 300 * share) : Math.round(w * 0.055), facts, art); return canvas;
+    const safe = print ? Math.round(8 / 25.4 * 300 * share) : Math.round(w * 0.055); LAYOUTS[layout](ctx, w, h, safe, facts, art); return canvas;
   }
-  const kit = { iso, plain, readAsk, pickShow, column, LAYOUTS, COLOURS, INK, PAPER, draw };
+  // The same thing for a machine: an XMP note right after the start of the JPEG, IPTC's own name for a picture made with AI.
+  const XMP = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"/></rdf:RDF></x:xmpmeta>`;
+  function stamped(jpeg) {
+    if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return jpeg; const note = new TextEncoder().encode(`http://ns.adobe.com/xap/1.0/\0${XMP}`), size = note.length + 2, out = new Uint8Array(jpeg.length + size + 2);
+    out.set(jpeg.subarray(0, 2)); out.set([0xff, 0xe1, size >> 8, size & 255], 2); out.set(note, 6); out.set(jpeg.subarray(2), 6 + note.length); return out;
+  }
+  const marked = async blob => new Blob([stamped(new Uint8Array(await blob.arrayBuffer()))], { type: blob.type });
+  const kit = { stamped, marked, iso, plain, readAsk, pickShow, column, LAYOUTS, COLOURS, INK, PAPER, draw };
   if (typeof module === "object" && module.exports) module.exports = kit; else window.danzstakFlyer = kit;
 })();

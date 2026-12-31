@@ -17,9 +17,9 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.doesNotMatch(pitchFooter({ artistName: "A", venueName: "B" }), /Verified artist/);
 
   const index = read("infrastructure/auth-api/index.mjs");
-  assert.match(index, /import \{ pitchFooter \} from "\.\/made-with\.mjs";/);
+  assert.match(index, /import \{ pitchFooter, replyFooter \} from "\.\/made-with\.mjs";/);
   const send = index.slice(index.indexOf("sendBookingEmail: async"), index.indexOf("sendBookingReply: async"));
-  assert.match(send, /Data: `\$\{message\}\\n\\n\$\{pitchFooter\(\{ artistName, venueName, verified \}\)\}`/, "the pitch email is the artist's words, then the footer");
+  assert.match(send, /Data: `\$\{message\}\\n\\n\$\{pitchFooter\(\{ artistName, venueName, verified, language \}\)\}`/, "the pitch email is the artist's words, then the footer");
   const reply = index.slice(index.indexOf("sendBookingReply: async"), index.indexOf("sendBookingReply: async") + 1500);
   assert.doesNotMatch(reply, /pitchFooter|src=pitch/, "replies in a thread carry no extra line");
 

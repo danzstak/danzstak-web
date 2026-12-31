@@ -65,7 +65,7 @@ export function validateProfileDraft(raw, allowedLinks) {
   return draft;
 }
 
-export function createAiProfile({ db, commands, authenticate, corsHeaders, tableName, llm = null, fetchPage = null, clock = Date.now, log = (...args) => console.log(...args), epkWorkspaceId = "epk-workspace-v1", limit = null }) {
+export function createAiProfile({ db, commands, authenticate, corsHeaders, tableName, llm = null, fetchPage = null, clock = Date.now, log = (...args) => console.log(...args), epkWorkspaceId = "epk-workspace-v1", limit = null, aiLog = null }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const limits = limit || createAiLimit({ db, commands, tableName, clock });
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
@@ -129,6 +129,7 @@ export function createAiProfile({ db, commands, authenticate, corsHeaders, table
       const result = await llm.complete({ purpose: "write", system: PROFILE_SYSTEM, user, schema: PROFILE_SCHEMA, maxTokens: 1800 });
       const out = validateProfileDraft(result.json, allowedLinks);
       if (!out.location && answers.city) out.location = answers.city;
+      await aiLog?.made(userId, { kind: "profile", texts: [out.bio, out.story, out.work] });
       // Spec (Terms 8A): once a draft has been generated it counts as used.
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_PROFILE_KEYS.credits), UpdateExpression: "ADD drafts :one SET lastDraftAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: new Date(clock()).toISOString() } } }));
       log("ai-profile draft", { inputTokens: result.usage.input, outputTokens: result.usage.output });

@@ -259,6 +259,10 @@ pub fn film(one: &sigmund_link::film::Film, act: &str, draw: &Draw, on: &dyn Fn(
     if let Some(drawn) = &drawn {
         let _ = fs::remove_file(drawn);
     }
+    // A film he drew says so to a machine too: a box at the end of the file, which players skip.
+    if told && matches!(made, Ok(Some(_))) {
+        let _ = fs::OpenOptions::new().append(true).open(&part).and_then(|mut file| file.write_all(&sigmund_link::film::ai_mark()));
+    }
     let done = match made {
         Ok(Some(plan)) => {
             let name = file_name(&sigmund_link::film::called(one, &plan)).unwrap_or_else(|| "video.mp4".into());

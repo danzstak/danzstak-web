@@ -26,7 +26,7 @@ export async function nextCards(store, userId, count, { kind = "call", now }) {
 const HOUR = 3600000, text = value => String(value ?? "").trim(), OLD = "This list is old. Ask Sigmund again.", NO_PICTURE = "Instagram needs a picture on every post.", TIME = "Facebook takes a post 10 minutes to 30 days ahead. Pick another time.";
 
 // graph and photo are Meta's calls (facebook-connect.mjs); pictures(userId, keys, language) → the member's own checked uploads.
-export function createPosts({ instagram, made = async () => {}, changed = async () => {}, offered = async () => "", store, graph, photo, film = null, clips = null, pictures, write, reply, randomId, clock, log }) {
+export function createPosts({ instagram, made = async () => {}, changed = async () => {}, offered = async () => "", store, graph, photo, film = null, clips = null, aiLog = null, pictures, write, reply, randomId, clock, log }) {
   const moment = value => { const at = typeof value === "number" || /^\d+$/.test(value || "") ? Number(value) * 1000 : Date.parse(value || ""); return Number.isFinite(at) ? at : 0; };
   const inTime = at => at >= clock() + SOONEST && at <= clock() + LATEST;
   async function all(userId, page, call) { const [there, here] = await Promise.all([coming(page, call), instagram.coming(userId, page)]); return [...there, ...here].sort((a, b) => a.at.localeCompare(b.at)); }
@@ -98,6 +98,7 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
       const ok = await instagram.schedule(userId, page, { text: text(post.text), at: post.at, file: post.picture ? keptFile(post) : "", house: page.house === true }).catch(error => { log("instagram post not kept", { reason: error?.name || "Error" }); return false; });
       const told = done.find(item => item.index === index); if (!told) done.push({ index, ok, at: post.at, ...(ok ? {} : { missed: "instagram" }) }); else if (!ok) { told.missed = told.ok ? "instagram" : "both"; told.ok = false; } else if (!told.ok) told.missed = "facebook";
     }
+    if (aiLog) for (const item of done) if (item.ok) await aiLog.out(userId, { place: here(posts[item.index]) ? there(posts[item.index]) ? "facebook+instagram" : "instagram" : "facebook", words: posts[item.index].text });
     if (!own) await made(userId, page, up); if (later) later = await all(userId, page, call).catch(() => null);
     const missed = done.filter(item => !item.ok).length, again = missed && later && !own && !done.some(item => item.unsure) ? randomId() : ""; if (again) await store.put(userId, POSTS_KEY, { ...kept, plan: again, count: missed });
     return reply(event, 200, { done: done.sort((a, b) => a.index - b.index), ...(again ? { plan: again } : {}), ...(later ? { coming: later } : {}) });

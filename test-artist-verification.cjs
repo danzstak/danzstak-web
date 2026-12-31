@@ -278,7 +278,7 @@ const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "QueryC
     verifyArtist: ({ userId, epkItem, purpose }) => av.gate({ userId, artistName: JSON.parse(epkItem?.plan?.S || "{}").artistName, epkItem, purpose })
   });
   const writesBefore = writes.length;
-  const send = await billing({ requestContext: { http: { method: "POST" } }, rawPath: "/tour-manager/emails/send", headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ venueKey: "v1", to: "booker@club.example", subject: "Booking", message: "Hello, we would love to play your room in March.", idempotencyKey: "abcdefghijklmnop1234", artistApproved: true }) });
+  const send = await billing({ requestContext: { http: { method: "POST" } }, rawPath: "/tour-manager/emails/send", headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ venueKey: "v1", to: "booker@club.example", subject: "Booking", message: "Hello, we would love to play your room in March.", idempotencyKey: "abcdefghijklmnop1234", approval: require("./tests/approve.cjs")("booker@club.example", "Booking", "Hello, we would love to play your room in March."), artistApproved: true }) });
   assert.equal(send.statusCode, 403); assert.match(JSON.parse(send.body).error, /Verify your act/);
   assert.equal(sent, 0); assert.equal(writes.length, writesBefore, "nothing is reserved or sent");
   table.set("band9-artist-0001|epk-workspace-v1", { ...ready, impersonationHold: { BOOL: true } });
@@ -296,8 +296,8 @@ const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "QueryC
   assert.ok(outreach.includes("artistVerificationService().gate({ userId, artistName: kitArtistName(publishedCopy), epkItem: epkResult.Item })"), "venue EPK links need a verified act");
   assert.ok(outreach.includes("impersonationHold?.BOOL === true) return reply(404"), "venue links stop during a hold");
   assert.match(index, /path\.startsWith\("\/epk\/verify"\)/);
-  assert.match(index, /pitchFooter\(\{ artistName, venueName, verified \}\)/, "pitch emails use the shared footer");
-  assert.match(fs.readFileSync(require("node:path").join(__dirname, "infrastructure/auth-api/made-with.mjs"), "utf8"), /Verified artist on DanzStak\./, "pitch emails carry the mark");
+  assert.match(index, /pitchFooter\(\{ artistName, venueName, verified, language \}\)/, "pitch emails use the shared footer");
+  assert.match(fs.readFileSync(require("node:path").join(__dirname, "infrastructure/auth-api/mail-words.mjs"), "utf8"), /Verified artist on DanzStak\./, "pitch emails carry the mark");
   const sendSource = billingSource.slice(billingSource.indexOf("async function sendEmail"), billingSource.indexOf("async function refundPurchases"));
   assert.ok(sendSource.indexOf("verifyArtist") < sendSource.indexOf("TransactWriteItemsCommand"), "the send gate runs before credits are reserved");
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");

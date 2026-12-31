@@ -67,7 +67,7 @@ const putEpk = (tourId, kit, publicId, extra = {}) => {
   for (const value of ["main", "", undefined, "../x", "ABCDEF0123", "epk#abcdef0123"]) assert.equal(pipeline.epkRecordKeyFor(value), "epk-workspace-v1", `${value} means the original EPK`);
 
   const verification = { verified: new Set(["Eroticon"]) };
-  const context = vm.createContext({
+  const context = vm.createContext({ epkOfTour: () => "main", epkLanguages: async () => ({ forget: async () => {}, forReader: async kit => ({ kit }) }),
     Date, JSON, Math, Number, String, Boolean, Array, Set, Map, Object, RegExp, Promise, Error, Buffer, console: { ...console, error: () => {} },
     GetItemCommand, PutItemCommand, UpdateItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteObjectCommand,
     db, s3: { send: async () => ({}) }, toursTable: "tours", mediaBucket: "media", allowedOrigins: new Set([origin]), corsHeaders: () => ({}),
@@ -169,7 +169,7 @@ const putEpk = (tourId, kit, publicId, extra = {}) => {
     verifyArtist: async ({ epkItem }) => { checked.push(epkItem?.tourId?.S); return epkItem?.impersonationHold?.BOOL ? { ok: false, message: "This EPK is on hold.", status: "needs_review", hold: true } : { ok: true }; }
   });
   const post = (route, body) => billing({ requestContext: { http: { method: "POST" } }, rawPath: route, headers: { origin }, body: JSON.stringify(body) });
-  const sendBody = id => ({ venueKey: "v1", to: "booker@club.example", subject: "Booking", message: "Hello, we would love to play your room in March.", idempotencyKey: id, artistApproved: true });
+  const sendBody = id => ({ venueKey: "v1", to: "booker@club.example", subject: "Booking", message: "Hello, we would love to play your room in March.", idempotencyKey: id, approval: require("./tests/approve.cjs")("booker@club.example", "Booking", "Hello, we would love to play your room in March."), artistApproved: true });
   link("pitchdjsetxxxx0001", dj); link("pitchmainxxxx00002", "main");
   let response = await post("/tour-manager/emails/send", sendBody("pitchdjsetxxxx0001"));
   assert.equal(response.statusCode, 409);

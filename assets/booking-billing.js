@@ -52,6 +52,11 @@
     } catch (error) { status.textContent = error.message; if (button) button.disabled = false; return false; }
   }
   window.danzstakStartBookingCreditCheckout = ({ quantity:count = 1, venueKey = "", button = null } = {}) => startCreditCheckout(Number(count), String(venueKey || ""), button);
+  // Their yes to one email, made when they tick it: a print of this address, this subject and these words. The server makes the same print from what is about to go out, and refuses anything else.
+  window.danzstakApproveEmail = async ({ to, subject, message }) => {
+    const words = [String(to || "").trim().toLowerCase(), String(subject || "").trim(), String(message || "").trim()].join("\n"), at = new Date().toISOString();
+    return { print: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(words)))].map(byte => byte.toString(16).padStart(2, "0")).join(""), at };
+  };
   window.danzstakSendBookingEmail = async payload => { const id = payload.idempotencyKey || crypto.randomUUID().replaceAll("-", ""); const data = await request("/tour-manager/emails/send", { method: "POST", body: JSON.stringify({ ...payload, idempotencyKey: id }) }); window.danzstakConversion?.("booking_request"); await Promise.all([refresh(), refreshOutreach()]); return data; };
   window.danzstakBookingContactUnlocked = venueKey => unlockedContacts.has(String(venueKey || ""));
   // One venue key, or a list of them in one order: $0.75 each and the fee once (booking-unlock-contacts.js).

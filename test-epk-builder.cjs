@@ -44,7 +44,7 @@ assert.match(client, /discardEpkMedia/, "failed EPK uploads should be removed fr
 assert.match(client, /method:"DELETE"[\s\S]*EPK and its private files were deleted/, "the EPK owner should receive an explicit permanent-delete flow");
 assert.match(client, /www\.youtube\.com\/embed/, "YouTube plays in its standard player (the privacy-mode one showed a bot wall on phones, owner 2026-12-10)");
 assert.match(client, /open\.spotify\.com\/embed/, "supported music providers should render provider-hosted embeds");
-assert.match(client, /Load \$\{provider\} player[\s\S]*addEventListener\("click", \(\) => activateProvider/, "provider players must load only after explicit interaction");
+assert.match(client, /Load \{provider\} player[\s\S]*addEventListener\("click", \(\) => activateProvider/, "provider players must load only after explicit interaction");
 assert.match(client, /stopProviderEmbeds\(card\)[\s\S]*card\.querySelector\("iframe"\)\?\.remove\(\)/, "starting an EPK player must stop any previous player");
 assert.match(client, /providerMark\(provider\)[\s\S]*epk-provider-mark/, "external music and video links need recognizable compact provider cards");
 assert.match(client, /card\.append\(frame\)/, "an explicitly loaded provider player must span the card instead of entering the action row");

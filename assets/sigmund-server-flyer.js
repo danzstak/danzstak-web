@@ -53,7 +53,7 @@
     }
     async function take(index, change = "") {
       chosen = index; const canvas = kit.draw(el("canvas"), index, shown(), art, size); sheet?.remove(); sheet = el("article", "dk-made"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", `${t("f_one", { n: index + 1 })}: ${words()}`); sheet.append(canvas); desk.put(sheet);
-      if (post?.index !== index) { const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .9)), kept = blob && await desk.ask({ do: "photo", data: await desk.base64(blob) }, t("w_writing")); if (!kept?.file) { desk.offer(["again", () => take(index, change)], ["f_drop", drop]); return; } post = { index, file: kept.file, text: "", plan: "" }; }
+      if (post?.index !== index) { const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", .9)).then(made => made && kit.marked ? kit.marked(made) : made), kept = blob && await desk.ask({ do: "photo", data: await desk.base64(blob) }, t("w_writing")); if (!kept?.file) { desk.offer(["again", () => take(index, change)], ["f_drop", drop]); return; } post = { index, file: kept.file, text: "", plan: "" }; }
       const got = await desk.ask({ do: "flyer", file: post.file, facts: words(), said: wants, ...(change ? { change, text: post.text } : {}) }, change ? t("w_changing") : ""); if (!got?.text) { if (got) desk.say(got.say || t("w_fail")); desk.offer(["again", () => take(index, change)], ["f_drop", drop]); return; }
       Object.assign(post, { text: got.text, plan: got.plan }); show(); desk.say(t("f_ready"));
     }

@@ -97,6 +97,7 @@ function shopView(item, products, own) {
     official: item.ownerId?.S === OFFICIAL_OWNER,
     name: item.name?.S || (item.ownerId?.S === OFFICIAL_OWNER ? "DanzStak Store" : "Shop"),
     description: item.description?.S || "",
+    ...(item.aiWritten?.BOOL === true ? { aiWritten: true } : {}),
     status: item.status?.S || "draft",
     coverUrl: signedKey(item.coverKey?.S),
     // F12 Move to fit: where the storefront picture sits in its 16:7 box (x/y in percent, zoom 1-3).
@@ -114,6 +115,7 @@ function productView(item, own) {
     id: String(item.sk?.S || "").replace(/^PRODUCT#/, ""),
     title: item.title?.S || "Product",
     description: item.description?.S || "",
+    ...(item.aiWritten?.BOOL === true ? { aiWritten: true } : {}),
     imageUrl: item.imageKey?.S ? signedKey(item.imageKey.S) : item.imageUrl?.S || "",
     productType: item.productType?.S || "physical",
     priceCents: number(item, "priceCents"),
@@ -230,7 +232,7 @@ export function marketplaceFeeCents(subtotalCents) {
   return buyerFees(subtotalCents);
 }
 
-export function createMarketplace({ db, commands, authenticate, corsHeaders, tableName, env = process.env, clock = Date.now, mediaOwnerPrefix = async () => "", signMedia = () => "" }) {
+export function createMarketplace({ db, commands, authenticate, corsHeaders, tableName, env = process.env, clock = Date.now, mediaOwnerPrefix = async () => "", signMedia = () => "", aiWrote = async () => false }) {
   mediaSigner = signMedia;
   // A photo key the member may use: their own upload, an image type. "" clears the field.
   async function ownImageKey(id, value) {
@@ -286,6 +288,7 @@ export function createMarketplace({ db, commands, authenticate, corsHeaders, tab
       shopName: shop.name,
       title: product.title,
       description: product.description,
+      ...(product.aiWritten ? { aiWritten: product.aiWritten } : {}),
       imageUrl: product.imageUrl,
       ...(product.imageKey?.S ? { imageKey: product.imageKey } : {}),
       productType: product.productType,
@@ -384,7 +387,7 @@ export function createMarketplace({ db, commands, authenticate, corsHeaders, tab
       const value = request[field] !== undefined && request[field] !== null && request[field] !== "" ? clampPlace(request[field], low, high, kept) : kept;
       if (coverKey) place[field] = { N: String(value) };
     }
-    const item = { ...key, entityType: { S: "shop" }, ownerId: { S: access.id }, name: { S: body.name }, description: { S: body.description }, status: { S: body.status }, revision: { N: String(revision) }, createdAt: existing.Item?.createdAt || { S: at }, updatedAt: { S: at }, ...(coverKey ? { coverKey: { S: coverKey }, ...place } : {}), albumKeys: { L: albumKeys.map(value => ({ S: value })) } };
+    const item = { ...key, entityType: { S: "shop" }, ownerId: { S: access.id }, name: { S: body.name }, description: { S: body.description }, ...(await aiWrote(access.id, [body.description]) ? { aiWritten: { BOOL: true } } : {}), status: { S: body.status }, revision: { N: String(revision) }, createdAt: existing.Item?.createdAt || { S: at }, updatedAt: { S: at }, ...(coverKey ? { coverKey: { S: coverKey }, ...place } : {}), albumKeys: { L: albumKeys.map(value => ({ S: value })) } };
     await db.send(new PutItemCommand({ TableName: tableName, Item: item }));
     const products = (await queryProducts(ownerKey(access.id))).filter(product => product.status?.S !== "archived");
     await syncBazaar(item, products);
@@ -432,7 +435,7 @@ export function createMarketplace({ db, commands, authenticate, corsHeaders, tab
     if (!body) return response(400, { error: "Enter a valid physical product, integer-cent price, inventory and HTTPS image." }, access.headers);
     const imageKey = request?.imageKey === undefined ? "" : await ownImageKey(access.id, request.imageKey);
     if (imageKey === null) return response(400, { error: "Choose a product photo you uploaded." }, access.headers);
-    const id = randomUUID(), at = nowIso(), item = { ...productKey(target, id), entityType: { S: "product" }, ownerId: { S: target }, productId: { S: id }, title: { S: body.title }, description: { S: body.description }, imageUrl: { S: body.imageUrl }, ...(imageKey ? { imageKey: { S: imageKey } } : {}), productType: { S: body.productType }, priceCents: { N: String(body.priceCents) }, shippingCents: { N: String(body.shippingCents) }, inventory: { N: String(body.inventory) }, currency: { S: body.currency }, status: { S: body.status }, revision: { N: "1" }, createdAt: { S: at }, updatedAt: { S: at } };
+    const id = randomUUID(), at = nowIso(), item = { ...productKey(target, id), entityType: { S: "product" }, ownerId: { S: target }, productId: { S: id }, title: { S: body.title }, description: { S: body.description }, ...(await aiWrote(access.id, [body.description]) ? { aiWritten: { BOOL: true } } : {}), imageUrl: { S: body.imageUrl }, ...(imageKey ? { imageKey: { S: imageKey } } : {}), productType: { S: body.productType }, priceCents: { N: String(body.priceCents) }, shippingCents: { N: String(body.shippingCents) }, inventory: { N: String(body.inventory) }, currency: { S: body.currency }, status: { S: body.status }, revision: { N: "1" }, createdAt: { S: at }, updatedAt: { S: at } };
     try {
       const transaction = [{ Put: { TableName: tableName, Item: item, ConditionExpression: "attribute_not_exists(pk)" } }];
       if (target !== OFFICIAL_OWNER) transaction.push(bazaarMutation(shop.Item, item));
@@ -490,8 +493,8 @@ export function createMarketplace({ db, commands, authenticate, corsHeaders, tab
     if (number(existing.Item, "revision") !== expectedRevision) return response(409, { error: "This product changed on another device. Reload it before saving." }, access.headers);
     const imageKey = request?.imageKey === undefined ? existing.Item.imageKey?.S || "" : await ownImageKey(access.id, request.imageKey);
     if (imageKey === null) return response(400, { error: "Choose a product photo you uploaded." }, access.headers);
-    const { imageKey: _previousImageKey, ...existingWithoutKey } = existing.Item;
-    const item = { ...existingWithoutKey, ...(imageKey ? { imageKey: { S: imageKey } } : {}), title: { S: body.title }, description: { S: body.description }, imageUrl: { S: body.imageUrl }, priceCents: { N: String(body.priceCents) }, shippingCents: { N: String(body.shippingCents) }, inventory: { N: String(body.inventory) }, status: { S: body.status }, revision: { N: String(expectedRevision + 1) }, updatedAt: { S: nowIso() } };
+    const { imageKey: _previousImageKey, aiWritten: _previousAi, ...existingWithoutKey } = existing.Item;
+    const item = { ...existingWithoutKey, ...(imageKey ? { imageKey: { S: imageKey } } : {}), title: { S: body.title }, description: { S: body.description }, ...(await aiWrote(access.id, [body.description]) ? { aiWritten: { BOOL: true } } : {}), imageUrl: { S: body.imageUrl }, priceCents: { N: String(body.priceCents) }, shippingCents: { N: String(body.shippingCents) }, inventory: { N: String(body.inventory) }, status: { S: body.status }, revision: { N: String(expectedRevision + 1) }, updatedAt: { S: nowIso() } };
     try {
       const shop = await db.send(new GetItemCommand({ TableName: tableName, Key: shopKey(target), ConsistentRead: true }));
       const transaction = [{ Put: { TableName: tableName, Item: item, ConditionExpression: "revision = :revision", ExpressionAttributeValues: { ":revision": { N: String(expectedRevision) } } } }];

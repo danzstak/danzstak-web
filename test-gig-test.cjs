@@ -16,7 +16,10 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), { createH
   assert.equal(mails.length, 0);
   assert.deepEqual(await run(ask), { ok: true }); assert.equal(mails[0].to, "own@example.com", "never an address from the call"); assert.equal(mails[0].artistName, "Night Act");
   assert.equal(rows.get("own|TOUR_MANAGER#EMAIL_SEND#gigtest-first-one").status.S, "sent");
-  assert.equal(rows.get(`TOUR_MANAGER#OPT_OUT_TOKEN|${createHash("sha256").update(token()).digest("hex")}`).outreachId.S, "gigtest-first-one", "the answer finds this thread");
+  // The keys are made here exactly as the mail reader makes them: the first test (31 Dec 2026) wrote another one, and the owner's answer went nowhere.
+  assert.match(fs.readFileSync("infrastructure/booking-inbound/index.mjs", "utf8"), /tokenKey = token => \(\{ userId: \{ S: TOKEN_OWNER \}, tourId: \{ S: hash\(`tour-manager-opt-out:\$\{token\}`\) \} \}\)/);
+  assert.equal(rows.get(`TOUR_MANAGER#OPT_OUT_TOKEN|${createHash("sha256").update(`tour-manager-opt-out:${token()}`).digest("hex")}`).outreachId.S, "gigtest-first-one", "the answer finds this thread");
+  const { pitchOf } = await import("./infrastructure/booking-inbound/thread.mjs"), read = async Key => rows.get(keyOf(Key)); assert.equal(await pitchOf({ read, ids: ["m1"], artistId: "own" }), "gigtest-first-one", "and so does Reply to the band's own address");
   assert.deepEqual(await run(ask), { ok: false, reason: "already_sent" }); assert.equal(mails.length, 1);
   rows.clear(); fail = true; assert.equal((await run({ ...ask, id: "gigtest-second-one" })).ok, false); assert.equal(rows.get("own|TOUR_MANAGER#EMAIL_SEND#gigtest-second-one").status.S, "failed");
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"); assert.match(index, /isGigTestInvoke\(event\) \? await gigTest\(\)\(event\)/); assert.match(index, /createGigTest\(\{[^\n]*house: isHouseAccount, emailOf: accountForSub/);

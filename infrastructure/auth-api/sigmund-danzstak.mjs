@@ -12,7 +12,7 @@ export const pageOfPost = id => `https://danzstak.com/p/${id}`;
 
 // store: sigmund-machine.mjs. clip(userId, id) → { name, key } once the laptop sent it, or null. used(userId, id): its waiting copy may go. folderOf(userId): "users/<their prefix>/".
 // copy(from, to, type): a copy of the file for the post. publish(userId, body) → { status, data }: the same way a member's own post is made. randomId(): a UUID.
-export function createSigmundHome({ store, clip, used, folderOf, copy, publish, signPicture = () => "", randomId, clock = Date.now, log = () => {} }) {
+export function createSigmundHome({ store, clip, used, folderOf, copy, publish, signPicture = () => "", aiLog = null, randomId, clock = Date.now, log = () => {} }) {
   const mine = async (userId, file) => new RegExp(`^${await folderOf(userId)}sigmund/[a-f0-9-]{36}\\.(jpg|png|webp)$`).test(file);
   // Shown, and nothing more: the number under which the Yes finds it.
   async function hold(userId, { clip: id = "", file = "" } = {}) { const plan = randomId(); await store.put(userId, TABLE, { plan, clip: String(id || ""), file: String(file || ""), until: clock() + HOUR }); return plan; }
@@ -29,6 +29,7 @@ export function createSigmundHome({ store, clip, used, folderOf, copy, publish, 
     } catch (error) { return again(error?.name || "copy"); }
     const { status, data } = await publish(userId, { content: words, audience: "public", originalContentCertified: true, ...(media ? { mediaKey: media.key, mediaType: media.is, uploadSource: media.is === "video" ? "computer" : "mobile", ...(Number(ratio) > 0 ? { mediaRatio: Number(ratio) } : {}) } : {}) });
     if (status !== 201 || !data?.postId) return again(`status ${status}`);
+    await aiLog?.out(userId, { place: "danzstak", words });
     // It is up: what fails from here on never makes it look as if it weren't.
     const soft = work => Promise.resolve().then(work).catch(error => log("a post on DanzStak wasn't noted", { reason: error?.name || "Error" }));
     await soft(() => store.put(userId, ATHOME + data.postId, { text: words.slice(0, 1500), at: new Date(clock()).toISOString(), ...(taken.clip ? { clip: taken.clip, name } : {}), ...(taken.file ? { file: taken.file } : {}) })); if (taken.clip) await soft(() => used(userId, taken.clip, new Date(clock()).toISOString()));

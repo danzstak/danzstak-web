@@ -83,7 +83,7 @@ export function validateNews(raw, allowedLinks) {
 // kitOf(artistId) → the artist's EPK kit or null; limit: the shared AI limiter (ai-limits.mjs);
 // ownsAiEpk(userId) → true when the writer's account owns an AI EPK (then Sigmund's newsletters are free).
 export const AI_NEWS_PAY = "A newsletter by Sigmund is $6.30, or free with an AI EPK.";
-export function createNewsAi({ db, commands, tableName, llm = null, kitOf, limit, ownsAiEpk = async () => false, clock = Date.now, log = () => {} }) {
+export function createNewsAi({ db, commands, tableName, llm = null, kitOf, limit, ownsAiEpk = async () => false, clock = Date.now, log = () => {}, aiLog = null }) {
   const { GetItemCommand, TransactWriteItemsCommand, UpdateItemCommand, DeleteItemCommand, PutItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const read = async (userId, tourId) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, tourId), ConsistentRead: true }))).Item || null;
@@ -169,6 +169,7 @@ export function createNewsAi({ db, commands, tableName, llm = null, kitOf, limit
     try {
       const result = await llm.complete({ purpose: "write", system: NEWS_SYSTEM, user, schema: NEWS_SCHEMA, maxTokens: 1400 });
       const out = validateNews(result.json, allowed);
+      await aiLog?.made(userId, { kind: "newsletter", texts: [`${out.subject || ""}\n\n${out.text || ""}`], language });
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_NEWS_KEYS.open(artistId)), UpdateExpression: "ADD drafts :one SET lastDraftAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: iso(clock()) } } }));
       log("AI newsletter draft", { inputTokens: result.usage?.input, outputTokens: result.usage?.output });
       return { status: 200, body: { draft: out, usesLeft: use.usesLeft, nextAt: use.nextAt ? iso(use.nextAt) : "" } };
