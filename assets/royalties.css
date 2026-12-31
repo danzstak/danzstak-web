@@ -38,3 +38,4 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-look=zine]):not([data-look=studio]) .roy-owe__tag{color:#ff7a45}}
 :root[data-theme=dark]:not([data-look=zine]):not([data-look=studio]) .roy-owe__tag,:root[data-look=afterhours] .roy-owe__tag{color:#ff7a45}
 .roy-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 0}.roy-pager .ds-btn:disabled{opacity:.45}
+.num-row.roy-same{display:grid;grid-template-columns:1fr;align-items:start;gap:10px}.roy-same .num-actions{display:flex;gap:8px;flex-wrap:wrap}
