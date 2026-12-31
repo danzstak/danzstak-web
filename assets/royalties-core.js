@@ -192,6 +192,21 @@
   const asksListed = raw => { const answers = normal(raw); return (answers.role === "performer" || answers.role === "both") && answers.part !== "session" && answers.country !== "GB" && answers.recorded !== "GB"; };
   // Every two-letter country code, for "Where do you live?". Names come from the reader's own language (Intl).
   const COUNTRIES = "AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GH GI GL GM GN GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VC VE VG VN VU WS XK YE ZA ZM ZW".split(" ");
-  const api = { ORGS, blank, questions, ready, plan, problems, mineOf, shareOf, writerName, details, yours: org => YOURS[org], songRows, needsWriters, template, bulk, same, ROLE, normal, inUS, fits, asksListed, COUNTRIES };
+  // ---- Spec 109 step 1: who owes you, and how to get that money (owner 31 Dec 2026: "who owes and how to get that money"). ----
+  // From the sign-ups plan and the sheet only: a place the artist hasn't joined can't be paying for their songs yet. Never an amount:
+  // nobody publishes what's waiting until a song is claimed, and DanzStak keeps no money or statements.
+  function owes(raw, songs = []) {
+    const ready = songs.filter(song => !problems(song).length).map(song => song.title), fix = songs.filter(song => problems(song).length).map(song => song.title);
+    const rows = plan(raw).filter(row => row.state === "do" || row.state === "have").map(row => ({ org: row.org, kind: row.state === "do" ? "waiting" : "check", ready, fix: needsWriters(row.org) ? fix : [] }));
+    // ASCAP and BMI: pick one, never both, so they are one card with a choice.
+    const bmi = rows.find(row => row.org === "bmi" && row.kind === "waiting"), ascap = rows.find(row => row.org === "ascap" && row.kind === "waiting");
+    return bmi && ascap ? rows.filter(row => row !== bmi).map(row => row === ascap ? { ...row, or: "bmi" } : row) : rows;
+  }
+  // "Split equally": whole hundredths that make exactly 100, the leftover cent on the first writers.
+  function split(count) {
+    const n = Math.max(0, Math.min(20, Math.floor(count))); if (!n) return [];
+    const base = Math.floor(10000 / n), extra = 10000 - base * n; return Array.from({ length: n }, (_, at) => (base + (at < extra ? 1 : 0)) / 100);
+  }
+  const api = { ORGS, owes, split, blank, questions, ready, plan, problems, mineOf, shareOf, writerName, details, yours: org => YOURS[org], songRows, needsWriters, template, bulk, same, ROLE, normal, inUS, fits, asksListed, COUNTRIES };
   if (typeof module === "object" && module.exports) module.exports = api; else root.danzstakRoyalties = api;
 })(typeof self === "undefined" ? this : self);

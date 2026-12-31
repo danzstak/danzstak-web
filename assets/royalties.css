@@ -30,3 +30,11 @@
 .royalties-page [data-org] .num-row__copy{display:grid;gap:4px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-look=zine]):not([data-look=studio]) .royalties-page [data-org] .roy-state--do{color:#04210f;background:#4ade80}}
 :root[data-theme=dark]:not([data-look=zine]):not([data-look=studio]) .royalties-page [data-org] .roy-state--do,:root[data-look=afterhours] .royalties-page [data-org] .roy-state--do{color:#04210f;background:#4ade80}
+/* Spec 109 step 1: who owes you, and how to get it (owner 31 Dec 2026). One card a place, never an amount. */
+.roy-owes{display:grid;gap:12px}.roy-owe{display:grid;gap:8px;padding:14px;border:1px solid var(--ds-hairline,#d0d5dd);border-radius:14px}
+.roy-owe--waiting{border-color:#ff5a1f99}.roy-owe p{margin:0;font-size:16px;line-height:22px}.roy-owe__top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+.roy-owe__tag{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#c2410c}.roy-owe--check .roy-owe__tag{color:var(--ds-muted)}
+.roy-owe .ds-btn{justify-self:stretch}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-look=zine]):not([data-look=studio]) .roy-owe__tag{color:#ff7a45}}
+:root[data-theme=dark]:not([data-look=zine]):not([data-look=studio]) .roy-owe__tag,:root[data-look=afterhours] .roy-owe__tag{color:#ff7a45}
+.roy-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 0}.roy-pager .ds-btn:disabled{opacity:.45}
