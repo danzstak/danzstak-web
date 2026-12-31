@@ -1,5 +1,5 @@
 {
- "about": "Seconds each browser check took in the browser-call-media and browser-admin jobs of review.yml on main (Windows runner, Edge). test-review-workflow.cjs adds them up per job: each job must stay under 25 of its 30 minutes. A check not listed here counts as 60 seconds. Refresh from a newer main run when the numbers drift. The browser-admin numbers are the slowest of three runs on 30 Dec 2026 (ops-security-days.cjs is an estimate until its first run).",
+ "about": "Seconds each browser check took in the browser-call-media and browser-admin jobs of review.yml on main (Windows runner, Edge). test-review-workflow.cjs adds them up per job: each job must stay under 25 of its 30 minutes. A check not listed here counts as 60 seconds. Refresh from a newer main run when the numbers drift. The browser-admin numbers are the slowest of three runs on 30 Dec 2026 (ops-security-days.cjs is an estimate until its first run). signal-headline.cjs is an estimate (10 s; 2 s locally, where signal-magazine.cjs takes about what it takes on main) until its first run on main.",
  "measured": "2026-12-13",
  "run": "https://github.com/danzstak/danzstak-web/actions/runs/49147030972",
  "seconds": {
@@ -8,6 +8,7 @@
   "signal-pdf.cjs": 9,
   "facebook-import-looks.cjs": 14,
   "my-streams.cjs": 10,
+  "signal-headline.cjs": 10,
   "sigmund-outreach.cjs": 12,
   "ops-lockdown.cjs": 15,
   "signal-chart.cjs": 8,
