@@ -12,6 +12,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   const no = read("siamo pieni fino a maggio", { kind: "no", dates: [day("2027-05-01", "maggio")], fee: "maggio", terms: ["pieni"] }); assert.deepEqual([no.kind, no.dates, no.fee, no.terms], ["no", [], "", []]);
   assert.equal(read("quanto chiedi?", { kind: "price", fee: "quanto chiedi" }).fee, "", "never a price nobody named");
   assert.deepEqual(read("2 aprile ok ma solo dj set", { kind: "yes", dates: [day("2027-04-02", "2 aprile")], terms: ["solo dj set"] }).terms, ["solo dj set"]);
+  assert.equal(yes.wrote, "en"); assert.equal(read("ok", { kind: "other", wrote: "it" }).wrote, "it"); assert.equal(read("ok", { kind: "other", wrote: "other" }).wrote, "en");
   // Made up, past, impossible or misread: gone, and without its day a yes is no yes.
   for (const wrong of [day("2027-04-03", "2 aprile"), day("2027-05-02", "2 aprile"), day("2026-04-02", "2 aprile"), day("2029-04-02", "2 aprile"), day("2027-04-02", "3 aprile"), day("2027-02-30", "2 aprile"), day("2027-04-02", "")]) { const one = read("ok 2 aprile", { kind: "yes", dates: [wrong] }); assert.deepEqual([one.kind, one.dates], ["maybe", []], JSON.stringify(wrong)); }
   assert.equal(read("ok 2 aprile", { kind: "yes", dates: [day("2027-04-02", "2 aprile")], fee: "300 euro", terms: ["hotel"] }).fee, ""); assert.deepEqual(read("ok 2 aprile", { kind: "yes", dates: [day("2027-04-02", "2 aprile")], terms: ["hotel"] }).terms, []);
@@ -49,7 +50,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
   // What one club pays never reaches another (owner, 31 Dec 2026): the writer of pitches gets the kit and the clubs, the warning names the other gig and no sum.
   { const B = await import("./infrastructure/auth-api/sigmund-booking.mjs"), told = B.bookUser({ words: "KIT", stops: [{ club: { name: "Gate", address: "Milano", categories: ["club"], booking: { performanceFee: 987, replySummary: "we pay 987 euro" } } }] }, value => value); assert.match(told, /Gate/); assert.doesNotMatch(told, /987/); assert.doesNotMatch(JSON.stringify(first.reading.busy), /\d{3} ?euro|fee/i); }
   // On the site: every line in four languages.
-  const page = fs.readFileSync("assets/booking-sync.js", "utf8"), words = fs.readFileSync("assets/i18n.js", "utf8"), keys = JSON.parse(/clubReadKeys=(\[.*?\]);/.exec(words)[1]); assert.equal(keys.length, 12); for (const key of keys) assert.ok(page.includes(key), key);
-  for (const language of ["it", "fr", "es"]) assert.equal(JSON.parse(new RegExp(`clubReadWords=\\{[\\s\\S]*?${language}:(\\[.*?\\])`).exec(words)[1]).length, 12);
+  const page = fs.readFileSync("assets/booking-sync.js", "utf8"), words = fs.readFileSync("assets/i18n.js", "utf8"), keys = JSON.parse(/clubReadKeys=(\[.*?\]);/.exec(words)[1]); assert.equal(keys.length, 16); for (const key of keys) assert.ok(page.includes(key), key);
+  for (const language of ["it", "fr", "es"]) assert.equal(JSON.parse(new RegExp(`clubReadWords=\\{[\\s\\S]*?${language}:(\\[.*?\\])`).exec(words)[1]).length, 16);
   console.log("Sigmund reads a club's answer: passed.");
 })().catch(error => { console.error(error); process.exit(1); });

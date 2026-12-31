@@ -84,6 +84,16 @@
 
   // Sigmund reads the club's answer and says what he found beside it (owner 31 Dec 2026: "Build it"). He only fills in the day; the tap is the band's.
   const READ_LINES = { yes: "Check it against their words, then add it.", choice: "They offer more than one day. Tell them which one you want.", maybe: "Nothing is agreed yet.", no: "They can't this time. Nothing goes on your calendar.", price: "They ask what you want to be paid. That's your call." };
+  // Taken that night (owner's own lines, 31 Dec 2026): in the club's language, into the reply box; the band sends it. Never where they play or what it pays.
+  const TAKEN = ["Not available.", "I'm taken that night.", "Can't double book."], TAKEN_IN = {
+    en: TAKEN, it: ["Non sono disponibile.", "Quella sera ho già un impegno.", "Non posso fare due date la stessa sera."],
+    fr: ["Je ne suis pas disponible.", "J'ai déjà quelque chose ce soir-là.", "Je ne peux pas faire deux dates le même soir."], es: ["No estoy disponible.", "Esa noche ya la tengo ocupada.", "No puedo tocar en dos sitios la misma noche."]
+  };
+  function takenLines(wrote, day) {
+    const row = document.createElement("div"); row.className = "booking-taken"; const theirs = TAKEN_IN[wrote] || TAKEN;
+    TAKEN.forEach((one, index) => { const pick = document.createElement("button"); pick.type = "button"; pick.className = "booking-use-date"; pick.textContent = say(one); pick.addEventListener("click", () => { bookingInput.value = `${day}${theirs[index]}`; bookingInput.focus(); }); row.append(pick); });
+    return row;
+  }
   async function readAnswer(box, day, thread, reply) {
     try {
       const wanted = String(document.documentElement.lang || "en").toLowerCase().split("-")[0], language = ["it", "fr", "es"].includes(wanted) ? wanted : "en";
@@ -92,13 +102,13 @@
       const line = (label, value, name = "") => { const row = document.createElement("p"); if (name) row.className = name; if (label) { const head = document.createElement("strong"); head.textContent = say(label); row.append(head); } if (value) row.append(text(value)); box.append(row); };
       const named = date => new Date(`${date}T12:00:00`).toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
       if (reading.said) line("In your language", reading.said, "booking-read-said");
-      const dates = Array.isArray(reading.dates) ? reading.dates : [], terms = Array.isArray(reading.terms) ? reading.terms : [], odd = dates.some(one => one.odd);
+      const dates = Array.isArray(reading.dates) ? reading.dates : [], terms = Array.isArray(reading.terms) ? reading.terms : [], odd = dates.some(one => one.odd), taken = date => Boolean(reading.busy?.[date]?.length);
       if (dates.length || reading.fee || terms.length || READ_LINES[reading.kind]) line("What Sigmund read", "", "booking-read-title");
-      for (const one of dates) { line("Day", named(one.date)); for (const other of reading.busy?.[one.date] || []) line("You already have something that day", other, "booking-read-busy"); }
+      for (const one of dates) { line("Day", named(one.date)); for (const other of reading.busy?.[one.date] || []) line("You already have something that day", other, "booking-read-busy"); if (taken(one.date)) box.append(takenLines(reading.wrote, dates.length > 1 ? `${new Date(`${one.date}T12:00:00`).toLocaleDateString(reading.wrote || "en", { day: "numeric", month: "long" })}: ` : "")); }
       if (reading.fee) line("They pay", reading.fee);
       if (terms.length) line("They also say", terms.join(" · "));
-      const next = odd ? "The weekday and the date don't match. Ask them which day they mean." : READ_LINES[reading.kind]; if (next) { const row = document.createElement("p"); row.className = "booking-read-next"; row.textContent = say(next); box.append(row); }
-      if (reading.kind === "yes" && dates.length === 1 && !odd && !day.value && dates[0].date >= day.min) day.value = dates[0].date;
+      const full = dates.length > 0 && dates.every(one => taken(one.date)), next = full ? "You can't play both. Tap a line to answer them." : odd ? "The weekday and the date don't match. Ask them which day they mean." : READ_LINES[reading.kind]; if (next) { const row = document.createElement("p"); row.className = "booking-read-next"; row.textContent = say(next); box.append(row); }
+      if (reading.kind === "yes" && dates.length === 1 && !odd && !full && !day.value && dates[0].date >= day.min) day.value = dates[0].date;
       if (!box.childElementCount) return; const low = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight < 80; box.hidden = false; if (low) messageList.scrollTop = messageList.scrollHeight;
     } catch { /* their words stand above, and the day is picked by hand */ }
   }

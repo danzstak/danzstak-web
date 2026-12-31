@@ -140,7 +140,7 @@
  }
  // A language whose words file is not in the page yet (the member switched language, or the page has no i18n-pick.js)
  // loads it once, then translates again.
- const wordFiles={"es":"i18n-words.es.js?v=259575662","fr":"i18n-words.fr.js?v=231992006","de":"i18n-words.de.js?v=58535071","pt":"i18n-words.pt.js?v=226709833","it":"i18n-words.it.js?v=140088698","ko":"i18n-words.ko.js?v=262017828","ja":"i18n-words.ja.js?v=79745410","zh-Hans":"i18n-words.zh-Hans.js?v=229432526","zh-Hant":"i18n-words.zh-Hant.js?v=21216756","fil":"i18n-words.fil.js?v=216663031","hi":"i18n-words.hi.js?v=154600257","vi":"i18n-words.vi.js?v=95681335","th":"i18n-words.th.js?v=232242127","id":"i18n-words.id.js?v=87612272"},wordLoads={},wordBase=document.currentScript?.src||location.href;
+ const wordFiles={"es":"i18n-words.es.js?v=204038815","fr":"i18n-words.fr.js?v=76816252","de":"i18n-words.de.js?v=58535071","pt":"i18n-words.pt.js?v=226709833","it":"i18n-words.it.js?v=88495302","ko":"i18n-words.ko.js?v=262017828","ja":"i18n-words.ja.js?v=79745410","zh-Hans":"i18n-words.zh-Hans.js?v=229432526","zh-Hant":"i18n-words.zh-Hant.js?v=21216756","fil":"i18n-words.fil.js?v=216663031","hi":"i18n-words.hi.js?v=154600257","vi":"i18n-words.vi.js?v=95681335","th":"i18n-words.th.js?v=232242127","id":"i18n-words.id.js?v=87612272"},wordLoads={},wordBase=document.currentScript?.src||location.href;
  function loadWords(language){
   if(wordLoads[language])return null;
   const loaded=window.danzstakWordsLoaded||{},add=src=>new Promise(resolve=>{const script=document.createElement('script');script.src=src;script.onload=script.onerror=resolve;document.head.appendChild(script);});
