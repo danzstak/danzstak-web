@@ -445,6 +445,21 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 @keyframes signal-snow{from{background-position:0 0,13px 17px}to{background-position:46px 460px,-13px 277px}}
 @media (prefers-reduced-motion:reduce){.signal-xmas .signal-masthead::before{animation:none}}
 @media print{.signal-xmas .signal-masthead::before,.signal-xmas .signal-masthead::after{display:none}}
+/* New Year header and greeting (owner 2026-12-31: "take the christmas stuff out and make it happy new years"): on from
+   26 Dec to 6 Jan, set by signal-advent.js. Gold and silver confetti behind the logo, a gold stripe under the date bar,
+   gold light across the logo, and the greeting in place of the Christmas card. */
+.signal-advent__card[hidden]{display:none}
+.signal-newyear .sg-util{border-bottom:6px solid transparent;border-image:repeating-linear-gradient(90deg,#c9a227 0 14px,#f4e3a1 14px 18px,#c9a227 18px 32px) 6}
+.signal-newyear .signal-masthead{position:relative;overflow:hidden;background:linear-gradient(#fbf6e6,#fff 75%)}
+.signal-newyear .signal-masthead::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#d4af37 1.8px,transparent 2.4px),radial-gradient(circle,#b8bcc4 1.3px,transparent 1.9px),radial-gradient(circle,#e3121b 1.1px,transparent 1.6px);background-size:52px 52px,31px 31px,73px 73px;background-position:0 0,15px 21px,40px 9px;animation:signal-snow 18s linear infinite}
+.signal-newyear .signal-logo{position:relative}
+.signal-newyear .signal-logo a{overflow:visible}
+.signal-newyear .signal-logo a::after{content:"";position:absolute;inset:0;pointer-events:none;-webkit-mask:url(/assets/signal/the-signal-masthead-mask.png) 0 0/100% 100% no-repeat;mask:url(/assets/signal/the-signal-masthead-mask.png) 0 0/100% 100% no-repeat;background:linear-gradient(105deg,transparent 35%,rgba(212,175,55,.9) 47%,rgba(255,244,200,.95) 50%,rgba(212,175,55,.9) 53%,transparent 65%) no-repeat;background-size:250% 100%;background-position:160% 0;animation:signal-shine 6s ease-in-out 1s infinite}
+.signal-newyear .signal-logo__img{mix-blend-mode:multiply}
+.signal-advent--newyear .signal-advent__title{font-size:clamp(34px,7vw,56px)}
+.signal-advent--newyear .signal-advent__title span:first-child{color:#7a5c08}
+@media (prefers-reduced-motion:reduce){.signal-newyear .signal-masthead::before,.signal-newyear .signal-logo a::after{animation:none}.signal-newyear .signal-logo a::after{display:none}}
+@media print{.signal-newyear .signal-masthead::before{display:none}}
 /* Article and back-issue pages: the same logo, smaller */
 .signal-masthead--small{padding:12px 16px 10px}
 .signal-masthead__link{display:block;width:min(100%,280px);margin:0 auto}
