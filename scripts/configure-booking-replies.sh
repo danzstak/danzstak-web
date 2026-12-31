@@ -43,8 +43,9 @@ cat > "$TMP/policy.json" <<JSON
 {"Version":"2012-10-17","Statement":[
  {"Effect":"Allow","Action":["logs:CreateLogGroup","logs:CreateLogStream","logs:PutLogEvents"],"Resource":"arn:aws:logs:$REGION:$ACCOUNT:*"},
  {"Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::$BUCKET/incoming/*"},
- {"Effect":"Allow","Action":["dynamodb:GetItem","dynamodb:TransactWriteItems","dynamodb:UpdateItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-Tours"},
- {"Effect":"Allow","Action":["dynamodb:PutItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-EngagementNotifications"}]}
+ {"Effect":"Allow","Action":["dynamodb:GetItem","dynamodb:PutItem","dynamodb:UpdateItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-Tours"},
+ {"Effect":"Allow","Action":["dynamodb:PutItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-EngagementNotifications"},
+ {"Effect":"Allow","Action":["dynamodb:PutItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-ActivityPushOutbox"}]}
 JSON
 aws iam put-role-policy --role-name "$ROLE" --policy-name DanzStakBookingInbound --policy-document "file://$TMP/policy.json"
 
@@ -54,11 +55,14 @@ cp "$SRC"/*.mjs "$SRC/package.json" "$SRC/package-lock.json" "$TMP/"
 (cd "$TMP" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null && zip -qr bundle.zip ./*.mjs package.json node_modules)
 if aws lambda get-function --region "$REGION" --function-name "$FN" >/dev/null 2>&1; then
   aws lambda update-function-code --region "$REGION" --function-name "$FN" --zip-file "fileb://$TMP/bundle.zip" --query LastUpdateStatus --output text
+  aws lambda wait function-updated --region "$REGION" --function-name "$FN"
+  aws lambda update-function-configuration --region "$REGION" --function-name "$FN" --query LastUpdateStatus --output text \
+    --environment "Variables={APP_REGION=$APP_REGION,INBOUND_BUCKET=$BUCKET,TOURS_TABLE=DANZSTAK-Tours,ACTIVITY_PUSH_OUTBOX_TABLE=DANZSTAK-ActivityPushOutbox}"
 else
   sleep 8
   aws lambda create-function --region "$REGION" --function-name "$FN" --runtime nodejs22.x --handler index.handler \
     --role "arn:aws:iam::$ACCOUNT:role/$ROLE" --zip-file "fileb://$TMP/bundle.zip" --timeout 20 --memory-size 256 \
-    --environment "Variables={APP_REGION=$APP_REGION,INBOUND_BUCKET=$BUCKET,TOURS_TABLE=DANZSTAK-Tours}" --query State --output text
+    --environment "Variables={APP_REGION=$APP_REGION,INBOUND_BUCKET=$BUCKET,TOURS_TABLE=DANZSTAK-Tours,ACTIVITY_PUSH_OUTBOX_TABLE=DANZSTAK-ActivityPushOutbox}" --query State --output text
 fi
 aws lambda wait function-updated --region "$REGION" --function-name "$FN"
 aws lambda add-permission --region "$REGION" --function-name "$FN" --statement-id AllowSesBookingReplies --action lambda:InvokeFunction \
