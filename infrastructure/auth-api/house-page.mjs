@@ -3,6 +3,7 @@
 // Yes for each post or answer. Off until an owner presses the button in Admin → Sigmund. From the hourly run: the day's one post, or the comments.
 // Never a private message, a hidden or deleted comment, the Page's words or any other Page.
 //   GET /ops/sigmund?view=page   POST /ops/sigmund { action: page-try | page-on | page-off | page-remove | page-done | page-drop }   owners only
+import { bare, withLabel } from "./ai-label.mjs";
 import { createHash } from "node:crypto";
 import { HOUSE_SUBJECTS, bareLinks, sayDates } from "./sigmund-posts.mjs";
 import { HOUSE_VOICE, gigFacts, known } from "./sigmund-page.mjs";
@@ -57,7 +58,7 @@ export const usableCalls = (calls, used, now) => (calls || []).filter(call => !c
 
 // think({ system, user, schema, maxTokens }) → the answer; its cost is counted there. resting(): the day's AI money is spent. red(): this morning's
 // security check has a red line. tell(n, key): one to-do to the owners. commenters(userId, page): the word that gets a private message, or "".
-export function createHousePage({ store, graph, pageOf, commenters = async () => "", think, resting, actHeld = async () => false, calls, red, closed, tell, isOwner, authenticate, corsHeaders, allowedOrigin, audit = async () => {}, clock, log }) {
+export function createHousePage({ store, graph, pageOf, commenters = async () => "", think, resting, actHeld = async () => false, calls, red, closed, tell, aiLog = null, isOwner, authenticate, corsHeaders, allowedOrigin, audit = async () => {}, clock, log }) {
   const blank = () => ({ on: false, page: "", since: 0, posts: [], replies: [], seen: [], used: [], waiting: [], day: "", tries: 0 });
   const read = async userId => ({ ...blank(), ...(await store.get(userId, HOUSE_KEY)) });
   const save = (userId, state) => { const from = clock() - KEEP, late = row => row.at > from; return store.put(userId, HOUSE_KEY, { ...state, posts: state.posts.filter(late), replies: state.replies.filter(late), waiting: state.waiting.filter(late).slice(-50), seen: state.seen.filter(([, at]) => at > from), used: state.used.slice(-300) }); };
@@ -69,7 +70,7 @@ export function createHousePage({ store, graph, pageOf, commenters = async () =>
 
   async function compose(state, own, until) {
     const open = usableCalls((await calls().catch(() => null))?.calls, state.used, clock()).slice(0, 8), kind = open.length && state.posts.at(-1)?.kind !== "call" ? "call" : "subject";
-    const listed = open.map((call, index) => `${index + 1}. ${gigFacts([call]).split("\n").find(line => line.startsWith("- ")).slice(2)}`).join("\n"), about = `${HOUSE_SUBJECTS}\n\n${ANSWER_FACTS}`, before = [...own.map(post => text(post.message)), ...state.posts.map(post => post.text)].filter(Boolean);
+    const listed = open.map((call, index) => `${index + 1}. ${gigFacts([call]).split("\n").find(line => line.startsWith("- ")).slice(2)}`).join("\n"), about = `${HOUSE_SUBJECTS}\n\n${ANSWER_FACTS}`, before = [...own.map(post => bare(post.message)), ...state.posts.map(post => post.text)].filter(Boolean);
     const raw = await inTime(think({ system: housePostSystem(kind), user: `<danzstak>\n${fence(about)}\n</danzstak>${kind === "call" ? `\n<calls>\n${fence(listed)}\n</calls>` : ""}\n<page-now>\n${fence([...new Set(before)].slice(0, 12).map(post => post.slice(0, 300)).join("\n--\n")) || "(nothing yet)"}\n</page-now>`, schema: HOUSE_POST_SCHEMA, maxTokens: 900 }), until);
     const call = kind === "call" ? open[Number(raw?.call) - 1] : null, words = checkHousePost(raw, kind === "call" ? listed.split("\n")[Number(raw?.call) - 1] || "" : about);
     return words && !before.includes(words) && (kind === "subject" || call) ? { kind, text: words, call: call ? callKey(call) : "" } : null;
@@ -88,8 +89,9 @@ export function createHousePage({ store, graph, pageOf, commenters = async () =>
     const now = await read(userId); if (!now.on || now.done) return "paused";
     // Written down first: a crash here leaves a day out, it never posts twice.
     await save(userId, { ...now, done: true, used: made.call ? [...now.used, made.call] : now.used });
+    await aiLog?.made(userId, { kind: "post", texts: [made.text] });
     const [link] = await nextCards(store, userId, 1, { kind: made.kind, now: clock() });
-    const { id } = await call(`/${page.id}/feed`, { method: "POST", params: { message: made.text, link } }); if (!realId(id)) return "unclear";
+    const { id } = await call(`/${page.id}/feed`, { method: "POST", params: { message: withLabel(made.text), link } }); if (!realId(id)) return "unclear"; await aiLog?.out(userId, { place: "facebook", words: withLabel(made.text) });
     await change(userId, fresh => { fresh.posts.push({ id, kind: made.kind, text: made.text, at: clock() }); }); return "posted";
   }
 
@@ -114,7 +116,8 @@ export function createHousePage({ store, graph, pageOf, commenters = async () =>
       if (found.do === "owner" || !words || said.has(words)) { await passOn(userId, [one], codes); told.owner += 1; continue; }
       if (left < 1) break; if (!(await read(userId)).on || await closed()) break;
       await change(userId, now => { now.seen.push(...codes(one.post, one.note).map(code => [code, clock()])); });
-      try { const { id } = await call(`/${one.note.id}/comments`, { method: "POST", params: { message: words } }); left -= 1; said.add(words); told.answered += 1; if (realId(id)) await change(userId, now => { now.replies.push({ id, text: words, at: clock() }); }); }
+      await aiLog?.made(userId, { kind: "comment", texts: [words] });
+      try { const { id } = await call(`/${one.note.id}/comments`, { method: "POST", params: { message: withLabel(words) } }); left -= 1; await aiLog?.out(userId, { place: "facebook_comment", words: withLabel(words) }); said.add(words); told.answered += 1; if (realId(id)) await change(userId, now => { now.replies.push({ id, text: words, at: clock() }); }); }
       catch (error) { const code = Number(error?.code) || 0; log("page comment not answered", { code }); if (code === 190 || [4, 10, 17, 32, 613, 80001].includes(code) || code >= 200 && code < 300) throw error; }
     }
     return told;

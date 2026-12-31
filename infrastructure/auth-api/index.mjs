@@ -65,7 +65,7 @@ import {
 import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
 import { createSigmundBuilds } from "./sigmund-builds.mjs";
-import { AI_EPK_KEYS, AI_EPK_TOTAL_CENTS, BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, ownsAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
+import { AI_EPK_KEYS, AI_EPK_TOTAL_CENTS, AI_PROSE, draftTexts, BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, ownsAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { AI_PROFILE_KEYS, createAiProfile, owned as ownsAiProfile } from "./ai-profile.mjs";
 import { createNewsAi } from "./news-ai.mjs";
 import { createSigmundMemory } from "./sigmund-memory.mjs";
@@ -137,6 +137,8 @@ import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
 import { createPostedGigs, gigPitchFields } from "./posted-gigs.mjs";
 import { createFacebook } from "./facebook-connect.mjs";
+import { stillHis } from "./ai-label.mjs";
+import { createAiLog } from "./ai-log.mjs";
 import { isInstagramInvoke } from "./instagram-posts.mjs";
 import { weekNotice } from "./post-week.mjs";
 import { pickClubs, planRun } from "./sigmund-booking.mjs";
@@ -602,7 +604,7 @@ const sigmundBand = createBand({ load: {
   royalties: userId => royaltySheetOf(userId)
 } });
 const sigmundHandler = () => sigmund ||= createSigmund({
-  db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
+  aiLog, db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: bandOrMember, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   answerLlm: async () => { await aiEpkHandler(); return aiLlmClient && answerBrain({ before: aiLlmClient, next: aiLlmFor?.(ANSWER_MODEL), log: (message, details) => console.warn(message, details) }); },
@@ -844,10 +846,10 @@ function aiEpkHandler() {
     aiLlmClient = llm; aiLlmFor = setup => aiProviders(anthropicKey, setup);
     sigmundSearch = braveSearch({ apiKey: braveKey });
     // Write it with AI (task 19) shares the provider and the key.
-    aiShop = createAiShop({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchImage: safeFetchImage() });
-    aiProfile = createAiProfile({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }) });
+    aiShop = createAiShop({ aiLog, db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchImage: safeFetchImage() });
+    aiProfile = createAiProfile({ aiLog, db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }) });
     return createAiEpk({
-      db,
+      db, aiLog,
       commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
       authenticate: getAuthenticatedUser,
       corsHeaders,
@@ -889,8 +891,10 @@ async function cardCreditRoute(event, method, path) {
   } catch (error) { console.error("Card credit unavailable", error?.name || "Error"); return reply(503, { error: "That didn't work just now. Try again in a minute." }); }
 }
 
+// What the AI wrote for a band, and what went out (ai-log.mjs). Its rows go through the same store as Sigmund's other rows, which is made further down.
+const aiLog = createAiLog({ store: { put: (...row) => machineStore.put(...row), list: (...row) => machineStore.list(...row) }, log: (message, details) => console.warn(message, details) });
 const tourManagerBilling = createTourManagerBilling({
-  db,
+  db, aiLog,
   cardCredit,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand },
   authenticate: getAuthenticatedUser,
@@ -963,7 +967,7 @@ const tourManagerBilling = createTourManagerBilling({
 });
 
 const marketplace = createMarketplace({
-  db,
+  db, aiWrote: (userId, fields) => aiLog.anyOf(userId, fields),
   commands: { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand },
   authenticate: getAuthenticatedUser,
   corsHeaders,
@@ -1138,6 +1142,7 @@ const sigmundFlyers = createSigmundFlyers({
 const notOurs = createNotOurs({ get: async (userId, key) => facebookData((await db.send(new GetItemCommand({ ...facebookRow(userId, key), ConsistentRead: true }))).Item), put: (userId, key, value) => db.send(new PutItemCommand({ TableName: toursTable, Item: { ...facebookRow(userId, key).Key, data: { S: JSON.stringify(value) } } })) });
 // A post on DanzStak itself, made the way the member's own posts are.
 const sigmundHome = createSigmundHome({
+  aiLog,
   store: machineStore, clip: sigmundFiles.clipThere, used: sigmundFiles.clipUsed, randomId: () => randomUUID(), signPicture: key => signedMediaUrl(key, 3600), log: (message, details) => console.warn(message, details),
   folderOf: async userId => { const prefix = await mediaOwnerPrefixForUser(userId); if (!prefix) throw new Error("no folder"); return `users/${prefix}/`; },
   copy: (from, to, type) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: type, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
@@ -1161,6 +1166,7 @@ const sigmundJobs = createSigmundJobs({
 });
 const facebookRow = (userId, tourId) => ({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } } }), facebookData = item => { try { return JSON.parse(item?.data?.S || "null"); } catch { return null; } };
 const facebook = createFacebook({
+  aiLog,
   closed: async language => await lockdown.mailClosed() ? lockdownWords(language) : "",
   secret: metaKey, authenticate: bandOrMember, isOwner: userId => ops.isOwner(userId), isHouse: userId => isHouseAccount(userId), corsHeaders, allowedOrigin: origin => allowedOrigins.has(origin), randomId: () => randomUUID().replace(/-/g, ""),
   store: {
@@ -1185,7 +1191,7 @@ const facebook = createFacebook({
   pictures: (userId, keys, language) => sigmundDocs().load(userId, keys, language), clips: { read: sigmundFiles.clipRead, used: sigmundFiles.clipUsed },
   house: {
     think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
-    resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.stopped(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
+    aiLog, resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.stopped(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
     tell: (n, key) => surroundings().todo("page_comments", key, "ops.html#sigmund", { n }),
     audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); }
   },
@@ -2482,7 +2488,7 @@ async function newsAiHandler() {
   if (newsAiShared) return newsAiShared;
   await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
   return newsAiShared = createNewsAi({
-    db, commands: { GetItemCommand, TransactWriteItemsCommand, UpdateItemCommand, DeleteItemCommand, PutItemCommand }, tableName: toursTable, llm: aiLlmClient, limit: aiLimit(),
+    aiLog, db, commands: { GetItemCommand, TransactWriteItemsCommand, UpdateItemCommand, DeleteItemCommand, PutItemCommand }, tableName: toursTable, llm: aiLlmClient, limit: aiLimit(),
     // Owner 9 Dec: Sigmund's newsletters are free for a writer who owns an AI EPK.
     ownsAiEpk: async userId => ownsAiEpk((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits } }, ConsistentRead: true }))).Item),
     kitOf: async artistId => { try { return JSON.parse((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: artistId }, tourId: { S: epkWorkspaceId } }, ConsistentRead: true }))).Item?.plan?.S || "null"); } catch { return null; } },
@@ -7973,6 +7979,14 @@ async function epkWorkspace(event, method) {
   // an AI EPK. The server marks it from the purchase record; cleanEpk never takes it from the page.
   const aiCredits = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: "AI_EPK#CREDITS" } } })).catch(() => null);
   if (Number(aiCredits?.Item?.purchasedBuilds?.N || 0) + Number(aiCredits?.Item?.giftedBuilds?.N || 0) > 0) kit.aiBuilt = true;
+  // Do his words stand in it (ai-label.mjs)? Read from the log of what he wrote, never from the page. A kit from before the log keeps the mark it has.
+  const prose = AI_PROSE.map(field => kit[field]).filter(Boolean);
+  kit.aiWritten = await aiLog.anyOf(userId, prose);
+  if (!kit.aiWritten && kit.aiBuilt) { // a draft from before the log is still kept with its build
+    const row = async key => (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: key } } }))).Item, jobId = (await row(AI_EPK_KEYS.active))?.jobId?.S;
+    let drafts = []; try { drafts = jobId ? draftTexts(JSON.parse((await row(AI_EPK_KEYS.job(jobId)))?.data?.S || "null")?.draft) : []; } catch { drafts = []; }
+    kit.aiWritten = prose.some(words => drafts.some(draft => stillHis(words, draft)));
+  }
   if (publish) {
     // Nothing AI-written is published unseen (task 08): every AI draft section must be reviewed first.
     const aiBlock = await (await aiEpkHandler()).publishBlock(userId);

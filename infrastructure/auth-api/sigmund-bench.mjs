@@ -71,7 +71,9 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     if (!text) { if (step !== "order") return null; if (!who) return on({ who: true }); if (!far && !sure.length && !near.length && !findWho(who, all).sure.length) return on({ none: who }); const where = at || await tells.wayOf(userId, sure); return on({ ask: { who: { id: "", name: sure.length === 1 ? sure[0].name : who }, place: where, places: where ? [] : [...new Set(sure.length ? sure.map(one => one.way) : ["danzstak"]), "instagram", "facebook"] } }); }
     if (!sure.length && at && findWho(who, all).sure.length) return on({ cant: at, text }); // they are among their people, but not there
     if (sure.length !== 1) { const some = (sure.length ? sure : near).slice(0, 6).map(tells.shown); return on(some.length ? { pick: some, text: some.length === 1 ? spelled(text, who, some[0].name) : text, go } : { none: who }); }
-    if (!go) return on({ draft: { who: tells.shown(sure[0]), text } }); return on(await tells.send(userId, them, { id: sure[0].id, text, order, zone, among: people }));
+    // An email goes out after they read it as it will go, and said yes to it (owner, 31 Dec 2026: "on letter and emails you the users needs a real approval", "hard consent").
+    const read_ = sure[0].way !== "email" || same && !had.out && !had.wait && had.who.id === sure[0].id && had.text === text;
+    if (!go || !read_) return on({ draft: { who: tells.shown(sure[0]), text } }); return on(await tells.send(userId, them, { id: sure[0].id, text, order, zone, among: people }));
   }
   // His talk in the window. The owner's own numbers never go to a laptop: DanzStak's account talks to him on DanzStak. door: how a message goes out from here, as this very account (index.mjs). What waits between them is kept with their account.
   async function spoken(userId, given, language, door, here = false) {

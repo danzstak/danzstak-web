@@ -11,6 +11,7 @@
 //
 // Nothing here logs an email, a name or a member id: the logs carry a short hash and counts.
 import { ACTS, CODES } from "./sigmund-machine.mjs";
+import { AI_LOG } from "./ai-log.mjs";
 import { BAND_MAIL_OWNER } from "./band-mail.mjs";
 import { HOLDERS } from "./posts-held.mjs";
 import { LOGINS } from "./facebook-connect.mjs";
@@ -198,7 +199,7 @@ export function createAccountEraser(deps) {
         for (const token of [s(row, "unsubToken"), s(row, "confirmToken")].filter(Boolean)) await store.del(tours, { userId: S("fan-token"), tourId: S(token) });
         await store.del(tours, { userId: row.userId, tourId: row.tourId }); m.count("fanOf");
       }
-      for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`, `medash#${m.userId}`, `streams#${m.userId}`, `sigmund-art#${m.userId}`, `event-art#${m.userId}`]) if (!(await wipe(partition))) return false;
+      for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`, `medash#${m.userId}`, `streams#${m.userId}`, `sigmund-art#${m.userId}`, `event-art#${m.userId}`, `${AI_LOG}${m.userId}`]) if (!(await wipe(partition))) return false;
       if (!(await wipe(`mcp-grants#${m.userId}`))) return false; // AI apps connected with Sigmund sign-in
       await store.del(tours, { userId: S(HOLDERS), tourId: S(`U#${m.userId}`) }); // whose posts a lockdown takes off (posts-held.mjs)
       await store.del(tours, { userId: S(LOGINS), tourId: S(`U#${m.userId}`) }); // which Facebook login it shared (facebook-connect.mjs)

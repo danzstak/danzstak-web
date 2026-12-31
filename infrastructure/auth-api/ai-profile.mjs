@@ -5,6 +5,7 @@
 // $5 + fees = $6.30, one-off, Stripe Test Mode (granted by the verified webhook in tour-manager-billing.mjs). Once
 // bought, redrafts are included for that profile, with a fair-use cap per day so a stuck loop can't run up costs.
 // Same provider as the AI EPK (ai-epk.mjs, Anthropic API, fail-closed without the key); never trains on member content.
+import { TEXT_LABEL, withLabel } from "./ai-label.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { AI_EPK_KEYS, AI_EPK_DISCLAIMER, AI_EPK_FEE_CENTS, AI_EPK_PRICE_CENTS, AI_EPK_TOTAL_CENTS, cleanSocial, cleanText, epkText, normalUrl, stripUrls, tidyText } from "./ai-epk.mjs";
 
@@ -65,7 +66,7 @@ export function validateProfileDraft(raw, allowedLinks) {
   return draft;
 }
 
-export function createAiProfile({ db, commands, authenticate, corsHeaders, tableName, llm = null, fetchPage = null, clock = Date.now, log = (...args) => console.log(...args), epkWorkspaceId = "epk-workspace-v1", limit = null }) {
+export function createAiProfile({ db, commands, authenticate, corsHeaders, tableName, llm = null, fetchPage = null, clock = Date.now, log = (...args) => console.log(...args), epkWorkspaceId = "epk-workspace-v1", limit = null, aiLog = null }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const limits = limit || createAiLimit({ db, commands, tableName, clock });
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
@@ -129,6 +130,8 @@ export function createAiProfile({ db, commands, authenticate, corsHeaders, table
       const result = await llm.complete({ purpose: "write", system: PROFILE_SYSTEM, user, schema: PROFILE_SCHEMA, maxTokens: 1800 });
       const out = validateProfileDraft(result.json, allowedLinks);
       if (!out.location && answers.city) out.location = answers.city;
+      await aiLog?.made(userId, { kind: "profile", texts: [out.bio, out.story, out.work] });
+      if (out.story) out.story = withLabel(out.story, TEXT_LABEL[body?.language] ? body.language : "en"); // the story is the long text of a profile: its line stands there (ai-label.mjs)
       // Spec (Terms 8A): once a draft has been generated it counts as used.
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_PROFILE_KEYS.credits), UpdateExpression: "ADD drafts :one SET lastDraftAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: new Date(clock()).toISOString() } } }));
       log("ai-profile draft", { inputTokens: result.usage.input, outputTokens: result.usage.output });

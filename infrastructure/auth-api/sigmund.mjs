@@ -44,6 +44,7 @@ import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { STORE_SLOT, createStoreOffer } from "./sigmund-store.mjs";
 import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmund-first-job.mjs";
 import { TELL_AGAIN, TELL_SCHEMA, checkTell, cleanHad, hadLine, ordersIt, placeOnly, tellSystem } from "./sigmund-tell.mjs";
+import { bare, withLabel } from "./ai-label.mjs";
 import { HEAR_SCHEMA, HEAR_SYSTEM, SENDS, SENDS_STOPPED, mayTell, tellWords } from "./sigmund-tell-chat.mjs";
 import { extensionRule, PHONE_HELPER, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
@@ -672,7 +673,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, catalogue = null, releaseForm = null, ownMusic = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, catalogue = null, releaseForm = null, ownMusic = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, aiLog = null, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -783,7 +784,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   async function ownKit(userId) { const own = epks ? await epks.list(userId).catch(() => []) : [], pick = own.find(epk => epk.published) || own[0]; return pick ? without((await epks.words(userId, pick.id).catch(() => null))?.text, await notOurs(userId)).slice(0, 12000) : ""; }
   // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
   async function facebookPage(event, userId, body, language, say, ai) {
-    const ask = body.page, goals = aimsOf(ask.goals ?? ask.goal), goal = goals.includes("gigs") ? "gigs" : goals[0] || "", now = cleanNow(ask.now), want = cleanNow(ask.want), keys = Array.isArray(body.files) ? body.files : [];
+    const ask = body.page, goals = aimsOf(ask.goals ?? ask.goal), goal = goals.includes("gigs") ? "gigs" : goals[0] || "", now = cleanNow(bare(ask.now)), want = cleanNow(ask.want), keys = Array.isArray(body.files) ? body.files : [];
     if (now.length > NOW_MOST || want.length > WANT_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
     const kit = ask.epk === "own" ? await ownKit(userId) : ask.epk && epks ? String((await epks.words(userId, String(ask.epk)))?.text || "").slice(0, 12000) : "";
     if (!goal && want.length < 3 || !keys.length && !kit && now.length < 15 && want.length < 15) return reply(event, 400, { error: "Pick what your Page should do, and show Sigmund the Page or your EPK." });
@@ -850,7 +851,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
 
   // Posts for the member's Facebook Page with their days and times (sigmund-posts.mjs). facebook-posts.mjs asks; nothing goes up from here.
   async function pagePosts(event, userId, body, language, say, ai) {
-    const ask = body.posts, want = cleanNow(ask.want), now = cleanNow(ask.now), keys = Array.isArray(body.files) ? body.files : []; if (want.length < 3) return reply(event, 400, { error: "Tell Sigmund what to post first." });
+    const ask = { ...body.posts, was: bare(body.posts.was), had: (Array.isArray(body.posts.had) ? body.posts.had : []).map(bare) }, want = cleanNow(bare(ask.want)), now = cleanNow(bare(ask.now)), keys = Array.isArray(body.files) ? body.files : []; if (want.length < 3) return reply(event, 400, { error: "Tell Sigmund what to post first." });
     if (now.length > NOW_MOST || want.length > POSTS_WANT) return reply(event, 400, { error: "That's too long. Keep it to the main point." }); if (!validZone(ask.zone)) return reply(event, 400, { error: "Unknown time zone." }); if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     // DanzStak's own Page speaks for DanzStak, so no act's EPK. A member's Page: their published EPK, or else their first.
     const kit = ask.house === true ? "" : await bandKit(userId); let files = [];
@@ -1125,6 +1126,25 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  // Everything he writes for a band is written down before it is shown, and carries its line (ai-log.mjs, ai-label.mjs). What can't be written down isn't shown.
+  // The line is on the words they read and approve. An email gets it with its footer (tour-manager-billing.mjs), an EPK and a shop from the server when it is saved.
+  const MADE_OF = {
+    page: { of: data => (data.pieces || []).filter(piece => piece.id !== "intro"), at: "text" }, post: { of: data => data.posts || [], at: "text" }, message_draft: { of: data => [data], at: "text" },
+    comment: { of: data => [data], at: "reply", also: "message" }, profile: { of: data => (data.plan || []).filter(move => move.do === "fill" && move.field === "story"), at: "text" }
+  };
+  const LOGGED = {
+    page: data => (data.pieces || []).map(piece => piece.text), post: data => (data.posts || []).map(post => post.text), press: data => data.press ? [[data.press.headline, data.press.body, data.press.about].filter(Boolean).join("\n\n")] : [],
+    film: data => data.story?.scenes ? [data.story.scenes.map(scene => scene.words).filter(Boolean).join("\n")] : [], message: data => [data.text], plan: data => (data.ideas || []).map(idea => [idea.topic, idea.ask].filter(Boolean).join("\n")), comment: data => [data.reply, data.message],
+    form: data => (data.steps || []).filter(step => step.do === "write").map(step => step.text), email: data => (data.stops || []).map(stop => `${stop.subject}\n\n${stop.message}`), message_draft: data => [data.text], epk: data => (data.plan || []).filter(move => move.do === "fill").map(move => move.text), profile: data => (data.plan || []).filter(move => move.do === "fill").map(move => move.text)
+  };
+  async function kept(userId, kind, language, out) {
+    if (!aiLog || out?.statusCode !== 200) return out; const data = JSON.parse(out.body), texts = LOGGED[kind](data).filter(text => typeof text === "string" && text.trim());
+    // A message to one person is the member's own, only tidied; a plan and a form are read by nobody but them: no source for a label.
+    if (texts.length) try { await aiLog.made(userId, { kind, texts, language, aside: ["message", "plan", "form"].includes(kind) }); } catch (error) { log("what he wrote wasn't written down", { kind, reason: error?.name || "Error" }); return { ...out, statusCode: 502, body: JSON.stringify({ error: words(language).failed || words(language).off }) }; }
+    const line = MADE_OF[kind]; if (line) for (const one of line.of(data)) for (const field of [line.at, line.also].filter(Boolean)) if (one[field]) one[field] = withLabel(one[field], language);
+    return { ...out, body: JSON.stringify(data) };
+  }
+
   async function chat(event, userId) {
     const body = parse(event) || {};
     // "Save this chat": a copy of the stored chat, no model and no question spent.
@@ -1137,28 +1157,28 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!enabled) return reply(event, 503, { error: say.off, comingSoon: true });
     const ai = await resolve(llm);
     if (!ai) return reply(event, 503, { error: say.off, comingSoon: true });
-    if (body.page && typeof body.page === "object") return facebookPage(event, userId, body, language, say, ai);
-    if (body.posts && typeof body.posts === "object") return pagePosts(event, userId, body, language, say, ai);
-    if (event.fromDesk === true && body.press && typeof body.press === "object") return onePress(event, userId, body, language, say, ai);
-    if (event.fromDesk === true && body.story && typeof body.story === "object") return oneStory(event, userId, body, language, say, ai);
+    if (body.page && typeof body.page === "object") return kept(userId, "page", language, await facebookPage(event, userId, body, language, say, ai));
+    if (body.posts && typeof body.posts === "object") return kept(userId, "post", language, await pagePosts(event, userId, body, language, say, ai));
+    if (event.fromDesk === true && body.press && typeof body.press === "object") return kept(userId, "press", language, await onePress(event, userId, body, language, say, ai));
+    if (event.fromDesk === true && body.story && typeof body.story === "object") return kept(userId, "film", language, await oneStory(event, userId, body, language, say, ai));
     if (event.fromDesk === true && body.release && typeof body.release === "object") return oneRelease(event, userId, body, language, say, ai);
-    if (event.fromDesk === true && body.tell && typeof body.tell === "object") return oneTell(event, userId, body, language, say, ai);
+    if (event.fromDesk === true && body.tell && typeof body.tell === "object") return kept(userId, "message", language, await oneTell(event, userId, body, language, say, ai));
     if (event.fromDesk === true && body.turn && typeof body.turn === "object") return oneTurn(event, userId, body, language, say, ai);
-    if (event.fromFacebook === true && body.week && typeof body.week === "object") return planWeek(event, userId, body, language, say, ai);
-    if (event.fromFacebook === true && body.answer && typeof body.answer === "object") return answerPost(event, userId, body, language, say, ai);
+    if (event.fromFacebook === true && body.week && typeof body.week === "object") return kept(userId, "plan", language, await planWeek(event, userId, body, language, say, ai));
+    if (event.fromFacebook === true && body.answer && typeof body.answer === "object") return kept(userId, "comment", language, await answerPost(event, userId, body, language, say, ai));
     // The release sheet for the browser helper, to the member who made it and only where DanzStak opened filling for that account (index.mjs). No AI, no cost.
     if (typeof body.release === "string") { const sheet = releaseForm && !body.table ? await releaseForm(userId, body.release) : undefined; return sheet ? reply(event, 200, sheet) : reply(event, sheet === null ? 404 : 403, { code: sheet === null ? "NONE" : "THERE" }); }
-    if (body.work && typeof body.work === "object") return work(event, userId, body, language, say, ai);
-    if (body.book && typeof body.book === "object") return book(event, userId, body, language, say, ai);
+    if (body.work && typeof body.work === "object") return kept(userId, "form", language, await work(event, userId, body, language, say, ai));
+    if (body.book && typeof body.book === "object") return kept(userId, "email", language, await book(event, userId, body, language, say, ai));
     // The clubs they tapped in the chat, as The Stage keeps them: no question used, nothing written yet (sigmund-run.mjs).
     if (Array.isArray(body.picked)) {
       const keys = [...new Set(body.picked.filter(key => typeof key === "string" && LIST_KEY.test(key)))].slice(0, LIST_MOST); if (!keys.length || !booking?.open) return reply(event, 400, { error: say.ask });
       try { return reply(event, 200, { venues: await booking.open(userId, keys) }); } catch (error) { log("sigmund picked clubs failed", { reason: clean(error?.name || "error", 60) }); return reply(event, 502, { error: say.failed }); }
     }
     if (body.gig && typeof body.gig === "object") return gig(event, userId, body, language, say, ai);
-    if (body.message && typeof body.message === "object") return socialMessage(event, userId, body, language, say, ai);
+    if (body.message && typeof body.message === "object") return kept(userId, "message_draft", language, await socialMessage(event, userId, body, language, say, ai));
     if (typeof body.roast === "string") return roast(event, userId, body, language, say);
-    if (typeof body.fix === "string") return fix(event, userId, body, language, say, ai);
+    if (typeof body.fix === "string") return kept(userId, body.fix === "profile" ? "profile" : "epk", language, await fix(event, userId, body, language, say, ai));
     if (body.sendTo && typeof body.sendTo === "object") return sendTo(event, userId, body, language, say);
     const question = cleanQuestion(body.question);
     if (!question) return reply(event, 400, { error: say.ask });

@@ -56,7 +56,7 @@ const assert = require("node:assert/strict");
     const preflight = await call(billing, "/tour-manager/outreach/preflight", { venueKey: "venue-1", to: "bookings@example.com", outreachId: id });
     assert.equal(preflight.statusCode, 200, preflight.body);
     const message = `Please book us for the proposed date. Private EPK: https://danzstak.com/epk.html?outreach=x\n\n---\n${JSON.parse(preflight.body).footer}`;
-    return call(billing, "/tour-manager/emails/send", { venueKey: "venue-1", to: "bookings@example.com", subject: "Booking request", message, template: "band", artistApproved: true, idempotencyKey: id });
+    return call(billing, "/tour-manager/emails/send", { venueKey: "venue-1", to: "bookings@example.com", subject: "Booking request", message, template: "band", approval: require("./tests/approve.cjs")("bookings@example.com", "Booking request", message, Date.parse("2026-12-19T12:00:00.000Z")), artistApproved: true, idempotencyKey: id });
   }
 
   // The real gate says which act it verified.

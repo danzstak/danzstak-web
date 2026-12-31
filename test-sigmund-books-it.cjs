@@ -36,7 +36,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), read = fi
 
   const page = read("assets/stage-sigmund.js"), rest = page.replace(/WORDS = \{.*\};/, ""), words = JSON.parse(page.match(/WORDS = (\{.*\});/)[1]);
   const said = [...rest.matchAll(/(?:\bt\(|\? |: |== 1 \? )"([A-Z][^"]{2,})"/g)].map(hit => hit[1]).filter(text => !/^(English|UTC|POST|Email sent|Fran|Espa|Ital)/.test(text)); assert.ok(said.length > 35); for (const text of said) for (const lang of ["it", "fr", "es"]) assert.ok(words[lang][text], `${lang}: ${text}`);
-  assert.doesNotMatch(rest, /innerHTML|localStorage\.setItem|setInterval/); assert.equal((rest.match(/danzstakSendBookingEmail/g) || []).length, 1); assert.match(rest, /send\.disabled = !tick\.checked/); assert.doesNotMatch(read("infrastructure/auth-api/sigmund-booking.mjs"), /sendBookingEmail|PutItem|UpdateItem/);
+  assert.doesNotMatch(rest, /innerHTML|localStorage\.setItem|setInterval/); assert.equal((rest.match(/danzstakSendBookingEmail/g) || []).length, 1); assert.match(rest, /send\.disabled = !approved\(\)\.length/); assert.doesNotMatch(read("infrastructure/auth-api/sigmund-booking.mjs"), /sendBookingEmail|PutItem|UpdateItem/);
   assert.match(read("booking-selections.html"), /id="stageSigmund"[\s\S]*booking-selections\.js[\s\S]*stage-sigmund\.js/); for (const file of ["/assets/stage-sigmund.js", "/assets/stage-sigmund.css"]) assert.ok(read("service-worker.js").includes(`"${file}"`), file);
   console.log("PASS Sigmund lines up the run: route order, free nights, real facts, the member sends");
 })().catch(error => { console.error(error); process.exitCode = 1; });

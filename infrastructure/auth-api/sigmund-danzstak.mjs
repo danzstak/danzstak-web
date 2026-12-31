@@ -12,13 +12,13 @@ export const pageOfPost = id => `https://danzstak.com/p/${id}`;
 
 // store: sigmund-machine.mjs. clip(userId, id) → { name, key } once the laptop sent it, or null. used(userId, id): its waiting copy may go. folderOf(userId): "users/<their prefix>/".
 // copy(from, to, type): a copy of the file for the post. publish(userId, body) → { status, data }: the same way a member's own post is made. randomId(): a UUID.
-export function createSigmundHome({ store, clip, used, folderOf, copy, publish, signPicture = () => "", randomId, clock = Date.now, log = () => {} }) {
+export function createSigmundHome({ store, clip, used, folderOf, copy, publish, signPicture = () => "", aiLog = null, randomId, clock = Date.now, log = () => {} }) {
   const mine = async (userId, file) => new RegExp(`^${await folderOf(userId)}sigmund/[a-f0-9-]{36}\\.(jpg|png|webp)$`).test(file);
   // Shown, and nothing more: the number under which the Yes finds it.
   async function hold(userId, { clip: id = "", file = "" } = {}) { const plan = randomId(); await store.put(userId, TABLE, { plan, clip: String(id || ""), file: String(file || ""), until: clock() + HOUR }); return plan; }
   // Their Yes. Whoever takes the row out posts it, so two taps make one post; when nothing was made, it lies there again to be tried once more.
   async function put(userId, { plan, text, ratio }) {
-    const words = String(text || "").trim(), kept = (await store.list(userId, TABLE, { limit: 5 })).find(one => one.key === TABLE); if (!words || words.length > WORDS_MOST) return [400, { code: "BAD" }]; if (!kept || kept.plan !== plan || kept.until < clock()) return [409, { code: "GONE" }];
+    const words = aiLog ? await aiLog.label(userId, text) : String(text || "").trim(), kept = (await store.list(userId, TABLE, { limit: 5 })).find(one => one.key === TABLE); if (!words || words.length > WORDS_MOST) return [400, { code: "BAD" }]; if (!kept || kept.plan !== plan || kept.until < clock()) return [409, { code: "GONE" }];
     const taken = await store.take(userId, TABLE); if (taken?.plan !== plan) { if (taken) await store.put(userId, TABLE, { plan: taken.plan, clip: taken.clip, file: taken.file, until: taken.until }); return [409, { code: "GONE" }]; }
     const again = async why => { log("a post on DanzStak wasn't made", { reason: why }); const { key, rev, ...row } = taken; await store.put(userId, TABLE, row); return [200, { stuck: true, plan }]; };
     let media = null, name = "";
@@ -29,6 +29,7 @@ export function createSigmundHome({ store, clip, used, folderOf, copy, publish, 
     } catch (error) { return again(error?.name || "copy"); }
     const { status, data } = await publish(userId, { content: words, audience: "public", originalContentCertified: true, ...(media ? { mediaKey: media.key, mediaType: media.is, uploadSource: media.is === "video" ? "computer" : "mobile", ...(Number(ratio) > 0 ? { mediaRatio: Number(ratio) } : {}) } : {}) });
     if (status !== 201 || !data?.postId) return again(`status ${status}`);
+    await aiLog?.out(userId, { place: "danzstak", words });
     // It is up: what fails from here on never makes it look as if it weren't.
     const soft = work => Promise.resolve().then(work).catch(error => log("a post on DanzStak wasn't noted", { reason: error?.name || "Error" }));
     await soft(() => store.put(userId, ATHOME + data.postId, { text: words.slice(0, 1500), at: new Date(clock()).toISOString(), ...(taken.clip ? { clip: taken.clip, name } : {}), ...(taken.file ? { file: taken.file } : {}) })); if (taken.clip) await soft(() => used(userId, taken.clip, new Date(clock()).toISOString()));

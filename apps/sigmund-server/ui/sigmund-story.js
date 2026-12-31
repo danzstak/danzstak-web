@@ -217,7 +217,14 @@
   }
   // A piece of film between two scenes: no words on it.
   function between(g, W, H, film, art, i, t, when) { const look = film.look, c = pick(COLOURS, look.colour), seed = (look.seed ^ Math.imul(i + 1, 0x27d4eb2f)) | 0; g.save(); g.globalAlpha = 1; g.fillStyle = c[0]; g.fillRect(0, 0, W, H); DRAW.clip(g, { W, H, u: Math.min(W, H) / 1080, cx: W / 2, cy: H / 2, R: Math.min(W, H) * 0.42, free: [0, H], t, p: hold(t / when.long), long: when.long, c, r: k => chance(seed, k), art, clip: film.scenes[i].clip, whole: false }); g.restore(); }
-  function draw(g, at_, film, art) {
+  // Every film he makes says so, small, in the corner, from the first picture to the last (docs/tasks/105-ai-label.md).
+  const MADE = { en: "Made with AI", it: "Fatta con l'IA", fr: "Fait avec l'IA", es: "Hecho con IA" }, made = () => MADE[String(globalThis.navigator?.language || "").slice(0, 2).toLowerCase()] || MADE.en;
+  function mark(g, W, H) {
+    const u = Math.min(W, H) / 1080, size = 26 * u, words = made(); g.save(); g.globalAlpha = 1; g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = "right"; g.textBaseline = "top"; const wide = g.measureText(words).width, x = W - 28 * u, y = 28 * u;
+    g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x - wide - 24 * u, y, wide + 24 * u, size + 16 * u); g.fillStyle = "#fff"; g.fillText(words, x - 12 * u, y + 9 * u); g.restore();
+  }
+  function draw(g, at_, film, art) { paint(g, at_, film, art); mark(g, g.canvas.width, g.canvas.height); }
+  function paint(g, at_, film, art) {
     const { width: W, height: H } = g.canvas, plan = film.plan || (film.plan = times(film.scenes, film.seconds, film.beat)), shots = film.shots || (film.shots = plan.flatMap((one, i) => [...(one.lead ? [{ i, run: between, from: one.from, long: one.lead }] : []), { i, run: scene, from: one.from + one.lead, long: one.long - one.lead }]));
     let n = shots.findIndex(one => at_ < one.from + one.long); if (n < 0) n = shots.length - 1; const now = shots[n], last = shots[n - 1], t = at_ - now.from, e = ease(t / (now.run === between ? 0.3 : 0.42)), show = (one, t) => one.run(g, W, H, film, art, one.i, t, one); if (!last || e >= 0.999) return show(now, t);
     const kind = Math.abs(film.look.cut) % 5; if (kind === 4) { show(now, t); g.save(); g.globalAlpha = 0.5 * (1 - e); g.fillStyle = pick(COLOURS, film.look.colour)[2]; g.fillRect(0, 0, W, H); return g.restore(); }

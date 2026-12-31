@@ -26,7 +26,7 @@ export async function nextCards(store, userId, count, { kind = "call", now }) {
 const HOUR = 3600000, text = value => String(value ?? "").trim(), OLD = "This list is old. Ask Sigmund again.", NO_PICTURE = "Instagram needs a picture on every post.", TIME = "Facebook takes a post 10 minutes to 30 days ahead. Pick another time.";
 
 // graph and photo are Meta's calls (facebook-connect.mjs); pictures(userId, keys, language) → the member's own checked uploads.
-export function createPosts({ instagram, made = async () => {}, changed = async () => {}, offered = async () => "", store, graph, photo, film = null, clips = null, pictures, write, reply, randomId, clock, log }) {
+export function createPosts({ instagram, made = async () => {}, changed = async () => {}, offered = async () => "", store, graph, photo, film = null, clips = null, aiLog = null, pictures, write, reply, randomId, clock, log }) {
   const moment = value => { const at = typeof value === "number" || /^\d+$/.test(value || "") ? Number(value) * 1000 : Date.parse(value || ""); return Number.isFinite(at) ? at : 0; };
   const inTime = at => at >= clock() + SOONEST && at <= clock() + LATEST;
   async function all(userId, page, call) { const [there, here] = await Promise.all([coming(page, call), instagram.coming(userId, page)]); return [...there, ...here].sort((a, b) => a.at.localeCompare(b.at)); }
@@ -60,9 +60,11 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
   // After the member's Yes: no more posts than he showed, once. A post Facebook didn't answer about is looked for before it is called not done, so
   // trying again can't put it up twice.
   // `own` is one card of the week (post-week.mjs), which keeps its own Yes and wants to know the post's number on Facebook.
+  // What he wrote says so, also when the line was taken out (ai-label.mjs). From here on these are the words: what goes up, what is looked for and what is kept.
+  const label = async (userId, words, language) => aiLog ? aiLog.label(userId, words, language) : text(words);
   async function schedule(event, userId, page, call, body, language, app, own = null) {
     if (wrongPage(page)) return reply(event, 409, { error: WRONG_PAGE });
-    const posts = Array.isArray(body.posts) ? body.posts : [], kept = own || await store.get(userId, POSTS_KEY); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: OLD });
+    const posts = Array.isArray(body.posts) ? body.posts.map(post => ({ ...post })) : [], kept = own || await store.get(userId, POSTS_KEY); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: OLD });
     if (!posts.length || posts.length > Math.min(kept.count, POSTS_MOST) || posts.some(post => !text(post?.text) || [...text(post.text)].length > POST_WORDS || !Number.isInteger(post.picture) || post.picture < 0 || post.picture > kept.files.length)) return reply(event, 400, { error: "Check the words: one is empty or too long." });
     if (posts.some(post => !inTime(Date.parse(post.at)))) return reply(event, 400, { error: TIME });
     const there = post => post.where !== "instagram", here = post => ["instagram", "both"].includes(post.where);
@@ -72,6 +74,7 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
     const video = posts.find(post => post.clip); let reel = null; if (video) { if (posts.length > 1 || video.picture || here(video)) return reply(event, 400, { error: "One video, one post, on the Page." }); reel = clips && await clips.read(userId, video.clip); if (!reel) return reply(event, 409, { error: OLD }); }
     let files = []; if (posts.some(post => post.picture)) { const loaded = await pictures(userId, kept.files, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; }
     if (posts.some(post => here(post) && post.picture && !fitsInstagram(files[post.picture - 1]))) return reply(event, 400, { error: "Instagram can't take that picture. Add it again in Sigmund." });
+    for (const post of posts) post.text = await label(userId, post.text, language);
     if (!own && !await store.take(userId, POSTS_KEY)) return reply(event, 409, { error: OLD });
     const keptFile = post => kept.files[post.picture - 1], ends = clock() + 18000, done = [];
     const cards = page.house ? await nextCards(store, userId, posts.filter(post => !post.picture && !post.clip && there(post)).length, { now: clock() }) : [], cardOf = post => cards[posts.filter(one => !one.picture && !one.clip && there(one)).indexOf(post)] || GIG_CARD;
@@ -98,6 +101,7 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
       const ok = await instagram.schedule(userId, page, { text: text(post.text), at: post.at, file: post.picture ? keptFile(post) : "", house: page.house === true }).catch(error => { log("instagram post not kept", { reason: error?.name || "Error" }); return false; });
       const told = done.find(item => item.index === index); if (!told) done.push({ index, ok, at: post.at, ...(ok ? {} : { missed: "instagram" }) }); else if (!ok) { told.missed = told.ok ? "instagram" : "both"; told.ok = false; } else if (!told.ok) told.missed = "facebook";
     }
+    if (aiLog) for (const item of done) if (item.ok) await aiLog.out(userId, { place: here(posts[item.index]) ? there(posts[item.index]) ? "facebook+instagram" : "instagram" : "facebook", words: posts[item.index].text });
     if (!own) await made(userId, page, up); if (later) later = await all(userId, page, call).catch(() => null);
     const missed = done.filter(item => !item.ok).length, again = missed && later && !own && !done.some(item => item.unsure) ? randomId() : ""; if (again) await store.put(userId, POSTS_KEY, { ...kept, plan: again, count: missed });
     return reply(event, 200, { done: done.sort((a, b) => a.index - b.index), ...(again ? { plan: again } : {}), ...(later ? { coming: later } : {}) });
@@ -124,5 +128,5 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
     if (body.action === "hold") { const files = Array.isArray(body.files) ? body.files.slice(0, 1).map(String).filter(Boolean) : [], id = randomId(); await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: 1, files, until: clock() + HOUR }); return reply(event, 200, { plan: id }); }
     if (body.action === "voice") return voice(event, userId, page, body);
     if (body.action === "coming") return reply(event, 200, { coming: await all(userId, page, call) }); return change(event, userId, page, call, body);
-  }, { coming, one, seenOf, voiceOf });
+  }, { label, coming, one, seenOf, voiceOf });
 }

@@ -16,7 +16,7 @@
       // testMode comes from the server (STRIPE-LIVE): the test-card note shows only while it is true.
       const product = { ...data.product, testMode: data.testMode === true };
       byId("productTitle").textContent = product.title;
-      byId("productDescription").textContent = product.description || "No description was provided.";
+      byId("productDescription").textContent = product.description || "No description was provided."; window.danzstakAiLabel?.(byId("productDescription"), product.aiWritten === true);
       const fees = window.DanzStakFees;
       byId("productPrice").textContent = fees ? fees.money(fees.withFees(product.priceCents).totalCents) : money(product.priceCents);
       byId("productFee").textContent = fees ? `incl. ${fees.money(fees.buyerFees(product.priceCents))} fees (6%${product.priceCents < fees.SMALL_ORDER_LIMIT_CENTS ? " + $1 under $30" : ""}), shipping not included` : "plus DanzStak's 6% fee";

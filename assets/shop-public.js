@@ -29,7 +29,7 @@
     byId("shopItemTitle").textContent = item.title;
     byId("shopItemPrice").textContent = money(item.priceCents);
     byId("shopItemShipping").textContent = shipping(item);
-    byId("shopItemAbout").textContent = item.description || ""; byId("shopItemAbout").hidden = !item.description;
+    byId("shopItemAbout").textContent = item.description || ""; byId("shopItemAbout").hidden = !item.description; window.danzstakAiLabel?.(byId("shopItemAbout"), item.aiWritten === true);
     dialog.onclose = () => opener.focus();
     dialog.showModal(); dialog.scrollTop = 0;
   }
@@ -37,7 +37,7 @@
   function show(shop) {
     document.title = `${shop.name} | DanzStak`;
     byId("shopName").textContent = shop.name;
-    const about = byId("shopAbout"); about.textContent = shop.description || ""; about.hidden = !shop.description;
+    const about = byId("shopAbout"); about.textContent = shop.description || ""; about.hidden = !shop.description; window.danzstakAiLabel?.(about, shop.aiWritten === true);
     const cover = byId("shopCover"); if (shop.coverUrl) { const front = picture(shop.coverUrl); placeFront(front, shop.coverPosition); cover.replaceChildren(front); cover.hidden = false; }
     const grid = byId("shopGrid"); grid.replaceChildren();
     const items = (shop.products || []).filter(item => item.available);

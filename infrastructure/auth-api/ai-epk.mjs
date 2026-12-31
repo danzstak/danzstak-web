@@ -727,6 +727,9 @@ export function validateWriting(raw, facts) {
 const oldestFirst = facts => [...facts].sort((a, b) => (Number(a.year) || 9999) - (Number(b.year) || 9999));
 
 // Deterministic mapping into the EPK editor's fields. Links come only from confirmed pages and the artist's own input.
+// What a draft says in his own words: the pitch and the biographies. The rest of it are facts from the act's pages.
+export const AI_PROSE = Object.freeze(["shortPitch", "shortBio", "bio"]);
+export const draftTexts = draft => { const kit = draft?.kit || {}; return [...AI_PROSE.map(field => kit[field]), draft?.bookingPitch].filter(Boolean); };
 export function buildDraft({ input, confirmed, facts, writing, videos = [], linked = [] }) {
   const kit = {}, sources = {}, aiFields = [];
   const add = (field, value, urls) => {
@@ -827,7 +830,7 @@ export async function readForMatch(items, fetchPage, { max = MATCH_READ_MAX, ms 
   return read;
 }
 
-export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, fetchMixcloud = null, findStreaming = null, discogs = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID, limit = null }) {
+export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, fetchMixcloud = null, findStreaming = null, discogs = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID, limit = null, aiLog = null }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   // Owner 2026-12-07: starting the AI EPK and redesigns are 3 every 24 hours (rolling; ai-limits.mjs).
   const limits = limit || createAiLimit({ db, commands, tableName, clock });
@@ -1249,6 +1252,8 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       }
       log("ai-epk step failed", { userId, jobId: job.id, status: job.status, failures: job.failures, reason: error.message });
     }
+    // The whole draft is written down before it is shown (ai-log.mjs); a log that fails leaves the job where it was for the next call.
+    if (job.status === "draft_ready" && aiLog) await aiLog.made(userId, { kind: "epk", texts: draftTexts(job.draft) });
     if (job.status === "draft_ready" || job.status === "failed") {
       // Cost per build, never any content (spec: log cost so $5 covers it; target under $1).
       log("ai-epk build finished", { jobId: job.id, status: job.status, pages: job.usage.pages, searches: job.usage.searches, llmCalls: job.usage.llmCalls, inputTokens: job.usage.input, outputTokens: job.usage.output, estCostCents: Math.round(job.usage.costCents * 100) / 100 });
@@ -1286,6 +1291,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       const cleaned = tidyText(stripUrls(text(result.json?.text, max + 200)).replace(/[#@]\w+/g, "").trim());
       const rewritten = (section === "shortPitch" ? hyphenPairs(cleaned) : cleaned).slice(0, max);
       if (!rewritten) throw new Error("The rewrite was empty.");
+      await aiLog?.made(userId, { kind: "epk", texts: [rewritten] });
       log("ai-epk rewrite", { jobId: job.id, inputTokens: result.usage.input, outputTokens: result.usage.output, estCostCents: Math.round(cost(result.model, result.usage) * 100) / 100 });
       // The new text is an AI draft again until the artist checks it.
       const review = json(await read(userId, AI_EPK_KEYS.review)) || { jobId: job.id, pending: [], quotesNeedPermission: false };

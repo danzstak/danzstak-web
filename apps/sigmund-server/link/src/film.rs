@@ -63,6 +63,18 @@ pub const DRAWS: [&str; 19] = ["type", "pulse", "wave", "city", "machine", "reco
 pub const LOGOS: [&str; 8] = ["epk", "stage", "sync", "newsletters", "bazaar", "signal", "sigmund", "danzstak"];
 pub const CLIPS: [&str; 15] = ["sleeves", "needle", "spin", "lathe", "shine", "desk", "horn", "ring", "fountains", "glow", "road", "city", "bay", "neon", "rays"];
 
+/// The mark a machine looks for in a film that was made with AI (docs/tasks/105-ai-label.md): an XMP box of its own, with IPTC's name for it. Players skip a box they don't know.
+pub fn ai_mark() -> Vec<u8> {
+    const XMP: [u8; 16] = [0xBE, 0x7A, 0xCF, 0xCB, 0x97, 0xA9, 0x42, 0xE8, 0x9C, 0x71, 0x99, 0x94, 0x91, 0xE3, 0xAF, 0xAC];
+    let note = concat!(r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" "#,
+        r#"Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"/></rdf:RDF></x:xmpmeta>"#);
+    let mut out = ((24 + note.len()) as u32).to_be_bytes().to_vec();
+    out.extend(b"uuid");
+    out.extend(XMP);
+    out.extend(note.bytes());
+    out
+}
+
 /// A story this app can draw: known drawings, short lines, pictures only, five seconds to three minutes.
 pub fn story(film: &Film) -> bool {
     let picture = |name: &String| name.rsplit_once('.').is_some_and(|(_, kind)| ["jpg", "jpeg", "png", "webp", "gif"].contains(&kind.to_ascii_lowercase().as_str()));
@@ -280,6 +292,14 @@ mod tests {
         assert_eq!(last.pieces.len(), 2);
         // The wide one on an upright film keeps the band's name: whole, with bars.
         assert!(cuts(&Source { wide: 1920, high: 1080, long: None }, 1080, 1920) && !cuts(&upright(3.0), 1080, 1920) && !cuts(&Source { wide: 1080, high: 1350, long: None }, 1080, 1250));
+    }
+
+    #[test]
+    fn the_mark_is_one_whole_box() {
+        let mark = ai_mark();
+        assert_eq!(u32::from_be_bytes(mark[..4].try_into().unwrap()) as usize, mark.len());
+        assert_eq!(&mark[4..8], b"uuid");
+        assert!(String::from_utf8_lossy(&mark[24..]).contains("compositeWithTrainedAlgorithmicMedia"));
     }
 
     #[test]

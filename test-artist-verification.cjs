@@ -278,7 +278,7 @@ const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "QueryC
     verifyArtist: ({ userId, epkItem, purpose }) => av.gate({ userId, artistName: JSON.parse(epkItem?.plan?.S || "{}").artistName, epkItem, purpose })
   });
   const writesBefore = writes.length;
-  const send = await billing({ requestContext: { http: { method: "POST" } }, rawPath: "/tour-manager/emails/send", headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ venueKey: "v1", to: "booker@club.example", subject: "Booking", message: "Hello, we would love to play your room in March.", idempotencyKey: "abcdefghijklmnop1234", artistApproved: true }) });
+  const send = await billing({ requestContext: { http: { method: "POST" } }, rawPath: "/tour-manager/emails/send", headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ venueKey: "v1", to: "booker@club.example", subject: "Booking", message: "Hello, we would love to play your room in March.", idempotencyKey: "abcdefghijklmnop1234", approval: require("./tests/approve.cjs")("booker@club.example", "Booking", "Hello, we would love to play your room in March."), artistApproved: true }) });
   assert.equal(send.statusCode, 403); assert.match(JSON.parse(send.body).error, /Verify your act/);
   assert.equal(sent, 0); assert.equal(writes.length, writesBefore, "nothing is reserved or sent");
   table.set("band9-artist-0001|epk-workspace-v1", { ...ready, impersonationHold: { BOOL: true } });

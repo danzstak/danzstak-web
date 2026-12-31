@@ -88,7 +88,7 @@ class FakeDate extends Date {
   static now() { return clock; }
 }
 
-const context = vm.createContext({ ops: { bump: async () => {}, active: async () => {} }, 
+const context = vm.createContext({ aiLog: { anyOf: async () => false }, AI_PROSE: ["shortPitch", "shortBio", "bio"], AI_EPK_KEYS: { active: "AI_EPK#ACTIVE", job: id => `AI_EPK#JOB#${id}` }, draftTexts: () => [], stillHis: () => false, ops: { bump: async () => {}, active: async () => {} }, 
   Date: FakeDate, JSON, Math, Number, String, Boolean, Array, Set, Map, Object, RegExp, Promise, Error, Buffer, console: { ...console, error: () => {} },
   GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand, DeleteObjectCommand,
   db, s3: { send: async command => { deletedMedia.push(command.input.Key); return {}; } },
