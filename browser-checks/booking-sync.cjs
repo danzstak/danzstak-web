@@ -78,6 +78,17 @@ fs.mkdirSync(output, { recursive: true });
       await conversation.getByText("Tour Manager: Declined").waitFor();
       assert.equal(await page.getByRole("button", { name: /Review (interest|confirmed date|pass)/ }).count(), 0, "Applied venue decisions must not reappear after refresh");
       await page.screenshot({ path: path.join(output, `booking-sync-${width}.png`), fullPage: false });
+      // A club that wrote first, by email: no pitch bubble, their subject on their mail, and the gig goes on the calendar with the day the band picks.
+      const mailId = "TOUR_MANAGER#BOOKING_REPLY#mail-first-test-123456#mail_first_reply";
+      await page.route("https://api.danzstak.com/tour-manager/outreach", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ messages: [{ id: "mail-first-test-123456", venueKey: "", venueName: "Bar Nove", subject: "Serata a marzo", status: "received", createdAt: "2026-12-31T10:00:00Z" }], replies: [{ id: mailId, outreachId: "mail-first-test-123456", direction: "inbound", action: "reply", content: "Va bene il 27 marzo!", createdAt: "2026-12-31T10:00:00Z", appliedStatus: appliedByReply.get(mailId) || "" }] }) }));
+      await page.goto(`${origin}/messages.html?section=bookings&outreach=mail-first-test-123456`, { waitUntil: "domcontentloaded" });
+      await conversation.getByText("Serata a marzo").waitFor(); assert.equal(await conversation.getByText(/^Pitch /).count(), 0); assert.equal(await conversation.locator(".booking-message").count(), 1);
+      const gig = page.getByRole("button", { name: "Gig confirmed, add it" }), day = page.getByLabel("Date of the gig"), before = usedDates.length;
+      await gig.click(); await page.getByText("Pick the date of the gig.").waitFor(); assert.equal(usedDates.length, before, "nothing goes out without a day");
+      await day.evaluate(input => { const next = new Date(); next.setFullYear(next.getFullYear() + 1); input.value = next.toISOString().slice(0, 10); });
+      for (const control of [gig, day]) { const box = await control.boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `${width}px gig day control`); }
+      await page.screenshot({ path: path.join(output, `booking-sync-mail-${width}.png`), fullPage: false });
+      await gig.click(); await page.getByText("The gig is on your calendar.").waitFor(); assert.equal(usedDates.at(-1).confirm, true); assert.match(usedDates.at(-1).date, /^\d{4}-\d{2}-\d{2}$/); assert.equal(usedDates.at(-1).replyId, mailId);
       await context.close();
     }
     console.log("Booking reply SYNC browser checks passed at 320, 360, 375, 390, 414, 430, 768, 1024, and 1366px.");

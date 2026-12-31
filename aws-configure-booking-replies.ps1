@@ -34,7 +34,7 @@ try {
   node --check (Join-Path $Source "index.mjs")
   Assert-Success "Inbound booking handler validation failed."
 
-  @{ Comment = "Route DanzStak booking replies to SES"; Changes = @(@{ Action = "UPSERT"; ResourceRecordSet = @{ Name = "reply.danzstak.com"; Type = "MX"; TTL = 300; ResourceRecords = @(@{ Value = "10 inbound-smtp.$Region.amazonaws.com" }) } }) } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $DnsFile -Encoding ascii
+  @{ Comment = "Route DanzStak booking replies to SES"; Changes = @("reply.danzstak.com", "book.danzstak.com" | ForEach-Object { @{ Action = "UPSERT"; ResourceRecordSet = @{ Name = $_; Type = "MX"; TTL = 300; ResourceRecords = @(@{ Value = "10 inbound-smtp.$Region.amazonaws.com" }) } } }) } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $DnsFile -Encoding ascii
   aws route53 change-resource-record-sets --hosted-zone-id $HostedZoneId --change-batch "file://$DnsFile" --output json | Out-Null
   Assert-Success "Booking reply MX record failed."
 
@@ -63,9 +63,10 @@ try {
     Statement = @(
       @{ Effect = "Allow"; Action = @("logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"); Resource = "arn:aws:logs:${Region}:${AccountId}:*" },
       @{ Effect = "Allow"; Action = "s3:GetObject"; Resource = "arn:aws:s3:::$Bucket/incoming/*" },
-      # UpdateItem: the venue reply signal (task 07). PutItem on notifications: the artist's bell when a venue replies (owner 2026-11-16).
-      @{ Effect = "Allow"; Action = @("dynamodb:GetItem", "dynamodb:TransactWriteItems", "dynamodb:UpdateItem"); Resource = "arn:aws:dynamodb:${AppRegion}:${AccountId}:table/DANZSTAK-Tours" },
-      @{ Effect = "Allow"; Action = @("dynamodb:PutItem"); Resource = "arn:aws:dynamodb:${AppRegion}:${AccountId}:table/DANZSTAK-EngagementNotifications" }
+      # PutItem: the reply itself (a transaction is allowed by the actions in it; without PutItem no reply was ever saved). UpdateItem: the venue reply signal (task 07). PutItem on notifications: the artist's bell when a venue replies (owner 2026-11-16).
+      @{ Effect = "Allow"; Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"); Resource = "arn:aws:dynamodb:${AppRegion}:${AccountId}:table/DANZSTAK-Tours" },
+      @{ Effect = "Allow"; Action = @("dynamodb:PutItem"); Resource = "arn:aws:dynamodb:${AppRegion}:${AccountId}:table/DANZSTAK-EngagementNotifications" },
+      @{ Effect = "Allow"; Action = @("dynamodb:PutItem"); Resource = "arn:aws:dynamodb:${AppRegion}:${AccountId}:table/DANZSTAK-ActivityPushOutbox" }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $PolicyFile -Encoding ascii
   aws iam put-role-policy --role-name $RoleName --policy-name DanzStakBookingInbound --policy-document "file://$PolicyFile"
@@ -80,15 +81,18 @@ try {
   aws lambda get-function --region $Region --function-name $FunctionName --output json 2>$null | Out-Null
   if ($LASTEXITCODE -ne 0) {
     Start-Sleep -Seconds 8
-    aws lambda create-function --region $Region --function-name $FunctionName --runtime nodejs22.x --handler index.handler --role $RoleArn --zip-file "fileb://$Bundle" --timeout 20 --memory-size 256 --environment "Variables={APP_REGION=$AppRegion,INBOUND_BUCKET=$Bucket,TOURS_TABLE=DANZSTAK-Tours}" --output json | Out-Null
+    aws lambda create-function --region $Region --function-name $FunctionName --runtime nodejs22.x --handler index.handler --role $RoleArn --zip-file "fileb://$Bundle" --timeout 20 --memory-size 256 --environment "Variables={APP_REGION=$AppRegion,INBOUND_BUCKET=$Bucket,TOURS_TABLE=DANZSTAK-Tours,ACTIVITY_PUSH_OUTBOX_TABLE=DANZSTAK-ActivityPushOutbox}" --output json | Out-Null
   } else {
     aws lambda update-function-code --region $Region --function-name $FunctionName --zip-file "fileb://$Bundle" --output json | Out-Null
+    Assert-Success "Booking reply Lambda update failed."
+    aws lambda wait function-updated --region $Region --function-name $FunctionName
+    aws lambda update-function-configuration --region $Region --function-name $FunctionName --environment "Variables={APP_REGION=$AppRegion,INBOUND_BUCKET=$Bucket,TOURS_TABLE=DANZSTAK-Tours,ACTIVITY_PUSH_OUTBOX_TABLE=DANZSTAK-ActivityPushOutbox}" --output json | Out-Null
   }
   Assert-Success "Booking reply Lambda deployment failed."
   aws lambda wait function-updated --region $Region --function-name $FunctionName
   aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowSesBookingReplies --action lambda:InvokeFunction --principal ses.amazonaws.com --source-account $AccountId --source-arn "arn:aws:ses:${Region}:${AccountId}:receipt-rule-set/${RuleSet}:receipt-rule/$Rule" --output json 2>$null | Out-Null
 
-  @{ RuleSetName = $RuleSet; Rule = @{ Name = $Rule; Enabled = $true; TlsPolicy = "Require"; Recipients = @("reply.danzstak.com"); ScanEnabled = $true; Actions = @(@{ S3Action = @{ BucketName = $Bucket; ObjectKeyPrefix = "incoming/" } }, @{ LambdaAction = @{ FunctionArn = "arn:aws:lambda:${Region}:${AccountId}:function:$FunctionName"; InvocationType = "Event" } }) } } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $RuleFile -Encoding ascii
+  @{ RuleSetName = $RuleSet; Rule = @{ Name = $Rule; Enabled = $true; TlsPolicy = "Require"; Recipients = @("reply.danzstak.com", "book.danzstak.com"); ScanEnabled = $true; Actions = @(@{ S3Action = @{ BucketName = $Bucket; ObjectKeyPrefix = "incoming/" } }, @{ LambdaAction = @{ FunctionArn = "arn:aws:lambda:${Region}:${AccountId}:function:$FunctionName"; InvocationType = "Event" } }) } } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $RuleFile -Encoding ascii
   aws ses create-receipt-rule --region $Region --cli-input-json "file://$RuleFile" 2>$null
   if ($LASTEXITCODE -ne 0) { aws ses update-receipt-rule --region $Region --cli-input-json "file://$RuleFile"; Assert-Success "Booking reply receipt rule update failed." }
   aws ses set-active-receipt-rule-set --region $Region --rule-set-name $RuleSet
