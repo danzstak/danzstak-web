@@ -12,7 +12,7 @@
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
 import { asksToConnect, connectKnowledge } from "./sigmund-connects.mjs";
-import { artistQuery, findTracks, musicAsk, trackNote, ofAct } from "./sigmund-tracks.mjs";
+import { artistQuery, findTracks, musicAsk, trackNote, ofAct, byAct, hearAsk, ownTracks } from "./sigmund-tracks.mjs";
 import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
 import { RELEASE_SCHEMA, releaseSystem } from "./sigmund-release.mjs";
 import { countFor, spokenDates, seenBefore, aboutHouse, beforeOf, checkStory, askedFor, withName, kindsFor, songsFor, storySchema, storySystem, thoughtOf, LOGOS, PRODUCTS, STORY_LONGEST } from "./sigmund-story.mjs";
@@ -48,7 +48,7 @@ import { HEAR_SCHEMA, HEAR_SYSTEM, SENDS, SENDS_STOPPED, mayTell, tellWords } fr
 import { extensionRule, PHONE_HELPER, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
-import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, PAGE_GOALS, checkPage, cleanNow, pageSchema, pageSystem } from "./sigmund-page.mjs";
+import { MOVE_FACTS, gigFacts, NOW_MOST, WANT_MOST, checkPage, cleanNow, pageSchema, pageSystem, aimsOf } from "./sigmund-page.mjs";
 import { A_DAY, WEEK_SCHEMA, checkWeek, weekSystem } from "./sigmund-week.mjs";
 import { ANSWERED, asked as askedBefore, upLines, CARE, ONE_JOB, SAID_MOST, TURN_SCHEMA, checkTurn, names as naming, talkOf, turnSystem, without } from "./sigmund-turn.mjs";
 import { freshOf, stale, withoutStale, withoutWorn, worn } from "./sigmund-imagination.mjs";
@@ -781,7 +781,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   async function ownKit(userId) { const own = epks ? await epks.list(userId).catch(() => []) : [], pick = own.find(epk => epk.published) || own[0]; return pick ? without((await epks.words(userId, pick.id).catch(() => null))?.text, await notOurs(userId)).slice(0, 12000) : ""; }
   // The member's Facebook Page the way a publicist would do it (sigmund-page.mjs): from their screenshots, their pasted words and their EPK.
   async function facebookPage(event, userId, body, language, say, ai) {
-    const ask = body.page, goal = Object.hasOwn(PAGE_GOALS, ask.goal) ? ask.goal : "", now = cleanNow(ask.now), want = cleanNow(ask.want), keys = Array.isArray(body.files) ? body.files : [];
+    const ask = body.page, goals = aimsOf(ask.goals ?? ask.goal), goal = goals.includes("gigs") ? "gigs" : goals[0] || "", now = cleanNow(ask.now), want = cleanNow(ask.want), keys = Array.isArray(body.files) ? body.files : [];
     if (now.length > NOW_MOST || want.length > WANT_MOST) return reply(event, 400, { error: "That's too long. Keep it to the main point." });
     const kit = ask.epk === "own" ? await ownKit(userId) : ask.epk && epks ? String((await epks.words(userId, String(ask.epk)))?.text || "").slice(0, 12000) : "";
     if (!goal && want.length < 3 || !keys.length && !kit && now.length < 15 && want.length < 15) return reply(event, 400, { error: "Pick what your Page should do, and show Sigmund the Page or your EPK." });
@@ -795,9 +795,9 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!await takeAsk(userId)) return reply(event, 429, { error: await limitWords(userId, say), asksLeftToday: 0 });
     if (files.length) { const room = await docs.take(userId, files.length, language); if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); } }
     try {
-      const voice = goal === "gigs" ? "" : cleanVoice(ask.voice), about = goal === "move" ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || []) : "";
+      const voice = goal === "gigs" ? "" : cleanVoice(ask.voice), about = goal !== "gigs" && goals.includes("move") ? MOVE_FACTS : goal === "gigs" ? gigFacts((await openCalls?.().catch(() => null))?.calls.filter(call => !call.posted) || []) : "";
       const words = `<page-now>\n${fence(now) || "(nothing typed)"}\n</page-now>${kit ? `\n<epk>\n${fence(kit)}\n</epk>` : ""}${about ? `\n<danzstak>\n${fence(about)}\n</danzstak>` : ""}${voice ? `\n<voice>\n${fence(voice)}\n</voice>` : ""}${want ? `\n<ask>\n${fence(want)}\n</ask>` : ""}`;
-      const result = await ai.complete({ purpose: "write", system: pageSystem(goal, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: pageSchema(goal), maxTokens: 2500 });
+      const result = await ai.complete({ purpose: "write", system: pageSystem(goals, language), user: files.length ? [...docBlocks(files), { type: "text", text: words }] : words, schema: pageSchema(goals), maxTokens: 2500 });
       await addCost(costCents(result)).catch(() => {});
       const page = checkPage(result.json, `${now}\n${kit}\n${about}\n${want}`, goal === "gigs"); if (!page) throw new Error("no page words");
       return reply(event, 200, { ...page, asksLeftToday: await asksLeft(userId) });
@@ -1255,7 +1255,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const laptop = ownLaptop && asksHisLaptop(question) ? await ownLaptop(userId).catch(() => null) : null;
       const office = laptop || (siteNow && userId && (happening || asksForNumbers(question) || asksAboutHimself(question) || asksHisServer(question)) ? await siteNow.office(userId).catch(() => null) : null);
       const himself = siteNow?.himself && !happening && asksAboutHimself(question) ? await siteNow.himself().catch(() => null) : null;
-      const wantsMusic = files.length || danger ? null : musicAsk(question); if (wantsMusic?.kind === "track") wantsMusic.name = ofAct(wantsMusic.name, question, act?.name);
+      let wantsMusic = files.length || danger ? null : musicAsk(question); const heard = wantsMusic || files.length || danger ? null : hearAsk(question), ownThings = heard || wantsMusic?.kind === "track" ? act?.music || (userId && ownMusic ? await ownMusic(userId).catch(() => null) : null) : null, theirName = act?.name || ownThings?.act;
+      if (heard && (heard.sure || ownTracks(heard.name, ownThings))) wantsMusic = { kind: "track", name: byAct(heard.name, theirName) }; else if (wantsMusic?.kind === "track") wantsMusic.name = ofAct(wantsMusic.name, question, theirName);
       if (!wantsMusic && !happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
         await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
@@ -1271,7 +1272,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const searcher = query && !himself ? await resolve(search) : null;
       const lookedUp = async (words, count) => { const known = memory ? await memory.cachedSearch(words) : null; if (known) return known; const got = await searcher.search(words, count); spent += SEARCH_CENTS; if (memory) await memory.saveSearch(words, got.filter(item => item?.url)); return got; };
       // A track or an album: Bandcamp, SoundCloud, Discogs, Spotify, then the other services (sigmund-tracks.mjs). When none of them has it, the web is searched like for anything else.
-      const tracks = searcher && wantsMusic?.kind === "track" ? await findTracks(wantsMusic.name, { search: words => lookedUp(words, 6), bad: isAdultResult, fetchJson: catalogue, own: act?.music || (userId && ownMusic ? await ownMusic(userId).catch(() => null) : null) }) : null; if (tracks) webItems = tracks.items;
+      const tracks = searcher && wantsMusic?.kind === "track" ? await findTracks(wantsMusic.name, { search: words => lookedUp(words, 6), bad: isAdultResult, fetchJson: catalogue, own: ownThings }) : null; if (tracks) webItems = tracks.items;
       if (searcher && !webItems.length) {
         try {
           const known = memory ? await memory.cachedSearch(query) : null;
