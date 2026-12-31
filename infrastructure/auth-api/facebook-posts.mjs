@@ -60,11 +60,9 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
   // After the member's Yes: no more posts than he showed, once. A post Facebook didn't answer about is looked for before it is called not done, so
   // trying again can't put it up twice.
   // `own` is one card of the week (post-week.mjs), which keeps its own Yes and wants to know the post's number on Facebook.
-  // What he wrote says so, also when the line was taken out (ai-label.mjs). From here on these are the words: what goes up, what is looked for and what is kept.
-  const label = async (userId, words, language) => aiLog ? aiLog.label(userId, words, language) : text(words);
   async function schedule(event, userId, page, call, body, language, app, own = null) {
     if (wrongPage(page)) return reply(event, 409, { error: WRONG_PAGE });
-    const posts = Array.isArray(body.posts) ? body.posts.map(post => ({ ...post })) : [], kept = own || await store.get(userId, POSTS_KEY); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: OLD });
+    const posts = Array.isArray(body.posts) ? body.posts : [], kept = own || await store.get(userId, POSTS_KEY); if (!kept || kept.plan !== body.plan || kept.until < clock() || kept.page !== page.id) return reply(event, 409, { error: OLD });
     if (!posts.length || posts.length > Math.min(kept.count, POSTS_MOST) || posts.some(post => !text(post?.text) || [...text(post.text)].length > POST_WORDS || !Number.isInteger(post.picture) || post.picture < 0 || post.picture > kept.files.length)) return reply(event, 400, { error: "Check the words: one is empty or too long." });
     if (posts.some(post => !inTime(Date.parse(post.at)))) return reply(event, 400, { error: TIME });
     const there = post => post.where !== "instagram", here = post => ["instagram", "both"].includes(post.where);
@@ -74,7 +72,6 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
     const video = posts.find(post => post.clip); let reel = null; if (video) { if (posts.length > 1 || video.picture || here(video)) return reply(event, 400, { error: "One video, one post, on the Page." }); reel = clips && await clips.read(userId, video.clip); if (!reel) return reply(event, 409, { error: OLD }); }
     let files = []; if (posts.some(post => post.picture)) { const loaded = await pictures(userId, kept.files, language); if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error }); files = loaded.files; }
     if (posts.some(post => here(post) && post.picture && !fitsInstagram(files[post.picture - 1]))) return reply(event, 400, { error: "Instagram can't take that picture. Add it again in Sigmund." });
-    for (const post of posts) post.text = await label(userId, post.text, language);
     if (!own && !await store.take(userId, POSTS_KEY)) return reply(event, 409, { error: OLD });
     const keptFile = post => kept.files[post.picture - 1], ends = clock() + 18000, done = [];
     const cards = page.house ? await nextCards(store, userId, posts.filter(post => !post.picture && !post.clip && there(post)).length, { now: clock() }) : [], cardOf = post => cards[posts.filter(one => !one.picture && !one.clip && there(one)).indexOf(post)] || GIG_CARD;
@@ -128,5 +125,5 @@ export function createPosts({ instagram, made = async () => {}, changed = async 
     if (body.action === "hold") { const files = Array.isArray(body.files) ? body.files.slice(0, 1).map(String).filter(Boolean) : [], id = randomId(); await store.put(userId, POSTS_KEY, { plan: id, page: page.id, count: 1, files, until: clock() + HOUR }); return reply(event, 200, { plan: id }); }
     if (body.action === "voice") return voice(event, userId, page, body);
     if (body.action === "coming") return reply(event, 200, { coming: await all(userId, page, call) }); return change(event, userId, page, call, body);
-  }, { label, coming, one, seenOf, voiceOf });
+  }, { coming, one, seenOf, voiceOf });
 }

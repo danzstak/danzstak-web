@@ -82,7 +82,7 @@ export function createPostWeek({ store, remind, stopped = async () => false, hel
   }
   // One Yes puts up one post, once: whoever takes the card's own Yes out sends it.
   async function yes(event, userId, page, call, plan, card, body, language, app) {
-    const said = posts.label ? await posts.label(userId, body.text, language) : text(body.text), at = Date.parse(body.at); if (card.state !== "ready") return reply(event, 409, { error: "This card has changed. Open it again." });
+    const said = text(body.text), at = Date.parse(body.at); if (card.state !== "ready") return reply(event, 409, { error: "This card has changed. Open it again." });
     if (!said || [...said].length > POST_WORDS) return reply(event, 400, { error: "Check the words: one is empty or too long." }); if (!(at >= clock() + SOONEST && at <= clock() + LATEST)) return reply(event, 400, { error: "Facebook takes a post 10 minutes to 30 days ahead. Pick another time." });
     if (!await store.take(userId, YES + card.id)) { if (!await find(userId, page, call, card)) return reply(event, 409, { error: "That didn't go through. Try once more." }); await held(userId); return show(event, userId, page); }
     Object.assign(card, { text: said, at: iso(at) }); const { why, out } = await send(event, userId, page, call, card, language, app); // the words he looks for are the ones that go

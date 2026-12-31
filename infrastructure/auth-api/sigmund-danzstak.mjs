@@ -18,7 +18,7 @@ export function createSigmundHome({ store, clip, used, folderOf, copy, publish, 
   async function hold(userId, { clip: id = "", file = "" } = {}) { const plan = randomId(); await store.put(userId, TABLE, { plan, clip: String(id || ""), file: String(file || ""), until: clock() + HOUR }); return plan; }
   // Their Yes. Whoever takes the row out posts it, so two taps make one post; when nothing was made, it lies there again to be tried once more.
   async function put(userId, { plan, text, ratio }) {
-    const words = aiLog ? await aiLog.label(userId, text) : String(text || "").trim(), kept = (await store.list(userId, TABLE, { limit: 5 })).find(one => one.key === TABLE); if (!words || words.length > WORDS_MOST) return [400, { code: "BAD" }]; if (!kept || kept.plan !== plan || kept.until < clock()) return [409, { code: "GONE" }];
+    const words = String(text || "").trim(), kept = (await store.list(userId, TABLE, { limit: 5 })).find(one => one.key === TABLE); if (!words || words.length > WORDS_MOST) return [400, { code: "BAD" }]; if (!kept || kept.plan !== plan || kept.until < clock()) return [409, { code: "GONE" }];
     const taken = await store.take(userId, TABLE); if (taken?.plan !== plan) { if (taken) await store.put(userId, TABLE, { plan: taken.plan, clip: taken.clip, file: taken.file, until: taken.until }); return [409, { code: "GONE" }]; }
     const again = async why => { log("a post on DanzStak wasn't made", { reason: why }); const { key, rev, ...row } = taken; await store.put(userId, TABLE, row); return [200, { stuck: true, plan }]; };
     let media = null, name = "";
