@@ -82,6 +82,7 @@ import { createSigmundFilm } from "./sigmund-film.mjs";
 import { ROYALTY_KEY } from "./royalty-sheet.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { isHouseAccount } from "./house-accounts.mjs";
+import { createGigTest, isGigTestInvoke } from "./gig-test.mjs";
 import { ANSWER_MODEL, POST_MODEL, answerBrain } from "./sigmund-answer-model.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
@@ -9475,9 +9476,10 @@ const OPENAI_APPS_CHALLENGE_PATH = "/.well-known/openai-apps-challenge";
 const OPENAI_APPS_CHALLENGE_TOKEN = "duXdasngdOvf2JpbBa_shUV3b7v-75LiYVhhSE8Nee4";
 const openaiAppsChallenge = () => ({ statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body: OPENAI_APPS_CHALLENGE_TOKEN });
 
+const gigTest = () => createGigTest({ db, commands: { TransactWriteItemsCommand, UpdateItemCommand }, tableName: toursTable, house: isHouseAccount, emailOf: accountForSub, nameOf: memberProfileName, sendBookingEmail: tourManagerBilling.sendBookingEmail });
 // The five-minute timer: Instagram posts that are due, then messages to people who asked under a post. One failing never stops the other.
 const fiveMinutes = whenOpen(OUT_CLOSED, async () => { const deadline = Date.now() + 24000, instagram = await facebook.instagram({ deadline }).catch(error => { console.error("instagram run failed", { reason: error?.name || "Error" }); return null; }); return { instagram, comments: await facebook.comments({ deadline }) }; });
-export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isJobsInvoke(event) ? await sigmundJobs.run(event) : isSelfTestInvoke(event) ? await selfTest()() : isModelTestInvoke(event) ? await modelTest()(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+export const handler = async event => isPublicityInvoke(event) ? await publicity.invoke(event) : isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isInstagramInvoke(event) ? await fiveMinutes() : isJobsInvoke(event) ? await sigmundJobs.run(event) : isSelfTestInvoke(event) ? await selfTest()() : isModelTestInvoke(event) ? await modelTest()(event) : isGigTestInvoke(event) ? await gigTest()(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;

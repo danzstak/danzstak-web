@@ -1425,7 +1425,9 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     }
   }
 
-  return async function handle(event) {
+  handle.sendBookingEmail = sendBookingEmail; // for the owner's one test pitch (gig-test.mjs)
+  return handle;
+  async function handle(event) {
     const providerResponse = await providerEvents(event);
     if (providerResponse) return providerResponse;
     const method = event?.requestContext?.http?.method, path = event?.rawPath;
