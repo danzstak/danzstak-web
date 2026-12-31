@@ -74,6 +74,8 @@ export const postsSystem = (language, house, pictures, instagram = false, bare =
 // What he wrote, checked: true words only, a real time inside Facebook's limits or none (the member picks it), a picture that is there.
 // A sentence taken out can leave the end of the next one before a link ("list: https://…", the owner's post of 26 Dec 2026): the link stays, the scrap goes.
 export const bareLinks = words => words.replace(/(^|[.!?\n]\s*)\p{Ll}[\p{L}\p{N}' -]{0,30}:[ \t]*(?=https:\/\/)/gu, "$1");
+// "2026-12-31" is said "December 31" (30 Dec 2026, on DanzStak's own Page). English: only DanzStak's own posts, which are written in it.
+export const sayDates = value => String(value || "").replace(/(?<![\w/-])(20\d\d)-(\d\d)-(\d\d)(?![\w/-])/g, (whole, y, m, d) => { const at = new Date(`${y}-${m}-${d}T12:00:00Z`); return Number.isNaN(at.getTime()) || at.getUTCDate() !== Number(d) ? whole : new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(at); });
 export function checkPosts(raw, facts, { now, zone, pictures = 0 }) {
   if (!raw || !Array.isArray(raw.posts)) return null;
   const posts = raw.posts.slice(0, POSTS_MOST).map(post => { const at = momentOf(post?.date, post?.time, zone), picture = Number.isInteger(post?.picture) && post.picture > 0 && post.picture <= pictures ? post.picture : 0; return { text: bareLinks(known(post?.text, facts)).slice(0, POST_WORDS), at: at > now + SOONEST && at < now + LATEST ? new Date(at).toISOString() : "", picture }; }).filter(post => post.text.length >= 15);

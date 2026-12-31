@@ -32,6 +32,13 @@ export const wantOf = ({ said, clip = null, file = "", now = "" }) => ["One post
 const storyOn = story => story && Array.isArray(story.scenes) ? `${story.scenes.map((one, i) => `${i + 1}. ${String(one?.words || "").slice(0, 80)}`).join(" ")} (${Number(story.seconds) || 0} seconds)`.slice(0, 900) : "";
 // facebook(event), chat(event): the two handlers DanzStak's pages use. as(userId): an event only this server can make. sign: the member's own upload. put: the file to it.
 // A message to one person, as the page hands it back: whom, the words, and whether it went out already.
+// "Trash the Oakley one": the posts that hold a word they typed, when that says which. A word that stands in all of them, or in none, says nothing.
+const wordsIn = value => new Set(String(value || "").toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []);
+export function meant(said, posts) {
+  const typed = wordsIn(said), held = posts.map(post => wordsIn(post.text)), telling = [...typed].filter(word => { const n = held.filter(words => words.has(word)).length; return n && n < posts.length; }), points = held.map(words => telling.filter(word => words.has(word)).length), most = Math.max(0, ...points);
+  return most ? posts.filter((post, at) => points[at] === most) : [];
+}
+
 export function createSigmundBench({ facebook, chat, as, sign, put, flyers = null, notOurs = null, shelf = null, opens = null, press = null, film = null, vinyl = null, release = null, shows = async () => [], signal = null, home = null, tells = null, band = null, jobs = null, isOwner = async () => false, clock = Date.now, log = () => {} }) {
   const read = out => { try { return { status: out.statusCode, data: JSON.parse(out.body || "{}") }; } catch { return { status: 502, data: {} }; } };
   // A video to make or change on the laptop. What is missing comes back as one thing to say; a song waits until they said once that it is their own (part 3e).
@@ -125,6 +132,7 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
       const only = told?.wait && tells && them ? placeOnly(said) : ""; if (only) return tell(userId, them, { name: "", step: "order", place: only }, { said, had: told, talk, zone: body.zone, order: String(body.order || ""), ask });
       const { status, data: turn } = read(await chat({ ...ask({ turn: { said, page, post: now, at: String(post?.at || ""), card: String(body.card || ""), press: String(body.press?.headline || "").slice(0, 200), sent: String(body.sent?.text || "").slice(0, 300), clip: String(post?.clip?.name || "").slice(0, 200), picture: Boolean(file), folder, songs, story: storyOn(body.story), tell: hadLine(told), instagram: Boolean(state.page?.instagram), up, ...(sheet ? { release: `${sheet.lines}\nThe question open on it: ${sheet.asked || "(none)"}` } : {}), talk: body.talk, zone: body.zone, ...(aside ? { one: true } : list.length ? { jobs: list } : {}) } }), fromDesk: true })); if (status !== 200) return { status, data: turn }; const { next, answer } = turn;
       if (turn.worried) return work(userId, { do: "say", question: said, zone: body.zone, language, worried: true }, here).then(({ status: code, data }) => ({ status: code, data: { next, worried: true, ...data } }));
+      if (turn.test) secret.test = true; // shown as it would look, with no Yes under it (owner, 31 Dec 2026: a show that was only a test went out)
       if (turn.names?.length && notOurs) await notOurs.add(userId, turn.names);
       if (turn.vinyl && vinyl) await vinyl.mark(userId, turn.vinyl);
       if (next === "jobs" && jobs && !aside) {
@@ -155,7 +163,9 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
         const { status: got, data: list } = read(await facebook(ask({ facebook: { action: "coming" } }))); if (got !== 200) return { status: got, data: list };
         const coming = (Array.isArray(list.coming) ? list.coming : []).filter(one => Date.parse(one.at) > clock()), sent = body.sent && typeof body.sent === "object" ? body.sent : null, same = sent && coming.find(one => one.text === String(sent.text || "").trim() && Math.abs(Date.parse(one.at) - Date.parse(sent.at)) < 60000);
         if (same) { const gone = await work(userId, { do: "off", id: same.id, language }, here); return { status: gone.status, data: { next: "off", answer: "", ...gone.data } }; }
-        return { status: 200, data: { next: "off", answer: "", coming: coming.slice(0, 10).map(({ id, text, at }) => ({ id, at, text: text.replace(/\s+/g, " ").slice(0, 60) })) } };
+        // What is up already can come off too, but never by itself: he shows the post, and their tap takes it down. Named in what they typed, or from this talk, it is that one alone.
+        const { status: seen, data: out } = read(await facebook(ask({ facebook: { action: "ups" } }))), ups = seen === 200 && Array.isArray(out.ups) ? out.ups : [], from = sent && ups.find(one => one.text === String(sent.text || "").trim()), all = [...coming, ...ups], named = from ? [from] : meant(said, all), left = named.length ? named : all;
+        return { status: 200, data: { next: "off", answer: "", coming: left.filter(one => coming.includes(one)).slice(0, 10).map(({ id, text, at }) => ({ id, at, text: text.replace(/\s+/g, " ").slice(0, 60) })), ups: left.filter(one => ups.includes(one)).slice(0, 5).map(({ id, text, at }) => ({ id, at, text: String(text || "").slice(0, 1500) })) } };
       }
       if (next === "drop") { if (!body.id || body.story) return { status: 200, data: { next, answer } }; const gone = await work(userId, { do: "skip", id: body.id, language }, here); return { status: gone.status, data: { next, answer, ...gone.data } }; }
       // The post on the table goes to DanzStak instead, or from there to their Page: the same words, under a new number, because each place has its own Yes.
@@ -180,7 +190,8 @@ export function createSigmundBench({ facebook, chat, as, sign, put, flyers = nul
     }
     // One planned post off their Page, by its own id. Phone only.
     if (body.do === "off") {
-      if (!here) return { status: 403, data: { code: "THERE" } }; const id = String(body.id || ""), { status, data } = read(await facebook(ask({ facebook: { action: "cancel", id } })));
+      if (!here) return { status: 403, data: { code: "THERE" } }; const id = String(body.id || ""); if (body.up === true) { const { status, data } = read(await facebook(ask({ facebook: { action: "down", id } }))); return status === 200 && data.gone ? { status: 200, data: { down: true } } : { status: status === 200 ? 409 : status, data: { code: "THERE_STILL" } }; }
+      const { status, data } = read(await facebook(ask({ facebook: { action: "cancel", id } })));
       return status === 200 && !(data.coming || []).some(one => one.id === id) ? { status: 200, data: { off: true } } : { status: status === 200 ? 409 : status, data: { code: "THERE_STILL" } };
     }
     // The press release they saw: into the laptop's Sigmund folder, and with all the wire's parts and their Yes onto The Signal. Phone only.

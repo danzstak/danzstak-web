@@ -34,7 +34,8 @@ async function open(browser, { width, lang, start, status = 200 }) {
         const body = JSON.parse(request.postData() || "{}"); posts.push(body);
         const { example, ...now } = state; state = now;
         if (body.action === "page-try") state = { ...state, example: SENT };
-        if (body.action === "page-on") state = { ...state, on: true, started: true, problem: undefined, done: [1, 2, 3, 4, 5, 6].map(n => item(`500_${n}`, n % 2 === 0)), waiting: [{ id: "w1", url: "https://www.facebook.com/500/posts/1?comment_id=1", at: "2026-12-27T20:00:00Z" }, { id: "w2", url: "https://evil.example/", at: "2026-12-27T21:00:00Z" }] };
+        if (body.action === "page-on") state = { ...state, on: true, started: true, problem: undefined, done: [1, 2, 3, 4, 5, 6].map(n => item(`500_${n}`, n % 2 === 0)), planned: [{ id: "500_71", text: "An old one, planned before he ran the Page.", at: "2027-01-01T09:36:00Z" }], waiting: [{ id: "w1", url: "https://www.facebook.com/500/posts/1?comment_id=1", at: "2026-12-27T20:00:00Z" }, { id: "w2", url: "https://evil.example/", at: "2026-12-27T21:00:00Z" }] };
+        if (body.action === "page-drop") state = { ...state, planned: state.planned.filter(one => one.id !== body.id) };
         if (body.action === "page-off") state = { ...state, on: false };
         if (body.action === "page-remove") state = { ...state, done: state.done.filter(one => one.id !== body.id) };
         if (body.action === "page-done") state = { ...state, waiting: state.waiting.filter(one => one.id !== body.id) };
@@ -77,11 +78,12 @@ async function one(browser, width, lang) {
   assert.equal(await page.textContent("#opsSigPageSummary"), say("On · Waiting for you: 2", "Attivo · In attesa di te: 2"));
   for (const href of await box.locator("a").evaluateAll(all => all.map(one => one.href))) assert.match(href, /^https:\/\/www\.facebook\.com\//, `${label}: only Facebook opens`);
   for (const node of await box.locator("a, button").all()) assert.ok(hundredth((await node.boundingBox()).height) >= 44, `${label}: 44px`);
+  await shows(say("Still planned on this Page: 1", "Ancora in programma su questa Pagina: 1")); await tapOn(say("Take it off", "Toglilo")); await page.waitForTimeout(80); assert.ok(!posts.some(post => post.action === "page-drop"), `${label}: one tap takes nothing off`); await tapOn(say("Tap again. It's gone for good", "Tocca di nuovo. Sparisce per sempre")); assert.ok(await settle(page, async () => !(await box.textContent()).includes("An old one")));
   const rows = () => box.locator(".ops-sig__out-subject").count(); assert.equal(await rows(), 5); await tapOn(say("Show all", "Mostra tutto")); assert.ok(await settle(page, async () => await rows() === 6));
   const had = posts.length; await tapOn(say("Take it down", "Rimuovi")); await page.waitForTimeout(80); assert.equal(posts.length, had, `${label}: one tap takes nothing down`); await wide(page, "the second-tap words");
   await tapOn(say("Tap again to take it down", "Tocca di nuovo per rimuovere")); assert.ok(await settle(page, async () => await rows() === 5));
   await tapOn(say("Done", "Fatto")); await shows(say("Waiting for you: 1", "In attesa di te: 1")); await tapOn(say("Pause", "Pausa")); await shows(say("Start again", "Riavvia"));
-  assert.deepEqual(posts, [{ action: "page-try" }, { action: "page-on" }, { action: "page-remove", id: "500_1" }, { action: "page-done", id: "w1" }, { action: "page-off" }]);
+  assert.deepEqual(posts, [{ action: "page-try" }, { action: "page-on" }, { action: "page-drop", id: "500_71" }, { action: "page-remove", id: "500_1" }, { action: "page-done", id: "w1" }, { action: "page-off" }]);
   assert.deepEqual(errors, [], label); await context.close();
 
   const stopped = await open(browser, { width, lang, start: { ...OFF, on: true, started: true, problem: "connect" } }); await stopped.page.waitForSelector("#opsSigPage:not([hidden])");
