@@ -38,3 +38,12 @@ Private messages, deleting or hiding somebody's comment, the Page's words, name 
 ## Not tried
 
 Real Facebook: tested against a stand-in only. The first real day must check that somebody without a role on the Meta app sees the posts, and that Facebook shows him comments by such a person.
+
+## One Page, one voice (31 Dec 2026)
+
+Owner: "it posted the same thing twice", "and posted about a old record of mine", "on the danzstak page and not the eroticon page". Two makeovers had each planned posts at Facebook, the first in the band's voice.
+
+- A band's posts never go to DanzStak's Page, checked again right before scheduling. "Yes, it's mine" doesn't open it.
+- Admin shows everything Facebook still has planned on the Page, whoever put it there. Two taps take one off.
+- After Stop, the server page shows what he didn't put on the band's Page, on a tap, with the same way off.
+- Nine pages of DanzStak, each with its own picture, take turns under the posts.
