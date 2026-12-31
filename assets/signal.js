@@ -543,7 +543,8 @@
     mast.append(logo, el("span", "signal-zine__date", new Date().toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric" })));
     const article = el("div", "signal-zine__article");
     article.append(el("p", "signal-kicker", say(`kind_${story.kind}`)));
-    const headline = el("h2", "signal-headline", story.headline); headline.lang = story.language; article.append(headline);
+    const n = String(story.headline || "").length;
+    const headline = el("h2", `signal-headline${n > 90 ? " signal-headline--longer" : n > 55 ? " signal-headline--long" : ""}`, story.headline); headline.lang = story.language; article.append(headline);
     const meta = el("p", "signal-meta");
     if (actLogo) { const img = el("img", "signal-meta__logo"); img.src = actLogo; img.alt = ""; img.width = 40; img.height = 40; img.addEventListener("error", () => img.remove()); meta.append(img); }
     meta.append(el("span", "signal-meta__by", say("by", { act })));

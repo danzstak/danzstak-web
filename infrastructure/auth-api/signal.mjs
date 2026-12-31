@@ -154,7 +154,7 @@ export const coverLine = headline => { const head = String(headline || "").split
 // SVG, so it scales with the wordmark; the same drawing is in signal.html.
 export const MAST_SVG = '<svg class="sg-mastI" viewBox="-30 -8 180 208" aria-hidden="true" focusable="false"><path d="M44 200 L50 70 H70 L76 200 Z" fill="currentColor"/><circle cx="60" cy="48" r="17" fill="#e10600"/><path d="M31 20a40 40 0 0 0 0 56M89 20a40 40 0 0 1 0 56" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M10 2a66 66 0 0 0 0 92M110 2a66 66 0 0 1 0 92" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round" opacity=".55"/></svg>';
 const WORDMARK = `<span class="sg-wm" translate="no">The S${MAST_SVG}<span class="sg-sr">i</span>gnal<span class="sg-dot">.</span></span>`;
-export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=15`;
+export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=20`;
 
 // The NewsArticle structured data; every value is also on the visible page (Google's rule for structured data).
 export function articleJsonLd(story) {
@@ -248,6 +248,10 @@ const marksHtml = story => {
 // itself, readable by people and by crawlers, not a redirect. story: publicStory() or null. context: { cover, editor,
 // month, more } from the story's issue.
 export const OFFICIAL_SCRIPT = `${SIGNAL_SITE}/assets/signal-official.js?v=1`;
+// A headline should never fill the phone: longer headlines get smaller type, so the
+// title stays under about a third of a phone screen (owner, 30 Dec 2026).
+export const headlineSize = headline => { const n = String(headline || "").length; return n > 90 ? " signal-headline--longer" : n > 55 ? " signal-headline--long" : ""; };
+
 export function articlePage(story, context = {}) {
   if (!story) {
     const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_CSS}"></head><body class="signal-page sg"><main class="sg-art"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
@@ -280,7 +284,7 @@ export function articlePage(story, context = {}) {
     + frameTop(words, story.issue, month, story.language)
     + `<main class="sg-art"><article>`
     + `<p class="signal-kicker sg-art__kicker">${escapeHtml(kicker(story, words, { cover: context.cover === story.id, editor: context.editor === story.id }))}</p>`
-    + `<h1 class="signal-headline">${escapeHtml(story.headline)}</h1>`
+    + `<h1 class="signal-headline${headlineSize(story.headline)}">${escapeHtml(story.headline)}</h1>`
     + (story.deck ? `<p class="sg-art__deck">${escapeHtml(story.deck)}</p>` : "")
     + (story.translatedFrom ? `<p class="sg-art__tr">${escapeHtml(fill(words.translatedFrom, { language: languageName(story.translatedFrom, story.language) }))} · <a href="${escapeHtml(`${SIGNAL_API}/share/signal/${story.id}?original=1`)}" lang="${escapeHtml(story.translatedFrom)}">${escapeHtml(pageWords(story.translatedFrom).readOriginal)}</a></p>` : "")
     + (story.noLogo ? "" : brandHtml(story))
