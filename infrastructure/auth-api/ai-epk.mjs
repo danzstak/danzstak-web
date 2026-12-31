@@ -283,7 +283,8 @@ export function isAdultResult(item, artistName = "") {
   const hostRest = plainName ? host.replace(new RegExp(escapeRegExp(plainName), "g"), " ") : host;
   if (host && (ADULT_HOST_LIST.test(host) || (!isMusicSite(item.url) && ADULT_HOST_WORDS.test(hostRest)))) return true;
   let body = `${item?.title || ""} ${item?.snippet || ""} ${item?.url || ""}`;
-  if (artistName) body = body.replace(new RegExp(escapeRegExp(artistName), "gi"), " ");
+  // In a link the name stands without its spaces or with dashes: "pornoforpyros", "The-New-Pornographers".
+  const words = String(artistName).match(/[\p{L}\p{N}]+/gu); if (words) body = body.replace(new RegExp(words.join("[^\\p{L}\\p{N}]*"), "giu"), " ");
   return ADULT_WORDS.test(body);
 }
 export function musicResults(results, artistName = "") {
