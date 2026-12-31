@@ -31,6 +31,15 @@ export const PRESS_RELEASES = Object.freeze([
     headlines: Object.freeze([
       "DanzStak Opens Its Music Business Assistant, Sigmund, to Other AI Apps",
       "DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps"
+    ]) }),
+  // The launch story from The Signal (30 Dec, FOR IMMEDIATE RELEASE), mailed by Sigmund's press sender to every verified
+  // outlet, each dated the day it goes out (press-autosend.mjs). Owner 31 Dec 2026: "have for imeadiate release on the
+  // press release and see who actually publishes the press release". Its send rows are copied from the sender's ledger
+  // into "press-signal-2026-12-30"; each outlet is checked 3 and 7 days after its own send day.
+  Object.freeze({ id: "signal-2026-12-30", title: "DanzStak launch story", distributedBy: "The Signal", distributedOn: "2026-12-30", releaseDate: "2026-12-30",
+    pressTitle: "DanzStak Launches in San Francisco as the All-in-One Toolkit to Get Independent Artists on Stage and in the Press",
+    headlines: Object.freeze([
+      "DanzStak Launches in San Francisco as the All-in-One Toolkit to Get Independent Artists on Stage and in the Press"
     ]) })
 ]);
 export const PRESS_DAYS = 14;
