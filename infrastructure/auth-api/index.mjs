@@ -7458,7 +7458,7 @@ const epkMixesService = () => epkMixesInstance ||= createEpkMixes({ fetchJson: s
 let epkPlayerInstance;
 const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ corsHeaders });
 let epkPreviewInstance;
-const epkPreviewService = () => epkPreviewInstance ||= createEpkPreview({ fetchJson: safeFetchJson(), corsHeaders, log: (message, details) => console.warn(message, details) });
+const epkPreviewService = () => epkPreviewInstance ||= createEpkPreview({ fetchJson: safeFetchJson(), corsHeaders, preview: linkPreview, log: (message, details) => console.warn(message, details) });
 async function searchEpks(event) {
   const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };

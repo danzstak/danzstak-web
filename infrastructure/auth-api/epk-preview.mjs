@@ -5,6 +5,7 @@
 // guarded JSON reader (public addresses, size and time limits), and keeps each answer a day. SoundCloud's stock pictures
 // (its logo, its grey cloud, the default avatar) are never returned: only an account's avatar, a track's artwork or a
 // profile's banner, served from SoundCloud's own picture server.
+import { bandcampRecord, realBandcampPicture } from "./link-preview.mjs";
 export const SOUNDCLOUD_PAGE = /^(www\.|m\.)?soundcloud\.com$/i;
 export function soundcloudLink(value) {
   try {
@@ -43,17 +44,26 @@ export function realMixcloudPicture(value) {
 }
 export const PREVIEW_CACHE_MS = 24 * 60 * 60 * 1000, PREVIEW_MISS_MS = 10 * 60 * 1000, PREVIEW_CACHE_MAX = 500;
 
-export function createEpkPreview({ fetchJson, corsHeaders, clock = () => Date.now(), log = () => {} }) {
+export function createEpkPreview({ fetchJson, corsHeaders, preview = async () => null, clock = () => Date.now(), log = () => {} }) {
   const cache = new Map();
   const reply = (event, statusCode, data, maxAge = 0) => ({ statusCode, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), ...(maxAge ? { "cache-control": `public, max-age=${maxAge}` } : {}) }, body: JSON.stringify(data) });
   return async function handler(event) {
     const method = event.requestContext?.http?.method || event.httpMethod, path = event.rawPath || event.path || "";
     if (path !== "/epk/preview") return null;
     if (method !== "GET") return reply(event, 405, { error: "Not allowed." });
-    const mix = mixcloudLink(event.queryStringParameters?.u), url = mix || soundcloudLink(event.queryStringParameters?.u);
-    if (!url) return reply(event, 400, { error: "That isn't a SoundCloud or Mixcloud page." });
+    const raw = String(event.queryStringParameters?.u || ""), band = bandcampRecord(raw) ? raw.replace(/[?#].*$/, "").replace(/\/$/, "") : "";
+    const mix = band ? "" : mixcloudLink(raw), url = band || mix || soundcloudLink(raw);
+    if (!url) return reply(event, 400, { error: "That isn't a SoundCloud, Mixcloud or Bandcamp page." });
     const known = cache.get(url);
     if (known && known.until > clock()) return reply(event, 200, { picture: known.picture }, known.picture ? 86400 : 600);
+    // A Bandcamp album or track: the cover from the preview tags it publishes for sharing (linkPreview, link-preview.mjs).
+    if (band) {
+      const picture = realBandcampPicture((await preview(url).catch(() => null))?.image) || null;
+      if (!picture) log("epk preview not found", { reason: "bandcamp" });
+      if (cache.size >= PREVIEW_CACHE_MAX) cache.delete(cache.keys().next().value);
+      cache.set(url, { picture, until: clock() + (picture ? PREVIEW_CACHE_MS : PREVIEW_MISS_MS) });
+      return reply(event, 200, { picture }, picture ? 86400 : 600);
+    }
     const card = mix ? await fetchJson(`https://api.mixcloud.com${new URL(url).pathname}`).catch(() => null) : await fetchJson(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`).catch(() => null);
     const shown = card?.pictures || {}, picture = (mix ? [shown.extra_large, shown.large, shown["640wx640h"], shown.medium].map(realMixcloudPicture).find(Boolean) : realSoundcloudPicture(card?.thumbnail_url)) || null;
     if (!picture) log("epk preview not found", { reason: card ? "stock_picture" : "no_card" });
