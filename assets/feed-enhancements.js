@@ -2979,6 +2979,8 @@ if (composerActions && publishButton) {
       // Owner 2026-11-22: the member chooses the album the photos or video go into (default: Mobile/Computer uploads).
       const albumChoice = window.danzstakPostPhotos?.albumChoice?.();
       if (albumChoice) { selectedMedia.albumChoice = albumChoice; preview.appendChild(albumChoice.element); }
+      const aiChoice = kind === "image" ? window.danzstakPostPhotos?.aiChoice?.() : null;
+      if (aiChoice) { selectedMedia.aiChoice = aiChoice; preview.appendChild(aiChoice.element); }
     });
     mediaTools.append(button, input);
   }
