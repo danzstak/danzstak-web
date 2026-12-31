@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="assets/booking-list-friendly.css?v=3">
 <link rel="stylesheet" href="assets/stage-sigmund.css?v=1">
 <link rel="stylesheet" href="assets/sigmund.css?v=15">
-<link rel="stylesheet" href="assets/stage-pipeline-look.css?v=1">
+<link rel="stylesheet" href="assets/stage-pipeline-look.css?v=2">
 <script src="assets/sigmund-drive.js?v=2" defer></script>
 <script src="assets/sigmund.js?v=52" defer></script>
 <script src="assets/rampify-conversions.js?v=1" defer></script>
@@ -48,6 +48,9 @@
 <body>
   <header><a data-app-back href="booking.html">← Back to venue map</a><img src="assets/danzstak-logo.png" alt="DanzStak"></header>
   <main>
+    <!-- Owner 31 Dec 2026: "The page also looks different than the other page. The site needs fluidity". The top sits in the
+         same dark backstage panel as the venue map and the EPK Builder (booking-vibe.css). -->
+    <div class="pipeline-start">
     <p class="eyebrow">The Stage</p>
     <h1 aria-label="Your booking pipeline">Pipeline</h1>
     <p class="intro">Pick clubs, pitch each one with your EPK, and watch the replies come in.</p>
@@ -65,6 +68,7 @@
       <details><summary id="creditActivitySummary">Recent credit activity</summary><ol id="bookingCreditActivity"><li>No activity yet.</li></ol></details>
       <p id="bookingCreditStatus" role="status" aria-live="polite"></p>
     </section>
+    </div>
     <section class="tour-manager-dashboard" aria-labelledby="tourManagerTitle">
       <div class="dashboard-heading"><div><p class="eyebrow">Tour Manager</p><h2 id="tourManagerTitle">Tour overview</h2></div><p id="tourManagerDates">Add dates and costs below.</p></div>
       <div class="tour-manager-stats" aria-label="Tour booking totals">
@@ -137,7 +141,7 @@
 <script src="assets/icon-buttons.js?v=23" defer></script>
 <script src="assets/fees.js?v=2" defer></script>
   <script src="assets/purchase-terms.js?v=4" defer></script>
-  <script src="assets/booking-billing.js?v=16" defer></script>
+  <script src="assets/booking-billing.js?v=17" defer></script>
   <script src="assets/ds-icon.js?v=3" defer></script>
   <script src="assets/ds-sheet.js?v=2" defer></script>
   <script src="assets/booking-buy-credits.js?v=2" defer></script>
@@ -145,7 +149,7 @@
   <script src="assets/booking-pipeline.js?v=1" defer></script>
   <script src="assets/booking-freshness.js?v=2" defer></script>
   <script src="assets/booked-news.js?v=1" defer></script>
-  <script src="assets/booking-selections.js?v=56" defer></script>
+  <script src="assets/booking-selections.js?v=57" defer></script>
 <script src="assets/stage-sigmund.js?v=4" defer></script>
 <script src="assets/people-search.js?v=424" defer></script>
 <script src="assets/top-search.js?v=4" defer></script>
