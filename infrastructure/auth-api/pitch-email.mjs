@@ -16,6 +16,7 @@
 // the act's name, "genre · home town" and the View the EPK button. With the card off it is the same card without the
 // picture. The picture's address is the EPK's, the same for every club the artist pitches (no outreach id, no token), so
 // fetching it can't tell DanzStak which club opened the email: Help says DanzStak doesn't track email opens.
+import { AI_SOURCE, hasLabel } from "./ai-label.mjs";
 import { epkPreviewLine, epkShareLink, validEpkId } from "./epk-share-preview.mjs";
 
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
@@ -157,7 +158,7 @@ export function bookingEmailHtml({ body = "", footer = "", title = "", epk = nul
   const preheader = escapeHtml(words.find(line => line.trim()) || "").slice(0, 140);
 
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(title)}</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${hasLabel(`${body}\n${footer}`) ? `<meta name="digital-source-type" content="${AI_SOURCE}">` : ""}<title>${escapeHtml(title)}</title>
 <style>
 @media (prefers-color-scheme: dark) {
   .ds-page { background:#0d0e10 !important; }

@@ -220,8 +220,8 @@
   // Every film he makes says so, small, in the corner, from the first picture to the last (docs/tasks/105-ai-label.md).
   const MADE = { en: "Made with AI", it: "Fatta con l'IA", fr: "Fait avec l'IA", es: "Hecho con IA" }, made = () => MADE[String(globalThis.navigator?.language || "").slice(0, 2).toLowerCase()] || MADE.en;
   function mark(g, W, H) {
-    const u = Math.min(W, H) / 1080, size = 26 * u, words = made(); g.save(); g.globalAlpha = 1; g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = "right"; g.textBaseline = "top"; const wide = g.measureText(words).width, x = W - 28 * u, y = 28 * u;
-    g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x - wide - 24 * u, y, wide + 24 * u, size + 16 * u); g.fillStyle = "#fff"; g.fillText(words, x - 12 * u, y + 9 * u); g.restore();
+    const u = Math.min(W, H) / 1080, size = 26 * u, words = made(); g.save(); g.globalAlpha = 1; g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = "left"; g.textBaseline = "middle"; const wide = g.measureText(words).width, x = W - 28 * u, y = H > W * 1.1 ? H * 0.066 - size - 16 * u : 10 * u; // on a tall film just under the player's own row, and above where the words begin
+    g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x - wide - 24 * u, y, wide + 24 * u, size + 16 * u); g.fillStyle = "#fff"; g.fillText(words, x - wide - 12 * u, y + size / 2 + 9 * u); g.restore();
   }
   function draw(g, at_, film, art) { paint(g, at_, film, art); mark(g, g.canvas.width, g.canvas.height); }
   function paint(g, at_, film, art) {

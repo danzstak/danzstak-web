@@ -3,6 +3,11 @@
  "measured": "2026-12-13",
  "run": "https://github.com/danzstak/danzstak-web/actions/runs/49147030972",
  "seconds": {
+  "sync-press-replies.cjs": 10,
+  "guide-player.cjs": 45,
+  "signal-pdf.cjs": 9,
+  "facebook-import-looks.cjs": 14,
+  "my-streams.cjs": 10,
   "sigmund-outreach.cjs": 12,
   "ops-lockdown.cjs": 15,
   "signal-chart.cjs": 8,
