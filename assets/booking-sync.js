@@ -74,6 +74,24 @@
     }
   }
 
+  // The club said yes in its own words: the band picks the day, and the gig is on the calendar.
+  async function addGig(button, day, thread, reply) {
+    if (!day.value) { day.focus(); bookingStatus.textContent = "Pick the date of the gig."; return; }
+    button.disabled = day.disabled = true;
+    bookingStatus.textContent = "Adding the gig to your calendar…";
+    try {
+      const response = await fetch(`${API}/tour-manager/outreach/use-date`, { method: "POST", credentials: "include", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify({ outreachId: thread.message.id, replyId: reply.id, confirm: true, date: day.value }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "The gig could not be added to your calendar.");
+      reply.appliedStatus = data.status;
+      button.textContent = "On your calendar";
+      bookingStatus.textContent = "The gig is on your calendar.";
+    } catch (error) {
+      button.disabled = day.disabled = false;
+      bookingStatus.textContent = error.message || "The gig could not be added to your calendar.";
+    }
+  }
+
   async function useReplyStatus(button, outreachId, reply) {
     const interested = reply.action === "interested";
     const nextStatus = interested ? "Interested" : "Declined";
@@ -119,6 +137,7 @@
     bookingStatus.textContent = "Artist-approved replies are emailed to the venue. No booking credit is charged.";
     messageList.replaceChildren();
 
+    const theirs = thread.message.status === "received"; // they wrote first (their mail to the band's own address): there is no pitch to show, and their subject stands on their first mail
     const sent = document.createElement("article");
     sent.className = "message mine booking-message";
     const sentHeading = document.createElement("strong");
@@ -128,13 +147,13 @@
     const sentTime = document.createElement("time");
     sentTime.append(text(formatDate(thread.message.sentAt || thread.message.createdAt)));
     sent.append(sentHeading, sentCopy, sentTime);
-    messageList.append(sent);
+    if (!theirs) messageList.append(sent);
 
     for (const reply of thread.replies) {
       const bubble = document.createElement("article");
       bubble.className = `message booking-message${reply.direction === "outbound" ? " mine" : ""}`;
       const replyHeading = document.createElement("strong");
-      replyHeading.append(text(reply.direction === "outbound" ? "You" : labelFor(reply.action)));
+      replyHeading.append(text(reply.direction === "outbound" ? "You" : theirs && reply === thread.replies[0] ? thread.message.subject : labelFor(reply.action)));
       const replyCopy = document.createElement("p");
       replyCopy.append(text(reply.content));
       bubble.append(replyHeading, replyCopy);
@@ -162,6 +181,16 @@
           useDate.addEventListener("click", () => useDateOffer(useDate, thread.message.id, reply));
           bubble.append(useDate);
         }
+      }
+      if (reply.action === "reply" && reply === thread.replies.filter(one => one.direction !== "outbound").at(-1) && !thread.replies.some(one => one.appliedStatus)) {
+        const booked = document.createElement("div"), day = document.createElement("input"), add = document.createElement("button"), now = new Date();
+        booked.className = "booking-gig-day";
+        day.type = "date"; day.setAttribute("aria-label", "Date of the gig");
+        day.min = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        add.type = "button"; add.className = "booking-use-date"; add.textContent = "Gig confirmed, add it";
+        add.addEventListener("click", () => addGig(add, day, thread, reply));
+        booked.append(day, add);
+        bubble.append(booked);
       }
       const replyTime = document.createElement("time");
       replyTime.append(text(formatDate(reply.createdAt)));

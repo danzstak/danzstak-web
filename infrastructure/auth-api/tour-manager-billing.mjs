@@ -3,6 +3,7 @@ import { AI_EPK_FEE_CENTS, AI_EPK_PRICE_CENTS, AI_EPK_REDESIGNS_INCLUDED, AI_EPK
 import { epkGate, epkGateMessage, epkRecordKeyFor, followUpDate, followUpEligible } from "./booking-pipeline.mjs";
 import { signalUpdate } from "./booking-venue-signals.mjs";
 import { buyerFees } from "./fees.mjs";
+import { applyOwnShowOp } from "./own-shows.mjs";
 import { CARD_CHECKOUT_MINUTES } from "./card-credit.mjs";
 import { SUPPRESSION_CLEAR_CONDITION, checkBookingContact, createMailDomainCheck, suppressionBlock, suppressionClearValues } from "./booking-contact-check.mjs";
 
@@ -186,7 +187,7 @@ export function verifyStripeSignature(payload, header, secret, currentTime = Dat
   return signatures.some(signature => { if (!/^[a-f0-9]{64}$/i.test(signature)) return false; const candidate = Buffer.from(signature, "hex"); return candidate.length === expected.length && timingSafeEqual(candidate, expected); });
 }
 
-export function createTourManagerBilling({ db, commands, authenticate, corsHeaders, tableName, sendBookingEmail, sendBookingReply, validateOutreachEpkLink, verifyArtist = null, accountEmail = async () => "", notifyBookingReply = async () => {}, notifyPurchase = async () => {}, env = process.env, fetcher = fetch, clock = Date.now, aliasGenerator = generateSyncNetworkAlias, mailDomainProblem = createMailDomainCheck({ clock }), aiEpkReady = async () => ({ ok: false, error: "AI builder coming soon" }), cardCredit = null }) {
+export function createTourManagerBilling({ db, commands, authenticate, corsHeaders, tableName, sendBookingEmail, sendBookingReply, validateOutreachEpkLink, verifyArtist = null, accountEmail = async () => "", notifyBookingReply = async () => {}, notifyPurchase = async () => {}, onCreditsBought = async () => {}, env = process.env, fetcher = fetch, clock = Date.now, aliasGenerator = generateSyncNetworkAlias, mailDomainProblem = createMailDomainCheck({ clock }), aiEpkReady = async () => ({ ok: false, error: "AI builder coming soon" }), cardCredit = null }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand } = commands;
   // Spec 47 part 2: the EPK a pitch carries is the one its venue link names (EPK#OUTREACH#<outreachId>, written by the
   // Auth API when the link is made); gates, verification and holds are checked on that EPK, never only the first one.
@@ -741,7 +742,10 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       db.send(new GetItemCommand({ TableName: tableName, Key: { userId: { S: userId }, tourId: { S: replyId } }, ConsistentRead: true })),
       db.send(new GetItemCommand({ TableName: tableName, Key: { userId: { S: userId }, tourId: { S: BOOKING_WORKSPACE_KEY } }, ConsistentRead: true }))
     ]);
-    const offer = replyResult.Item, workspace = workspaceResult.Item, proposedDate = offer?.proposedDate?.S || "", venueKey = offer?.venueKey?.S || "";
+    const offer = replyResult.Item, workspace = workspaceResult.Item;
+    // A club that answers by email writes its date in words: the band reads the mail and gives the day of the gig itself (owner 31 Dec 2026: "connect to the calendar once a gig is confirmed").
+    if (confirmDate && body?.date !== undefined && offer?.action?.S === "reply") return mailedGig({ userId, outreachId, replyId, offer, workspace, date: String(body.date) }, headers);
+    const proposedDate = offer?.proposedDate?.S || "", venueKey = offer?.venueKey?.S || "";
     const expectedAction = confirmDate ? "confirm_date" : "offer_date";
     if (offer?.direction?.S !== "inbound" || offer?.action?.S !== expectedAction || !/^\d{4}-\d{2}-\d{2}$/.test(proposedDate) || !venueKey) return response(409, { error: confirmDate ? "This reply does not contain a written venue date confirmation." : "This reply does not contain a usable venue date offer." }, headers);
     let plan; try { plan = JSON.parse(workspace?.plan?.S || ""); } catch { plan = null; }
@@ -765,6 +769,28 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       return response(409, { error: "Your Tour Manager changed on another device. Reload it, then add this date again." }, headers);
     }
     return response(200, { saved: true, proposedDate, venueName: String(venue.name || "Venue"), status, revision }, headers);
+  }
+
+  // The gig goes where the calendar, Music HQ and the flyer on the band's laptop all look: the club in The Stage, or a show of their own when the club wrote first.
+  async function mailedGig({ userId, outreachId, replyId, offer, workspace, date }, headers) {
+    const real = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+    if (offer.direction?.S !== "inbound" || !real || date < new Date(clock() - 86400000).toISOString().slice(0, 10)) return response(400, { error: "Pick the date of the gig." }, headers);
+    let plan; try { plan = JSON.parse(workspace?.plan?.S || "{}"); } catch { return response(409, { error: "Your saved booking workspace needs to be reloaded before editing." }, headers); }
+    const venue = offer.venueKey?.S ? (plan.venues || []).find(item => item?.venueKey === offer.venueKey.S) : null, send = venue ? null : (await db.send(new GetItemCommand({ TableName: tableName, Key: sendKey(userId, outreachId), ConsistentRead: true }))).Item;
+    const venueName = String(venue?.name || send?.venueName?.S || "Venue"), revision = randomUUID(), at = nowIso(), before = workspace?.revision?.S || "";
+    if (offer.appliedStatus?.S) return offer.appliedDate?.S === date ? response(200, { saved: true, duplicate: true, proposedDate: date, venueName, status: "Confirmed", revision: before }, headers) : response(409, { error: "This venue reply was already applied with a different booking status." }, headers);
+    if (venue) { const said = String(offer.content?.S || "").slice(0, 3000); venue.booking = { ...(venue.booking || {}), status: "Confirmed", showDate: date, dateOptions: [...new Set([...(Array.isArray(venue.booking?.dateOptions) ? venue.booking.dateOptions : []), date])].sort().slice(-30), replySummary: said, confirmationEvidence: `Venue wrote, and the artist confirmed ${date}: ${said}`.slice(0, 3000) }; }
+    else {
+      const added = applyOwnShowOp(plan.ownShows, { op: "add", show: { date, venue: venueName, state: "Confirmed" } }, () => `own_${randomUUID().replace(/-/g, "").slice(0, 12)}`); if (added.error) return response(added.status || 400, { error: added.error }, headers);
+      plan = { venues: [], artist: {}, ...plan, ownShows: added.shows };
+    }
+    try {
+      await db.send(new TransactWriteItemsCommand({ TransactItems: [
+        { Put: { TableName: tableName, Item: { ...(workspace || { name: { S: "Booking workspace" } }), userId: { S: userId }, tourId: { S: BOOKING_WORKSPACE_KEY }, plan: { S: JSON.stringify(plan) }, revision: { S: revision }, updatedAt: { S: at } }, ...(before ? { ConditionExpression: "revision = :revision", ExpressionAttributeValues: { ":revision": { S: before } } } : { ConditionExpression: "attribute_not_exists(revision)" }) } },
+        { Update: { TableName: tableName, Key: { userId: { S: userId }, tourId: { S: replyId } }, UpdateExpression: "SET appliedStatus = :status, appliedDate = :date, appliedAt = :at", ConditionExpression: "attribute_exists(userId) AND attribute_not_exists(appliedStatus)", ExpressionAttributeValues: { ":status": { S: "Confirmed" }, ":date": { S: date }, ":at": { S: at } } } }
+      ] }));
+    } catch { return response(409, { error: "Your Tour Manager changed on another device. Reload it, then add this date again." }, headers); }
+    return response(200, { saved: true, proposedDate: date, venueName, status: "Confirmed", revision }, headers);
   }
 
   async function useVenueReplyStatus(event) {
@@ -910,6 +936,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
         { Put: { TableName: tableName, Item: { ...ledgerKey(verified.userId, processedAt, notification.id), entryType: { S: "purchase" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, delta: { N: String(verified.quantity) }, status: { S: "settled" }, description: { S: `${verified.quantity} booking email credits purchased` }, createdAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } }
       ] }));
     } catch (error) { const duplicate = await db.send(new GetItemCommand({ TableName: tableName, Key: eventKey(notification.id), ConsistentRead: true })); if (duplicate.Item) return false; throw error; }
+    try { await onCreditsBought(verified.userId); } catch (error) { console.error("After buying booking credits", { reason: error?.name || "Error" }); } // the credits are theirs whatever happens here
     return true;
   }
 

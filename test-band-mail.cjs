@@ -15,7 +15,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), { createH
     for (const { Put, Update } of input.TransactItems) {
       assert.equal((Put || Update).TableName, T);
       if (Put) rows.set(key(Put.Item), Put.Item);
-      else { const row = rows.get(key(Update.Key)) || { ...Update.Key }; if (Update.UpdateExpression.startsWith("ADD")) row.threads = { N: String(Number(row.threads?.N || 0) + 1) }; else row.repliedAt = Update.ExpressionAttributeValues[":at"]; rows.set(key(Update.Key), row); }
+      else { const row = rows.get(key(Update.Key)) || { ...Update.Key }; if (Update.UpdateExpression.startsWith("ADD")) row.threads = { N: String(Number(row.threads?.N || 0) + 1) }; else { row.repliedAt = Update.ExpressionAttributeValues[":at"]; row.status = Update.ExpressionAttributeValues[":status"]; } rows.set(key(Update.Key), row); }
     }
     return {};
   } };
@@ -34,6 +34,13 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), { createH
   await mail({ messageId: "m2", subject: "Also", content: "28 works too" }); assert.equal(replies().length, 2, "same person, same thread"); assert.ok(replies().some(row => row.content.S === "Also\n\n28 works too"));
   await mail({ messageId: "m3", sender: "photo@else.example", from: "photo@else.example", subject: "", content: "" });
   const photo = fresh.threadId("band-1", "photo@else.example"); assert.equal(rows.get(`band-1|TOUR_MANAGER#EMAIL_SEND#${photo}`).venueName.S, "photo@else.example"); assert.ok([...rows.values()].some(row => row.outreachId?.S === photo && /No text/.test(row.content?.S || "")), "never dropped without a word");
+  assert.equal(thread.status.S, "received", "more mail doesn't make it a pitch");
+  // A club that was pitched and writes to the band's address by hand lands in the thread of that pitch.
+  const pitchId = "a".repeat(24), hashed = value => createHash("sha256").update(value).digest("hex");
+  rows.set(`band-1|TOUR_MANAGER#RECIPIENT_COOLDOWN#${hashed("gate@club.example")}`, { userId: { S: "band-1" }, tourId: { S: `TOUR_MANAGER#RECIPIENT_COOLDOWN#${hashed("gate@club.example")}` }, sendId: { S: pitchId } });
+  rows.set(`band-1|TOUR_MANAGER#EMAIL_SEND#${pitchId}`, { userId: { S: "band-1" }, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${pitchId}` }, status: { S: "sent" }, recipient: { S: "gate@club.example" }, venueKey: { S: "gate|milano" }, venueName: { S: "Gate" } });
+  await mail({ messageId: "m9", sender: "gate@club.example", from: "gate@club.example", content: "Va bene" });
+  const joined = [...rows.values()].find(row => row.tourId.S.startsWith(`TOUR_MANAGER#BOOKING_REPLY#${pitchId}#`)); assert.equal(joined.venueKey.S, "gate|milano"); assert.equal(rows.get(`band-1|TOUR_MANAGER#EMAIL_SEND#${pitchId}`).status.S, "replied"); assert.equal(told.at(-1).venueName, "Gate"); assert.equal(rows.has(`band-1|TOUR_MANAGER#EMAIL_SEND#${fresh.threadId("band-1", "gate@club.example")}`), false);
   const count = rows.size;
   assert.equal((await mail({ messageId: "m4", automatic: true })).accepted, false); assert.equal((await mail({ messageId: "m5", name: "nobody" })).accepted, false); assert.equal((await mail({ messageId: "m6", sender: "booking@danzstak.com" })).accepted, false, "our own mail makes no loop"); assert.equal(rows.size, count);
   rows.get("BAND_MAIL|day#band-1#2026-12-31").threads = { N: String(fresh.MAX_NEW_THREADS_A_DAY) };
@@ -47,6 +54,34 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), { createH
   assert.equal(mime.decodePart('Content-Type: multipart/alternative; boundary="b"\r\n\r\n--b\r\nContent-Type: text/html\r\n\r\n<p>page</p>\r\n--b\r\nContent-Type: text/plain\r\n\r\nplain\r\n--b--'), "plain", "plain words win");
   for (const line of ["Il giorno gio 31 dic 2026 alle ore 10:00 Eroticon via DanzStak <\nbooking@danzstak.com> ha scritto:", "Il 31/12/2026 10:00, Eroticon ha scritto:", "Le jeu. 31 déc. 2026 à 10:00, Eroticon a écrit :", "El jue, 31 dic 2026, Eroticon escribió:", "Da: Eroticon", "On Thu, Dec 31, 2026 at 2:00 AM Eroticon via DanzStak <\nbooking@danzstak.com> wrote:"]) assert.equal(mime.cleanReply(`Va bene!\n\n${line}\n> vecchio`), "Va bene!", line);
   assert.equal(mime.cleanReply("Ciao\nIl 27 va bene. Il fonico c'è.\nA presto"), "Ciao\nIl 27 va bene. Il fonico c'è.\nA presto", "a sentence that starts with Il stays");
+
+  // The address itself: made with the first booking email, one band one address, and a name goes to one band only.
+  const { createBandMail, mailName, sendAs } = await import("./infrastructure/auth-api/band-mail.mjs");
+  assert.equal(mailName("@Eroticon"), "eroticon"); assert.equal(mailName("Café Noir!"), "cafe-noir"); assert.equal(mailName("press"), "press-band"); assert.equal(mailName("DanzStak Help"), "danzstak-help-band"); assert.equal(mailName("!"), ""); assert.equal(fresh.bandName([`${mailName("x".repeat(60))}@book.danzstak.com`]), "x".repeat(32));
+  const shelf = new Map(), addressDb = { async send({ kind, input }) {
+    if (kind === "get") return { Item: shelf.get(key(input.Key)) };
+    for (const { Put } of input.TransactItems) { const there = shelf.get(key(Put.Item)); if (there && !(Put.ConditionExpression.includes("artistId") && there.artistId?.S === Put.ExpressionAttributeValues[":me"].S)) throw Object.assign(new Error("x"), { name: "TransactionCanceledException" }); }
+    for (const { Put } of input.TransactItems) shelf.set(key(Put.Item), Put.Item); return {};
+  } };
+  const book = createBandMail({ db: addressDb, commands, tableName: T, who: async id => id === "gone" ? { handle: "", email: "" } : { handle: "@Paper Wolves", email: `${id}@example.test` } });
+  // No address before they paid for booking credits (owner, 31 Dec 2026); credits given for free don't count, and the owner's own accounts never pay.
+  const credits = (id, more) => shelf.set(`${id}|TOUR_MANAGER#BOOKING_EMAIL_CREDITS`, { userId: { S: id }, ...more });
+  assert.equal(await book.address({ userId: "one" }), ""); credits("one", { credits: { N: "5" }, includedCredits: { N: "5" } }); assert.equal(await book.address({ userId: "one" }), ""); assert.equal(shelf.size, 1);
+  for (const id of ["one", "two", "gone", "three"]) credits(id, { purchasedCredits: { N: "1" } });
+  assert.equal(await createBandMail({ db: addressDb, commands, tableName: T, house: id => id === "owner", who: async () => ({ handle: "owner-act", email: "" }) }).address({ userId: "owner" }), "owner-act@book.danzstak.com");
+  const bills = fs.readFileSync("infrastructure/auth-api/tour-manager-billing.mjs", "utf8"), grant = bills.slice(bills.indexOf("async function grantCredits("), bills.indexOf("async function grantContactUnlock(")); assert.ok(grant.indexOf("onCreditsBought(verified.userId)") > grant.indexOf("TransactWriteItemsCommand"), "a paid order sets the address up, after the credits are saved"); assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /onCreditsBought: userId => bandMail\(\)\.address/);
+  assert.equal(await book.address({ userId: "one", artistName: "Paper Wolves" }), "paper-wolves@book.danzstak.com"); assert.equal(await book.address({ userId: "two" }), "paper-wolves-2@book.danzstak.com"); assert.equal(await book.address({ userId: "one" }), "paper-wolves@book.danzstak.com");
+  assert.equal(await book.address({ userId: "gone" }), ""); assert.equal(shelf.get("BAND_MAIL|paper-wolves").artistEmail.S, "one@example.test");
+  shelf.set("BAND_MAIL|solo", { userId: { S: "BAND_MAIL" }, tourId: { S: "solo" }, artistId: { S: "three" } }); assert.equal(await createBandMail({ db: addressDb, commands, tableName: T, who: async () => ({ handle: "solo", email: "" }) }).address({ userId: "three" }), "solo@book.danzstak.com", "an address set up by hand is taken over");
+  const from = [], no = (name, message = "") => async address => { from.push(address); if (address !== "old") throw Object.assign(new Error(message), { name }); return "sent"; };
+  assert.equal(await sendAs("new", no("MailFromDomainNotVerifiedException"), "old"), "sent"); assert.equal(await sendAs("", no("x"), "old"), "sent"); await assert.rejects(sendAs("new", no("TimeoutError"), "old"), /./, "never a second mail when the first may have gone"); await assert.rejects(sendAs("new", no("MessageRejected", "Email content"), "old")); assert.deepEqual(from, ["new", "old", "old", "new", "new"]);
+  const api = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"); assert.equal((api.match(/await sendAs\(await bandMail\(\)\.address\(/g) || []).length, 2, "pitches and answers from SYNC both go out from the band's address");
+  assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /identity\/book\.danzstak\.com/); assert.match(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8"), /BAND_MAIL_OWNER\][\s\S]{0,500}off: \{ BOOL: true \}/, "an erased member's address is closed and nameless");
+  const sync = fs.readFileSync("assets/booking-sync.js", "utf8"); assert.match(sync, /const theirs = thread\.message\.status === "received"/, "a mail that came in isn't shown as a pitch the band sent");
+
+  // The band never sees its address (owner, 31 Dec 2026: "so they cant use it like a gmail"): only the code that sends and receives knows it.
+  const { execFileSync } = require("node:child_process"), files = execFileSync("git", ["ls-files", "*.html", "assets/*.js", "infrastructure/*.mjs", "extensions/*.js"], { encoding: "utf8" }).split("\n").filter(Boolean);
+  assert.deepEqual(files.filter(file => /book\.danzstak\.com/.test(fs.readFileSync(file, "utf8"))).filter(file => !["infrastructure/auth-api/band-mail.mjs", "infrastructure/booking-inbound/fresh.mjs", "infrastructure/booking-inbound/index.mjs"].includes(file)), []); assert.equal((api.match(/bandMail\(\)\./g) || []).length, 3, "two senders and the purchase, nothing that shows it");
 
   const index = fs.readFileSync("infrastructure/booking-inbound/index.mjs", "utf8");
   assert.ok(index.indexOf("!receiptIsSafe(receipt)") < index.indexOf("freshMail(record"), "spam, virus and sender checks come first"); assert.match(index, /direction\?\.S === "inbound" \? "received" : "replied"/);

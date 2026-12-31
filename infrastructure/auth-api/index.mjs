@@ -157,6 +157,7 @@ import QRCode from "qrcode";
 import { promoterQueries, promoterLeads } from "./promoter-research.mjs";
 import { enrichPromoter, fetchPublicPage } from "./promoter-contact.mjs";
 import { bookingReplyNotice, bookingNoticeWrites } from "./booking-reply-notice.mjs";
+import { createBandMail, sendAs } from "./band-mail.mjs";
 import { unopenedRefunds, unopenedRefundTransaction } from "./unopened-credit.mjs";
 import { isDirectoryEditor, parseTrustedContact, trustedContactItems, trustedContactUpdate, trustedPromotersNear, contactId as trustedContactId } from "./trusted-contacts.mjs";
 import { publicError, sanitizeErrorResponse } from "./public-errors.mjs";
@@ -188,7 +189,7 @@ import { createSigmundFiles } from "./sigmund-files.mjs";
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
-import { deskFacts, deskItem } from "./sigmund-manager.mjs";
+import { clubAnswers, deskFacts, deskItem } from "./sigmund-manager.mjs";
 import { createMyNumbers } from "./my-numbers.mjs";
 import { createSavedGigs } from "./saved-gigs.mjs";
 import { createSignalChart } from "./signal-chart.mjs";
@@ -902,6 +903,7 @@ const tourManagerBilling = createTourManagerBilling({
   aiEpkReady: async (userId, kind) => kind === "news" ? (await newsAiHandler()).checkoutReady(userId) : kind === "shop" ? (await aiShopHandler()).checkoutReady(userId) : kind === "profile" ? (await aiProfileHandler()).checkoutReady(userId) : (await aiEpkHandler()).checkoutReady(userId, kind),
   // DanzStak's own purchases (booking emails, DS number, AI) reach the buyer like any other order.
   notifyPurchase: purchase => tellMember({ ...purchase, type: "purchase" }),
+  onCreditsBought: userId => bandMail().address({ userId }), // paying for booking credits sets up the band's own address (band-mail.mjs)
   // Bell notification when a venue answers through the reply page (owner 2026-11-16).
   notifyBookingReply: async ({ artistId, outreachId, dedupe, action, preview, proposedDate, at }) => {
     const send = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: artistId }, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${outreachId}` } }, ConsistentRead: true }))).Item;
@@ -915,8 +917,9 @@ const tourManagerBilling = createTourManagerBilling({
     const epk = await bookingEpkCard({ userId, epkItem, artistName }).catch(() => null);
     const safeArtistName = String(artistName || "Artist").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Artist";
     const replyTo = `${replyToken}@reply.danzstak.com`;
-    const result = await ses.send(new SendEmailCommand({
-      FromEmailAddress: `"${safeArtistName} via DanzStak" <booking@danzstak.com>`,
+    // From the band's own address (band-mail.mjs), <booking@danzstak.com> until SES may send from it.
+    const result = await sendAs(await bandMail().address({ userId, artistName: safeArtistName }), from => ses.send(new SendEmailCommand({
+      FromEmailAddress: `"${safeArtistName} via DanzStak" <${from}>`,
       ConfigurationSetName: "DanzStakTourManager",
       EmailTags: [
         { Name: "DanzStakArtistId", Value: userId },
@@ -933,16 +936,16 @@ const tourManagerBilling = createTourManagerBilling({
           Html: { Data: bookingEmailHtml({ body: message, footer: pitchFooter({ artistName, venueName, verified }), title: subject, epk }), Charset: "UTF-8" }
         }
       } }
-    }));
+    })), BOOKING_SENDER);
     return { messageId: result.MessageId || "" };
   },
-  sendBookingReply: async ({ artistName, venueName, to, subject, message, replyToken }) => {
+  sendBookingReply: async ({ userId, artistName, venueName, to, subject, message, replyToken }) => {
     if (!/^[a-f0-9]{64}$/.test(replyToken || "")) throw new Error("Booking reply route is invalid");
     const safeArtistName = String(artistName || "Artist").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Artist";
     const replyTo = `${replyToken}@reply.danzstak.com`;
     const replyFooter = `Reply from ${safeArtistName} through DanzStak.\nVenue: ${venueName}\nReply to this email to continue securely in the artist's DanzStak SYNC booking thread.`;
-    const result = await ses.send(new SendEmailCommand({
-      FromEmailAddress: `"${safeArtistName} via DanzStak" <booking@danzstak.com>`,
+    const result = await sendAs(await bandMail().address({ userId, artistName: safeArtistName }), from => ses.send(new SendEmailCommand({
+      FromEmailAddress: `"${safeArtistName} via DanzStak" <${from}>`,
       ConfigurationSetName: "DanzStakTourManager",
       Destination: { ToAddresses: [to] },
       ReplyToAddresses: [replyTo],
@@ -953,7 +956,7 @@ const tourManagerBilling = createTourManagerBilling({
           Html: { Data: bookingEmailHtml({ body: message, footer: replyFooter, title: subject }), Charset: "UTF-8" }
         }
       } }
-    }));
+    })), BOOKING_SENDER);
     return { messageId: result.MessageId || "" };
   }
 });
@@ -4179,6 +4182,17 @@ async function checkSession(event) {
 // The sign-in service answers only so many of these a second for the whole site, and one page asks for the same member many times:
 // an answer is kept five minutes, and a "too many requests" is asked again twice.
 const accountEmails = new Map();
+// A band's own booking address, named after their @username (band-mail.mjs).
+const BOOKING_SENDER = "booking@danzstak.com";
+let bandMailInstance = null;
+const bandMail = () => bandMailInstance ||= createBandMail({
+  db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName: toursTable, house: isHouseAccount, log: (message, details) => console.error(message, details),
+  who: async userId => {
+    const email = await accountForSub(userId); if (!email) return { handle: "", email: "" };
+    const { Item } = await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileHandle, profileName" }));
+    return { handle: Item?.profileHandle?.S || Item?.profileName?.S || "", name: Item?.profileName?.S || "", email };
+  }
+});
 async function accountForSub(userId) {
   const known = accountEmails.get(userId);
   if (known && known.until > Date.now()) return known.email;
@@ -8648,10 +8662,11 @@ async function bookingOwnShow(userId, data, reply) {
 
 // The member's own shows, pitches and follow-ups, for "what should I do this week" (sigmund-manager.mjs). Read only.
 async function sigmundDesk(userId, today) {
-  const [workspace, sends] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true })), bookingSendItems(userId)]);
+  const [workspace, sends, replies] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true })), bookingSendItems(userId),
+    queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :userId AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":userId": { S: userId }, ":prefix": { S: "TOUR_MANAGER#BOOKING_REPLY#" } } }).catch(() => null)]);
   let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
   const venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends));
-  return deskItem(deskFacts({ venues, ownShows: storedOwnShows(saved.ownShows), followedUp: new Set(sends.filter(item => item.followUpTo?.S).map(item => item.venueKey?.S)), today }));
+  return deskItem(deskFacts({ venues, ownShows: storedOwnShows(saved.ownShows), followedUp: new Set(sends.filter(item => item.followUpTo?.S).map(item => item.venueKey?.S)), answers: replies && clubAnswers(sends, replies), today }));
 }
 
 // The clubs picked in his chat (sigmund-run.mjs). The chat only hears which ones have a booking address; The Stage gets the clubs as a search there would give them.

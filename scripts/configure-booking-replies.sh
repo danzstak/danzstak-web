@@ -70,7 +70,7 @@ aws lambda add-permission --region "$REGION" --function-name "$FN" --statement-i
 
 echo "5/6 receipt rule (support@ rule untouched)"
 cat > "$TMP/rule.json" <<JSON
-{"RuleSetName":"$RULE_SET","Rule":{"Name":"$RULE","Enabled":true,"TlsPolicy":"Require","Recipients":["reply.danzstak.com","eroticon@book.danzstak.com"],"ScanEnabled":true,
+{"RuleSetName":"$RULE_SET","Rule":{"Name":"$RULE","Enabled":true,"TlsPolicy":"Require","Recipients":["reply.danzstak.com","book.danzstak.com"],"ScanEnabled":true,
  "Actions":[{"S3Action":{"BucketName":"$BUCKET","ObjectKeyPrefix":"incoming/"}},{"LambdaAction":{"FunctionArn":"arn:aws:lambda:$REGION:$ACCOUNT:function:$FN","InvocationType":"Event"}}]}}
 JSON
 aws ses create-receipt-rule --region "$REGION" --cli-input-json "file://$TMP/rule.json" 2>/dev/null || aws ses update-receipt-rule --region "$REGION" --cli-input-json "file://$TMP/rule.json"
