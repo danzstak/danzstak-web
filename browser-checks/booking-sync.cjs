@@ -12,9 +12,10 @@ fs.mkdirSync(output, { recursive: true });
   try {
     for (const width of [320, 360, 375, 390, 414, 430, 768, 1024, 1366]) {
       const context = await browser.newContext({ viewport: { width, height: 850 }, deviceScaleFactor: 1, serviceWorkers: "block" });
-      const page = await context.newPage(); let submitted, usedDates = [], usedStatuses = []; const appliedByReply = new Map();
+      const page = await context.newPage(); let submitted, onlyGig = false, usedDates = [], usedStatuses = []; const appliedByReply = new Map();
       await page.route("https://api.danzstak.com/**", async route => {
         const pathname = new URL(route.request().url()).pathname, method = route.request().method();
+        if (pathname === "/booking-pipeline" && method === "GET" && onlyGig) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ venues: [], ownShows: [{ id: "own_aaaaaaaaaaaa", date: "2027-01-20", venue: "Other", state: "Hold", source: "outside" }, { id: "own_bbbbbbbbbbbb", date: "2027-03-05", venue: "Test Club", state: "Confirmed", source: "danzstak" }], artist: {}, tour: {}, revision: "r" }) });
         if (pathname === "/booking-pipeline" && method === "GET") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ venues: [{ venueKey: "venue_reply_test_123", name: "Test Venue", address: "100 Music Way, Portland, OR", categories: ["live music"], websites: ["https://example.com"], emails: ["booking@example.com"], booking: { status: "Reply received", showDate: "2027-03-05", followUp: "2026-11-01" } }], artist: { name: "Road Test", genre: "Punk", hometown: "Seattle", epk: "https://danzstak.com/epk.html?id=road-test", pitch: "A direct live set for independent rooms." }, tour: { currency: "USD" }, revision: "revision-1" }) });
         if (pathname === "/tour-manager/credits") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ bookingEmailCredits: 2, purchasedCredits: 2, sentEmails: 1, reservedCredits: 0, activity: [] }) });
         if (pathname === "/tour-manager/contact-unlocks") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ venueKeys: ["venue_reply_test_123"] }) });
@@ -88,7 +89,11 @@ fs.mkdirSync(output, { recursive: true });
       await day.evaluate(input => { const next = new Date(); next.setFullYear(next.getFullYear() + 1); input.value = next.toISOString().slice(0, 10); });
       for (const control of [gig, day]) { const box = await control.boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `${width}px gig day control`); }
       await page.screenshot({ path: path.join(output, `booking-sync-mail-${width}.png`), fullPage: false });
-      await gig.click(); await page.getByText("The gig is on your calendar.").waitFor(); const see = page.getByRole("link", { name: "See it on the calendar" }); assert.equal(await see.getAttribute("href"), "feed.html?view=hq&gig=2027-03-05#hq-calendar"); assert.ok((await see.boundingBox()).height >= 44, `${width}px see it`); assert.equal(usedDates.at(-1).confirm, true); assert.match(usedDates.at(-1).date, /^\d{4}-\d{2}-\d{2}$/); assert.equal(usedDates.at(-1).replyId, mailId);
+      await gig.click(); await page.getByText("The gig is on your calendar.").waitFor(); const see = page.getByRole("link", { name: "See it on the calendar" }); assert.equal(await see.getAttribute("href"), "booking-selections.html?gig=2027-03-05#tourCalendarTitle"); assert.ok((await see.boundingBox()).height >= 44, `${width}px see it`); assert.equal(usedDates.at(-1).confirm, true); assert.match(usedDates.at(-1).date, /^\d{4}-\d{2}-\d{2}$/); assert.equal(usedDates.at(-1).replyId, mailId);
+      // The Tour Manager opens on that gig, also with no club in The Stage and no tour planned (owner: "the calendar in the tour manager").
+      onlyGig = true; await see.click(); const row = page.locator(".calendar-asked"); await row.waitFor(); await page.waitForTimeout(500);
+      assert.equal(await row.textContent(), "2027-03-05 · Test Club · Confirmed"); const at = await row.boundingBox(); assert.ok(at.y >= 0 && at.y + at.height <= 850 && at.x >= 0 && at.x + at.width <= width, `${width}px gig on the screen ${JSON.stringify(at)}`);
+      if (width === 390) await page.screenshot({ path: path.join(output, "tour-calendar-gig.png") });
       await context.close();
     }
     console.log("Booking reply SYNC browser checks passed at 320, 360, 375, 390, 414, 430, 768, 1024, and 1366px.");

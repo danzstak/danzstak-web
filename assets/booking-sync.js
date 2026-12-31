@@ -74,6 +74,13 @@
     }
   }
 
+  // Owner 31 Dec 2026: "once confirmed a link should come up to the calendar in the tour manager". It stays under that answer.
+  function calendarLink(date) {
+    const link = document.createElement("a");
+    link.className = "booking-see-gig"; link.href = `booking-selections.html?gig=${encodeURIComponent(date)}#tourCalendarTitle`; link.textContent = "See it on the calendar";
+    return link;
+  }
+
   // The club said yes in its own words: the band picks the day, and the gig is on the calendar.
   async function addGig(button, day, thread, reply) {
     if (!day.value) { day.focus(); bookingStatus.textContent = "Pick the date of the gig."; return; }
@@ -85,8 +92,9 @@
       if (!response.ok) throw new Error(data.error || "The gig could not be added to your calendar.");
       reply.appliedStatus = data.status;
       button.textContent = "On your calendar";
-      bookingStatus.replaceChildren(text("The gig is on your calendar."), text(" "));
-      const link = document.createElement("a"); link.href = `feed.html?view=hq&gig=${encodeURIComponent(data.proposedDate || day.value)}#hq-calendar`; link.textContent = "See it on the calendar"; bookingStatus.append(link);
+      bookingStatus.textContent = "The gig is on your calendar.";
+      reply.appliedDate = data.proposedDate || day.value;
+      button.after(calendarLink(reply.appliedDate));
     } catch (error) {
       button.disabled = day.disabled = false;
       bookingStatus.textContent = error.message || "The gig could not be added to your calendar.";
@@ -163,6 +171,7 @@
         applied.className = "booking-date-offer";
         applied.append(text(`Tour Manager: ${reply.appliedStatus}`));
         bubble.append(applied);
+        if (reply.appliedStatus === "Confirmed" && reply.appliedDate) bubble.append(calendarLink(reply.appliedDate));
       }
       if (reply.direction !== "outbound" && !reply.appliedStatus && (reply.action === "interested" || reply.action === "pass")) {
         const useStatus = document.createElement("button");

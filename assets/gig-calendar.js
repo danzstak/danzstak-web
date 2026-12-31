@@ -119,7 +119,6 @@
 
   // Music HQ: the calendar section. `workspace` is GET /booking-pipeline (null when it could not load).
   function render(section, workspace, { act = "" } = {}) {
-    const asked = new URLSearchParams(location.search).get("gig") || "";
     let data = workspace && typeof workspace === "object" ? { ...workspace } : null, editing = null;
     section.className = "gig-calendar"; section.id = "hq-calendar";
     const heading = node("h2", tr("Calendar"), "gig-calendar-title"), list = node("ul", "", "gig-calendar-list"), tools = node("div", "", "gig-calendar-tools");
@@ -156,7 +155,6 @@
       if (!upcoming.length) list.append(node("li", tr("No dates yet. Confirmed gigs show here, or add your own."), "gig-calendar-empty"));
       for (const entry of upcoming) {
         const row = node("li", "", `gig-calendar-row is-${entry.state.toLowerCase()}`);
-        if (entry.date === asked) { row.id = "hq-gig"; row.classList.add("is-asked"); } // "See it on the calendar" in SYNC
         const when = node("time", longDate(entry.date), "gig-calendar-date"); when.dateTime = entry.date;
         const what = entry.outside ? node("span", entry.venue, "gig-calendar-venue") : node("a", entry.venue, "gig-calendar-venue");
         if (!entry.outside) what.href = entry.venueKey ? `booking-selections.html?focusVenue=${encodeURIComponent(entry.venueKey)}#selectedVenueCards` : "booking-selections.html#selectedVenueCards";

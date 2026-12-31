@@ -105,12 +105,9 @@ async function centreTap(page, locator, label) {
       await page.locator("#hq-calendar .gig-calendar-row").first().waitFor({ state: "visible", timeout: 15000 });
       const calendarTop = await page.locator("#hq-calendar").evaluate(element => element.getBoundingClientRect().top);
       assert.ok(calendarTop >= -2 && calendarTop < 844, `${width}px My calendar did not open on the calendar (top ${calendarTop})`);
-      // "when i add it as confirmed it should make a date on the calendar" (owner 31 Dec): SYNC's link opens on that very gig, below ten others, and it isn't called booked outside.
-      state.ownShows = [...Array.from({ length: 10 }, (_, n) => ({ id: `own_00000000000${n}`, date: day(14 + n), venue: `Room ${n}`, state: "Confirmed", source: "outside" })), { id: "own_bbbbbbbbbbbb", date: day(28), venue: "Mail Club", state: "Confirmed", source: "danzstak" }];
-      await page.goto(`${baseUrl}/feed.html?view=hq&gig=${day(28)}#hq-calendar`, { waitUntil: "load" });
-      const asked = page.locator("#hq-gig"); await asked.waitFor({ state: "visible", timeout: 15000 }); await page.waitForTimeout(400);
-      assert.match(await asked.textContent(), /Mail Club/); assert.doesNotMatch(await asked.textContent(), /outside/); assert.equal(await page.locator(".gig-calendar-outside").count(), 10);
-      const seen = await asked.boundingBox(); assert.ok(seen.y >= 0 && seen.y + seen.height <= 844, `${width}px the gig is on the screen: ${JSON.stringify(seen)}`);
+      // A gig a club confirmed by mail isn't called booked outside DanzStak.
+      state.ownShows = [{ id: "own_00000000000a", date: day(27), venue: "Room", state: "Confirmed", source: "outside" }, { id: "own_bbbbbbbbbbbb", date: day(28), venue: "Mail Club", state: "Confirmed", source: "danzstak" }];
+      await page.goto(`${baseUrl}/feed.html?view=hq`, { waitUntil: "load" }); await page.locator(".gig-calendar-row", { hasText: "Mail Club" }).waitFor({ state: "visible", timeout: 15000 }); assert.equal(await page.locator(".gig-calendar-outside").count(), 1);
       assert.equal(errors.length, 0, `${width}px browser errors: ${errors.join(" | ")}`);
       await context.close();
     }
