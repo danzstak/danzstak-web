@@ -4,7 +4,7 @@
 // A post goes out only when they press Yes under it.
 (() => {
   const { t, el, button, lang, time } = window.sigmundServer, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, KEY = "sigmund_talk", KEEP = 30;
-  const when = at => new Intl.DateTimeFormat(lang, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(at)), place = where => where === "danzstak" ? "DanzStak" : t({ instagram: "f_ig", both: "f_both" }[where] || "f_fb");
+  const when = at => new Intl.DateTimeFormat(lang, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(at)), day = at => new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" }).format(new Date(at)), place = where => where === "danzstak" ? "DanzStak" : t({ instagram: "f_ig", both: "f_both" }[where] || "f_fb");
   // "Clear the chatbox" (owner's phone, 28 Dec 2026: he said to type "clear this chat", and then that it didn't take): done here, at once. The same ask as in assets/sigmund.js.
   const CLEAR_ASK = new RegExp("^(?:(?:ok|okay|hey|please|sigmund|can|could|you|puoi|peux|tu|puedes|per favore|s il te plait|por favor) )*(?:"
     + "(?:clear|erase|delete|wipe|reset|empty|remove)(?: (?:out|this|the|my|our|all|whole|entire|of))* (?:chats?(?: ?box)?|conversations?)(?: (?:history|log|messages))?"
@@ -49,8 +49,8 @@
     function draw() {
       shown?.remove(); shown = null; if (!post) return; shown = el("article", "dk-card"); ratio = 0; const home = post.where === "danzstak", head = el("header"), acts = el("div", "dk-acts");
       if (post.clip) { const film = el("video"); Object.assign(film, { controls: true, muted: true, playsInline: true, preload: "metadata", hidden: !post.clip.url }); film.setAttribute("aria-label", post.clip.name); film.addEventListener("loadedmetadata", () => { ratio = film.videoWidth / film.videoHeight || 0; down(); }); film.addEventListener("error", down); if (post.clip.url) film.src = `${post.clip.url}#t=0.5`; /* a frame to look at, not a black box */ shown.append(film); }
-      if (post.picture && (post.image || shot)) { const image = el("img"); image.src = post.image || shot.url; image.alt = t("w_photo"); shown.append(image); } head.append(el("b", "", page), el("span", "", `${place(post.where)} · ${home ? t("d_now") : post.at ? when(post.at) : t("c_soon")}`)); shown.append(head, el("p", "", post.text)); if (home) shown.append(el("p", "dk-small", t("d_who")));
-      if (!post.missing && (!post.clip || post.clip.url)) acts.append(button(t("w_yes"), "dk-btn dk-btn--go", () => { if (!busy) void yes(); })); acts.append(button(t("c_leave"), "dk-btn", () => { if (!busy) { clear(); say(t("c_left")); } })); shown.append(acts); lines.append(shown); down();
+      if (post.picture && (post.image || shot)) { const image = el("img"); image.src = post.image || shot.url; image.alt = t("w_photo"); shown.append(image); } head.append(el("b", "", page), el("span", "", `${place(post.where)} · ${home ? t("d_now") : post.at ? when(post.at) : t("c_soon")}`)); shown.append(head, el("p", "", post.text)); if (home) shown.append(el("p", "dk-small", t("d_who"))); if (post.test) shown.append(el("p", "dk-small", t("t_test")));
+      if (post.test) acts.append(button(t("t_real"), "dk-btn", () => { if (!busy) { delete post.test; draw(); } })); else if (!post.missing && (!post.clip || post.clip.url)) acts.append(button(t("w_yes"), "dk-btn dk-btn--go", () => { if (!busy) void yes(); })); acts.append(button(t("c_leave"), "dk-btn", () => { if (!busy) { clear(); say(t("c_left")); } })); shown.append(acts); lines.append(shown); down();
     }
     const clear = () => { post = null; shot = null; waiting = ""; draw(); offer(); };
     function show(next) { post = next; draw(); if (!post.missing) return offer(); say(t("c_noig")); offer([t("c_fb"), () => { post = { ...post, where: "facebook", missing: "" }; draw(); offer(); }, "is-go"]); }
@@ -165,13 +165,13 @@
       if (data.next === "yes" && told && !told.out && !told.wait && !post && !press && !story) return void note?.querySelector("button").click(); // "yes" is their order, like the tap
       if (data.next === "yes" && story) return void film(); // making it on their own laptop sends nothing out, so a typed yes is enough
       if (data.next === "yes" && !post && press) { paper(); return say(press.missing.length ? "" : t("c_tap")); }
-      if (data.next === "yes") { if (!post) return; if (post.missing) return show(post); draw(); return say(t("c_tap")); } // typing yes sends nothing: the button does
+      if (data.next === "yes") { if (!post) return; if (post.missing) return show(post); draw(); return say(t(post.test ? "t_test" : "c_tap")); } // typing yes sends nothing: the button does
       if (data.next === "tell") return telling(data);
       if (data.next === "drop" && told && !told.out && !post) { told = null; return letter(); }
       if (data.next === "connect") { say(t("w_page")); offer([t("w_open"), open, "is-go"]); return; }
       if (data.heavy) return say(t("c_heavy", { name: data.heavy }));
       if (data.bring) return bring(data.bring, text);
-      if (data.post) { const had = post?.clip, clip = data.post.clip; if (data.post.image && !(data.post.image = await seenHere(data.post.image))) return gone ? undefined : say(t("w_fail")); if (gone) return; show({ ...data.post, ...(data.post.picture && !shot && post?.image ? { image: post.image, file: post.file } : {}), ...(clip && had?.id === clip.id ? { clip: had } : {}), missing: data.missing || "" }); if (post.clip && !post.clip.url) void watch(post.clip); return; }
+      if (data.post) { const had = post?.clip, clip = data.post.clip; if (data.post.image && !(data.post.image = await seenHere(data.post.image))) return gone ? undefined : say(t("w_fail")); if (gone) return; show({ ...data.post, ...(data.test || post?.test && data.next === "change" ? { test: true } : {}), ...(data.post.picture && !shot && post?.image ? { image: post.image, file: post.file } : {}), ...(clip && had?.id === clip.id ? { clip: had } : {}), missing: data.missing || "" }); if (post.clip && !post.clip.url) void watch(post.clip); return; }
       if (data.next === "time" && post) { post = { ...post, ...(data.at ? { at: data.at } : {}), ...(data.where ? { where: data.where } : {}) }; return show({ ...post, missing: data.missing || "" }); }
       if (data.next === "off" && data.there) { say(t("d_there")); return pages({ links: [{ title: t("d_see"), url: data.there }] }); }
       if (data.next === "off") return offPage(data);
@@ -192,9 +192,12 @@
     const asData = blob => new Promise(done => { const read = new FileReader(); read.onload = () => done(String(read.result)); read.onerror = () => done(""); read.readAsDataURL(blob); });
     const seenHere = url => fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" }).then(got => got.ok ? got.blob() : null).then(blob => blob && asData(new Blob([blob], { type: { png: "image/png", webp: "image/webp" }[new URL(url).pathname.split(".").pop()] || "image/jpeg" })), () => "");
     // A planned post comes off their Page. One from this talk is off already; any other they pick here, and only the tap takes it off.
-    function offPage({ off, coming = [] }) {
-      if (off) { put = null; return say(t("o_off")); } if (!coming.length) return say(t("o_none")); say(t("o_which"));
-      offer(...coming.map(one => [`${when(one.at)}: ${one.text}`, async () => { offer(); const got = await ask({ do: "off", id: one.id }); if (gone) return; if (put?.at === one.at) put = null; say(t(got.status === 200 && got.data.off ? "o_off" : "o_still")); }]));
+    // One that is up already is shown whole first, and only their tap takes it down.
+    function offPage({ off, coming = [], ups = [] }) {
+      const down = one => { say(`${t("o_up", { time: day(one.at) })}\n\n${one.text}`); offer([t("o_take"), async () => { offer(); const got = await ask({ do: "off", id: one.id, up: true }); if (gone) return; if (put?.text === one.text) put = null; say(t(got.status === 200 && got.data.down ? "o_down" : "o_stuck")); }, "is-go"], [t("o_leave"), () => { offer(); say(t("o_stays")); }]); };
+      if (!off && ups.length === 1 && !coming.length) return down(ups[0]);
+      if (off) { put = null; return say(t("o_off")); } if (!coming.length && !ups.length) return say(t("o_none")); say(t("o_which"));
+      offer(...coming.map(one => [`${when(one.at)}: ${one.text}`, async () => { offer(); const got = await ask({ do: "off", id: one.id }); if (gone) return; if (put?.at === one.at) put = null; say(t(got.status === 200 && got.data.off ? "o_off" : "o_still")); }]), ...ups.map(one => [`${day(one.at)}: ${one.text.replace(/\s+/g, " ").slice(0, 60)}`, () => { offer(); down(one); }]));
     }
     // A page in the laptop's browser. It says "open" only once the laptop said so; otherwise the address is here to tap.
     async function opening({ opening: id, page }) {

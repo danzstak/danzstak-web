@@ -1241,6 +1241,7 @@ Overlaps: A2 = T2a/T2b, A10 is part of 5a2, B10 includes T2g, C4 = T2h/T2i, D1 =
 Owner-session only: deploy the Auth API (AI EPK #567, Tribes privacy, albums, translate), Twilio upgrade, Stripe test keys, live testing on two real phones.
 
 ### Builder log (newest first)
+- 2026-12-31: a show that was only a test had gone out. "Take that post down" now works for his own post that is up: shown whole, gone on one tap (`ups`/`takeDown` in `posts-held.mjs`). "This is a test" shows the finished post with no Yes. One deleted by hand is not told as out. `test-posts-held.cjs`, `test-sigmund-turn.cjs`. Needs auth-api and site.
 - 2026-12-31: "find the track …" looks at the band's own press kits, release sheets and vinyl marks before any search, only for the member who asks. `ownTracks` in `sigmund-tracks.mjs`, `test-sigmund-tracks.cjs`. Needs auth-api.
 - 2026-12-31: the track search said a song on an album was nowhere, and Apple lost "She's a Goddess" (seen live). A title that comes up nowhere is now held against everything by that act, and the act's own page is given with "which record is it on?" `test-sigmund-tracks.cjs`. Needs auth-api.
 - 2026-12-31 (extension 2.9.0, full copy only): Sigmund fills TuneCore's form from the release sheet (owner: "no switch it on for tunecore", "claude was able to do it so sigmund should be able to do it"). His own acts first; not in the store's copy. Nothing on that site goes to the AI. `test-sigmund-release-fill.cjs`. Needs auth-api and site.

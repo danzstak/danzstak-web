@@ -70,9 +70,20 @@ export function createPostsHeld({ store, posts, week, instagram, reach, stopped,
     const at = await reach(userId).catch(() => null); if (!at) return { page: "", posts: [] }; const { page, call } = at, from = clock() - TOLD;
     const [free, cards, there, off] = await Promise.all([rows(userId, OUT, page), week ? week.told(userId, page) : [], instagram.coming(userId, page), list(userId)]);
     const mine = [...free, ...cards].filter(row => Date.parse(row.at) > from).sort((a, b) => b.at.localeCompare(a.at)), past = mine.filter(row => Date.parse(row.at) <= clock()).slice(0, 5), ahead = mine.filter(row => Date.parse(row.at) > clock()).reverse().slice(0, 10);
-    const seen = await Promise.all(past.map(async ({ id, text: words, at: when }) => ({ place: "Facebook", text: words, at: when, state: await call(`/${id}`, { params: { fields: "is_published" } }).then(post => post?.is_published === true ? "up" : post?.is_published === false ? "failed" : "unsure", () => "unsure") })));
-    return { page: page.name || "", instagram: Boolean(page.instagram), posts: [...seen, ...ahead.map(({ text: words, at: when }) => ({ place: "Facebook", text: words, at: when, state: "planned" })), ...there.map(row => ({ place: "Instagram", text: row.text, at: row.at, state: row.failed ? "failed" : "planned" })), ...off.map(row => ({ place: row.place === "instagram" ? "Instagram" : "Facebook", text: row.text, at: row.at, state: "off" }))].slice(0, 20) };
+    const seen = await Promise.all(past.map(async ({ id, text: words, at: when }) => ({ place: "Facebook", text: words, at: when, state: await call(`/${id}`, { params: { fields: "is_published" } }).then(post => post?.is_published === true ? "up" : post?.is_published === false ? "failed" : "unsure", error => Number(error?.code) === 100 ? "gone" : "unsure") }))); // deleted by hand on Facebook: not spoken of as out any more
+    return { page: page.name || "", instagram: Boolean(page.instagram), posts: [...seen.filter(post => post.state !== "gone"), ...ahead.map(({ text: words, at: when }) => ({ place: "Facebook", text: words, at: when, state: "planned" })), ...there.map(row => ({ place: "Instagram", text: row.text, at: row.at, state: row.failed ? "failed" : "planned" })), ...off.map(row => ({ place: row.place === "instagram" ? "Instagram" : "Facebook", text: row.text, at: row.at, state: "off" }))].slice(0, 20) };
+  }
+  // "Take that post down" (owner, 31 Dec 2026: a post that had been a test was out, and he could only stop planned ones). His own that Facebook says are up,
+  // the newest first. Only one of these can go, by its own number, and "gone" is said when Facebook no longer has it.
+  async function ups(userId) {
+    const at = await reach(userId).catch(() => null); if (!at) return []; const { page, call } = at, mine = [...await rows(userId, OUT, page), ...(week ? await week.told(userId, page) : [])].filter(row => Date.parse(row.at) <= clock()).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
+    return (await Promise.all(mine.map(async ({ id, text: words, at: when }) => await call(`/${id}`, { params: { fields: "is_published" } }).then(post => post?.is_published === true, () => false) ? { id, text: words, at: when } : null))).filter(Boolean);
+  }
+  async function takeDown(userId, id) {
+    const at = await reach(userId).catch(() => null), post = at && (await ups(userId)).find(one => one.id === id); if (!post) return "none";
+    const failed = await at.call(`/${id}`, { method: "DELETE" }).then(() => false, error => error); if (failed) { if (failed.code === 190) throw failed; const there = await at.call(`/${id}`, { params: { fields: "is_published" } }).then(() => true, error => ![100, 803].includes(Number(error?.code))); if (there) { log("post not taken down", { code: Number(failed.code) || 0 }); return "still"; } }
+    await store.take(userId, OUT + id); if (week) await week.gone(userId, id); return "gone";
   }
   async function forget(userId) { for (const prefix of [OUT, HELD]) for (const row of await rows(userId, prefix)) await store.take(userId, prefix + row.id); await store.take(HOLDERS, `U#${userId}`); }
-  return { note, changed, hold, planned, waiting, list, putBack, leave, drop, check, all, story, forget };
+  return { note, changed, hold, planned, waiting, list, putBack, leave, drop, check, all, story, ups, takeDown, forget };
 }

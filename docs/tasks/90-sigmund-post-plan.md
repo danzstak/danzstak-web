@@ -74,3 +74,9 @@ Stop said "Nothing goes out" while a post already at Facebook still went up. Now
 The words on screen, in the reminders and on the Privacy page need the owner's OK.
 
 **The teacher's try (28 Dec 2026), put right:** a photo both dark and blurry was never caught, because a dark photo's grain counts as sharp edges. `photo-fix.js` now makes the photo small and smooth before it judges, and takes off what the quiet parts still show. Dark photos also come out brighter (middle of the picture about twice as light, brightest parts close to white). Tried on 7 pictures (4 real sample photos, 3 of DanzStak's own printed ones) in 9 versions each: every real photo that was very blurry was caught, dark and grainy or not, and no sharp one was called blurry. Still open: strong printed graphics hide a blur, and real bad phone photos.
+
+## Taken down, and only a test (31 Dec 2026)
+
+- "Take it down", "trash the Oakley one": a planned post comes off as before. One that is up is shown whole; the member taps "Take it down" and he says "It's down." once Facebook no longer has it. Only posts he put up himself, of the last two weeks.
+- "This is a test" with a post: the finished post, no Yes. "Post it for real" brings the Yes back.
+- "It was only a test" about an earlier post or show is the same as "take it down". A post deleted by hand on Facebook is no longer told as out.

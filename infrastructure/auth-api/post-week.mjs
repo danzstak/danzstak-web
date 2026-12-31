@@ -137,5 +137,6 @@ export function createPostWeek({ store, remind, stopped = async () => false, hel
     return told;
   }
   const told = async (userId, page) => (await cardsOf(userId)).filter(card => card.page === page.id && card.state === "up" && card.post).map(card => ({ id: card.post, text: card.text, at: card.at }));
-  return { told, planned, handle, forget, run, holdUp, waiting, leave, putBack, changed };
+  const gone = async (userId, post) => { for (const card of await cardsOf(userId)) if (card.post === post) await drop(userId, card); };
+  return { told, gone, planned, handle, forget, run, holdUp, waiting, leave, putBack, changed };
 }
