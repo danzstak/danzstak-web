@@ -49,6 +49,10 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
 
   // What one club pays never reaches another (owner, 31 Dec 2026): the writer of pitches gets the kit and the clubs, the warning names the other gig and no sum.
   { const B = await import("./infrastructure/auth-api/sigmund-booking.mjs"), told = B.bookUser({ words: "KIT", stops: [{ club: { name: "Gate", address: "Milano", categories: ["club"], booking: { performanceFee: 987, replySummary: "we pay 987 euro" } } }] }, value => value); assert.match(told, /Gate/); assert.doesNotMatch(told, /987/); assert.doesNotMatch(JSON.stringify(first.reading.busy), /\d{3} ?euro|fee/i); }
+  // A choice whose days didn't come along is read once more; a full one, and a plain maybe, only once.
+  { const S = await import("./infrastructure/auth-api/sigmund.mjs"); class Get { constructor(input) { this.input = input; } } let gives = [], n = 0; const handler = S.createSigmund({ db: { send: async () => ({}) }, commands: { GetItemCommand: Get, UpdateItemCommand: Get }, tableName: "T", corsHeaders: () => ({}), llm: { complete: async () => { n += 1; return { json: gives.shift(), usage: {}, model: "x" }; } } });
+    const look = async (...list) => { gives = list; n = 0; return [await handler.club({ club: "il 2 o il 9?", ours: "aprile", written: "2026-12-31", language: "en" }, async () => {}), n]; }, full = { kind: "choice", dates: [{ date: "2027-04-02", quote: "il 2" }] };
+    assert.deepEqual(await look({ kind: "choice", dates: [] }, full), [full, 2]); assert.deepEqual(await look(full), [full, 1]); assert.deepEqual(await look({ kind: "maybe", dates: [] }), [{ kind: "maybe", dates: [] }, 1]); }
   // On the site: every line in four languages.
   const page = fs.readFileSync("assets/booking-sync.js", "utf8"), words = fs.readFileSync("assets/i18n.js", "utf8"), keys = JSON.parse(/clubReadKeys=(\[.*?\]);/.exec(words)[1]); assert.equal(keys.length, 16); for (const key of keys) assert.ok(page.includes(key), key);
   for (const language of ["it", "fr", "es"]) assert.equal(JSON.parse(new RegExp(`clubReadWords=\\{[\\s\\S]*?${language}:(\\[.*?\\])`).exec(words)[1]).length, 16);
