@@ -14,6 +14,8 @@
   const isShow = url => /^https:\/\/(www\.|m\.)?mixcloud\.com\/[^/]+\/[^/]+\/?$/i.test(url) || /\/(album|track|sets)\//i.test(url);
   const squash = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "");
   const same = url => String(url).toLowerCase().replace(/^https:\/\/(www\.|m\.)?/, "").replace(/\/$/, "");
+  // Which site a link is on, by the names the finder gives its groups.
+  const siteOf = url => { try { const host = new URL(url).hostname.replace(/^(www|m)\./, ""); return host === "mixcloud.com" ? "Mixcloud" : host === "open.spotify.com" ? "Spotify" : host === "music.apple.com" ? "Apple Music" : /(^|\.)deezer\.com$/.test(host) ? "Deezer" : host === "soundcloud.com" ? "SoundCloud" : /\.bandcamp\.com$/.test(host) ? "Bandcamp" : host; } catch { return ""; } };
   let panel = null, running = false, autoRan = false;
 
   function mount() {
@@ -99,7 +101,22 @@
       body.replaceChildren();
       status.textContent = (covers ? t("Added {n} songs and {c} covers. Save to keep them.") : t("Added {n} songs to Music links. Save to keep them.")).replace("{n}", picked.length).replace("{c}", covers);
     });
-    body.append(note, wrap, coversLabel, add);
+    // One tap: a track from each site not yet in Music links, each a different song, until Listen has six sites (owner 30 Dec
+    // 2026: "6 cards 6 platforms 6 different tracks"). Only the rows it chooses are pressed; the artist still taps Add.
+    const each = el("button", "epk-mixes-each"); each.type = "button"; each.textContent = t("One from each platform");
+    each.addEventListener("click", () => {
+      const lines = (field("musicLinks")?.value || "").split("\n").filter(line => /https:\/\//.test(line));
+      const sites = new Set(lines.map(line => siteOf((line.match(/https:\/\/[^\s|]+/) || [""])[0])).filter(Boolean));
+      const songs = new Set(lines.map(line => squash(line.split("|")[0])).filter(Boolean));
+      rows.filter(row => row.node.getAttribute("aria-pressed") === "true").forEach(row => { sites.add(row.item.site); songs.add(squash(row.item.title)); });
+      for (const site of [...new Set(rows.map(row => row.item.site))]) {
+        if (sites.size >= MAX || chosenCount() >= MAX || sites.has(site)) continue;
+        const row = rows.find(entry => entry.item.site === site && !songs.has(squash(entry.item.title))); if (!row) continue;
+        row.node.setAttribute("aria-pressed", "true"); sites.add(site); songs.add(squash(row.item.title));
+      }
+      refresh();
+    });
+    body.append(note, each, wrap, coversLabel, add);
     refresh();
   }
 
