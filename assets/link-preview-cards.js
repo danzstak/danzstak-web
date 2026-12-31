@@ -31,12 +31,19 @@
     } else frame.classList.add("link-preview-fallback");
   }
 
+// A DanzStak page (a Signal story, an EPK, a shop) opens in the same window, so the phone's Back returns to the Mix (owner
+// 31 Dec 2026, on a Signal story opened from the Mix: "when I click back it exits the app it should return to the mix"). In
+// the installed app a new-window link opened a second app window, and Back closed it. Other sites still open on their own.
+  function ourPage(href) { try { return new URL(href, location.href).origin === location.origin; } catch { return false; } }
+
   // Card = the source's preview image, with the clean link under it. No scraped text.
   function card(preview) {
     const href = cleanUrl(preview.url);
     const link = document.createElement("a");
     link.className = "link-preview-card" + (preview.video ? " is-video" : "") + (preview.image ? "" : " is-fallback");
-    link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer nofollow ugc";
+    link.href = href;
+    if (ourPage(href)) link.rel = "noopener";
+    else { link.target = "_blank"; link.rel = "noopener noreferrer nofollow ugc"; }
     link.setAttribute("aria-label", (preview.title || preview.host) + " — opens on " + preview.host);
     const frame = document.createElement("span"); frame.className = "link-preview-image";
     if (preview.image) {
