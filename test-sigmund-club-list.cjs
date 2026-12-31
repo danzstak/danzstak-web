@@ -36,6 +36,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), vm = requ
 
   // The owner's two accounts pay nothing, everybody else is untouched; a member without an EPK sees no address.
   const server = read("infrastructure/auth-api/index.mjs"); assert.match(server, /if \(!await memberHasEpk\(userId\)\) return stripBookingContacts\(\{ venues \}\)\.venues;\n  if \(isHouseAccount\(userId\)\) await houseOpens\(/);
+  assert.ok(server.includes("if (email && isHouseAccount(userId)) await houseOpens(userId, [venue]);"), "a club typed in by hand opens free on the house accounts too");
   const sent = [], slice = server.slice(server.indexOf("async function houseOpens"), server.indexOf("// Sigmund lines up the clubs the member ticked")), box = { db: { send: async command => { sent.push(command.input); if (command.input.Item) throw Object.assign(new Error("x"), { name: "ConditionalCheckFailedException" }); } }, toursTable: "t", PutItemCommand: class { constructor(i) { this.input = i; } }, UpdateItemCommand: class { constructor(i) { this.input = i; } }, result: null };
   vm.runInNewContext(`${slice}; result = houseOpens;`, box); await box.result(me, [{ venueKey: "a".repeat(20) }]); assert.equal(sent[0].ConditionExpression, "attribute_not_exists(userId)", "an unlock that is there stays as it is"); assert.match(sent[1].ConditionExpression, /credits < :need/);
 

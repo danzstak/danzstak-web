@@ -6659,6 +6659,7 @@ async function addManualBookingVenue(event) {
     discoveredAt,
     activityEvidence: "A DanzStak member supplied this public club contact. Verify the official website, current calendar, and buyer before outreach."
   };
+  if (email && isHouseAccount(userId)) await houseOpens(userId, [venue]);
   // Owner 2026-12-01: "save all the clubs to the dbase … and booking agent": a club a member adds in the Booking Agent
   // joins the club database too, but only when they confirm it is a public business venue (never a private address).
   if (publicVenueCertified) await saveFoundClubs([venue]).catch(() => {});

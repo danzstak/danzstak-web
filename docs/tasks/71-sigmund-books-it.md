@@ -17,7 +17,8 @@ The rest is Claude's design.
 1. Asked for clubs, Sigmund's answer has a list under it (Ask Sigmund and the phone page): club, town, what they book. Clubs with a booking address first, 12 at most (`runList`, `sigmund-run.mjs`). The towns and dates come from the talk (`TRIP_RULE`, `cleanTrip`); the home town only when nothing else was said.
 2. **Write these** (tapped or typed) opens The Stage with exactly those clubs, the dates and the first town filled in, and lines up the run (`fromChat`, `assets/stage-sigmund.js`). Nothing goes out: the member reads every email and sees the cost there.
 3. **Plan my run** opens the tour planner filled in (`fromChat`, `assets/booking-conversation.js`).
-4. On the house accounts the picked clubs open without a payment (`houseOpens`, `index.mjs`).
+4. On the house accounts the picked clubs, and clubs typed in by hand with an email, open without a payment (`houseOpens`, `index.mjs`).
+5. **Use these words for every club** (Line up my run): one text for all, each club keeps its own name and night in it (`everywhere`, `assets/stage-sigmund.js`).
 
 Checks: `test-sigmund-club-list.cjs`, `browser-checks/sigmund-club-list.cjs` (run by `sigmund-drives.cjs`).
 
