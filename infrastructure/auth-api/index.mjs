@@ -68,6 +68,7 @@ import { createSigmundBuilds } from "./sigmund-builds.mjs";
 import { AI_EPK_KEYS, AI_EPK_TOTAL_CENTS, AI_PROSE, draftTexts, BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, ownsAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { AI_PROFILE_KEYS, createAiProfile, owned as ownsAiProfile } from "./ai-profile.mjs";
 import { createNewsAi } from "./news-ai.mjs";
+import { createEpkLanguages } from "./epk-languages.mjs";
 import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
@@ -2494,6 +2495,31 @@ async function newsAiHandler() {
     kitOf: async artistId => { try { return JSON.parse((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: artistId }, tourId: { S: epkWorkspaceId } }, ConsistentRead: true }))).Item?.plan?.S || "null"); } catch { return null; } },
     log: (message, details) => console.warn(message, details)
   });
+}
+// The press kit in the club's own language (epk-languages.mjs).
+let epkLanguagesShared = null;
+async function epkLanguages(writer = false) {
+  if (writer) await aiEpkHandler().catch(() => null); // loads the AI provider
+  if (epkLanguagesShared && (!writer || epkLanguagesShared.llm === aiLlmClient)) return epkLanguagesShared.use;
+  const planOf = Item => { try { return JSON.parse(Item?.plan?.S || "null"); } catch { return null; } }, read = async (userId, tourId) => (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: tourId } }, ConsistentRead: true }))).Item;
+  const llm = aiLlmClient, use = createEpkLanguages({
+    db, commands: { GetItemCommand, UpdateItemCommand, DeleteItemCommand }, tableName: toursTable, llm, aiLog,
+    limit: createAiLimit({ db, commands: { GetItemCommand, UpdateItemCommand }, tableName: toursTable, uses: 9 }),
+    kitOf: async (userId, epk) => planOf(await read(userId, epkRecordId(epk))),
+    publicKitOf: async (userId, epk) => { const own = await read(userId, epkRecordId(epk)); return own?.published?.BOOL === true && validEpkId(own.publicId?.S) ? planOf(await read(epkPublicPartition, own.publicId.S)) : null; },
+    log: (message, details) => console.warn(message, details)
+  });
+  epkLanguagesShared = { llm, use };
+  return use;
+}
+const epkOfTour = tourId => /^epk#([a-f0-9]{10})$/.exec(tourId || "")?.[1] || "main";
+async function epkWordsRoute(event, method) {
+  const headers = corsHeaders(event.headers?.origin), reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
+  if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Forbidden origin" });
+  const userId = await getAuthenticatedUser(event); if (!userId) return reply(401, { error: "Authentication required." });
+  const data = method === "POST" ? parseJsonBody(event) || {} : {}, epkId = epkIdOf(method === "POST" ? data.epkId : event.queryStringParameters?.epk); if (!epkId) return reply(400, { error: "Choose one of your EPKs." });
+  const words = await epkLanguages(data.action === "make"), answer = method === "GET" ? await words.look(userId, epkId) : await words.act(userId, epkId, data);
+  return reply(answer.status, answer.body);
 }
 const newsAi = {
   status: async (userId, artistId) => (await newsAiHandler()).status(userId, artistId),
@@ -7898,6 +7924,7 @@ async function epkWorkspace(event, method) {
     }
     // Deleting an EPK stops the venue links that carry it; links of the other EPKs keep working.
     await deleteEpkOutreachShares(userId, epkId);
+    await (await epkLanguages()).forget(userId, epkId);
     await db.send(new TransactWriteItemsCommand({ TransactItems: transaction }));
     return reply(200, { deleted: true, cleanupPending: false, epkId });
   }
@@ -8216,7 +8243,8 @@ async function publicEpk(event, publicId) {
   if (!allowedOrigins.has(event.headers?.origin) || !/^[a-z0-9-]{3,64}$/i.test(publicId)) return reply(404, { error: "EPK not found." });
   const result = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: epkPublicPartition }, tourId: { S: publicId } } }));
   if (!result.Item) return reply(404, { error: "EPK not found." });
-  return reply(200, { kit: epkForViewer(JSON.parse(result.Item.plan?.S || "{}"), true), updatedAt: result.Item.updatedAt?.S || "", shareUrl: epkShareLink(publicId), verified: verifiedMark(result.Item), publicId });
+  const { kit, words } = await (await epkLanguages()).forReader(JSON.parse(result.Item.plan?.S || "{}"), { ownerId: result.Item.ownerId?.S, epk: epkOfTour(result.Item.epkTourId?.S), language: event.queryStringParameters?.lang });
+  return reply(200, { kit: epkForViewer(kit, true), ...(words ? { words } : {}), updatedAt: result.Item.updatedAt?.S || "", shareUrl: epkShareLink(publicId), verified: verifiedMark(result.Item), publicId });
 }
 
 async function privateEpkShare(event, method, publicId = "") {
@@ -8293,9 +8321,10 @@ async function outreachEpkShare(event, method, shareId = "") {
     const linkEpk = /^epk#[a-f0-9]{10}$/.test(item.epkTourId?.S || "") ? item.epkTourId.S : epkWorkspaceId;
     const ownerEpk = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: item.ownerId?.S || "-" }, tourId: { S: linkEpk } }, ConsistentRead: true }));
     if (ownerEpk.Item?.impersonationHold?.BOOL === true) return reply(404, { error: "This EPK is under review and not available right now." });
+    const { kit, words } = await (await epkLanguages()).forReader(JSON.parse(item.plan?.S || "{}"), { ownerId, epk: epkOfTour(item.epkTourId?.S), language: event.queryStringParameters?.lang });
     return reply(200, {
       verified: verifiedMark(item),
-      kit: epkForViewer(JSON.parse(item.plan?.S || "{}"), true, false, item.allowPdf?.BOOL === true),
+      kit: epkForViewer(kit, true, false, item.allowPdf?.BOOL === true), ...(words ? { words } : {}),
       private: true,
       bookingShare: true,
       permissions: { allowPdf: item.allowPdf?.BOOL === true },
@@ -9788,6 +9817,7 @@ async function routeRequest(event) {
     }
     if (method === "GET" && path === "/epk/search") return await searchEpks(event);
     if (method === "GET" && path === "/mix/slots") return await mixSlots(event);
+    if ((method === "GET" || method === "POST") && path === "/epk/words") return await epkWordsRoute(event, method);
     if (path === "/epk/mixes") { const mixes = await epkMixesService()(event); if (mixes) return mixes; }
     if (path === "/epk/import") { const imported = await epkImportService()(event); if (imported) return imported; }
     if (path === "/epk/facebook") { const read = await epkFacebookService()(event); if (read) return read; }
