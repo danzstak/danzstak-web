@@ -4,25 +4,27 @@
 // the twelfth day, picture day-12.jpg ... door 12 on Christmas Eve = the first day, day-01.jpg). The day is the
 // reader's own: the card turns over at their local midnight, and again by itself if the page is left open. From
 // 1 to 12 December it shows DanzStak's Christmas card (owner: "Start that on the 13th and put the current Christmas
-// card in the signal until then"); from Christmas Day to 6 January the finished castle; else nothing.
+// card in the signal until then"); on Christmas Day the finished castle. From 26 December to 6 January it is
+// Happy New Year (owner 31 Dec 2026: "take the christmas stuff out and make it happy new years"): no card, no
+// Christmas header, a New Year header and greeting instead; else nothing.
 (() => {
   const WORDS = {
-    en: { title: "The Twelve Days of Christmas", door: "Door {n} of 12", today: "On the {nth} day of Christmas my true love sent to me: {gift}.", xmas: "Merry Christmas from DanzStak", soon: "The Twelve Days of Christmas start on 13 December: a new door every day until Christmas Eve.", done: "All twelve doors are open. Merry Christmas from DanzStak.", open: "Open the card full size",
+    en: { newYear: "Happy New Year", newYearText: "From everyone at DanzStak, here's to the shows, the records and the scenes of 2027.", title: "The Twelve Days of Christmas", door: "Door {n} of 12", today: "On the {nth} day of Christmas my true love sent to me: {gift}.", xmas: "Merry Christmas from DanzStak", soon: "The Twelve Days of Christmas start on 13 December: a new door every day until Christmas Eve.", done: "All twelve doors are open. Merry Christmas from DanzStak.", open: "Open the card full size",
       nth: ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"],
       gifts: ["a partridge in a pear tree", "two turtle doves", "three French hens", "four calling birds", "five gold rings", "six geese a-laying", "seven swans a-swimming", "eight maids a-milking", "nine ladies dancing", "ten lords a-leaping", "eleven pipers piping", "twelve drummers drumming"] },
-    it: { title: "I dodici giorni di Natale", door: "Porta {n} di 12", today: "Il {nth} giorno di Natale il mio vero amore mi ha mandato: {gift}.", xmas: "Buon Natale da DanzStak", soon: "I dodici giorni di Natale iniziano il 13 dicembre: una porta nuova ogni giorno fino alla vigilia di Natale.", done: "Tutte le dodici porte sono aperte. Buon Natale da DanzStak.", open: "Apri la cartolina a grandezza piena",
+    it: { newYear: "Buon anno", newYearText: "Da tutti noi di DanzStak: ai concerti, ai dischi e alle scene del 2027.", title: "I dodici giorni di Natale", door: "Porta {n} di 12", today: "Il {nth} giorno di Natale il mio vero amore mi ha mandato: {gift}.", xmas: "Buon Natale da DanzStak", soon: "I dodici giorni di Natale iniziano il 13 dicembre: una porta nuova ogni giorno fino alla vigilia di Natale.", done: "Tutte le dodici porte sono aperte. Buon Natale da DanzStak.", open: "Apri la cartolina a grandezza piena",
       nth: ["primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo", "nono", "decimo", "undicesimo", "dodicesimo"],
       gifts: ["una pernice su un albero di pere", "due tortore", "tre galline francesi", "quattro uccelli che cantano", "cinque anelli d'oro", "sei oche che covano", "sette cigni che nuotano", "otto lattaie che mungono", "nove dame che danzano", "dieci signori che saltano", "undici pifferai che suonano", "dodici tamburini che suonano"] },
-    fr: { title: "Les douze jours de Noël", door: "Porte {n} sur 12", today: "Le {nth} jour de Noël, mon amour m'a envoyé : {gift}.", xmas: "Joyeux Noël de la part de DanzStak", soon: "Les douze jours de Noël commencent le 13 décembre : une nouvelle porte chaque jour jusqu'au réveillon de Noël.", done: "Les douze portes sont ouvertes. Joyeux Noël de la part de DanzStak.", open: "Ouvrir la carte en grand",
+    fr: { newYear: "Bonne année", newYearText: "De toute l'équipe de DanzStak : aux concerts, aux disques et aux scènes de 2027.", title: "Les douze jours de Noël", door: "Porte {n} sur 12", today: "Le {nth} jour de Noël, mon amour m'a envoyé : {gift}.", xmas: "Joyeux Noël de la part de DanzStak", soon: "Les douze jours de Noël commencent le 13 décembre : une nouvelle porte chaque jour jusqu'au réveillon de Noël.", done: "Les douze portes sont ouvertes. Joyeux Noël de la part de DanzStak.", open: "Ouvrir la carte en grand",
       nth: ["premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième", "onzième", "douzième"],
       gifts: ["une perdrix dans un poirier", "deux tourterelles", "trois poules françaises", "quatre oiseaux qui chantent", "cinq anneaux d'or", "six oies qui couvent", "sept cygnes qui nagent", "huit servantes qui traient", "neuf dames qui dansent", "dix seigneurs qui sautent", "onze joueurs de fifre", "douze tambours qui battent"] },
-    es: { title: "Los doce días de Navidad", door: "Puerta {n} de 12", today: "El {nth} día de Navidad mi verdadero amor me envió: {gift}.", xmas: "Feliz Navidad de parte de DanzStak", soon: "Los doce días de Navidad empiezan el 13 de diciembre: una puerta nueva cada día hasta Nochebuena.", done: "Las doce puertas están abiertas. Feliz Navidad de parte de DanzStak.", open: "Abrir la tarjeta a tamaño completo",
+    es: { newYear: "Feliz Año Nuevo", newYearText: "De parte de todo DanzStak: por los conciertos, los discos y las escenas de 2027.", title: "Los doce días de Navidad", door: "Puerta {n} de 12", today: "El {nth} día de Navidad mi verdadero amor me envió: {gift}.", xmas: "Feliz Navidad de parte de DanzStak", soon: "Los doce días de Navidad empiezan el 13 de diciembre: una puerta nueva cada día hasta Nochebuena.", done: "Las doce puertas están abiertas. Feliz Navidad de parte de DanzStak.", open: "Abrir la tarjeta a tamaño completo",
       nth: ["primer", "segundo", "tercer", "cuarto", "quinto", "sexto", "séptimo", "octavo", "noveno", "décimo", "undécimo", "duodécimo"],
       gifts: ["una perdiz en un peral", "dos tórtolas", "tres gallinas francesas", "cuatro pájaros cantores", "cinco anillos de oro", "seis gansas empollando", "siete cisnes nadando", "ocho doncellas ordeñando", "nueve damas bailando", "diez señores saltando", "once gaiteros tocando", "doce tamborileros tocando"] },
-    de: { title: "Die zwölf Weihnachtstage", door: "Tür {n} von 12", today: "Am {nth} Weihnachtstag schickte mir meine Liebe: {gift}.", xmas: "Frohe Weihnachten von DanzStak", soon: "Die zwölf Weihnachtstage beginnen am 13. Dezember: jeden Tag eine neue Tür bis Heiligabend.", done: "Alle zwölf Türen sind offen. Frohe Weihnachten von DanzStak.", open: "Die Karte in voller Größe öffnen",
+    de: { newYear: "Frohes neues Jahr", newYearText: "Von allen bei DanzStak: auf die Konzerte, die Platten und die Szenen von 2027.", title: "Die zwölf Weihnachtstage", door: "Tür {n} von 12", today: "Am {nth} Weihnachtstag schickte mir meine Liebe: {gift}.", xmas: "Frohe Weihnachten von DanzStak", soon: "Die zwölf Weihnachtstage beginnen am 13. Dezember: jeden Tag eine neue Tür bis Heiligabend.", done: "Alle zwölf Türen sind offen. Frohe Weihnachten von DanzStak.", open: "Die Karte in voller Größe öffnen",
       nth: ["ersten", "zweiten", "dritten", "vierten", "fünften", "sechsten", "siebten", "achten", "neunten", "zehnten", "elften", "zwölften"],
       gifts: ["ein Rebhuhn in einem Birnbaum", "zwei Turteltauben", "drei französische Hennen", "vier singende Vögel", "fünf goldene Ringe", "sechs brütende Gänse", "sieben schwimmende Schwäne", "acht melkende Mägde", "neun tanzende Damen", "zehn springende Lords", "elf pfeifende Pfeifer", "zwölf trommelnde Trommler"] },
-    pt: { title: "Os doze dias de Natal", door: "Porta {n} de 12", today: "No {nth} dia de Natal, meu verdadeiro amor me deu: {gift}.", xmas: "Feliz Natal do DanzStak", soon: "Os doze dias de Natal começam em 13 de dezembro: uma porta nova a cada dia até a véspera de Natal.", done: "As doze portas estão abertas. Feliz Natal do DanzStak.", open: "Abrir o cartão em tamanho real",
+    pt: { newYear: "Feliz Ano Novo", newYearText: "De todos do DanzStak: aos shows, aos discos e às cenas de 2027.", title: "Os doze dias de Natal", door: "Porta {n} de 12", today: "No {nth} dia de Natal, meu verdadeiro amor me deu: {gift}.", xmas: "Feliz Natal do DanzStak", soon: "Os doze dias de Natal começam em 13 de dezembro: uma porta nova a cada dia até a véspera de Natal.", done: "As doze portas estão abertas. Feliz Natal do DanzStak.", open: "Abrir o cartão em tamanho real",
       nth: ["primeiro", "segundo", "terceiro", "quarto", "quinto", "sexto", "sétimo", "oitavo", "nono", "décimo", "décimo primeiro", "décimo segundo"],
       gifts: ["uma perdiz numa pereira", "duas rolinhas", "três galinhas francesas", "quatro pássaros cantando", "cinco anéis de ouro", "seis gansas chocando", "sete cisnes nadando", "oito criadas ordenhando", "nove damas dançando", "dez lordes saltando", "onze flautistas tocando", "doze tamborileiros tocando"] }
   };
@@ -37,7 +39,8 @@
     const month = date.getMonth(), day = date.getDate();
     if (month === 11 && day >= 1 && day <= 12) return { door: 0, state: "soon" };
     if (month === 11 && day >= 13 && day <= 24) return { door: day - 12, state: "open" };
-    if ((month === 11 && day >= 25) || (month === 0 && day <= 6)) return { door: 12, state: "done" };
+    if (month === 11 && day === 25) return { door: 12, state: "done" };
+    if ((month === 11 && day >= 26) || (month === 0 && day <= 6)) return { door: 0, state: "newyear" };
     return null;
   }
 
@@ -77,11 +80,24 @@
     const box = document.getElementById("signalAdvent");
     if (!box) return;
     const card = cardFor(new Date());
-    // The Christmas header (owner: "Should make a Christmas themed header") is on while a card is.
-    document.documentElement.classList.toggle("signal-xmas", Boolean(card));
-    placeSleigh(Boolean(card));
+    const newYear = card?.state === "newyear";
+    // The Christmas header (owner: "Should make a Christmas themed header") is on while a Christmas card is; the New
+    // Year header from 26 Dec to 6 Jan.
+    document.documentElement.classList.toggle("signal-xmas", Boolean(card) && !newYear);
+    document.documentElement.classList.toggle("signal-newyear", newYear);
+    placeSleigh(Boolean(card) && !newYear);
     box.hidden = !card;
+    box.classList.toggle("signal-advent--newyear", newYear);
     if (!card) return;
+    const cardLink = document.getElementById("signalAdventLink");
+    cardLink.hidden = newYear;
+    if (newYear) {
+      document.getElementById("signalAdventTitle").textContent = words.newYear;
+      document.getElementById("signalAdventDoor").textContent = "";
+      document.getElementById("signalAdventText").textContent = words.newYearText;
+      box.dataset.door = "";
+      return;
+    }
     const xmas = card.state === "soon";
     const songDay = 13 - card.door;
     const src = xmas ? "/assets/danzstak-christmas-card.jpg" : `/assets/cards/12-days/day-${String(songDay).padStart(2, "0")}.jpg`;
