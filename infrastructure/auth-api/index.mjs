@@ -46,7 +46,8 @@ import { createFoundingGift, isFoundingInvoke, FOUNDING_PARTITION, FOUNDING_NOTI
 import { createReferral, cleanCode as cleanReferralCode, REF_SOURCE, referralNoticeFields } from "./referral.mjs";
 import { createBookedNews, bookedNoticeFields } from "./booked-news.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
-import { pitchFooter } from "./made-with.mjs";
+import { pitchFooter, replyFooter } from "./made-with.mjs";
+import { mailLanguage as clubMailLanguage } from "./mail-words.mjs";
 import { bookingEmailHtml, bookingEpkPreview } from "./pitch-email.mjs";
 import { PinpointSMSVoiceV2Client, SendNotifyTextMessageCommand } from "@aws-sdk/client-pinpoint-sms-voice-v2";
 import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
@@ -922,7 +923,7 @@ const tourManagerBilling = createTourManagerBilling({
     // The EPK preview card in the HTML part (pitch-email.mjs); a lookup that fails sends the email with the plain button.
     const epk = await bookingEpkCard({ userId, epkItem, artistName }).catch(() => null);
     const safeArtistName = String(artistName || "Artist").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Artist";
-    const replyTo = `${replyToken}@reply.danzstak.com`;
+    const language = clubMailLanguage(message), replyTo = `${replyToken}@reply.danzstak.com`; // without an address of their own, the thread is found by this one
     // From the band's own address (band-mail.mjs), <booking@danzstak.com> until SES may send from it.
     const result = await sendAs(await bandMail().address({ userId, artistName: safeArtistName }), from => ses.send(new SendEmailCommand({
       FromEmailAddress: `"${safeArtistName} via DanzStak" <${from}>`,
@@ -933,33 +934,34 @@ const tourManagerBilling = createTourManagerBilling({
         { Name: "DanzStakRecipientHash", Value: createHash("sha256").update(String(to).trim().toLowerCase()).digest("hex") }
       ],
       Destination: { ToAddresses: [to] },
-      ReplyToAddresses: [replyTo],
+      ...(from === BOOKING_SENDER ? { ReplyToAddresses: [replyTo] } : {}), // Reply goes to the band's own address; the thread is found by the mail it answers (booking-inbound/thread.mjs)
       Content: { Simple: {
         Subject: { Data: subject, Charset: "UTF-8" },
         // The text is the exact email the artist previewed; the HTML is that same text laid out (owner 13 Dec 2026).
         Body: {
-          Text: { Data: `${message}\n\n${pitchFooter({ artistName, venueName, verified })}`, Charset: "UTF-8" },
-          Html: { Data: bookingEmailHtml({ body: message, footer: pitchFooter({ artistName, venueName, verified }), title: subject, epk }), Charset: "UTF-8" }
+          Text: { Data: `${message}\n\n${pitchFooter({ artistName, venueName, verified, language })}`, Charset: "UTF-8" },
+          Html: { Data: bookingEmailHtml({ body: message, footer: pitchFooter({ artistName, venueName, verified, language }), title: subject, epk, language }), Charset: "UTF-8" }
         }
       } }
     })), BOOKING_SENDER);
     return { messageId: result.MessageId || "" };
   },
-  sendBookingReply: async ({ userId, artistName, venueName, to, subject, message, replyToken }) => {
+  sendBookingReply: async ({ userId, artistName, venueName, to, subject, message, replyToken, language = "", answers = "" }) => {
     if (!/^[a-f0-9]{64}$/.test(replyToken || "")) throw new Error("Booking reply route is invalid");
     const safeArtistName = String(artistName || "Artist").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Artist";
     const replyTo = `${replyToken}@reply.danzstak.com`;
-    const replyFooter = `Reply from ${safeArtistName} through DanzStak.\nVenue: ${venueName}\nReply to this email to continue securely in the artist's DanzStak SYNC booking thread.`;
+    const footer = replyFooter({ artistName: safeArtistName, venueName, language });
     const result = await sendAs(await bandMail().address({ userId, artistName: safeArtistName }), from => ses.send(new SendEmailCommand({
       FromEmailAddress: `"${safeArtistName} via DanzStak" <${from}>`,
       ConfigurationSetName: "DanzStakTourManager",
       Destination: { ToAddresses: [to] },
-      ReplyToAddresses: [replyTo],
+      ...(from === BOOKING_SENDER ? { ReplyToAddresses: [replyTo] } : {}),
       Content: { Simple: {
+        ...(/^[\w-]{20,100}$/.test(answers) ? { Headers: ["In-Reply-To", "References"].map(Name => ({ Name, Value: `<${answers}@email.amazonses.com>` })) } : {}), // the club's mail program keeps it under the pitch, and their next answer names the pitch
         Subject: { Data: `Re: ${String(subject || "Booking pitch").replace(/^Re:\s*/i, "")}`.slice(0, 200), Charset: "UTF-8" },
         Body: {
-          Text: { Data: `${message}\n\n${replyFooter}`, Charset: "UTF-8" },
-          Html: { Data: bookingEmailHtml({ body: message, footer: replyFooter, title: subject }), Charset: "UTF-8" }
+          Text: { Data: `${message}\n\n${footer}`, Charset: "UTF-8" },
+          Html: { Data: bookingEmailHtml({ body: message, footer, language, title: subject }), Charset: "UTF-8" }
         }
       } }
     })), BOOKING_SENDER);

@@ -16,6 +16,7 @@
 // the act's name, "genre · home town" and the View the EPK button. With the card off it is the same card without the
 // picture. The picture's address is the EPK's, the same for every club the artist pitches (no outreach id, no token), so
 // fetching it can't tell DanzStak which club opened the email: Help says DanzStak doesn't track email opens.
+import { isVerifiedLine, mailLanguage, mailWords } from "./mail-words.mjs";
 import { epkPreviewLine, epkShareLink, validEpkId } from "./epk-share-preview.mjs";
 
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
@@ -65,25 +66,25 @@ export function bookingEpkPreview({ epkItem = null, card = null, userId = "", ar
 }
 // The card: picture (when there is one), "Electronic press kit", the name, the line, the button. Every part links to the
 // EPK the pitch carries. Only a danzstak.com/e/<id>/card.jpg address is ever drawn as a picture.
-function epkCard(epk, url) {
+function epkCard(epk, url, say) {
   const picture = CARD_PICTURE.test(epk.image || "")
     ? `<tr><td style="padding:0;line-height:0;"><a href="${href(url)}" style="display:block;text-decoration:none;"><img src="${escapeHtml(epk.image)}" width="480" height="252" alt="${escapeHtml(`${epk.name} EPK`)}" style="display:block;width:100%;max-width:480px;height:auto;border:0;border-radius:12px 12px 0 0;"></a></td></tr>`
     : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ds-epk" style="max-width:480px;margin:4px 0 18px;border:1px solid ${RULE};border-radius:12px;border-collapse:separate;">${picture}` +
-    `<tr><td style="padding:14px 16px 0;"><p class="ds-muted" style="margin:0 0 2px;font-size:11px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:${MUTED};">Electronic press kit</p>` +
+    `<tr><td style="padding:14px 16px 0;"><p class="ds-muted" style="margin:0 0 2px;font-size:11px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:${MUTED};">${escapeHtml(say.kit)}</p>` +
     `<p style="margin:0;font-size:18px;font-weight:700;line-height:1.3;color:${INK};">${escapeHtml(epk.name)}</p>` +
     (epk.line ? `<p class="ds-muted" style="margin:2px 0 0;font-size:14px;line-height:1.4;color:${MUTED};">${escapeHtml(epk.line)}</p>` : "") +
-    `</td></tr><tr><td style="padding:12px 16px 0;">${button(EPK_BUTTON, url, INK)}</td></tr></table>`;
+    `</td></tr><tr><td style="padding:12px 16px 0;">${button(say.button, url, INK)}</td></tr></table>`;
 }
 const link = (label, url, color = ACCENT) => `<a class="ds-link" href="${href(url)}" style="color:${color};text-decoration:underline;">${escapeHtml(label)}</a>`;
 
 // One line of the artist's words: text escaped, every address a short link (the EPK link reads "View the EPK").
-function inline(line) {
+function inline(line, say = mailWords("en")) {
   let out = "", at = 0;
   for (const match of line.matchAll(URL_PATTERN)) {
     const [url, rest] = splitUrl(match[0]);
     out += escapeHtml(line.slice(at, match.index));
-    out += /^https:\/\//.test(url) ? link(EPK_LINK.test(url) ? EPK_BUTTON : shortLink(url), url) : escapeHtml(url);
+    out += /^https:\/\//.test(url) ? link(EPK_LINK.test(url) ? say.button : shortLink(url), url) : escapeHtml(url);
     out += escapeHtml(rest);
     at = match.index + match[0].length;
   }
@@ -116,7 +117,8 @@ const paragraphsOf = lines => {
 // The booking email's HTML, from its text: `body` is the artist's words (with DanzStak's postal and opt-out lines after
 // a line of "---", as the pitch has them), `footer` is DanzStak's own lines (pitchFooter, or a reply's footer), `epk` the
 // EPK preview (bookingEpkPreview) that turns the EPK line into a card.
-export function bookingEmailHtml({ body = "", footer = "", title = "", epk = null } = {}) {
+export function bookingEmailHtml({ body = "", footer = "", title = "", epk = null, language = mailLanguage(body) } = {}) {
+  const say = mailWords(language);
   const lines = String(body).replace(/\r\n?/g, "\n").split("\n");
   const rule = lines.map(line => line.trim()).lastIndexOf("---");
   const words = rule >= 0 ? lines.slice(0, rule) : lines;
@@ -127,9 +129,9 @@ export function bookingEmailHtml({ body = "", footer = "", title = "", epk = nul
     const only = paragraph.length === 1 ? labelled(paragraph[0]) : null;
     if (only && EPK_LINK.test(only.url) && (!only.words || only.words.length <= 40)) {
       const lead = only.words && !/^epk$/i.test(only.words) ? `<p style="margin:0 0 6px;">${escapeHtml(only.words)}</p>` : "";
-      return lead + (epk?.name ? epkCard(epk, only.url) : button(EPK_BUTTON, only.url, INK));
+      return lead + (epk?.name ? epkCard(epk, only.url, say) : button(say.button, only.url, INK));
     }
-    return `<p style="margin:0 0 16px;">${paragraph.map(inline).join("<br>")}</p>`;
+    return `<p style="margin:0 0 16px;">${paragraph.map(line => inline(line, say)).join("<br>")}</p>`;
   }).join("");
 
   // DanzStak's lines: the reply button first, then who sent it and for which venue, then the small print.
@@ -147,17 +149,17 @@ export function bookingEmailHtml({ body = "", footer = "", title = "", epk = nul
       if (MADE_WITH_LINK.test(parts.url)) madeWith = html; else small.push(html);
       continue;
     }
-    if (line === "Verified artist on DanzStak.") { verified = true; continue; }
+    if (isVerifiedLine(line)) { verified = true; continue; }
     if (/^DanzStak LLC, /.test(line)) { small.unshift(escapeHtml(line)); continue; }
     about.push(inline(line));
   }
   const badge = verified
-    ? `<p style="margin:0 0 10px;"><span style="display:inline-block;padding:4px 10px;border:1px solid ${RULE};border-radius:999px;font-size:12px;font-weight:600;color:${INK};" class="ds-badge">&#10003; Verified artist on DanzStak.</span></p>`
+    ? `<p style="margin:0 0 10px;"><span style="display:inline-block;padding:4px 10px;border:1px solid ${RULE};border-radius:999px;font-size:12px;font-weight:600;color:${INK};" class="ds-badge">&#10003; ${escapeHtml(say.verified)}</span></p>`
     : "";
   const preheader = escapeHtml(words.find(line => line.trim()) || "").slice(0, 140);
 
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(title)}</title>
+<html lang="${language || "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(title)}</title>
 <style>
 @media (prefers-color-scheme: dark) {
   .ds-page { background:#0d0e10 !important; }

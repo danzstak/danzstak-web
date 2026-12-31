@@ -1,4 +1,5 @@
 import { approved } from "./ai-label.mjs";
+import { mailLanguage, mailWords } from "./mail-words.mjs";
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { AI_EPK_FEE_CENTS, AI_EPK_PRICE_CENTS, AI_EPK_REDESIGNS_INCLUDED, AI_EPK_TOTAL_CENTS } from "./ai-epk.mjs";
 import { epkGate, epkGateMessage, epkRecordKeyFor, followUpDate, followUpEligible } from "./booking-pipeline.mjs";
@@ -154,7 +155,7 @@ function providerMessageKey(messageId) { return { userId: { S: PROVIDER_MESSAGE_
 function providerEventKey(eventId) { return { userId: { S: PROVIDER_EVENT_OWNER }, tourId: { S: createHash("sha256").update(String(eventId || "")).digest("hex") } }; }
 function optOutTokenHash(token) { return createHash("sha256").update(`tour-manager-opt-out:${String(token || "")}`).digest("hex"); }
 function optOutTokenKey(token) { return { userId: { S: OPT_OUT_TOKEN_OWNER }, tourId: { S: optOutTokenHash(token) } }; }
-function optOutFooter(token) { return `${DANZSTAK_POSTAL_ADDRESS}\nReply or offer dates securely: https://danzstak.com/booking-reply.html#token=${token}\nDon't want booking pitches through DanzStak? Opt out: https://danzstak.com/booking-opt-out.html#token=${token}`; }
+function optOutFooter(token, language = "") { const words = mailWords(language); return `${DANZSTAK_POSTAL_ADDRESS}\n${words.offer} https://danzstak.com/booking-reply.html#token=${token}\n${words.stop} https://danzstak.com/booking-opt-out.html#token=${token}`; }
 function outreachWindow(items, at) {
   const currentHour = Math.floor(at / 3600000), oldestHour = currentHour - 23;
   let previousHourCount = 0, currentHourCount = 0;
@@ -638,7 +639,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     // externalReply honour a token only once a send has carried it (mailedToken).
     const token = randomBytes(32).toString("hex"), createdAt = new Date(preflightMs).toISOString(), expiresAt = Math.floor(preflightMs / 1000) + 400 * 86400;
     await db.send(new PutItemCommand({ TableName: tableName, Item: { ...optOutTokenKey(token), artistId: { S: userId }, outreachId: { S: outreachId }, venueKey: { S: venueKey }, recipientHash: { S: normalizedRecipientHash(to) }, ...(followUpTo ? { followUpTo: { S: followUpTo } } : {}), createdAt: { S: createdAt }, expiresAt: { N: String(expiresAt) } }, ConditionExpression: "attribute_not_exists(userId)" }));
-    return response(200, { footer: optOutFooter(token), suppressionChecked: true }, headers);
+    return response(200, { footer: optOutFooter(token, mailLanguage(body?.message)), suppressionChecked: true }, headers);
   }
 
   // a token counts only when a booking email carried it: the send it names holds it as its reply token, and that send
@@ -720,7 +721,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       throw error;
     }
     try {
-      const delivery = await sendBookingReply({ userId, outreachId, artistName: message.artistName?.S || "Artist", venueName: message.venueName?.S || "Venue", to, subject: message.subject?.S || "Booking pitch", message: content, replyToken: message.replyToken?.S || "" });
+      const delivery = await sendBookingReply({ userId, outreachId, artistName: message.artistName?.S || "Artist", venueName: message.venueName?.S || "Venue", to, subject: message.subject?.S || "Booking pitch", message: content, replyToken: message.replyToken?.S || "", language: mailLanguage(content, message.message?.S), answers: message.providerMessageId?.S || "" });
       if (!delivery?.messageId) throw new Error("Email provider did not accept the reply");
       const sentAt = nowIso();
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: replyKey, UpdateExpression: "SET #status = :sent, sentAt = :sentAt, providerMessageId = :messageId", ConditionExpression: "#status = :sending", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":sent": { S: "sent" }, ":sending": { S: "sending" }, ":sentAt": { S: sentAt }, ":messageId": { S: delivery.messageId } } }));
