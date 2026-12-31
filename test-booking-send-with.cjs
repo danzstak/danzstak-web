@@ -67,7 +67,7 @@ const putEpk = (tourId, kit, publicId, extra = {}) => {
   for (const value of ["main", "", undefined, "../x", "ABCDEF0123", "epk#abcdef0123"]) assert.equal(pipeline.epkRecordKeyFor(value), "epk-workspace-v1", `${value} means the original EPK`);
 
   const verification = { verified: new Set(["Eroticon"]) };
-  const context = vm.createContext({
+  const context = vm.createContext({ epkOfTour: () => "main", epkLanguages: async () => ({ forget: async () => {}, forReader: async kit => ({ kit }) }),
     Date, JSON, Math, Number, String, Boolean, Array, Set, Map, Object, RegExp, Promise, Error, Buffer, console: { ...console, error: () => {} },
     GetItemCommand, PutItemCommand, UpdateItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteObjectCommand,
     db, s3: { send: async () => ({}) }, toursTable: "tours", mediaBucket: "media", allowedOrigins: new Set([origin]), corsHeaders: () => ({}),

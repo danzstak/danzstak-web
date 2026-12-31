@@ -286,6 +286,7 @@ jobs:
             '.\browser-checks\facebook-import-looks.cjs'
             '.\browser-checks\my-numbers.cjs'
             '.\browser-checks\ai-label.cjs'
+            '.\browser-checks\epk-languages.cjs'
             '.\browser-checks\my-streams.cjs'
             '.\browser-checks\dailies-feed-ux.cjs'
           )
