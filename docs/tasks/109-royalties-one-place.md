@@ -1,6 +1,6 @@
 # 109 · Royalties in one place, phone first
 
-**Status:** plan and static screens only. Nothing is built until the owner says yes. The screens are in `docs/tasks/109-royalties-screens.html`, with sample data.
+**Status:** step 1 built (owner: "Build step 1"): Who owes you on the Royalties home, Split equally, 10 or 20 songs a page, and a statement taken as a list of tracks. Steps 2 to 6 wait for the owner. The screens are in `docs/tasks/109-royalties-screens.html`, with sample data.
 
 ## 1. What the owner said in the DanzStak Builder chat, 31 Dec 2026
 
@@ -12,6 +12,9 @@
 - "sigmund needs to find all royalties due to that artist"
 - "the royalty forms get filled out when users have thier own publishing"
 - "yes who owes and how to get that money": Home leads with who owes and how to get it.
+- "that is the whole thing bout the royalty page is who owes and how much"; told that nobody publishes how much until a song is claimed: "ok then how to get that money".
+- "no users should not have to upload thier statments just to add the songs to go look for"; "thier statements is a batch upload of tracks really"; "so that sigmund can find out who owes".
+- "give the option to put 10/20/ on a page"
 - "yes": put the BMI song cards (spec 99) into this plan, and start from the teacher chat's notes.
 
 His full written order is in the teacher chat and **was not seen here**. That chat's notes, not his words: bring five places into one, phone first; one song list and one writer list; right to collect for each writer; "share splits equally"; "Not mine" on suggestions; one table everywhere; a real sample statement before the importer is written. Where his order says something else, his order wins.
