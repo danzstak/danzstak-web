@@ -128,6 +128,10 @@ const putEpk = (tourId, kit, publicId, extra = {}) => {
   assert.equal((await call("POST", { action: "create", venueKey: "fest-b", outreachId: outB, epkId: draft })).status, 409);
   assert.equal((await call("POST", { action: "create", venueKey: "fest-b", outreachId: outB, epkId: "fedcba9876" })).status, 409);
   assert.equal((await call("POST", { action: "create", venueKey: "fest-b", outreachId: outB, epkId: "../x" })).status, 400);
+  // An act with only extra kits and no original one: they are all listed, the picked one goes along, and "main" is nobody's.
+  table.delete(`${userId}|epk-workspace-v1`); choices = await context.bookingEpkChoices(userId); assert.equal(choices.epk.ready, true); assert.deepEqual(JSON.parse(JSON.stringify(choices.epks.map(item => item.epkId))), [dj]);
+  const outOnly = "outreachonlydddd0004"; assert.equal((await call("POST", { action: "create", venueKey: "fest-b", outreachId: outOnly, epkId: dj })).status, 200); assert.equal((await call("POST", { action: "revoke", venueKey: "fest-b", outreachId: outOnly, epkId: dj })).data.revoked, true); assert.equal((await call("POST", { action: "create", venueKey: "fest-b", outreachId: outOnly, epkId: "main" })).status, 409);
+  table.set(`${userId}|epk-workspace-v1`, mainItem);
   // The list of venue links says which EPK each venue got.
   result = await call("GET");
   assert.deepEqual(result.data.shares.map(item => [item.venueKey, item.epkId]).sort(), [["club-a", dj], ["fest-b", "main"]]);

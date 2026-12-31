@@ -55,6 +55,11 @@ const request = (method, body, origin='https://danzstak.com') => context.booking
   // The member's own saved gigs (saved-gigs.mjs): theirs only, answered with the list, and the store's refusal passed on.
   assert.equal(empty.savedGigs[0].name,'Harbour Fest');
   const gigSaved = await request('POST',{action:'saved_gig',op:'add',gig:{}}); assert.deepEqual([gigSaved.statusCode,JSON.parse(gigSaved.body).owner],[200,'owner-a']); assert.equal((await request('POST',{action:'saved_gig',op:'delete',id:'x'})).statusCode,404);
+  // A saved list comes with the press kits a pitch can carry, as an empty one does (31 Dec 2026: without them The Stage asked for an original kit that an act with only extra kits doesn't have, and no pitch went out).
+  const keepChoices = context.bookingEpkChoices, keepStored = stored; stored = { plan: { S: JSON.stringify({ venues: [{ name: 'The Room', venueKey: 'room', booking: { sendWithEpk: 'abcdef0123' } }] }) }, revision: { S: 'r1' } };
+  context.bookingEpkChoices = async () => ({ epk: { ready: true }, epks: [{ epkId: 'abcdef0123', label: 'EPK1', ready: true }] });
+  const listed = JSON.parse((await request('GET')).body); assert.equal(listed.revision,'r1'); assert.deepEqual(listed.epks?.map(one => one.epkId),['abcdef0123']); assert.equal(listed.venues[0].booking.sendWithEpk,'abcdef0123');
+  context.bookingEpkChoices = keepChoices; stored = keepStored;
   conflict=true;
   assert.equal((await request('POST',body)).statusCode,409);
   conflict=false;
