@@ -29,7 +29,7 @@ const put = (kit, map) => ({ ...kit, shortPitch: map[kit.shortPitch], shortBio: 
     await yes.click(); await page.waitForFunction(() => /Italiano/.test(document.querySelector("#epkTongue [role=status]").textContent)); const last = sent.at(-1); assert.ok(last.approve && last.words.length === 4 && last.words[0].to === "Chitarre fortissime dal 1994" && last.epkId === "main");
     const box = await sheet.boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width); for (const button of await sheet.locator("button").all()) assert.ok((await button.boundingBox()).height >= 44); assert.ok(await sheet.evaluate(node => node.scrollWidth <= node.clientWidth));
     if (lang !== "en") for (const english of ["Read every line", "Clubs", "Close", "Show it"]) assert.ok(!(await sheet.innerText()).includes(english) && !(await card.innerText()).includes(english), `${lang}: ${english}`);
-    await page.keyboard.press("Escape"); assert.equal(await page.locator("#epkTongue").count(), 0); assert.deepEqual(errors, []); await context.close();
+    await page.keyboard.press("Escape"); await page.locator("#epkTongue").waitFor({ state: "detached", timeout: 5000 }); /* a dialog tells it closed a moment later */ assert.deepEqual(errors, []); await context.close();
   };
   await Promise.all([club(390, "it"), club(320, "it"), club(1280, "it"), club(360, "en"), club(430, "de")]); await Promise.all([act(320, "fr"), act(390, "en"), act(360, "it"), act(430, "es"), act(1280, "en")]);
   await browser.close(); console.log("PASS a press kit in the club's own language: Italian on an Italian phone, the original one tap away, and nothing shown before the act's tick");
