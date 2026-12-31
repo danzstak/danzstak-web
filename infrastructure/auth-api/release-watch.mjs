@@ -5,7 +5,6 @@
 // 30 days gets one bell notice; its row in the member's bell is also pushed to their devices (notice-push.mjs). One notice a day at most.
 import { createHash } from "node:crypto";
 import { appleArtist, appleArtistsFrom, appleReleasesFrom, deezerArtist, deezerArtistsFrom, deezerReleasesFrom } from "./epk-streaming.mjs";
-import { ROYALTY_KEY } from "./royalty-sheet.mjs";
 
 export const RELEASE_PARTITION = "release-watch", RELEASE_PREFS = "SETLISTRELEASES", RELEASE_TYPE = "release";
 export const RELEASE_LIMITS = Object.freeze({ days: 30, members: 12, known: 400 });
@@ -69,8 +68,8 @@ export function createReleaseWatch({ db, commands, toursTable, noticesTable, pub
       counts.looked += 1;
       const known = new Set(seen.get(userId)?.known?.SS || []); let sent = false;
       if (await alertsOn(userId) && !await paused(userId)) {
-        const releases = (await Promise.all(kits.get(userId).slice(0, 5).map(kit => catalogueOf(fetchJson, kit)))).flat(), sheet = await get(userId, ROYALTY_KEY);
-        try { for (const song of JSON.parse(sheet.plan.S).songs) known.add(titleKey(song.title)); } catch { /* no sheet yet */ } // already on their royalty sheet
+        const releases = (await Promise.all(kits.get(userId).slice(0, 5).map(kit => catalogueOf(fetchJson, kit)))).flat();
+        // A song that is on their royalty sheet already is told too: the band fills the sheet before the release and wants to hear that it's out (owner, 30 Dec 2026).
         const next = freshReleases(releases, today, known)[0], notice = next && releaseNotice({ tableName: noticesTable, email: await emailForUser(userId).catch(() => ""), title: next.title, at });
         if (notice) { try { await db.send(new PutItemCommand(notice)); sent = true; } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } known.add(titleKey(next.title)); }
       }

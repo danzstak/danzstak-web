@@ -69,6 +69,9 @@
   const atHome = address => { try { const url = new URL(address); return url.origin === "https://danzstak.com" && HOME.some(to => new URL(to.href).pathname.replace(/\.html$/, "") === url.pathname.replace(/\.html$/, "")); } catch { return false; } };
   // Why a job may not go somewhere, or "".
   const barred = address => { const why = reason(address); return why === "home" && atHome(address) ? "" : why; };
-  const api = { HOME, barred, social, pageBox, chats, chat, off, read, reason };
+  // The band's own release at its distributor (owner, 30 Dec 2026: "no switch it on for tunecore"). The site stays on the list above: nothing there is read for an answer, nothing goes to the AI, no
+  // job runs there. Only the boxes of the open form, on this computer, from the release sheet, and only for an account DanzStak opened it for (sigmund-release.mjs decides, not this list).
+  const music = address => { try { const url = new URL(address), host = url.hostname.toLowerCase(); return url.protocol === "https:" && (host === "tunecore.com" || host.endsWith(".tunecore.com")) ? "tunecore" : ""; } catch { return ""; } };
+  const api = { HOME, music, barred, social, pageBox, chats, chat, off, read, reason };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundSites = api;
 })(typeof self === "undefined" ? this : self);

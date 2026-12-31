@@ -81,7 +81,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
   const EPK = "https://danzstak.com/epk.html", sent = { type: "act", kit, epkUrl: "" };
   hear.installed({ reason: "update" }); assert.equal(opened.length, 0); hear.installed({ reason: "install" }); assert.deepEqual(opened, ["chrome-extension://x/welcome.html"]);
   assert.deepEqual(await say(sent, EPK), { ok: false, reason: "consent" }); assert.deepEqual(session, {}, "nothing kept before the yes"); assert.equal(opened.length, 2, "the question is shown instead");
-  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 16 }, "only the yes itself outlives the browser");
+  await box.sigmundAgreed.yes(); assert.deepEqual(local, { agreed: 17 }, "only the yes itself outlives the browser");
   assert.deepEqual(await say(sent, EPK), { ok: true, reason: "" }); assert.equal(session.act.artistName, "Night Shift");
   const photo = { name: "Live", type: "image/jpeg", data: "/9j/AAAA" }; await say({ ...sent, photos: [photo, { ...photo, type: "text/html" }] }, EPK); assert.deepEqual(session.photos.map(item => item.name), ["Live.jpg"]); await say(sent, EPK); assert.equal(session.photos.length, 1, "the same act keeps its photos"); await say({ ...sent, kit: { ...kit, artistName: "Other" } }, EPK); assert.equal(session.photos.length, 0, "another act's photos never stay behind"); assert.deepEqual(await say(sent, "https://danzstak.com/booking.html?tab=calls"), { ok: true, reason: "" });
   for (const [message, url] of [[sent, "https://danzstak.com/shows.html"], [sent, "https://danzstak.com/setlists.html"], [sent, "https://evil.example/epk.html"], [{ type: "act", kit: {} }, EPK], [{ type: "constructor" }, EPK], [null, EPK]]) assert.deepEqual(await say(message, url), { ok: false, reason: "nothing" });
@@ -120,7 +120,7 @@ assert.match(manifest.content_security_policy.extension_pages, /^default-src 'no
   for (const name of Object.keys(zip).filter(name => /\.js$/.test(name))) for (const [, file] of text(name).matchAll(/files: \["([\w.-]+)"/g)) assert.ok(zip[file], `${name} runs ${file}`);
   assert.notEqual(/VERSION = (\d+)/.exec(text("agreed.js"))[1], /VERSION = (\d+)/.exec(code("agreed"))[1], "asked again when the jobs come to the store");
   // The lines it leaves out are counted by sentence: the same count in every language.
-  const words = JSON.parse(code("consent").match(/WORDS = (\{.*\});/)[1]), count = line => line.split(/(?<=\.) /).length; let long = 0; for (const key of Object.keys(words.it)) if (key.length > 150) { long += 1; for (const language of ["it", "fr", "es"]) assert.equal(count(words[language][key]), count(key), key.slice(0, 40)); } assert.equal(long, 4);
+  const words = JSON.parse(code("consent").match(/WORDS = (\{.*\});/)[1]), count = line => line.split(/(?<=\.) /).length; let long = 0; for (const key of Object.keys(words.it)) if (key.length > 150) { long += 1; for (const language of ["it", "fr", "es"]) assert.equal(count(words[language][key]), count(key), key.slice(0, 40)); } assert.equal(long, 5);
   assert.match(text("sites.js"), /unread\("uspto\.gov"\)/, "the trademark office stays copy-only in the store too");
   const listing = read("extensions/sigmund/store/LISTING.md"); assert.ok(listing.includes(`version **${manifest.version}**`)); for (const name of slim.permissions) assert.ok(listing.includes(`| ${name} | `), name); assert.doesNotMatch(listing.slice(listing.indexOf("## Store listing tab"), listing.indexOf("## Images")), /whole job for me|sidePanel|side panel|coming soon/i);
 }
