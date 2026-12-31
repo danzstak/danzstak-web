@@ -8884,7 +8884,7 @@ async function bookingWorkspace(event, method) {
     if (!result.Item) return reply(200, { venues: [], artist: {}, tour: cleanTourBudget({}), estimate: tourBudgetEstimate(cleanTourBudget({}), bookingEmailCount), revision: "", epk, epks, savedGigs: gigs, stats: withOpens(pitchStats(sends, opened || new Set(), []), opened) });
     const saved = JSON.parse(result.Item.plan.S), tour = cleanTourBudget(saved.tour), ownShows = storedOwnShows(saved.ownShows), venues = await withVenueFreshness(withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends)), { sort: false }), clubs = await clubRecords();
     for (const venue of venues) { const club = clubs.get(venue.venueKey); if (club) venue.club = { ...club, label: clubLabel(club) }; }
-    return reply(200, { ...saved, venues, ownShows, savedGigs: gigs, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(ownShows)]), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
+    return reply(200, { ...saved, venues, ownShows, savedGigs: gigs, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(ownShows)]), revision: result.Item.revision?.S || "", epk, epks, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
   }
   const data = parseJsonBody(event);
   if (data?.action === "venue_report") return await bookingVenueReport(userId, data, reply);
