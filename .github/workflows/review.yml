@@ -255,6 +255,7 @@ jobs:
             '.\browser-checks\uk-page.cjs'
             '.\browser-checks\search-guides.cjs'
             '.\browser-checks\signal-magazine.cjs',
+            '.\browser-checks\signal-headline.cjs'
             '.\browser-checks\signal-pdf.cjs'
             '.\browser-checks\signal-advent.cjs'
             '.\browser-checks\eu-page.cjs'
