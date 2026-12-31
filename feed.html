@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#121418">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net https://www.rampify.dev; script-src 'self' 'sha256-CBirAlW0ZffyZUE1P+3XC1e6193+XP9lWz01TlGh/8w=' https://www.rampify.dev; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://www.tiktok.com https://www.facebook.com https://www.instagram.com https://www.dailymotion.com https://streamable.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; base-uri 'none'; form-action 'self' https://api.danzstak.com; frame-ancestors 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net https://www.rampify.dev; script-src 'self' 'sha256-FTSHPWzGcP4utKJoMLdj0Nv2vcvpbju4k7oDpGKyBRU=' https://www.rampify.dev; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://www.tiktok.com https://www.facebook.com https://www.instagram.com https://www.dailymotion.com https://streamable.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; base-uri 'none'; form-action 'self' https://api.danzstak.com; frame-ancestors 'none'; upgrade-insecure-requests">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
 <link rel="icon" href="assets/favicon-192.png?v=3" sizes="192x192" type="image/png">
@@ -346,7 +346,7 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
 <script src="assets/languages.js?v=231" defer></script>
 <script src="assets/brand-language-aliases.js?v=8" defer></script>
 <script src="assets/i18n-events.js?v=9" defer></script>
-<script src="assets/i18n-people-pick.js?v=128764720"></script>
+<script src="assets/i18n-people-pick.js?v=76866060"></script>
 <script src="assets/time-label.js?v=1"></script>
 <script src="assets/i18n-music-pick.js?v=240810584"></script>
 <script src="assets/i18n-pick.js?v=18208885"></script>
@@ -361,8 +361,8 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
 <link rel="stylesheet" href="assets/media-viewer.css?v=4">
 <link rel="stylesheet" href="assets/media-actions.css?v=1">
 <link rel="stylesheet" href="assets/comment-edit.css?v=2">
-<link rel="stylesheet" href="assets/post-photos.css?v=3">
-<script src="assets/post-photos.js?v=3"></script>
+<link rel="stylesheet" href="assets/post-photos.css?v=4">
+<script src="assets/post-photos.js?v=5"></script>
 <script src="assets/photo-trim.js?v=1" defer></script>
 <script src="assets/post-poster.js?v=2" defer></script>
 <link rel="stylesheet" href="assets/link-preview-cards.css?v=6">
@@ -1548,6 +1548,7 @@ async function loadPosts() {
       if (post.sharedPostId) article.dataset.sharedPostId = post.sharedPostId;
       // the stored shape sizes the frame before the media loads, so nothing below it jumps.
       window.danzstakPostPhotos?.presetShape?.(article, post.mediaRatio);
+      window.danzstakPostPhotos?.aiLabel?.(article, post.aiContent === true);
       // F15b: the DanzStak welcome post is pinned first (the server sends pinnedUntil only while it is in the future and
       // orders it first); it shows a small pin label, and its official text is read in the member's language.
       if (Date.parse(post.pinnedUntil || "") > Date.now()) {
@@ -1759,7 +1760,7 @@ publishBtn.addEventListener("click", async () => {
         "Content-Type": "application/json"
       },
       credentials: "include",
-      body: JSON.stringify({ content: content || "Shared media", location: submittedLocation.trim(), audience, mediaKey, mediaType, reel: mediaType === "video", originalContentCertified: true, ...(uploadedMoreKeys.length ? { moreMediaKeys: uploadedMoreKeys } : {}), ...(mediaKey ? { uploadSource: window.danzstakPostPhotos?.uploadSource?.(), ...(mediaRatio ? { mediaRatio } : {}), ...(selectedMedia?.albumChoice?.value() ? { albumId: selectedMedia.albumChoice.value() } : {}) } : {}) })
+      body: JSON.stringify({ content: content || "Shared media", location: submittedLocation.trim(), audience, mediaKey, mediaType, reel: mediaType === "video", originalContentCertified: true, ...(uploadedMoreKeys.length ? { moreMediaKeys: uploadedMoreKeys } : {}), ...(mediaKey ? { uploadSource: window.danzstakPostPhotos?.uploadSource?.(), ...(mediaRatio ? { mediaRatio } : {}), ...(selectedMedia?.albumChoice?.value() ? { albumId: selectedMedia.albumChoice.value() } : {}), ...(selectedMedia?.aiChoice?.value() ? { aiContent: true } : {}) } : {}) })
     });
 
     if (response.status === 401) {
@@ -1833,6 +1834,7 @@ publishBtn.addEventListener("click", async () => {
       )
     );
     window.danzstakPostPhotos?.presetShape?.(feed.firstElementChild, mediaRatio);
+    window.danzstakPostPhotos?.aiLabel?.(feed.firstElementChild, savedPost.aiContent === true);
     separatePosts.forEach((post, index) => feed.prepend(createPostElement(post.content, "You", post.createdAt, post.audience || audience,
       selectedMedia.more?.[index]?.url || "", "image", post.postId, true, String(post.userId || ""))));
     window.dispatchEvent(new CustomEvent("danzstak:post-published", { detail: { postId: savedPost.postId, mediaUrl } }));
@@ -2091,7 +2093,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 <script src="assets/image-position.js?v=1" defer></script>
 <script src="assets/comment-edit.js?v=2" defer></script>
 <script src="assets/when-near.js?v=1" defer></script>
-<script src="assets/feed-enhancements.js?v=637" defer></script>
+<script src="assets/feed-enhancements.js?v=638" defer></script>
 <script src="assets/ops-menu.js?v=2" defer></script>
 <script src="assets/credit-menu.js?v=1" defer></script>
 <script src="assets/ds-emoji.js?v=1" defer></script>
