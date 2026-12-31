@@ -26,6 +26,8 @@
       return data;
     } catch (error) { summary.textContent = error.message; return null; }
   }
+  // Before a run from Sigmund's chat is shown (stage-sigmund.js): the balance and the open contacts as they are now.
+  window.danzstakTourManagerBilling.refreshCredits = () => Promise.all([refresh(), refreshContactUnlocks()]);
   async function refreshOutreach() {
     try {
       const data = await request("/tour-manager/outreach");

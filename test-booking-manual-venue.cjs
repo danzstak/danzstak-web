@@ -11,6 +11,7 @@ let authenticated = "owner-a", lookup, savedReview;
 class GeocodeCommand { constructor(input) { this.input = input; } }
 class PutItemCommand { constructor(input) { this.input = input; } }
 const savedClubs = [];
+const opened = [];
 const context = vm.createContext({
   saveFoundClubs: async venues => { savedClubs.push(...venues); },
   URL, createHash, GeocodeCommand, PutItemCommand,
@@ -21,6 +22,8 @@ const context = vm.createContext({
   parseJsonBody: event => event.body,
   tourGenres: new Set(["DIY Punk", "Metal", "Rock", "DJ / Electronic", "Hip-Hop", "Jazz", "Orchestra / Classical", "Other"]),
   supportTicketsTable: "DANZSTAK-SupportTickets",
+  isHouseAccount: id => id === "house-act",
+  houseOpens: async (id, clubs) => { opened.push([id, ...clubs.map(club => club.name)]); },
   db: { send: async command => { savedReview = command.input; return {}; } },
   geoPlaces: { send: async command => {
     lookup = command.input;
@@ -51,6 +54,9 @@ const request = (body, origin = "https://danzstak.com") => context.addManualBook
   assert.ok(venue.categories.includes("diy"));
   assert.match(venue.activityEvidence, /Verify the official website/);
   assert.equal(savedClubs.length, 0, "a club not certified public stays in the member's own list only");
+  assert.equal(opened.length, 0, "a member's own club stays locked until they open it");
+  authenticated = "house-act"; await request({ name: "Mail Room", address: "100 Music St", email: "booking@room.example", ...classification }); await request({ name: "No Mail", address: "100 Music St", website: "https://room.example", ...classification });
+  assert.deepEqual(opened, [["house-act", "Mail Room"]], "the owner's own acts never pay for a club they typed in"); authenticated = "owner-a";
   const uncertified = await request({ name: "The Room", address: "100 Music St", website: "https://room.example", submitForReview: true, ...classification });
   assert.equal(uncertified.statusCode, 400, "directory review requires public-venue certification");
   const reviewed = await request({ name: "The Room", address: "100 Music St", website: "https://room.example", submitForReview: true, publicVenueCertified: true, ...classification });
