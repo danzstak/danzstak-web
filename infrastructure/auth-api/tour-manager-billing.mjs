@@ -1,4 +1,4 @@
-import { approved, hasLabel, labelOf } from "./ai-label.mjs";
+import { approved } from "./ai-label.mjs";
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { AI_EPK_FEE_CENTS, AI_EPK_PRICE_CENTS, AI_EPK_REDESIGNS_INCLUDED, AI_EPK_TOTAL_CENTS } from "./ai-epk.mjs";
 import { epkGate, epkGateMessage, epkRecordKeyFor, followUpDate, followUpEligible } from "./booking-pipeline.mjs";
@@ -638,9 +638,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     // externalReply honour a token only once a send has carried it (mailedToken).
     const token = randomBytes(32).toString("hex"), createdAt = new Date(preflightMs).toISOString(), expiresAt = Math.floor(preflightMs / 1000) + 400 * 86400;
     await db.send(new PutItemCommand({ TableName: tableName, Item: { ...optOutTokenKey(token), artistId: { S: userId }, outreachId: { S: outreachId }, venueKey: { S: venueKey }, recipientHash: { S: normalizedRecipientHash(to) }, ...(followUpTo ? { followUpTo: { S: followUpTo } } : {}), createdAt: { S: createdAt }, expiresAt: { N: String(expiresAt) } }, ConditionExpression: "attribute_not_exists(userId)" }));
-    // What Sigmund wrote says so, at the top of the footer, so it is in the email they read and approve (ai-label.mjs).
-    const draft = aiLog && typeof body?.message === "string" ? await aiLog.draftOf(userId, body.message.slice(0, 5000)) : null, line = draft && !hasLabel(body.message) ? `${labelOf(draft.language)}\n\n` : "";
-    return response(200, { footer: `${line}${optOutFooter(token)}`, suppressionChecked: true, ...(line ? { ai: true } : {}) }, headers);
+    return response(200, { footer: optOutFooter(token), suppressionChecked: true }, headers);
   }
 
   // a token counts only when a booking email carried it: the send it names holds it as its reply token, and that send
@@ -706,7 +704,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       const hold = await verifyArtist({ userId, epkItem, purpose: "reply" }); // task 20: no mail in the act's name during an impersonation hold
       if (!hold?.ok) return response(403, { error: hold?.message || "This EPK is on hold.", verification: hold?.status || "needs_review", hold: true }, headers);
     }
-    const body = parseBody(event), outreachId = String(body?.outreachId || "").trim(), typed = String(body?.content || "").trim(), content = aiLog && typed && typed.length <= 4000 ? await aiLog.label(userId, typed) : typed, clientMessageId = String(body?.clientMessageId || "").trim();
+    const body = parseBody(event), outreachId = String(body?.outreachId || "").trim(), typed = String(body?.content || "").trim(), content = typed, clientMessageId = String(body?.clientMessageId || "").trim();
     if (!/^[a-zA-Z0-9_-]{16,100}$/.test(outreachId) || !/^[a-zA-Z0-9_-]{16,100}$/.test(clientMessageId) || content.length < 1 || typed.length > 4000) return response(400, { error: "Write a reply of 1 to 4,000 characters for a valid booking thread." }, headers);
     const source = await db.send(new GetItemCommand({ TableName: tableName, Key: sendKey(userId, outreachId), ConsistentRead: true })), message = source.Item, to = String(message?.recipient?.S || "").trim().toLowerCase();
     if (!message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return response(404, { error: "This booking thread is unavailable." }, headers);
@@ -1219,8 +1217,6 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (!venueKey || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || subject.length < 3 || subject.length > 180 || message.length < 20 || message.length > 5000 || !/^[a-zA-Z0-9_-]{16,100}$/.test(id) || followUpTo && !/^[a-zA-Z0-9_-]{16,100}$/.test(followUpTo)) return response(400, { error: "Choose a saved venue, reviewed email, subject, message, and valid send identifier." }, headers);
     // A real yes: to this address, this subject and these words, made at the tick on the page. One letter changed after it and there is no yes.
     if (!approved(body.approval, { to, subject, message }, clock())) return response(409, { error: "Open this email again, read it and approve it. Only the exact words you approved go out.", approve: true }, headers);
-    const draft = aiLog && !hasLabel(message) ? await aiLog.draftOf(userId, message) : null;
-    if (draft) return response(409, { error: "Open this email again, read it and approve it. Only the exact words you approved go out.", approve: true }, headers); // Sigmund's words without their line were never shown like that
     const [workspace, epkRecord] = await Promise.all([
       db.send(new GetItemCommand({ TableName: tableName, Key: { userId: { S: userId }, tourId: { S: BOOKING_WORKSPACE_KEY } }, ConsistentRead: true })),
       pitchEpkRecord(userId, id)

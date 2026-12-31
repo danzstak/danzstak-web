@@ -1,11 +1,8 @@
-// What the AI wrote says so (owner, 31 Dec 2026: "all ai generated content from danzstak must me labeled ai"; the words are his: "Words OK, build it"; docs/tasks/105-ai-label.md).
-// A line of its own at the end of a text. Words a person wrote get none; words Sigmund wrote keep it when only a few of them were changed. Whose words they are is
-// read from the log of what he wrote (ai-log.mjs), never from the page. It is also what a machine looks for: AI_SOURCE is the name the picture trade gives such a picture (IPTC).
+// Owner, 31 Dec 2026: "text an images need a human review", "deep fakes get labeled" (docs/tasks/105-ai-label.md). Words and pictures leave after a person's yes and carry no line.
+// The line is for what goes out with nobody reading it first: DanzStak's own Page (house-page.mjs). Whose words a text is made of is read from the log of what Sigmund wrote (ai-log.mjs).
 import { createHash } from "node:crypto";
 
 export const TEXT_LABEL = Object.freeze({ en: "Written with AI", it: "Scritto con l'IA", fr: "Écrit avec l'IA", es: "Escrito con IA" });
-export const PICTURE_LABEL = Object.freeze({ en: "Made with AI", it: "Fatta con l'IA", fr: "Fait avec l'IA", es: "Hecho con IA" });
-export const AI_SOURCE = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia";
 const flat = line => String(line).normalize("NFC").replace(/[’`]/g, "'").replace(/[.\s]+$/g, "").trim().toLowerCase(), LINES = new Set(Object.values(TEXT_LABEL).map(flat));
 export const labelOf = language => TEXT_LABEL[language] || TEXT_LABEL.en;
 export const hasLabel = text => String(text ?? "").split(/\r?\n/).some(line => LINES.has(flat(line)));

@@ -100,15 +100,10 @@
         { x, y: under, width, height: foot - under - logo, grow: 1.7 });
     }
   ];
-  // Every flyer he makes says so (docs/tasks/105-ai-label.md), small, in the corner above the words, on a dark plate so it reads on any colour.
-  function saysAi(ctx, width, safe, words) {
-    const size = Math.max(9, Math.round(width * 0.018)), pad = Math.round(size * 0.5); ctx.save(); ctx.globalAlpha = 1; ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.font = `600 ${size}px system-ui, sans-serif`;
-    const wide = ctx.measureText(words).width, right = width - safe * 0.4, top = Math.max(2, Math.round(safe * 0.25)); ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(right - wide - pad * 2, top, wide + pad * 2, size + pad); ctx.fillStyle = "#fff"; ctx.fillText(words, right - pad, top + pad * 0.6); ctx.restore();
-  }
   // size: a row of event-art's SIZES; share: 1 for the real thing, less for a preview.
   function draw(canvas, layout, facts, art, size, share = 1) {
     const [, , fullWidth, fullHeight, print] = size, w = Math.round(fullWidth * share), h = Math.round(fullHeight * share), ctx = canvas.getContext("2d"); canvas.width = w; canvas.height = h;
-    const safe = print ? Math.round(8 / 25.4 * 300 * share) : Math.round(w * 0.055); LAYOUTS[layout](ctx, w, h, safe, facts, art); if (facts.ai) saysAi(ctx, w, safe, facts.ai); return canvas;
+    const safe = print ? Math.round(8 / 25.4 * 300 * share) : Math.round(w * 0.055); LAYOUTS[layout](ctx, w, h, safe, facts, art); return canvas;
   }
   // The same thing for a machine: an XMP note right after the start of the JPEG, IPTC's own name for a picture made with AI.
   const XMP = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia"/></rdf:RDF></x:xmpmeta>`;
@@ -117,7 +112,6 @@
     out.set(jpeg.subarray(0, 2)); out.set([0xff, 0xe1, size >> 8, size & 255], 2); out.set(note, 6); out.set(jpeg.subarray(2), 6 + note.length); return out;
   }
   const marked = async blob => new Blob([stamped(new Uint8Array(await blob.arrayBuffer()))], { type: blob.type });
-  const MADE = { en: "Made with AI", it: "Fatta con l'IA", fr: "Fait avec l'IA", es: "Hecho con IA" };
-  const kit = { MADE, stamped, marked, iso, plain, readAsk, pickShow, column, LAYOUTS, COLOURS, INK, PAPER, draw };
+  const kit = { stamped, marked, iso, plain, readAsk, pickShow, column, LAYOUTS, COLOURS, INK, PAPER, draw };
   if (typeof module === "object" && module.exports) module.exports = kit; else window.danzstakFlyer = kit;
 })();

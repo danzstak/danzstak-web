@@ -91,6 +91,7 @@ export function createHousePage({ store, graph, pageOf, commenters = async () =>
     await save(userId, { ...now, done: true, used: made.call ? [...now.used, made.call] : now.used });
     await aiLog?.made(userId, { kind: "post", texts: [made.text] });
     const [link] = await nextCards(store, userId, 1, { kind: made.kind, now: clock() });
+    // Nobody reads this one before it goes up, so it says what it is (docs/tasks/105-ai-label.md).
     const { id } = await call(`/${page.id}/feed`, { method: "POST", params: { message: withLabel(made.text), link } }); if (!realId(id)) return "unclear"; await aiLog?.out(userId, { place: "facebook", words: withLabel(made.text) });
     await change(userId, fresh => { fresh.posts.push({ id, kind: made.kind, text: made.text, at: clock() }); }); return "posted";
   }

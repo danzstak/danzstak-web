@@ -44,7 +44,7 @@ import { readSystem, READ_SCHEMA } from "./posted-gigs.mjs";
 import { STORE_SLOT, createStoreOffer } from "./sigmund-store.mjs";
 import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmund-first-job.mjs";
 import { TELL_AGAIN, TELL_SCHEMA, checkTell, cleanHad, hadLine, ordersIt, placeOnly, tellSystem } from "./sigmund-tell.mjs";
-import { bare, withLabel } from "./ai-label.mjs";
+import { bare } from "./ai-label.mjs";
 import { HEAR_SCHEMA, HEAR_SYSTEM, SENDS, SENDS_STOPPED, mayTell, tellWords } from "./sigmund-tell-chat.mjs";
 import { extensionRule, PHONE_HELPER, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
@@ -1127,11 +1127,6 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   }
 
   // Everything he writes for a band is written down before it is shown, and carries its line (ai-log.mjs, ai-label.mjs). What can't be written down isn't shown.
-  // The line is on the words they read and approve. An email gets it with its footer (tour-manager-billing.mjs), an EPK and a shop from the server when it is saved.
-  const MADE_OF = {
-    page: { of: data => (data.pieces || []).filter(piece => piece.id !== "intro"), at: "text" }, post: { of: data => data.posts || [], at: "text" }, message_draft: { of: data => [data], at: "text" },
-    comment: { of: data => [data], at: "reply", also: "message" }, profile: { of: data => (data.plan || []).filter(move => move.do === "fill" && move.field === "story"), at: "text" }
-  };
   const LOGGED = {
     page: data => (data.pieces || []).map(piece => piece.text), post: data => (data.posts || []).map(post => post.text), press: data => data.press ? [[data.press.headline, data.press.body, data.press.about].filter(Boolean).join("\n\n")] : [],
     film: data => data.story?.scenes ? [data.story.scenes.map(scene => scene.words).filter(Boolean).join("\n")] : [], message: data => [data.text], plan: data => (data.ideas || []).map(idea => [idea.topic, idea.ask].filter(Boolean).join("\n")), comment: data => [data.reply, data.message],
@@ -1141,8 +1136,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (!aiLog || out?.statusCode !== 200) return out; const data = JSON.parse(out.body), texts = LOGGED[kind](data).filter(text => typeof text === "string" && text.trim());
     // A message to one person is the member's own, only tidied; a plan and a form are read by nobody but them: no source for a label.
     if (texts.length) try { await aiLog.made(userId, { kind, texts, language, aside: ["message", "plan", "form"].includes(kind) }); } catch (error) { log("what he wrote wasn't written down", { kind, reason: error?.name || "Error" }); return { ...out, statusCode: 502, body: JSON.stringify({ error: words(language).failed || words(language).off }) }; }
-    const line = MADE_OF[kind]; if (line) for (const one of line.of(data)) for (const field of [line.at, line.also].filter(Boolean)) if (one[field]) one[field] = withLabel(one[field], language);
-    return { ...out, body: JSON.stringify(data) };
+    return out;
   }
 
   async function chat(event, userId) {
