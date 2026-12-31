@@ -132,7 +132,19 @@ export function townWords(raw) {
 }
 export function townMatches(wanted, place) {
   const words = searchText(place).split(" ").filter(Boolean);
-  return wanted.length > 0 && wanted.every(want => words.some(word => close(want, word)));
+  return wanted.length > 0 && wanted.every(want => words.some(word => close(want, word) || TOWN_ALIASES[word] === want)); // a row may be spelled the other way: "Turin", "Rome"
+}
+// "Bologna, Milan and Torino" is three towns, "Portland, Maine" is one, and "Milan, Italy" is Milan (31 Dec 2026: held as one town, three towns with clubs in all of
+// them came back as "no clubs"). The whole is tried first; then each part on its own, a state or region staying with the town before it.
+const COUNTRIES = (() => { const names = new Set(["usa", "us", "uk", "england", "scotland", "wales", "holland", "inghilterra", "angleterre", "inglaterra"]); for (const language of ["en", "it", "fr", "es"]) { const of = new Intl.DisplayNames([language], { type: "region", fallback: "none" }); for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { let name = ""; try { name = of.of(String.fromCharCode(a, b)); } catch { name = ""; } if (name) names.add(searchText(name)); } } return names; })();
+const BETWEEN = /\s*[,;/&+|\n]\s*|\s+(?:and|or|e|ed|et|ou|y|o)\s+/i;
+export function townsIn(place, townOf, whereOf, rows, most = 6) {
+  const whole = String(place || "").trim(), one = [whole]; if (!whole || searchText(whole).split(" ").length < 2 || rows.some(row => townMatches(townWords(whole), whereOf(row)))) return one;
+  const known = new Map(), isTown = part => { const key = searchText(part); if (!known.has(key)) known.set(key, rows.some(row => townMatches(townWords(part), townOf(row)))); return known.get(key); };
+  let parts = whole.split(BETWEEN).map(part => part.trim()).filter(Boolean); if (parts.length < 2) { parts = whole.split(/\s+/); if (!parts.every(part => part.length > 3 && isTown(part))) return one; }
+  const places = parts.filter(part => !COUNTRIES.has(searchText(part))), out = []; if (!places.length) return parts.slice(0, most);
+  for (const part of places) { if (out.length && !isTown(part) && rows.some(row => townMatches(townWords(part), whereOf(row)))) out[out.length - 1] += `, ${part}`; else if (!out.some(town => searchText(town) === searchText(part))) out.push(part); }
+  return out.slice(0, most);
 }
 
 // A row the connector may show: public, not held, not rejected, not gone. Clubs in Germany, Austria, Switzerland and
@@ -181,10 +193,10 @@ const limitOf = value => Math.min(LIST_MAX, Math.max(1, Number.parseInt(value, 1
 const TIER_ORDER = { verified: 0, replied: 1, found: 2, quiet: 3 };
 
 export function findClubs(rows, { town, genre, kind = "both", limit, cursor } = {}) {
-  const wanted = townWords(town);
-  if (!wanted.length) return { error: "town" };
+  if (!townWords(town).length) return { error: "town" };
   const kinds = kind === "club" ? ["club"] : kind === "promoter" ? ["promoter"] : ["club", "promoter"];
-  const inTown = rows.map(publicRow).filter(row => row && kinds.includes(row.kind) && townMatches(wanted, `${row.locality || ""} ${row.address || ""}`));
+  const open = rows.map(publicRow).filter(row => row && kinds.includes(row.kind)), where = row => `${row.locality || ""} ${row.address || ""}`, towns = townsIn(town, row => row.locality || "", where, open), wanted = towns.map(townWords);
+  const inTown = open.filter(row => wanted.some(words => townMatches(words, where(row))));
   const name = genreOf(genre) || clean(searchText(genre), 40);
   const terms = name ? genreTerms(name) : [];
   const withGenre = terms.length ? inTown.filter(row => { const text = ` ${searchText(`${textOf(row.categories)} ${textOf(row.genres)} ${row.name}`)} `; return terms.some(term => text.includes(` ${term} `) || text.includes(` ${term}`)); }) : inTown;
@@ -192,7 +204,7 @@ export function findClubs(rows, { town, genre, kind = "both", limit, cursor } = 
   // The town as the directory spells it, so the artist sees what was taken ("Clubs in Berlin, techno:").
   const counts = new Map();
   for (const row of inTown) { const spelled = clean(row.locality, 60); if (spelled) counts.set(spelled, (counts.get(spelled) || 0) + 1); }
-  const townName = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || clean(town, 60);
+  const townName = towns.length > 1 ? clean(towns.join(", "), 120) : [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || clean(town, 60);
   const offset = cursorOf(cursor), size = limitOf(limit);
   return { town: townName, genre: name, genreMissing: Boolean(terms.length && !withGenre.length && inTown.length), results: list.slice(offset, offset + size).map(placeCard), total: list.length, next: nextOf(offset, size, list.length) };
 }

@@ -192,7 +192,7 @@ export const CLASSIFY_SYSTEM = [
   "Artist management is music too, even with no word of music in it: a band or an artist asking about their work, money, time, day job, rest or falling out ('should we quit our jobs', 'we are late on everything') means music: true.",
   "When the member wants to apply, enter, register or sign up somewhere, or have a form filled in, `search` looks for that organisation's own page with the form (its name, then 'official application form' or 'sign up').",
   "search: a short web search query for almost every question: music, books, film, live performance, the industry, publishing, licensing, royalties, a venue, a festival, a label, a person, a law, a fee, a deadline, prices, news, how-to. Sigmund surfs the web to answer well, so search unless the question is only about how to use DanzStak itself. Write it in the language the pages are most likely in.",
-  "site: what to look up in DanzStak's own database, or kind \"none\". DanzStak's database comes first: whenever the question names or asks for places, acts or items (or how many there are), pick the kind. clubs (venues to play), promoters, record_shops, radio (radio stations), outlets (press: magazines, blogs, newspapers, podcasts), epks (artists' press kits: an act, a genre or a town), shop (items for sale: records, merch, gear). query: the words to match (a name, a genre, an item); place: the town, city, region or country asked about, else empty. When the question names one club, promoter, shop or station (even to ask for its email or booker), pick its kind and put its name in query.",
+  "site: what to look up in DanzStak's own database, or kind \"none\". DanzStak's database comes first: whenever the question names or asks for places, acts or items (or how many there are), pick the kind. clubs (venues to play), promoters, record_shops, radio (radio stations), outlets (press: magazines, blogs, newspapers, podcasts), epks (artists' press kits: an act, a genre or a town), shop (items for sale: records, merch, gear). query: the words to match (a name, a genre, an item); place: the town, city, region or country asked about, else empty. Several towns: every one, with commas between. When the question leaves the place or the kind of music out and the conversation has said it, take it from there. When the question names one club, promoter, shop or station (even to ask for its email or booker), pick its kind and put its name in query.",
   "notes: up to 3 short lasting facts the member states in this question about themself or their music (their act's name, genre, home town, label, instrument, what they're working on, a goal), each under 100 characters, written as a note (for example 'Plays bass in Night Shift', 'Working on a debut EP'). Empty when the question states none. Never health, family, money, contact details, addresses or passwords.",
   LATER_RULE,
   DESK_RULE,
@@ -1304,7 +1304,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       let siteItems = [];
       const siteAsk = cleanSiteAsk(classify.json?.site);
       if (siteAsk && findOnDanzStak) {
-        try { siteItems = (await findOnDanzStak(siteAsk)).filter(item => item?.title).slice(0, 5); } catch { siteItems = []; }
+        try { siteItems = (await findOnDanzStak(siteAsk)).filter(item => item?.title).slice(0, 12); } catch { siteItems = []; }
       }
       if (happening || office) {
         const news = happening ? await siteNow.news(userId ? { userId } : null).catch(() => []) : [];
@@ -1319,7 +1319,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       // Counts only for a signed-in member (finder.md Part 24, point 4); the connector's answers never carry one.
       let countLine = "";
       if (siteAsk && signedIn && countOnDanzStak) {
-        try { countLine = clean(await countOnDanzStak(siteAsk), 200); } catch { countLine = ""; }
+        try { countLine = clean(await countOnDanzStak(siteAsk), 2400); } catch { countLine = ""; }
       }
       // A writing job gets the member's own main EPK, so its facts are theirs.
       const kit = act ? { text: act.kit } : writing && userId && epks?.words ? await epks.words(userId, "main").catch(() => null) : null, kitText = kit?.text ? fence(String(kit.text).slice(0, act ? 8000 : 5000)) : "";
