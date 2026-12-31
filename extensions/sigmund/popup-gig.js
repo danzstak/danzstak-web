@@ -11,6 +11,7 @@
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }), why = sigmundSites.reason(tab?.url || ""), result = el("div", "facts");
   if (why === "home" || why === "page") return;
   // The four sites whose own reports My Numbers reads (stream-report.js): the way to the page that takes the file, nothing more.
+  if (sigmundSites.music(tab.url) && (await chrome.storage.session.get("music")).music) return; // a release is being filled in here
   if (/(^|\.)(spotify|distrokid|tunecore|cdbaby)\.com$/.test(new URL(tab.url).hostname)) { main.append(el("h2", "", t("Your streams")), el("p", "", t("Sigmund doesn't read this site: its terms don't allow it. Download your own report here, then add it on DanzStak.")), link(t("Add my report"), "https://danzstak.com/numbers.html#report")); return; }
   main.append(el("h2", "", t("Save this gig")));
   if (why) { main.append(el("p", "", t("Sigmund doesn't read pages on this site. Add the gig yourself on DanzStak.")), link(t("Open my list"))); return; }

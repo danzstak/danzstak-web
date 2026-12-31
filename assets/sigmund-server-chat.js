@@ -17,7 +17,7 @@
   // send(file, step): a file to the laptop's own Sigmund folder → { id } or { code }.
   function mount({ work, more, stop, open, send }) {
     const root = el("div", "dk dk--chat"), rail = el("div", "dk-rail"), notes = el("div", "dk-notes"), talk = el("section", "dk-talk"), lines = el("div", "dk-lines"), chips = el("div", "dk-chips"), form = el("form", "dk-box"), box = el("input"), files = el("input"), behind = el("section", "dk-behind-more");
-    let busy = false, gone = false, page = "", shot = null, post = null, press = null, sheet = null, story = null, board = null, theirs = false, card = null, shown = null, waiting = "", talked = [], put = null, ratio = 0, listed = [], given = new Set(), tapped = new Set(), from = "", watching = false, told = null, note = null, orders = new Map(); // told: the message to one person on the table, or the last one that went out. orders: a line with no answer yet, so the same line typed again is the same message.
+    let busy = false, gone = false, page = "", slip = null, shot = null, post = null, press = null, sheet = null, story = null, board = null, theirs = false, card = null, shown = null, waiting = "", talked = [], put = null, ratio = 0, listed = [], given = new Set(), tapped = new Set(), from = "", watching = false, told = null, note = null, orders = new Map(); // told: the message to one person on the table, or the last one that went out. orders: a line with no answer yet, so the same line typed again is the same message.
     // listed: the jobs they gave in one message. given: came into the talk already. tapped: needs their tap, so it waits its turn. from: the one of them that lies on the table.
     // ratio: the shape of the video on the card. put: the post they last said Yes to, so "stop that post" is that one
     const halt = button(t("stop"), "dk-stop", () => stop()), other = button(t("w_more"), "dk-more", () => side(behind.hidden)); rail.append(notes, other, halt);
@@ -70,6 +70,25 @@
       for (const { kind, text } of press.page) sheet.append(el({ title: "h2", head: "h3" }[kind] || "p", `is-${kind}`, text)); acts.append(button(t("p_save"), "dk-btn", tap(store)));
       if (!press.missing.length) { sheet.append(el("p", "dk-small", t("p_everyone"))); acts.append(button(t("p_signal"), "dk-btn dk-btn--go", tap(publish))); } acts.append(button(t("c_leave"), "dk-btn", () => { if (!busy) { press = null; paper(); say(t("c_left")); } })); sheet.append(acts); lines.append(sheet); down();
     }
+    // The sheet for a release (docs/tasks/104-one-release-sheet.md): one question at a time, with what a tap can answer. Then each form's answers, one after the other, to copy: nothing here touches that site.
+    const YES_NO = [["r_yes", "yes"], ["r_no", "no"]], ASKS = { title: ["r_title"], where: ["r_where", [["r_vinyl", "vinyl"], ["r_online", "online"], ["r_both", "both"]]], tracks: ["r_tracks"], split: ["r_split", [["r_none", "no"]]], date: ["r_date", [["r_asap", "asap"]]], delivers: ["r_delivers", [], true], move: ["r_move", [["r_moveit", "yes"], ["r_keep", "no"]]], writers: ["r_writers", [], true], me: ["r_me", [], true], shares: ["r_shares", [], true], samewriters: ["r_samewriters", YES_NO],
+      performers: ["r_performers", [], true], producers: ["r_producers", [], true], genre: ["r_genre", [], true], label: ["r_label", [["r_nolabel", "none"]]], lyrics: ["r_lyrics", YES_NO], language: ["r_language", [], true], notyours: ["r_notyours", [["r_noneofit", "no"]]], different: ["r_different", [["r_no", "no"]]] };
+    const CHECKS = { wav: "r_wav", cover: "r_cover", stores: "r_stores", content: "r_content", sampled: "r_sampled", name: "r_name" };
+    function sheeting(now) {
+      slip?.remove(); slip = null; if (now.started) say(t("r_start")); if (now.ready) { say(t("r_ready")); return offer(...now.forms.map(one => [one.name, () => void paste(one)])); }
+      const [word, taps = [], skip] = ASKS[now.ask] || []; if (!word) return; say(t(now.ask === "shares" && !now.n ? "r_who" : word, { song: now.song, n: now.n }));
+      offer(...[...taps.map(([key, value]) => [key, now.ask, value]), ...(skip ? [["r_skip", "skip", "yes"]] : [])].map(([key, field, value]) => [t(key), async () => { offer(); say(t(key), true); const got = await ask({ do: "release-tap", field, value }); if (gone) return; if (got.status !== 200) return say(wrong(got)); sheeting(got.data.sheet); }]));
+    }
+    async function paste({ id, name }) {
+      const all = chips.children.length ? [...chips.children] : []; offer(); say(name, true); const got = await ask({ do: "release-form", form: id }); if (gone) return; if (got.status !== 200) { say(wrong(got)); return void chips.replaceChildren(...all); }
+      const { form, rows, open, checks } = got.data.sheet; let at = 0; say(t("r_in")); pages({ links: [{ title: t("r_open", { name: form.name }), url: form.url }] }); if (form.kind === "store" && !form.known) say(t("r_order", { name: form.name }));
+      slip?.remove(); slip = el("article", "dk-card dk-slip"); const mine = slip, where = el("header"), body = el("div", "dk-slip-row"), acts = el("div", "dk-acts"); body.setAttribute("aria-live", "polite"); mine.append(where, body, acts); lines.append(mine);
+      const next = () => {
+        const one = rows[at]; if (one) { where.replaceChildren(el("b", "", form.name), el("span", "", `${one.part} · ${at + 1}/${rows.length}`)); body.replaceChildren(el("p", "dk-small", one.label), ...one.value.split("\n").map(line => el("p", "", line))); return down(); }
+        mine.remove(); if (slip === mine) slip = null; say([t("r_done"), ...checks.map(key => CHECKS[key] && `• ${t(CHECKS[key])}`).filter(Boolean), open.length ? `• ${t("r_left", { what: open.join(", ") })}` : ""].filter(Boolean).join("\n")); chips.replaceChildren(...all); down();
+      };
+      const copy = button(t("r_copy"), "dk-btn dk-btn--go", async () => { const text = rows[at]?.value || ""; try { await navigator.clipboard.writeText(text); } catch { getSelection()?.selectAllChildren(body.lastElementChild); return; } if (slip === mine) { at += 1; next(); } }); acts.append(copy, button(t("r_skip"), "dk-btn", () => { at += 1; next(); })); say(t("r_tap")); lines.append(mine); next();
+    }
     // The lines of a video that tells something, before it is made. One tap makes it; telling him changes it.
     // A message to one person (sigmund-tell.mjs). A plain order has gone out when this hears of it; only what still needs a look gets a card.
     const MESSAGES = "https://danzstak.com/messages.html", newId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`, toMessages = () => pages({ links: [{ title: t("tl_open"), url: MESSAGES }] });
@@ -92,7 +111,7 @@
     // Several jobs in one message (sigmund-jobs.mjs). They run on the server, and each answer comes into the talk when it is ready. No list on the screen (owner, 30 Dec 2026: "Remove that menu of
     // questions"). Answers come at once; what needs their tap comes one at a time, when nothing else lies on the table and they aren't typing.
     const busyJob = one => ["wait", "doing"].includes(one.state), due = one => ["ready", "ask", "stuck"].includes(one.state) && !given.has(one.id), stateOf = id => listed.find(one => one.id === id)?.state, saidIt = text => talked.some(one => one.text === text);
-    const laid = () => Boolean(post || press || story || shot || waiting || told && !told.out || chips.children.length), closed = () => from && stateOf(from) !== "ask" && !laid();
+    const laid = () => Boolean(post || press || slip || story || shot || waiting || told && !told.out || chips.children.length), closed = () => from && stateOf(from) !== "ask" && !laid();
     function roll(jobs) { listed = Array.isArray(jobs) ? jobs : []; if (listed.some(one => busyJob(one) || due(one)) || from) void follow(); }
     async function give() {
       for (const one of listed.filter(due)) {
@@ -130,7 +149,7 @@
     }
 
     // The talk goes, on the screen and in this visit, with a post or press release nobody said Yes to. What is planned on their Page stays, and so does a file on its way.
-    function wipe() { settled(); press = null; card = null; story = null; told = null; from = ""; letter(); clear(); paper(); lay(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); }
+    function wipe() { settled(); slip = null; press = null; card = null; story = null; told = null; from = ""; letter(); clear(); paper(); lay(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); }
     async function heard(text, again = false, more = {}) {
       if (CLEAR_ASK.test(plainAsk(text))) return wipe();
       const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file || post?.file ? { file: shot?.file || post.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}), ...(story ? { story } : {}), ...(put && !card ? { sent: put } : {}), ...(told ? { tell: told } : {}), order: orders.get(text) || newId(), ...more };
@@ -140,6 +159,7 @@
     async function landed(data, text, job = {}) {
       if (data.next === "jobs") { if (data.full) say(t("j_full")); if (!data.jobs?.length) return data.full ? undefined : say(t("j_none")); if (data.started) say(t("j_on", { n: data.jobs.filter(busyJob).length })); else say(data.jobs.map(one => `${one.n}. ${one.line}: ${t(`j_${one.state}`)}`).join("\n")); return roll(data.jobs); }
       if (data.next !== "tell" && told?.wait) told = null; if (data.secret) { talked = talked.filter(line => line.text !== text); keep(); } waiting = !job.file && (data.next === "ask" || data.next === "post") ? text : ""; say(data.answer); if (data.secret) say(t("c_secret")); if (data.worried) return; if (data.late) say(t("c_late")); if (data.atOnce) say(t("d_once")); if (data.lost) return say(t("d_lost"));
+      if (data.sheet) return sheeting(data.sheet); if (slip && data.next !== "talk") { slip.remove(); slip = null; }
       if (data.press) { press = { parts: data.press, page: data.page, missing: data.missing || [] }; return paper(); }
       if (data.story) { story = data.story; theirs = false; return lay(); }
       if (data.next === "yes" && told && !told.out && !told.wait && !post && !press && !story) return void note?.querySelector("button").click(); // "yes" is their order, like the tap
@@ -233,7 +253,7 @@
       const week = await work({ do: "show", language: lang }).catch(() => null), next = week?.status === 200 && (week.data.cards || []).find(one => one.who === "sigmund" && !one.past && ["open", "ready"].includes(one.state)); if (gone || !next || post || card) return;
       card = next; const line = t("c_had", { topic: next.topic, time: when(next.at) }); if (!talked.some(one => one.text === line)) say(line);
     })();
-    return { root, tell: ({ note, files: waits = [] }) => { notes.replaceChildren(note); for (const [id, { node, name }] of going) if (!waits.some(one => one.id === id)) { going.delete(id); set(node, t("c_there", { name })); } }, again: () => { if (!behind.hidden) behind.replaceChildren(more()); }, away: () => { gone = true; }, idle: () => !busy && !post && !press && !story && !(told && !told.out) && !shot && !box.value && !going.size && !chips.children.length };
+    return { root, tell: ({ note, files: waits = [] }) => { notes.replaceChildren(note); for (const [id, { node, name }] of going) if (!waits.some(one => one.id === id)) { going.delete(id); set(node, t("c_there", { name })); } }, again: () => { if (!behind.hidden) behind.replaceChildren(more()); }, away: () => { gone = true; }, idle: () => !busy && !post && !press && !slip && !story && !(told && !told.out) && !shot && !box.value && !going.size && !chips.children.length };
   }
   window.sigmundChat = { mount };
 })();

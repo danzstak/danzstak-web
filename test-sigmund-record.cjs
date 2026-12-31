@@ -1,7 +1,7 @@
 // A record he only knows by its title and date: one question first, once, and the answer goes in as the band's words (owner's OK, 30 Dec 2026).
 const assert = require("node:assert/strict"), at = name => import(`./infrastructure/auth-api/${name}.mjs`), zone = "UTC";
 (async () => {
-  const R = await at("sigmund-record"), { createSigmund } = await at("sigmund"), P = await at("sigmund-posts"), B = await at("sigmund-bench"), facts = "Eroticon. Cold drums. New EP Seven Judges, out 14 February 2027. Its first track is The Delta.";
+  const R = await at("sigmund-record"), { createSigmund } = await at("sigmund"), P = await at("sigmund-posts"), B = await at("sigmund-bench"), facts = "Eroticon. Cold drums. New EP Seven Judges, out 14 February 2027. Its first track is Glass Teeth.";
   const one = (more, given = {}) => R.recordQuestion({ name: "Seven Judges", known: "", plain: false, language: "en", ...more }, { facts, ...given }), english = "What's one thing about Seven Judges people should know? How it sounds, who's on it, why seven?";
   assert.equal(one(), english); assert.equal(one({ name: "seven judges" }).startsWith("What's one thing about seven judges"), true); assert.equal(one({ name: "" }), "", "a post about a show or a shirt"); assert.equal(one({ name: "Eight Kings" }), "", "a name nobody gave");
   assert.equal(one({ plain: true }), "", "just write it"); assert.equal(one({ known: "made in one night" }, { facts: `${facts} Made in one night.` }), "", "he has something"); assert.equal(one({ known: "made in one night" }), english, "nobody said that"); assert.equal(one({ known: "Seven Judges" }), english);
