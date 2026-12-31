@@ -122,3 +122,19 @@ a.sigmund-card:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 .sigmund-drive-hint{margin:4px 2px;padding:0;list-style:none;color:var(--sig-muted,#5b6472);font-size:14px;line-height:1.45}
 
 .sigmund-fix-cost{align-self:center;font-size:13px;color:var(--sig-muted)}
+/* The clubs he found, as rows they tap, and what happens next. */
+.sigmund-run{margin-top:10px}
+.sigmund-run-tap{margin:8px 2px;color:var(--sig-muted,#5b6472);font-size:14px;line-height:1.45}
+.sigmund-run-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.sigmund-panel .sigmund-run-club{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:1px solid var(--sig-line);border-radius:12px;background:var(--sig-surface);color:var(--sig-ink);font:500 15px/1.35 Archivo,system-ui,sans-serif;text-align:left;cursor:pointer}
+.sigmund-panel .sigmund-run-club[aria-pressed=true]{border-color:#15803d;box-shadow:inset 0 0 0 1px #15803d}
+.sigmund-panel .sigmund-run-club:disabled{border-style:dashed;cursor:default}
+.sigmund-run-club:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.sigmund-run-tick{display:grid;place-items:center;flex:none;width:24px;height:24px;border:2px solid #8a8f98;border-radius:7px;color:#fff;font:800 15px/1 Archivo,system-ui,sans-serif}
+.sigmund-run-club[aria-pressed=true] .sigmund-run-tick{border-color:#15803d;background:#15803d}
+.sigmund-run-club[aria-pressed=true] .sigmund-run-tick::before{content:"\2713"}
+.sigmund-run-club:disabled .sigmund-run-tick{visibility:hidden}
+.sigmund-run-words{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.sigmund-run-words small{color:var(--sig-muted,#5b6472);font-size:14px}
+.sigmund-run-write:disabled{opacity:.55;cursor:default}
+.sigmund-panel .sigmund-run-plan{width:auto;border-radius:999px;padding:0 16px}

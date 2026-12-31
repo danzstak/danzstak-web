@@ -51,6 +51,7 @@
     if (savedAct || savedCity) setState("saved", "Saved.");
     else if (act.value || city.value) setState("dirty", "Suggested from your profile. Check and save.");
     else setState("", "Add your home city, then save.");
+    document.documentElement.dataset.bookingIdentity = "loaded"; document.dispatchEvent(new CustomEvent("danzstak-booking-identity"));
   }
 
   function changed() {
@@ -88,6 +89,7 @@
   load().catch(error => {
     loading = false;
     save.disabled = false;
+    document.documentElement.dataset.bookingIdentity = "loaded"; document.dispatchEvent(new CustomEvent("danzstak-booking-identity"));
     setState("", error.name === "AbortError" ? "Loading took too long. You can still enter details and try saving." : error.message);
   });
 })();

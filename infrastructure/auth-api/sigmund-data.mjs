@@ -10,8 +10,9 @@
 // Counts ("about N techno clubs in Berlin on DanzStak") come from the same cached read, only for a signed-in member.
 import { searchText } from "./epk-search.mjs";
 import { CLUB_TIERS, TIER_RANK } from "./club-directory.mjs";
+import { listRow } from "./sigmund-run.mjs";
 import { shownRow, plainStatus } from "./sigmund-data-map.mjs";
-import { townWords, townMatches, genreOf, GENRES } from "./sigmund-mcp.mjs";
+import { townWords, townMatches, townsIn, genreOf, GENRES } from "./sigmund-mcp.mjs";
 
 // The directory kinds he looks up, by the word the sorter uses (Part 24, point 5).
 export const PLACE_KINDS = Object.freeze({ clubs: "club", promoters: "promoter", record_shops: "record_shop", radio: "radio", outlets: "outlet" });
@@ -23,7 +24,7 @@ const list = value => Array.isArray(value) ? value : String(value || "").split(/
 
 export function cleanSiteAsk(raw) {
   const kind = SIGMUND_DATA_KINDS.includes(raw?.kind) ? raw.kind : "";
-  return kind ? { kind, query: clean(raw?.query, 80), place: clean(raw?.place, 80) } : null;
+  return kind ? { kind, query: clean(raw?.query, 80), place: clean(raw?.place, 160) } : null;
 }
 
 const words = value => searchText(value).split(" ").filter(word => word.length > 1).slice(0, 6);
@@ -121,6 +122,14 @@ export function countPlaces(records, { kind, query, place }) {
   return { kind: wanted, place: clean(place, 60), genre, count, ...(genre && !count && there.length && ["club", "promoter"].includes(wanted) ? { all: mergeRadioTwins(there).length, near: [...new Set(near.map(shown => clean(shown.name, 80)))].slice(0, 5) } : {}) };
 }
 
+// Several towns in one question: each is looked up by itself, so one line and a few places stand for every town.
+const TOWN_MOST = 4, townsOf = (records, site) => { const kind = PLACE_KINDS[site.kind], rows = records.filter(record => (record.kind || "club") === kind); return townsIn(site.place, record => record.locality || townPart(record.address), whereOf, rows); };
+export function rankTowns(records, site) {
+  const towns = townsOf(records, site); if (towns.length < 2) return rankClubs(records, { ...site, place: towns[0] }); const out = new Set();
+  for (const place of towns) for (const record of rankClubs(records, { ...site, place }, TOWN_MOST)) out.add(record);
+  return [...out].slice(0, TOWN_MOST * 3);
+}
+
 const KIND_WORD = { club: "club", promoter: "promoter", record_shop: "record shop", radio: "radio", outlet: "press" };
 // What Sigmund and the card may say about a place: public facts and its status in plain words, no contact details.
 // Every genre the count matched on is shown (up to 8), so a place counted for a genre never looks like it lacks it.
@@ -175,7 +184,7 @@ export function createSigmundData({ loadClubs = async () => [], loadProducts = a
     const site = cleanSiteAsk(ask);
     if (!site) return [];
     try {
-      if (PLACE_KINDS[site.kind]) return rankClubs(await loadClubs(), site).map(record => clubCard(record, clock()));
+      if (PLACE_KINDS[site.kind]) return rankTowns(await loadClubs(), site).map(record => { const row = site.kind === "clubs" ? listRow(record) : null; return { ...clubCard(record, clock()), ...(row ? { row } : {}) }; });
       if (site.kind === "shop") return rankShop(await loadProducts(), site).map(shopCard);
       const query = [site.query, site.place].filter(Boolean).join(" ");
       if (searchText(query).replace(/\s/g, "").length < 2) return [];
@@ -190,15 +199,18 @@ export function createSigmundData({ loadClubs = async () => [], loadProducts = a
     const site = cleanSiteAsk(ask);
     if (!site || !PLACE_KINDS[site.kind]) return "";
     try {
-      const counted = countPlaces(await loadClubs(), site);
+      const rows = await loadClubs(); return townsOf(rows, site).map(place => {
+      const counted = countPlaces(rows, { ...site, place });
       if (!counted) return "";
       const what = `${counted.genre ? `${counted.genre} ` : ""}${KIND_WORD[counted.kind]} rows`;
       return counted.count
         ? `About ${counted.count} ${what} in ${counted.place} on DanzStak (for this member only; never in anything public).`
         : counted.all ? `DanzStak has ${counted.all} ${KIND_WORD[counted.kind]} rows in ${counted.place} (for this member only; never in anything public). None of them says ${counted.genre}, and many don't say what they book at all, so never say that DanzStak has no ${counted.genre} ${KIND_WORD[counted.kind]} there: say you have ${counted.all} there, but not what each one books.${counted.near.length ? ` These say electronic, DJ or dance, which is near but not the same: ${counted.near.join(", ")}.` : ""}`
-        : `No ${what} in ${counted.place} on DanzStak yet.`;
+        : `No ${what} in ${counted.place} on DanzStak yet.`; }).filter(Boolean).join(" ");
     } catch { return ""; }
   };
+  // The towns a question is about, each by itself: for the run they plan from the chat (sigmund-run.mjs).
+  find.towns = async ask => { const site = cleanSiteAsk(ask); if (!site?.place || !PLACE_KINDS[site.kind]) return []; try { return townsOf(await loadClubs(), site).filter(Boolean); } catch { return []; } };
   return find;
 }
 
