@@ -2,7 +2,8 @@
 // AI labels, the hard yes on an email, and the log (docs/tasks/105-ai-label.md; owner, 31 Dec 2026: "all ai generated content from danzstak must me labeled ai", "users need to approve all
 // ai generated words", "on letter and emails you the users needs a real approval", "and keep logs of all ai generated content").
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm"), approve = require("./tests/approve.cjs");
-const read = file => fs.readFileSync(path.join(__dirname, file), "utf8"), A = "./infrastructure/auth-api/";
+const read = file => fs.readFileSync(path.join(__dirname, file), "utf8").replace(/\r\n/g, "\n"), // a Windows checkout
+  A = "./infrastructure/auth-api/";
 (async () => {
   const L = await import(`${A}ai-label.mjs`), { createAiLog, AI_LOG } = await import(`${A}ai-log.mjs`);
   // The line: at the end, once, in the language of the words, and out again for the model.
