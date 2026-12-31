@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Royalties in one place: static screens (spec 109)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1d1d20;color:#ededea;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.note{background:#fffbe6;color:#0b0b0c;font-size:13px;padding:8px 16px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:24px 12px 40px}
+.phone{width:390px;min-height:844px;background:#0b0b0c;background-image:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px);border-radius:34px;border:1px solid #ffffff1f;overflow:hidden;display:flex;flex-direction:column}
+.cap{width:390px;text-align:center;color:#a5a7ab;font:700 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;margin:0 0 10px}
+.bar{display:flex;align-items:center;gap:12px;padding:18px 18px 8px}
+.bar b{font-size:17px}.bar .back{width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;display:grid;place-items:center;color:#ededea}
+.pad{padding:6px 18px 18px}
+.sticker{display:inline-block;padding:6px 10px;border:2px solid #0b0b0c;background:#ff5a1f;color:#0b0b0c;font:700 12px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;rotate:-2deg}
+h1{margin:12px 0 6px;font-weight:900;font-size:40px;line-height:.95;letter-spacing:-.02em;text-transform:uppercase}
+h2{margin:22px 0 8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#a5a7ab}
+.lead{color:#c9ccd1;margin:0}
+.count{color:#ff5a1f;font-weight:900}
+.sig{margin-top:14px;padding:14px;border:1px dashed #ffffff47;border-radius:14px;background:#151517}
+.sig p{margin:0 0 8px}.sig ol{margin:0;padding-left:20px;color:#c9ccd1}.sig li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:700 11px/1 ui-monospace,Menlo,monospace;color:#a5a7ab;text-align:center;padding:6px 2px;border-bottom:1px solid #ffffff1f}
+th:first-child{text-align:left}
+td{padding:9px 2px;border-bottom:1px solid #ffffff14;text-align:center}
+td:first-child{text-align:left;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d{display:inline-block;width:12px;height:12px;border-radius:50%}
+.ok{background:#22c55e}.gap{border:2px solid #ff5a1f}.na{background:#ffffff1f}
+.key{display:flex;gap:14px;color:#a5a7ab;font-size:12px;margin-top:8px}.key span{display:flex;align-items:center;gap:6px}
+.btn{display:block;width:100%;min-height:50px;margin:10px 0 0;border:0;border-radius:999px;background:#15803d;color:#fff;font:800 16px/50px system-ui,sans-serif;text-align:center}
+.btn.ghost{background:transparent;border:1px solid #ff5a1f;color:#ff5a1f}
+.way{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid #ffffff14}
+.way i{flex:none;width:34px;height:34px;border-radius:10px;background:#151517;border:1px solid #ffffff33;display:grid;place-items:center;font-style:normal}
+.way b{display:block}.way small{color:#a5a7ab}
+.paste{width:100%;min-height:96px;margin-top:10px;padding:12px;border:1px solid #ffffff33;border-radius:12px;background:#0b0b0c;color:#8a8f98;font:14px/1.4 ui-monospace,Menlo,monospace}
+.found{margin-top:10px}
+.found .line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #ffffff14}
+.found .line small{display:block;color:#a5a7ab}
+.chip{flex:none;padding:6px 10px;border-radius:999px;border:1px solid #ffffff33;color:#ededea;font-size:13px}
+.chip.no{border-color:#ff5a1f;color:#ff5a1f}
+.safe{margin-top:12px;color:#a5a7ab;font-size:13px}
+.w{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid #ffffff14}
+.w small{display:block;color:#a5a7ab}.w .pct{font-weight:800}.w .rc{font-size:12px;color:#22c55e}
+.split{margin-top:10px;display:flex;gap:8px}.split .chip{flex:1;text-align:center}
+.place{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff14}
+.place em{font-style:normal;font-size:13px}.place .y{color:#22c55e}.place .n{color:#ff5a1f}
+.card{margin-top:10px;border:1px solid #ffffff1f;border-radius:14px;background:#151517;padding:12px}
+.card .step{font:700 11px/1 ui-monospace,Menlo,monospace;color:#ff7a45;letter-spacing:.1em;text-transform:uppercase}
+.card .f{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff14}
+.card .f:last-child{border-bottom:0}.card .f small{display:block;color:#a5a7ab}
+.owe{margin-top:10px;padding:14px;border:1px solid #ff5a1f66;border-radius:14px;background:#151517}.owe p{margin:6px 0 0;color:#c9ccd1}.owe .how{color:#ededea}.oh{display:flex;justify-content:space-between;align-items:center;gap:8px}.tag{font:700 11px/1 ui-monospace,Menlo,monospace;color:#ff7a45;text-transform:uppercase;letter-spacing:.06em}.btn.sm{min-height:40px;line-height:40px;font-size:15px;margin-top:10px}
+.copy{padding:6px 12px;border-radius:999px;border:1px solid #ffffff47;color:#ededea;font-size:13px}
+</style></head><body>
+<div class="note">Static screens for spec 109, with sample data. Nothing here is live and nothing is saved. Song titles are the owner's own released tracks. Writer details are made up.</div>
+<div class="row">
+
+<section><p class="cap">1 · Home</p><div class="phone" id="home">
+ <div class="bar"><span class="back">&larr;</span><b>Royalties</b></div>
+ <div class="pad">
+  <span class="sticker">Royalties</span>
+  <h1>Every song paid</h1>
+  <p class="lead"><span class="count">3 places</span> may owe you for your songs.</p>
+  <h2>Who owes you</h2>
+  <div class="owe"><div class="oh"><b>SoundExchange</b><span class="tag">May be holding money</span></div>
+   <p>3 songs aren't registered: Data Revolution, Lonely Space, Fall Into Night.</p>
+   <p class="how"><b>How to get it:</b> join SoundExchange as the artist (free), then add the 3 songs. Sigmund has the details ready to copy.</p>
+   <a class="btn sm">Show me how</a></div>
+  <div class="owe"><div class="oh"><b>BMI</b><span class="tag">Not paying yet</span></div>
+   <p>Lonely Space isn't registered.</p>
+   <p class="how"><b>How to get it:</b> register it at BMI. Its card is ready, 5 steps to copy.</p>
+   <a class="btn sm">Open the card</a></div>
+  <div class="owe"><div class="oh"><b>The MLC</b><span class="tag">Check</span></div>
+   <p>2 songs aren't on your MLC export: SpermBot, Crisis.</p>
+   <p class="how"><b>How to get it:</b> add them in The MLC's portal. Unclaimed money there starts being shared out from April 2027.</p>
+   <a class="btn sm">Show me how</a></div>
+  <h2>Your songs</h2>
+  <table><thead><tr><th>Song</th><th>BMI</th><th>MLC</th><th>SX</th><th>Pub</th></tr></thead><tbody>
+   <tr><td>Data Revolution</td><td><i class="d ok"></i></td><td><i class="d ok"></i></td><td><i class="d gap"></i></td><td><i class="d ok"></i></td></tr>
+   <tr><td>Ctrl Alt Revolt</td><td><i class="d ok"></i></td><td><i class="d ok"></i></td><td><i class="d ok"></i></td><td><i class="d ok"></i></td></tr>
+   <tr><td>Lonely Space</td><td><i class="d gap"></i></td><td><i class="d ok"></i></td><td><i class="d gap"></i></td><td><i class="d ok"></i></td></tr>
+   <tr><td>SpermBot (Donald Glaude Remix)</td><td><i class="d ok"></i></td><td><i class="d gap"></i></td><td><i class="d ok"></i></td><td><i class="d ok"></i></td></tr>
+   <tr><td>Fall Into Night (Maksim Dark Remix)</td><td><i class="d ok"></i></td><td><i class="d ok"></i></td><td><i class="d gap"></i></td><td><i class="d ok"></i></td></tr>
+   <tr><td>Crisis</td><td><i class="d ok"></i></td><td><i class="d gap"></i></td><td><i class="d na"></i></td><td><i class="d ok"></i></td></tr>
+   <tr><td>Techie Boy</td><td><i class="d ok"></i></td><td><i class="d ok"></i></td><td><i class="d ok"></i></td><td><i class="d ok"></i></td></tr>
+  </tbody></table>
+  <div class="key"><span><i class="d ok"></i>Paid there</span><span><i class="d gap"></i>Gap</span><span><i class="d na"></i>Not for this song</span></div>
+  <a class="btn">Add songs</a>
+ </div></div></section>
+
+<section><p class="cap">2 · Add songs</p><div class="phone" id="add">
+ <div class="bar"><span class="back">&larr;</span><b>Add songs</b></div>
+ <div class="pad">
+  <div class="way"><i>&#8801;</i><div><b>Paste a list</b><small>One song a line, from anywhere.</small></div></div>
+  <div class="way"><i>&#8679;</i><div><b>Pick a file</b><small>BMI catalog export, your distributor's CSV, Excel.</small></div></div>
+  <div class="way"><i>&#10003;</i><div><b>Check a statement</b><small>Read on this phone to find gaps. Nothing from it is kept.</small></div></div>
+  <div class="paste">LONELY SPACE<br>FALL INTO NIGHT MAKSIM DARK RA<br>Data Revolution</div>
+  <h2>Sigmund found</h2>
+  <div class="found">
+   <div class="line"><div>Lonely Space<small>New song</small></div><span class="chip">Add</span></div>
+   <div class="line"><div>Fall Into Night (Maksim Dark Remix)<small>Same as your song? BMI cut the title short.</small></div><span class="chip no">Not mine</span></div>
+   <div class="line"><div>Data Revolution<small>Already on your list</small></div><span class="chip">&#10003;</span></div>
+  </div>
+  <a class="btn">Add 2 songs</a>
+  <p class="safe">DanzStak keeps your songs and writers. Money and statements stay with BMI and your publisher.</p>
+ </div></div></section>
+
+<section><p class="cap">3 · Song</p><div class="phone" id="song">
+ <div class="bar"><span class="back">&larr;</span><b>Lonely Space</b></div>
+ <div class="pad">
+  <h2 style="margin-top:4px">Writers</h2>
+  <div class="w"><div>You<small>IPI 000000000 · Writer</small></div><span class="pct">50%</span><span class="rc">Collects</span></div>
+  <div class="w"><div>Co-writer<small>IPI 000000000 · Composer</small></div><span class="pct">50%</span><span class="rc">Collects</span></div>
+  <div class="split"><span class="chip">Split equally</span><span class="chip">Add writer</span></div>
+  <h2>Where it's paid</h2>
+  <div class="place"><span>BMI</span><em class="n">Not registered yet</em></div>
+  <div class="place"><span>The MLC</span><em class="y">Registered</em></div>
+  <div class="place"><span>SoundExchange</span><em class="n">Not registered yet</em></div>
+  <div class="place"><span>Publisher</span><em class="y">Registered</em></div>
+  <h2>BMI card</h2>
+  <div class="card"><div class="step">Step 1 of 5 · Work Info</div>
+   <div class="f"><div><small>Work Title</small>Lonely Space</div><span class="copy">Copy</span></div>
+   <div class="f"><div><small>Duration</small>5:12</div><span class="copy">Copy</span></div>
+   <div class="f"><div><small>Language</small>English</div><span class="copy">Copy</span></div>
+  </div>
+  <a class="btn ghost">Next step</a>
+  <p class="safe">You paste into BMI and press Submit there. Sigmund doesn't type into BMI's pages.</p>
+ </div></div></section>
+
+</div></body></html>

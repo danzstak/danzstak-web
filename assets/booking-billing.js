@@ -9,7 +9,7 @@
   async function refresh() {
     try {
       const data = await request("/tour-manager/credits");
-      balance.textContent = String(data.bookingEmailCredits || 0);
+      balance.textContent = String(data.bookingEmailCredits || 0); balance.dataset.ready = "";
       // 15-D: the number opens credit activity and says what it counts.
       const credits = Number(data.bookingEmailCredits || 0);
       balance.closest(".tour-stat")?.setAttribute("aria-label", `${credits} booking-email credit${credits === 1 ? "" : "s"} ready to send. Show credit activity.`);
@@ -24,7 +24,7 @@
       document.dispatchEvent(new CustomEvent("danzstak-tour-manager-billing", { detail: window.danzstakTourManagerBilling }));
       document.dispatchEvent(new CustomEvent("danzstak-tour-manager-credits", { detail:data }));
       return data;
-    } catch (error) { summary.textContent = error.message; return null; }
+    } catch (error) { balance.dataset.ready = ""; summary.textContent = error.message; return null; }
   }
   // Before a run from Sigmund's chat is shown (stage-sigmund.js): the balance and the open contacts as they are now.
   window.danzstakTourManagerBilling.refreshCredits = () => Promise.all([refresh(), refreshContactUnlocks()]);

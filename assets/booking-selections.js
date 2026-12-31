@@ -101,6 +101,10 @@
   let accountLoaded = false;
   let dirty = false;
   const accountStatus = document.getElementById("bookingAccountStatus");
+  // "All good" lines stay out of sight (a screen reader still hears them); problems and questions still show.
+  const quietStatus = new Set(["Private account workspace loaded.", "Published EPK and act details saved. Choose venues and review each pitch before sending.", "Booking workspace unchanged.", "Loading your private account workspace…"]);
+  new MutationObserver(() => { accountStatus.toggleAttribute("data-quiet", quietStatus.has(accountStatus.textContent.trim())); }).observe(accountStatus, { childList: true, characterData: true, subtree: true });
+  accountStatus.toggleAttribute("data-quiet", quietStatus.has(accountStatus.textContent.trim()));
   const saveAccount = document.getElementById("saveBookingAccount");
   const loadAccount = document.getElementById("loadBookingAccount");
   const artistInputs = { name: "pitchArtist", genre: "pitchGenre", hometown: "pitchHometown", epk: "pitchEpk", pitch: "pitchSummary" };
@@ -1045,8 +1049,11 @@
     if (manual && dirty && !(await window.danzstakConfirm("Unsaved edits to existing venues and artist details will be replaced. Export CSV first to keep a copy.", { title: "Reload account records?", confirmLabel: "Reload records", danger: true }))) return false;
     saveAccount.disabled = true;
     loadAccount.disabled = true;
-    const enabled = [...document.querySelectorAll("main input, main select, main textarea, main button")].filter(c => !c.disabled);
+    // Buy credits needs nothing from the workspace, so it stays solid while it loads (owner 31 Dec 2026, "You can do better"
+    // on a Pipeline screenshot where it sat faded). The page shows grey bars while loading, not "Loading…" words.
+    const enabled = [...document.querySelectorAll("main input, main select, main textarea, main button")].filter(c => !c.disabled && !c.closest(".buy-credits"));
     enabled.forEach(c => { c.disabled = true; });
+    document.body.dataset.pipelineLoading = "";
     try {
       const data = await accountRequest("GET");
       const shareResponse = await fetchWithTimeout("https://api.danzstak.com/epk/outreach-share", { credentials:"include", cache:"no-store" }).catch(() => null);
@@ -1081,6 +1088,7 @@
       accountStatus.textContent = error.message;
       return false;
     } finally {
+      delete document.body.dataset.pipelineLoading;
       enabled.forEach(c => { c.disabled = false; });
       saveAccount.disabled = !accountLoaded;
       loadAccount.disabled = false;
