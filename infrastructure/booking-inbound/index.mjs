@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { DynamoDBClient, GetItemCommand, PutItemCommand, TransactWriteItemsCommand, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
-import { headerValue, decodePart, decodeSubject, cleanReply, receiptIsSafe } from "./mime.mjs";
+import { headerValue, decodePart, decodeSubject, cleanReply, receiptIsSafe, replySender } from "./mime.mjs";
 import { bookingReplyNotice, bookingNoticeWrites } from "./notice.mjs";
 import { pressTokenKey, senderMatches } from "./press-reply-core.mjs";
 import { acceptPressReply } from "./press.mjs";
@@ -26,6 +26,7 @@ const db = new DynamoDBClient({ region: appRegion, maxAttempts: 3 });
 const TOKEN_OWNER = "TOUR_MANAGER#OPT_OUT_TOKEN";
 const MAX_RAW_BYTES = 2 * 1024 * 1024;
 
+const isAutomatic = raw => { const said = name => headerValue(raw, name); return writtenByAMachine({ auto: said("Auto-Submitted"), precedence: said("Precedence"), autoreply: said("X-Autoreply") || said("X-Autorespond"), from: said("From"), returnPath: said("Return-Path"), type: said("Content-Type"), subject: decodeSubject(said("Subject")) }); };
 const hash = value => createHash("sha256").update(String(value || "")).digest("hex");
 const tokenKey = token => ({ userId: { S: TOKEN_OWNER }, tourId: { S: hash(`tour-manager-opt-out:${token}`) } });
 const sendKey = (artistId, outreachId) => ({ userId: { S: artistId }, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${outreachId}` } });
@@ -44,10 +45,11 @@ export async function handler(event) {
   if (!source) return { accepted: false };
   const raw = await rawMail(messageId);
   if (!raw) return { accepted: false };
-  const sender = normalizeEmail(record.mail?.source || headerValue(raw, "From"));
-  if (!sender || sender !== normalizeEmail(source.recipient?.S)) return { accepted: false, review: "sender_mismatch" };
-  const content = cleanReply(decodePart(raw));
-  if (!content) return { accepted: false };
+  const { sender, other } = replySender({ from: headerValue(raw, "From"), envelope: record.mail?.source, recipient: source.recipient?.S, automatic: isAutomatic(raw) });
+  if (!sender) return { accepted: false, review: "sender_mismatch" };
+  const words = cleanReply(decodePart(raw));
+  if (!words) return { accepted: false };
+  const content = other ? `From: ${sender}\n\n${words}` : words; // the artist sees who answered when it isn't the address they wrote to
   const at = new Date().toISOString(), dedupe = hash(messageId), replyKey = { userId: { S: route.artistId.S }, tourId: { S: `TOUR_MANAGER#BOOKING_REPLY#${route.outreachId.S}#email#${dedupe}` } };
   try {
     await db.send(new TransactWriteItemsCommand({ TransactItems: [
@@ -75,7 +77,7 @@ export async function handler(event) {
 // Sigmund's setup note (docs/tasks/89-sigmund-server-setup.md): "this isn't the band" and "stop". An answer that can't be read still means a person has to look.
 async function noteReply(messageId, token) {
   const owner = await noteRoute({ db, commands: { GetItemCommand }, tableName, token }); if (!owner) return { accepted: false };
-  const raw = await rawMail(messageId), said = name => headerValue(raw, name), automatic = Boolean(raw) && writtenByAMachine({ auto: said("Auto-Submitted"), precedence: said("Precedence"), autoreply: said("X-Autoreply") || said("X-Autorespond"), from: said("From"), returnPath: said("Return-Path"), type: said("Content-Type"), subject: decodeSubject(said("Subject")) });
+  const raw = await rawMail(messageId), automatic = Boolean(raw) && isAutomatic(raw);
   return acceptNoteAnswer({ db, commands: { UpdateItemCommand }, tableName, owner, automatic, content: raw && cleanReply(decodePart(raw)) || "unreadable" });
 }
 

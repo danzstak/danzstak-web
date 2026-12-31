@@ -39,3 +39,13 @@ export function receiptIsSafe(receipt) {
   const authentication = [receipt?.dmarcVerdict, receipt?.dkimVerdict, receipt?.spfVerdict].map(verdict);
   return spam === "PASS" && virus === "PASS" && authentication.includes("PASS");
 }
+
+// Who answered a pitch. A club often answers from another address than the one it was written to (booking@ goes to somebody's own mailbox). The reply address
+// carries a 64-character secret that only the mail to that club holds, so whoever has it got the pitch or was handed it. A machine's mail from elsewhere stays out.
+const address = value => String(value || "").match(/<?([^\s<>@]+@[^\s<>@]+)>?\s*$/)?.[1]?.toLowerCase() || "";
+export function replySender({ from, envelope, recipient, automatic }) {
+  const wrote = address(from), sent = address(envelope), club = address(recipient);
+  if (!club) return { sender: "", other: false };
+  if (wrote === club || sent === club) return { sender: club, other: false };
+  return !wrote || automatic ? { sender: "", other: false } : { sender: wrote, other: true };
+}

@@ -16,7 +16,21 @@ const fs = require("node:fs");
   assert.match(api, /via DanzStak.*<booking@danzstak\.com>/, "mail must use the artist display name through the verified DanzStak sender");
   assert.match(api, /@reply\.danzstak\.com/, "personal artist email must not be exposed as Reply-To");
   assert.doesNotMatch(api.slice(api.indexOf("sendBookingEmail:"), api.indexOf("const now =")), /accountForSub\(/, "booking email delivery must not expose the account mailbox");
-  assert.match(inboundSource, /sender !== normalizeEmail\(source\.recipient/, "inbound mail must bind the sender to the original venue recipient");
+  assert.match(inboundSource, /replySender\(\{[^}]*recipient: source\.recipient\?\.S, automatic: isAutomatic\(raw\) \}\);\s*if \(!sender\) return \{ accepted: false/, "who answered is worked out against the venue the pitch went to");
+  // Owner, 31 Dec 2026: answers from clubs belong in SYNC. A club that answers from another mailbox was dropped without a word.
+  const club = "Booking@Club.example", who = (from, envelope, automatic = false) => inbound.replySender({ from, envelope, recipient: club, automatic });
+  assert.deepEqual(who("Club <booking@club.example>", "bounces+1@mailer.example"), { sender: "booking@club.example", other: false }, "the address in From counts, a mail service may use its own envelope");
+  assert.deepEqual(who("Maria", "booking@club.example"), { sender: "booking@club.example", other: false });
+  assert.deepEqual(who("\"Rossi, Maria\" <maria@else.example>", "maria@else.example"), { sender: "maria@else.example", other: true }, "somebody else at the club: kept, and said who");
+  assert.deepEqual(who("maria@else.example", "", true), { sender: "", other: false }, "a machine's mail from elsewhere stays out"); assert.equal(who("", "x@else.example").sender, ""); assert.equal(inbound.replySender({ from: "a@b.example", recipient: "" }).sender, "");
+  assert.match(inboundSource, /other \? `From: \$\{sender\}/);
+  // Every table and action the function uses is granted, in both setup scripts. (No PutItem on Tours: not one reply was ever saved.)
+  for (const [file, quote] of [["aws-configure-booking-replies.ps1", /Action = @\(([^)]*)\); Resource = "[^"]*table\/([A-Za-z-]+)"/g], ["scripts/configure-booking-replies.sh", /"Action":\[([^\]]*)\],"Resource":"[^"]*table\/([A-Za-z-]+)"/g]]) {
+    const text = fs.readFileSync(file, "utf8"), may = Object.fromEntries([...text.matchAll(quote)].map(found => [found[2], found[1]]));
+    for (const action of ["GetItem", "PutItem", "UpdateItem"]) assert.ok(may["DANZSTAK-Tours"]?.includes(`dynamodb:${action}`), `${file}: ${action} on Tours`);
+    for (const table of ["DANZSTAK-EngagementNotifications", "DANZSTAK-ActivityPushOutbox"]) assert.ok(may[table]?.includes("dynamodb:PutItem"), `${file}: ${table}`);
+    assert.equal((text.match(/ACTIVITY_PUSH_OUTBOX_TABLE=DANZSTAK-ActivityPushOutbox/g) || []).length, 2, `${file}: the phone notice, on a new and on an existing function`);
+  }
   assert.match(inboundSource, /attribute_not_exists\(userId\)/, "provider retries must be idempotent");
   assert.match(inboundSource, /TOUR_MANAGER#BOOKING_REPLY#/, "accepted email must enter the existing private SYNC booking thread");
   assert.match(inboundSetup, /Recipients = @\("reply\.danzstak\.com"\)/, "the SES rule must be limited to the separate EPK reply subdomain");
