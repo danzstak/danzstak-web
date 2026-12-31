@@ -41,6 +41,7 @@
 .gig-calendar [hidden]{display:none!important}
 .gig-calendar-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .gig-calendar-row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 12px;border-left:4px solid #9ca3af;border-radius:10px;background:#fff}
+.gig-calendar-row.is-asked{outline:2px solid #15803d;outline-offset:1px}
 .gig-calendar-row.is-confirmed{border-left-color:#15803d}.gig-calendar-row.is-hold{border-left-color:#b45309}.gig-calendar-row.is-offer{border-left-color:#1d4ed8}
 .gig-calendar-date{font-size:.85rem;font-weight:800;color:#4b5563}
 .gig-calendar-venue{font-weight:800;color:#16191f;overflow-wrap:anywhere}

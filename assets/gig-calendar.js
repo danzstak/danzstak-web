@@ -4,7 +4,7 @@
 // able to put thier own dates on there as well", "this should go in the hq").
 // One store: the booking workspace (GET /booking-pipeline). A DanzStak booking shows by itself once it has a date and
 // reaches Date proposed (shown as Offer), Confirmed or Played; the band's own shows (ownShows) sit beside them, marked
-// "Booked outside DanzStak". Music HQ draws it; the Tour Manager lists the same dates.
+// "Booked outside DanzStak" unless a club confirmed the gig by mail in SYNC. Music HQ draws it; the Tour Manager lists the same dates.
 (() => {
   const API = "https://api.danzstak.com";
   const STATE_BY_STATUS = { "Date proposed": "Offer", "Confirmed": "Confirmed", "Played": "Played" };
@@ -22,7 +22,7 @@
     }
     for (const show of Array.isArray(workspace?.ownShows) ? workspace.ownShows : []) {
       if (!show || !validDate(show.date) || !show.venue) continue;
-      list.push({ key: `own:${show.id}`, id: String(show.id || ""), date: show.date, venue: String(show.venue), town: String(show.town || ""), address: String(show.address || ""), state: OWN_STATES.includes(show.state) ? show.state : "Confirmed", outside: true, fee: Number(show.fee) || 0, currency: String(show.currency || "USD"), loadIn: show.loadIn || "", doors: show.doors || "", setTime: show.setTime || "", contact: show.contact || "", ticketUrl: show.ticketUrl || "", notes: show.notes || "" });
+      list.push({ key: `own:${show.id}`, id: String(show.id || ""), date: show.date, venue: String(show.venue), town: String(show.town || ""), address: String(show.address || ""), state: OWN_STATES.includes(show.state) ? show.state : "Confirmed", outside: true, danzstak: show.source === "danzstak", fee: Number(show.fee) || 0, currency: String(show.currency || "USD"), loadIn: show.loadIn || "", doors: show.doors || "", setTime: show.setTime || "", contact: show.contact || "", ticketUrl: show.ticketUrl || "", notes: show.notes || "" });
     }
     return list.sort((a, b) => a.date.localeCompare(b.date) || a.venue.localeCompare(b.venue));
   }
@@ -119,6 +119,7 @@
 
   // Music HQ: the calendar section. `workspace` is GET /booking-pipeline (null when it could not load).
   function render(section, workspace, { act = "" } = {}) {
+    const asked = new URLSearchParams(location.search).get("gig") || "";
     let data = workspace && typeof workspace === "object" ? { ...workspace } : null, editing = null;
     section.className = "gig-calendar"; section.id = "hq-calendar";
     const heading = node("h2", tr("Calendar"), "gig-calendar-title"), list = node("ul", "", "gig-calendar-list"), tools = node("div", "", "gig-calendar-tools");
@@ -155,13 +156,14 @@
       if (!upcoming.length) list.append(node("li", tr("No dates yet. Confirmed gigs show here, or add your own."), "gig-calendar-empty"));
       for (const entry of upcoming) {
         const row = node("li", "", `gig-calendar-row is-${entry.state.toLowerCase()}`);
+        if (entry.date === asked) { row.id = "hq-gig"; row.classList.add("is-asked"); } // "See it on the calendar" in SYNC
         const when = node("time", longDate(entry.date), "gig-calendar-date"); when.dateTime = entry.date;
         const what = entry.outside ? node("span", entry.venue, "gig-calendar-venue") : node("a", entry.venue, "gig-calendar-venue");
         if (!entry.outside) what.href = entry.venueKey ? `booking-selections.html?focusVenue=${encodeURIComponent(entry.venueKey)}#selectedVenueCards` : "booking-selections.html#selectedVenueCards";
         const meta = node("span", "", "gig-calendar-meta");
         meta.append(node("span", tr(entry.state), "gig-calendar-state"));
         if (entry.town) meta.append(node("span", entry.town, "gig-calendar-town"));
-        if (entry.outside) meta.append(node("span", tr("Booked outside DanzStak"), "gig-calendar-outside"));
+        if (entry.outside && !entry.danzstak) meta.append(node("span", tr("Booked outside DanzStak"), "gig-calendar-outside"));
         if (clash.has(entry.date)) meta.append(node("span", tr("Two shows on this date"), "gig-calendar-clash"));
         row.append(when, what, meta);
         if (entry.outside) {

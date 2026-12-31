@@ -783,7 +783,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (offer.appliedStatus?.S) return offer.appliedDate?.S === date ? response(200, { saved: true, duplicate: true, proposedDate: date, venueName, status: "Confirmed", revision: before }, headers) : response(409, { error: "This venue reply was already applied with a different booking status." }, headers);
     if (venue) { const said = String(offer.content?.S || "").slice(0, 3000); venue.booking = { ...(venue.booking || {}), status: "Confirmed", showDate: date, dateOptions: [...new Set([...(Array.isArray(venue.booking?.dateOptions) ? venue.booking.dateOptions : []), date])].sort().slice(-30), replySummary: said, confirmationEvidence: `Venue wrote, and the artist confirmed ${date}: ${said}`.slice(0, 3000) }; }
     else {
-      const added = applyOwnShowOp(plan.ownShows, { op: "add", show: { date, venue: venueName, state: "Confirmed" } }, () => `own_${randomUUID().replace(/-/g, "").slice(0, 12)}`); if (added.error) return response(added.status || 400, { error: added.error }, headers);
+      const added = applyOwnShowOp(plan.ownShows, { op: "add", show: { date, venue: venueName, state: "Confirmed" } }, () => `own_${randomUUID().replace(/-/g, "").slice(0, 12)}`, "danzstak"); if (added.error) return response(added.status || 400, { error: added.error }, headers);
       plan = { venues: [], artist: {}, ...plan, ownShows: added.shows };
     }
     try {

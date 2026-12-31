@@ -88,7 +88,7 @@ fs.mkdirSync(output, { recursive: true });
       await day.evaluate(input => { const next = new Date(); next.setFullYear(next.getFullYear() + 1); input.value = next.toISOString().slice(0, 10); });
       for (const control of [gig, day]) { const box = await control.boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `${width}px gig day control`); }
       await page.screenshot({ path: path.join(output, `booking-sync-mail-${width}.png`), fullPage: false });
-      await gig.click(); await page.getByText("The gig is on your calendar.").waitFor(); assert.equal(usedDates.at(-1).confirm, true); assert.match(usedDates.at(-1).date, /^\d{4}-\d{2}-\d{2}$/); assert.equal(usedDates.at(-1).replyId, mailId);
+      await gig.click(); await page.getByText("The gig is on your calendar.").waitFor(); const see = page.getByRole("link", { name: "See it on the calendar" }); assert.equal(await see.getAttribute("href"), "feed.html?view=hq&gig=2027-03-05#hq-calendar"); assert.ok((await see.boundingBox()).height >= 44, `${width}px see it`); assert.equal(usedDates.at(-1).confirm, true); assert.match(usedDates.at(-1).date, /^\d{4}-\d{2}-\d{2}$/); assert.equal(usedDates.at(-1).replyId, mailId);
       await context.close();
     }
     console.log("Booking reply SYNC browser checks passed at 320, 360, 375, 390, 414, 430, 768, 1024, and 1366px.");

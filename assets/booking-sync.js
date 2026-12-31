@@ -85,7 +85,8 @@
       if (!response.ok) throw new Error(data.error || "The gig could not be added to your calendar.");
       reply.appliedStatus = data.status;
       button.textContent = "On your calendar";
-      bookingStatus.textContent = "The gig is on your calendar.";
+      bookingStatus.replaceChildren(text("The gig is on your calendar."), text(" "));
+      const link = document.createElement("a"); link.href = `feed.html?view=hq&gig=${encodeURIComponent(data.proposedDate || day.value)}#hq-calendar`; link.textContent = "See it on the calendar"; bookingStatus.append(link);
     } catch (error) {
       button.disabled = day.disabled = false;
       bookingStatus.textContent = error.message || "The gig could not be added to your calendar.";

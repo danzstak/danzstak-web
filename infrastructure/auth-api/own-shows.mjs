@@ -15,7 +15,8 @@ const https = value => { const url = text(value, 600); try { return /^https:\/\/
 const showId = value => /^own_[a-f0-9]{12}$/.test(String(value || "")) ? String(value) : "";
 
 // One show from the member. Returns { show } or { error }.
-export function cleanOwnShow(input, { id } = {}) {
+// `source` is never taken from the member's form: "danzstak" is a gig a club confirmed by mail (tour-manager-billing.mjs).
+export function cleanOwnShow(input, { id, source } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { error: "Add the show's date and venue." };
   const showDate = date(input.date), venue = text(input.venue, 160);
   if (!showDate || !venue) return { error: "Add the show's date and venue." };
@@ -29,24 +30,24 @@ export function cleanOwnShow(input, { id } = {}) {
     date: showDate, venue, town: text(input.town, 160), address: text(input.address, 300),
     loadIn: time(input.loadIn), doors: time(input.doors), setTime: time(input.setTime),
     fee, currency, contact: text(input.contact, 200), ticketUrl, notes: note(input.notes),
-    state, source: "outside"
+    state, source: source === "danzstak" ? "danzstak" : "outside"
   } };
 }
 
 // What the workspace keeps: only clean shows with an id, newest list order kept, at most MAX_OWN_SHOWS.
 export function storedOwnShows(list) {
-  return (Array.isArray(list) ? list : []).map(item => { const { show } = cleanOwnShow(item, { id: item?.id }); return show && show.id ? show : null; }).filter(Boolean).slice(0, MAX_OWN_SHOWS);
+  return (Array.isArray(list) ? list : []).map(item => { const { show } = cleanOwnShow(item, { id: item?.id, source: item?.source }); return show && show.id ? show : null; }).filter(Boolean).slice(0, MAX_OWN_SHOWS);
 }
 
 // add / update / delete on the saved list. newId() makes the id for an added show.
-export function applyOwnShowOp(list, data, newId) {
+export function applyOwnShowOp(list, data, newId, source = "outside") {
   const shows = storedOwnShows(list), op = String(data?.op || "");
   if (op === "delete") {
     const id = showId(data.id), next = shows.filter(show => show.id !== id);
     return next.length === shows.length ? { error: "That show is already gone.", status: 404 } : { shows: next };
   }
   if (op !== "add" && op !== "update") return { error: "Choose add, update or delete.", status: 400 };
-  const { show, error } = cleanOwnShow(data.show, {});
+  const { show, error } = cleanOwnShow(data.show, { source });
   if (error) return { error, status: 400 };
   if (op === "add") {
     if (shows.length >= MAX_OWN_SHOWS) return { error: "Your calendar is full. Delete an old show first.", status: 400 };
@@ -55,7 +56,7 @@ export function applyOwnShowOp(list, data, newId) {
   }
   const id = showId(data.id), index = shows.findIndex(item => item.id === id);
   if (index < 0) return { error: "That show is already gone.", status: 404 };
-  show.id = id;
+  show.id = id; show.source = shows[index].source;
   const next = shows.slice(); next[index] = show;
   return { shows: next, show };
 }

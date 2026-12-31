@@ -128,3 +128,4 @@ body.is-booking-thread #callStatus,body.is-booking-thread .conversation-status,b
 }
 
 @media(prefers-reduced-motion:reduce){.sync-call-screen,.conversation{scroll-behavior:auto!important}}
+.booking-reply-status a{display:inline-flex;align-items:center;min-height:44px}

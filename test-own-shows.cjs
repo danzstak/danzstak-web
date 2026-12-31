@@ -40,6 +40,10 @@ const read = file => fs.readFileSync(`${__dirname}/${file}`, "utf8").replace(/\r
   assert.match(own.applyOwnShowOp(fullIds, { op: "add", show: { date: "2027-03-12", venue: "One more" } }, newId).error, /Your calendar is full/);
   assert.equal(own.storedOwnShows([{ id: "bad", date: "2027-01-01", venue: "No id" }]).length, 0, "a stored show always has a server id");
 
+  // A gig a club confirmed by mail is DanzStak's: only the server says so, and an edit keeps it.
+  r = own.applyOwnShowOp([], { op: "add", show: { date: "2027-03-15", venue: "Mail Club", source: "danzstak" } }, newId); assert.equal(r.show.source, "outside", "the member's form can't say it");
+  r = own.applyOwnShowOp(r.shows, { op: "add", show: { date: "2027-03-16", venue: "Mail Club" } }, newId, "danzstak"); r = own.applyOwnShowOp(r.shows, { op: "update", id: r.show.id, show: { date: "2027-03-17", venue: "Mail Club" } }, newId); assert.deepEqual(own.storedOwnShows(r.shows).map(show => [show.date, show.source]), [["2027-03-15", "outside"], ["2027-03-17", "danzstak"]]);
+
   // 3. Money in: Confirmed counts as confirmed, Hold/Offer as potential; never a DanzStak booking.
   assert.deepEqual(own.ownShowFees([{ id: "own_000000000001", date: "2027-03-12", venue: "A", state: "Confirmed", fee: 100, currency: "EUR" }, { id: "own_000000000002", date: "2027-03-13", venue: "B", state: "Hold", fee: 50 }]).map(item => item.booking),
     [{ status: "Confirmed", performanceFee: 100, feeCurrency: "EUR" }, { status: "Negotiating", performanceFee: 50, feeCurrency: "USD" }]);

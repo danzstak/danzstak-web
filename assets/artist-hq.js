@@ -110,7 +110,7 @@
       // From the calendar tab (Events → My calendar) or a #hq-calendar link: open straight on the calendar.
       if (window.danzstakOpenGigCalendar || location.hash === "#hq-calendar") {
         window.danzstakOpenGigCalendar = false;
-        requestAnimationFrame(() => calendar.scrollIntoView({ block: "start" }));
+        requestAnimationFrame(() => { const gig = document.getElementById("hq-gig"); if (gig) gig.scrollIntoView({ block: "center" }); else calendar.scrollIntoView({ block: "start" }); });
       }
     } else calendar.remove();
     if (outreachResult.status === "fulfilled") {

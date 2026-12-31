@@ -322,7 +322,7 @@
     // Owner 21 Dec 2026: the band's own dates (added in Music HQ) sit on this calendar too, marked as booked outside DanzStak.
     const calendar = document.getElementById("tourManagerCalendar");
     const dated = [...venues.filter(venue => venue.booking?.showDate).map(venue => ({ date: venue.booking.showDate, name: venue.name, state: bookingStatus(venue), fee: venue.booking.performanceFee, currency: venue.booking.feeCurrency })),
-      ...ownShows.filter(show => show?.date && show.venue).map(show => ({ date: show.date, name: show.venue, state: show.state || "Confirmed", fee: show.fee, currency: show.currency, outside: true }))].sort((a, b) => a.date.localeCompare(b.date));
+      ...ownShows.filter(show => show?.date && show.venue).map(show => ({ date: show.date, name: show.venue, state: show.state || "Confirmed", fee: show.fee, currency: show.currency, outside: show.source !== "danzstak" }))].sort((a, b) => a.date.localeCompare(b.date));
     calendar.replaceChildren();
     if (!dated.length) calendar.append(Object.assign(document.createElement("li"), { textContent: "Add proposed dates to selected venues." }));
     dated.forEach((show, index) => {
