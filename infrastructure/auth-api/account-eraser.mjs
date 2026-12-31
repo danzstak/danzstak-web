@@ -11,6 +11,7 @@
 //
 // Nothing here logs an email, a name or a member id: the logs carry a short hash and counts.
 import { ACTS, CODES } from "./sigmund-machine.mjs";
+import { BAND_MAIL_OWNER } from "./band-mail.mjs";
 import { HOLDERS } from "./posts-held.mjs";
 import { LOGINS } from "./facebook-connect.mjs";
 import { NOTE_TOKENS } from "./sigmund-note-core.mjs";
@@ -215,6 +216,12 @@ export function createAccountEraser(deps) {
       for (const row of await store.query(tours, { pk: ["userId", "ARTIST_VERIFICATION#REVIEWS"], sk: ["tourId", m.userId + "#"] })) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }
       for (const partition of ["TOUR_MANAGER#OPT_OUT_TOKEN", "SYNC#NETWORK_ALIAS"]) {
         for (const row of await store.query(tours, { pk: ["userId", partition] })) if (s(row, "artistId") === m.userId || s(row, "ownerUserId") === m.userId) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }
+      }
+      // Their booking address (band-mail.mjs) stops taking mail. The name stays used, so nobody else gets their mail; nothing on it says whose it was.
+      for (const row of await store.query(tours, { pk: ["userId", BAND_MAIL_OWNER] })) {
+        if (!more()) return false;
+        if (s(row, "tourId").startsWith(`day#${m.userId}#`)) await store.del(tours, { userId: row.userId, tourId: row.tourId });
+        else if (s(row, "artistId") === m.userId) await store.update(tours, { userId: row.userId, tourId: row.tourId }, { set: { artistId: S("erased"), off: { BOOL: true } }, remove: ["artistName", "artistEmail"] });
       }
       const reporter = sha256(m.userId).slice(0, 16);
       for (const row of await store.query(tours, { pk: ["userId", "BOOKING#VENUE_REPORT"] })) if (s(row, "reporterId") === m.userId || s(row, "tourId").endsWith("#" + reporter)) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }

@@ -20,7 +20,7 @@ const fs = require("node:fs");
   assert.match(billing, /\.\.\.\(artistEmail \? \{ artistEmail: \{ S: artistEmail \} \} : \{\}\), status: \{ S: "reserved" \}/, "the send record keeps the artist's account email for the email-reply notice");
   assert.match(billing, /await notifyBookingReply\(\{ artistId: item\.artistId\.S, outreachId: item\.outreachId\.S, dedupe: clientMessageId/);
   assert.match(api, /notifyBookingReply: async/); assert.match(api, /item\.type\.S === "booking_reply" \? \{ name: item\.venueName/);
-  assert.match(inbound, /bookingReplyNotice\(\{ tableName: noticeTable, artistEmail: source\.artistEmail\?\.S/);
+  assert.match(inbound, /tellArtist\(\{ artistEmail: source\.artistEmail\?\.S, outreachId: route\.outreachId\.S, dedupe/); assert.match(inbound, /bookingReplyNotice\(\{ tableName: noticeTable, action: "reply", \.\.\.about \}\)/);
   const feed = fs.readFileSync("assets/feed-enhancements.js", "utf8");
   assert.match(feed, /messages\.html\?section=bookings&outreach=\$\{encodeURIComponent\(notice\.outreachId\)\}/);
   const deploy = fs.readFileSync("aws-configure-booking-replies.ps1", "utf8");

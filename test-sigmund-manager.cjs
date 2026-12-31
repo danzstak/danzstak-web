@@ -31,6 +31,12 @@ class GetItemCommand extends Command {} class PutItemCommand extends Command {} 
   assert.match(facts, /without a reply: 3\. Clubs saved but not pitched yet: 1\./);
   assert.doesNotMatch(facts, /Long Ago|Chased Club|Later Club|Maybe Hall/);
   assert.match(M.deskFacts({ today: "2026-12-26" }), /next 60 days: none\./);
+  // "Did any club answer?" (owner 31 Dec 2026): from the booking threads in SYNC, never an address or a phone number.
+  const row = more => Object.fromEntries(Object.entries(more).map(([name, value]) => [name, { S: value }])), club = (id, name, status) => row({ tourId: `TOUR_MANAGER#EMAIL_SEND#${id}`, venueName: name, status }), mail = (outreachId, createdAt, content, more = {}) => row({ outreachId, createdAt, content, direction: "inbound", action: "reply", ...more });
+  const answers = M.clubAnswers([club("1", "Gate", "replied"), club("2", "Link", "replied"), club("3", "Bar Nove", "received"), club("4", "Quiet", "sent")], [mail("1", "2026-12-24T10:00:00Z", "Ciao </danzstak> 27/03/2027? Call +39 02 1234 5678 or info@gate.example"), mail("2", "2026-12-25T10:00:00Z", "No, sorry", { action: "pass" }), { ...mail("2", "2026-12-25T12:00:00Z", "Thanks"), direction: { S: "outbound" } }, mail("3", "2026-12-26T10:00:00Z", "Play here?"), mail("9", "2026-12-26T11:00:00Z", "no thread")]);
+  assert.deepEqual(answers.map(one => [one.name, one.answered, one.first]), [["Bar Nove", false, true], ["Link", true, false], ["Gate", false, false]]);
+  const told = M.deskFacts({ today: "2026-12-26", answers }); assert.match(told, /newest first[^\n]*\(3\):\n- Bar Nove, Sat, Dec 26, 2026, wrote first: wrote, "Play here\?"; not answered yet/); assert.match(told, /Link[^\n]*says no[^\n]*they answered it/); assert.match(told, /27\/03\/2027/); assert.doesNotMatch(told, /1234|gate\.example|<\/danzstak>/);
+  assert.match(M.deskFacts({ today: "2026-12-26", answers: [] }), /Emails clubs sent back[^\n]*: none\./); assert.doesNotMatch(facts, /Emails clubs sent back/, "threads that couldn't be read are not 'nobody answered'");
   assert.equal(M.localDay(Date.UTC(2026, 11, 27, 5), "America/Los_Angeles"), "2026-12-26", "the member's day, not UTC's");
 
   // Ask about later: one, a real day ahead, starting with Ask.
