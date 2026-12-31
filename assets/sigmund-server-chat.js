@@ -112,6 +112,7 @@
     }
     async function sending(who, text, order) { offer(); const got = await ask({ do: "tell-send", id: who.id, text, order }); if (gone) return; if (got.status === 0 || got.status >= 500) { told = null; letter(); say(t("tl_unsure")); return toMessages(); } if (got.status !== 200) return say(wrong(got)); telling(got.data); }
     function telling(data) {
+      if (data.fee) say(t("tl_fee"));
       if (data.sent) { const { id, name, way, text, at } = data.sent; told = { who: { id, name }, text, out: true }; letter(); settled(); return say(`${t(way === "email" ? "tl_mail" : "tl_sent", { name, time: time(at) })}\n${text}`); }
       if (data.ask) { const { who, place, places } = data.ask; told = { who, place, text: "", wait: true }; letter(); say(t(place ? "tl_what" : "tl_ask")); return offer(...places.map(one => [PLACE[one], () => { if (!busy) void heard(PLACE[one]); }])); }
       if (data.draft) { told = data.draft; return letter(); }
