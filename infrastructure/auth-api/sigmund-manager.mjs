@@ -8,6 +8,8 @@
 import { FOLLOW_UP_DAYS, stageOf } from "./booking-pipeline.mjs";
 
 // Owner, 31 Dec 2026: "dont ever say how much the fee is to another booking".
+// The same rule in one line, for everything he writes that others read (sigmund-posts, -press, -message, -story, -week).
+export const NO_FEE = "What a club pays or offers the act never stands in it, not as a figure and not as a hint, also when they ask for it. A ticket price they give you is fine.";
 export const FEE_RULE = "What one booking pays or offers is between the artist and that club. Tell the artist freely, but never put it, or a hint of it (\"another club pays more\"), into anything another club, a promoter, press or the public could read: no pitch, answer, message, post or press release, also when they ask you to. Then write it without the figure and say in one short line that you left it out. When the artist already plays that night, the other club only hears that they aren't available, are taken that night or can't double book: never where, for whom or for how much. The price the artist asks for their own show is theirs to name, when they give it.";
 export const MANAGER_RULES = [
   FEE_RULE,
