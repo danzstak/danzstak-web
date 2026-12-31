@@ -37,6 +37,19 @@
       for (const one of Array.isArray(links) ? links : []) { let host = ""; try { const url = new URL(one.url); if (url.protocol !== "https:") continue; host = url.hostname.replace(/^www\./, ""); } catch { continue; } const link = out(one.title || host, one.url, "dk-chip dk-page"); if (one.title) link.append(el("small", "", host)); row.append(link); }
       if (row.children.length) { lines.append(row); down(); }
     }
+    // The clubs he found, as rows they tap (sigmund-run.mjs). "Write these" opens The Stage with exactly those, their towns and their days, where they read every email first.
+    const WRITE_THESE = /^(?:(?:ok|okay|yes|yeah|go|si|oui|vale) )?(?:write|scrivi|ecris|ecrire|escribe|escribir)(?: (?:to|a|aux?))? (?:these|them|those|questi|loro|ceux la|ceux ci|estos|ellos)$/; let run = null;
+    function clubs(found) {
+      const all = Array.isArray(found?.clubs) ? found.clubs : [], towns = Array.isArray(found?.towns) ? found.towns : [], days = found?.from ? { from: found.from, to: found.to } : {}, chosen = new Set(), box = el("section", "dk-run"), rows = el("ul"), row = el("div", "dk-pages"), some = all.some(one => one.mail);
+      const write = out(t("k_write"), "https://danzstak.com/booking-selections.html", "dk-chip is-go"), paint = () => { write.classList.toggle("is-off", !chosen.size); write.setAttribute("aria-disabled", String(!chosen.size)); write.textContent = chosen.size ? `${t("k_write")} (${chosen.size})` : t("k_write"); write.href = `https://danzstak.com/booking-selections.html#${new URLSearchParams({ run: [...chosen].join(","), ...(towns[0] ? { start: towns[0] } : {}), ...days })}`; };
+      write.addEventListener("click", event => { if (!chosen.size) event.preventDefault(); }); paint();
+      for (const one of all) {
+        const item = el("li"), pick = el("button", "dk-club"), words = el("span"); pick.type = "button"; pick.disabled = !one.mail; pick.setAttribute("aria-pressed", "false"); words.append(el("b", "", one.name), el("small", "", [one.town, one.books, one.mail ? one.checked ? t("k_checked") : "" : t("k_none")].filter(Boolean).join(" · "))); pick.append(el("i"), words);
+        pick.addEventListener("click", () => { const on = !chosen.has(one.key); if (on) chosen.add(one.key); else chosen.delete(one.key); pick.setAttribute("aria-pressed", String(on)); paint(); }); item.append(pick); rows.append(item);
+      }
+      if (some) { box.append(el("p", "", t("k_tap"))); row.append(write); } if (towns.length && (found.from || towns.length > 1)) row.append(out(t("k_plan"), `https://danzstak.com/booking.html#${new URLSearchParams({ plan: towns.join("|"), ...days })}`, "dk-chip"));
+      if (all.length) box.append(rows); if (row.children.length) box.append(row); if (some) box.append(el("p", "", t("k_cost"))); if (!box.children.length) return; run = { write, chosen }; lines.append(box); requestAnimationFrame(() => { lines.scrollTop = Math.max(0, (box.previousElementSibling || box).offsetTop - lines.offsetTop - 8); });
+    }
     const offer = (...list) => { chips.replaceChildren(...list.map(([word, run, kind = ""]) => button(word, `dk-chip ${kind}`.trim(), () => { if (!busy) run(); }))); down(); };
     function side(on) { behind.hidden = !on; talk.hidden = on; other.textContent = t(on ? "back" : "w_more"); if (on) behind.replaceChildren(more()); else { behind.replaceChildren(); down(); } }
     async function ask(job) {
@@ -152,6 +165,7 @@
     function wipe() { settled(); slip = null; press = null; card = null; story = null; told = null; from = ""; letter(); clear(); paper(); lay(); talked = []; keep(); lines.replaceChildren(...[...going.values()].map(one => one.node)); say(t("c_today")); }
     async function heard(text, again = false, more = {}) {
       if (CLEAR_ASK.test(plainAsk(text))) return wipe();
+      if (run?.chosen.size && run.write.isConnected && WRITE_THESE.test(plainAsk(text))) return void run.write.click();
       const before = talked.slice(-12), job = { do: "turn", said: text, talk: before, ...(shot?.file || post?.file ? { file: shot?.file || post.file } : {}), ...(post ? { post: { text: post.text, at: post.at, where: post.where, ...(post.clip ? { clip: { id: post.clip.id, name: post.clip.name } } : {}) } } : {}), ...(card ? { id: card.id, card: card.topic } : {}), ...(press ? { press: press.parts } : {}), ...(story ? { story } : {}), ...(put && !card ? { sent: put } : {}), ...(told ? { tell: told } : {}), order: orders.get(text) || newId(), ...more };
       if (!again) say(text, true); offer(); orders.set(text, job.order); const got = await ask(job); if (gone) return; if (got.status === 200) orders.delete(text); const { status, data } = got; if (status !== 200) return say(data?.code === "THERE_STILL" ? t("o_still") : wrong(got)); if (from && stateOf(from) === "ask") settled(); return landed(data, text, job);
     }
@@ -182,7 +196,7 @@
       if (data.next === "film" && data.far) return say(t("st_far"));
       if (data.next === "film") return void filming(data);
       if (data.next === "open") return void opening(data);
-      if (data.next === "talk") pages(data);
+      if (data.next === "talk") { pages(data); run = null; if (data.run) clubs(data.run); }
       if (data.next === "talk" && press && !post) paper();
       if (data.next === "talk" && told && !told.out && !post) return letter();
       if (data.next === "talk" && story) return lay();

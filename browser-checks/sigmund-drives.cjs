@@ -173,4 +173,5 @@ const says = (page, words, label) => page.waitForFunction(source => new RegExp(s
     await Promise.all(Array.from({ length: 3 }, async () => { while (jobs.length) await job(...jobs.shift()); }));
   } finally { await browser.close(); }
   console.log(`Sigmund drives, browser checks passed (${widths.join(", ")}px; ${langs.join(", ")}): "you drive" on the profile, the shop and the newsletter, the AI EPK, the price and after it, Undo all, and the old sheet when he's switched off.`);
+  if (process.exitCode !== 1) require("./sigmund-club-list.cjs"); // the clubs as a list they tap: its own file, in this job because the others are full
 })().catch(error => { console.error(error); process.exitCode = 1; });

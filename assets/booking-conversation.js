@@ -5,7 +5,7 @@
   const brief = document.getElementById("bookingBrief");
   const status = document.getElementById("bookingBriefStatus");
   if (!form || !brief || !status) return;
-  let requestStarted = false;
+  let requestStarted = false, fromBrief = "";
   const field = id => document.getElementById(id);
   const setValue = (id, value) => {
     const control = field(id);
@@ -187,13 +187,13 @@
     requestStarted = true;
     const parsed = parseTourBrief(brief.value);
     if (!brief.value.trim()) { status.textContent = "Describe where you are starting, how long you have, and where you want to go."; brief.focus(); return; }
-    if (!parsed.mode && !parsed.home && /\bto\b/i.test(brief.value) && !/\b(?:want|need|book|play|near|around|local)\b/i.test(brief.value)) {
+    if (brief.value !== fromBrief && !parsed.mode && !parsed.home && /\bto\b/i.test(brief.value) && !/\b(?:want|need|book|play|near|around|local)\b/i.test(brief.value)) {
       requestStarted = false;
       status.textContent = "I couldn't read the route. Try: From Bellingham to San Diego, 14 days, 10 shows.";
       brief.focus();
       return;
     }
-    applyTourBrief(parsed);
+    if (brief.value !== fromBrief) applyTourBrief(parsed); // filled in from the chat and left as it was: the fields already hold it
     const missing = [];
     if (!field("startCity")?.value.trim()) missing.push("home town");
     if (parsed.mode === "tour" && !field("endCity")?.value.trim()) missing.push("turnaround city");
@@ -222,6 +222,21 @@
   });
 
   window.danzstakParseTourBrief = parseTourBrief;
+  // "Plan my run" in Sigmund's chat (sigmund.js, sigmund-server-chat.js): the towns and the days they told him, filled in here. The first town is where the run
+  // starts, the last one where it ends; the home town stays out of it (owner, 31 Dec 2026: "I will be in Italy and it sends me clubs from San Francisco").
+  function fromChat() {
+    const asked = new URLSearchParams(location.hash.slice(1)), towns = (asked.get("plan") || "").split("|").map(town => tidyPlace(town).slice(0, 160)).filter(Boolean).slice(0, 6); if (!towns.length) return;
+    history.replaceState(history.state, "", `${location.pathname}${location.search}`);
+    const now = new Date(), today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10), real = date => /^\d{4}-\d{2}-\d{2}$/.test(date || "") && Number.isFinite(Date.parse(date)), to = asked.get("to"), from = asked.get("from") < today ? today : asked.get("from");
+    const dated = real(from) && real(to) && to >= from, days = dated ? Math.min(180, Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1) : 0;
+    applyTourBrief({ home: towns[0], mode: towns.length > 1 ? "tour" : "local", destination: towns.length > 1 ? towns.at(-1) : "", stops: towns.slice(1, -1), oneWay: towns.length > 1, ...(dated ? { days, departOn: from } : {}) });
+    if (towns.length === 1) for (const id of ["endCity", "tourStops"]) if (field(id)) field(id).value = "";
+    field("startCity")?.dispatchEvent(new Event("input", { bubbles: true })); // "Not saved yet": it is the start of this run, not their home town
+    const places = towns.map(town => town.split(",")[0]).join(" · "), day = date => new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`)), when = dated ? `${day(from)} – ${day(to)}` : ""; brief.value = [places, when].filter(Boolean).join(". ");
+    fromBrief = brief.value; status.textContent = ""; form.scrollIntoView({ block: "center" }); form.querySelector("button[type=submit]")?.focus({ preventScroll: true });
+  }
+  const whenKnown = () => { if (document.documentElement.dataset.bookingIdentity === "loaded" || !document.querySelector(".booking-identity")) fromChat(); };
+  document.addEventListener("danzstak-booking-identity", whenKnown); window.addEventListener("hashchange", whenKnown); whenKnown();
   const routeStatus = field("routeSearchStatus");
   if (routeStatus && typeof MutationObserver !== "undefined") {
     new MutationObserver(() => {
