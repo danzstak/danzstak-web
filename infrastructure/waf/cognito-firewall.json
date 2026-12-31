@@ -1,0 +1,58 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "DanzStak sign-in firewall (infrastructure/waf/README.md). The REGIONAL web ACL DANZSTAK-Cognito-Protection and its association with the Cognito user pool. Adopted by import: stack DANZSTAK-WAF-Cognito in us-east-1. Every value matches the live web ACL, including the rule's Count action; change it here, never in the console.",
+  "Parameters": {
+    "UserPoolId": {
+      "Type": "String",
+      "Default": "us-east-1_qA4B46ilc",
+      "Description": "Cognito user pool the web ACL protects (sign-up, sign-in and the hosted pages)."
+    }
+  },
+  "Resources": {
+    "CognitoWebAcl": {
+      "Type": "AWS::WAFv2::WebACL",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Name": "DANZSTAK-Cognito-Protection",
+        "Scope": "REGIONAL",
+        "Description": "Bot and spam registration protection for DANZSTAK",
+        "DefaultAction": { "Allow": {} },
+        "OnSourceDDoSProtectionConfig": { "ALBLowReputationMode": "ACTIVE_UNDER_DDOS" },
+        "Rules": [
+          {
+            "Name": "DANZSTAK-Signup-RateLimit",
+            "Priority": 0,
+            "Statement": {
+              "RateBasedStatement": {
+                "Limit": 100,
+                "EvaluationWindowSec": 300,
+                "AggregateKeyType": "IP",
+                "ScopeDownStatement": {
+                  "ByteMatchStatement": {
+                    "SearchString": "/signup",
+                    "FieldToMatch": { "UriPath": {} },
+                    "TextTransformations": [{ "Priority": 0, "Type": "NONE" }],
+                    "PositionalConstraint": "STARTS_WITH"
+                  }
+                }
+              }
+            },
+            "Action": { "Count": {} },
+            "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "DANZSTAK-Signup-RateLimit" }
+          }
+        ],
+        "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "DANZSTAKCognitoProtection" }
+      }
+    },
+    "CognitoWebAclAssociation": {
+      "Type": "AWS::WAFv2::WebACLAssociation",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "ResourceArn": { "Fn::Sub": "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${UserPoolId}" },
+        "WebACLArn": { "Fn::GetAtt": ["CognitoWebAcl", "Arn"] }
+      }
+    }
+  }
+}
