@@ -45,6 +45,12 @@
     way: ["Who should register your songs and collect for them?", { self: "I'll do it myself, free", songtrust: "Songtrust, for a fee and a cut" }]
   };
   const STATE = { do: "Sign up", have: "You have it", maybe: "Only if you want it", skip: "Not for you now" };
+  // The folded questions' line, from words the page already has: "You write, you play, you own your recordings · United States".
+  function about() {
+    const answers = R.normal(sheet.answers), roles = [answers.wrote === "yes" && t("you write"), (answers.role === "performer" || answers.role === "both") && t("you play"), (answers.role === "owner" || answers.role === "both") && t("you own your recordings")].filter(Boolean);
+    const text = [roles.join(", "), answers.country && regionName(answers.country)].filter(Boolean).join(" · ");
+    return text ? text.charAt(0).toLocaleUpperCase(lang) + text.slice(1) : "";
+  }
   function home() {
     const open = R.questions(sheet.answers), form = el("div", "num-form");
     for (const name of open) {
@@ -60,12 +66,15 @@
       const named = R.ORGS[row.org]?.name || t("Your songwriters' society"), can = row.state !== "skip", node = can ? button("num-row num-row--open", "", () => org(row.org)) : el("div", "num-row"), words = el("span", "num-row__copy");
       words.append(el("strong", "", named), el("span", `roy-state roy-state--${row.state}`, t(STATE[row.state])), el("span", "num-small", t(row.why))); node.append(words); if (can) node.append(icon("chevron-right")); node.dataset.org = row.org; list.append(node);
     }
-    const waiting = sheet.songs.filter(song => R.problems(song).length).length;
-    screen(t("Royalties"), null, note(t("Find out which royalty sign-ups you need. Type your details once, and Sigmund gets every form ready.")),
+    const waiting = sheet.songs.filter(song => R.problems(song).length).length, done = R.ready(sheet.answers);
+    // Once every question has its answer, the questions fold into one line at the top and the sign-ups lead.
+    let asked = section(t("A few questions"), form);
+    if (done) { asked = el("details", "num-details roy-asked"); const top = el("summary"), words = el("span", "roy-asked__copy"); words.append(el("strong", "", t("A few questions")), el("span", "num-small", about())); top.append(words); asked.append(top, form); }
+    const signups = rows.length ? section(t("Your sign-ups"), list, small(t("Fees and rules were read on each organization's own site on 26 December 2026. Check them there before you pay or sign."))) : null;
+    screen(t("Royalties"), null, done ? null : note(t("Find out which royalty sign-ups you need. Type your details once, and Sigmund gets every form ready.")),
       live ? null : el("p", "num-warn", t("Saving isn't on yet. You can use this page, but what you type goes when you close it.")),
-      section(t("A few questions"), form),
-      rows.length ? section(t("Your sign-ups"), list, small(t("Fees and rules were read on each organization's own site on 26 December 2026. Check them there before you pay or sign."))) : null,
-      section(t("Royalty services"), (() => { const node = button("num-row num-row--open", "", () => services()), words = el("span", "num-row__copy"); words.append(el("strong", "", t("Services that fit you")), el("span", "num-small", rows.length ? t("Out of every royalty service we know, by country, and why each one fits.") : t("Answer the questions first, then see which ones fit."))); node.append(words, icon("chevron-right")); node.dataset.go = "services"; return node; })()),
+      asked, signups,
+      section(t("Royalty services"), (() => { const node = button("num-row num-row--open", "", () => services()), words = el("span", "num-row__copy"); words.append(el("strong", "", t("Services that fit you")), el("span", "num-small", rows.length ? t("Out of every royalty service we know, by country, and why each one fits.") : t("Answer the questions first, then see which ones fit."))); node.append(words, icon("chevron-right")); node.dataset.go = "services"; const box = el("div", "num-list"); box.append(node); return box; })()),
       section(t("Your sheet"), (() => {
         const box = el("div", "num-list");
         for (const [name, words, run] of [[t("Your details"), R.writerName(sheet.me) || t("Nothing yet"), mine], [t("Your songs"), sheet.songs.length ? `${t("{n} songs", { n: sheet.songs.length })}${waiting ? ` · ${t("{n} need something", { n: waiting })}` : ""}` : t("Nothing yet"), songs]]) { const node = button("num-row num-row--open", "", run), copyBox = el("span", "num-row__copy"); copyBox.append(el("strong", "", name), el("span", "num-small", words)); node.append(copyBox, icon("chevron-right")); box.append(node); }
