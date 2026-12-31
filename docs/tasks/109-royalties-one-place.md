@@ -11,6 +11,7 @@
 - "sigmund must learn this the the ext can do its job"
 - "sigmund needs to find all royalties due to that artist"
 - "the royalty forms get filled out when users have thier own publishing"
+- "yes who owes and how to get that money": Home leads with who owes and how to get it.
 - "yes": put the BMI song cards (spec 99) into this plan, and start from the teacher chat's notes.
 
 His full written order is in the teacher chat and **was not seen here**. That chat's notes, not his words: bring five places into one, phone first; one song list and one writer list; right to collect for each writer; "share splits equally"; "Not mine" on suggestions; one table everywhere; a real sample statement before the importer is written. Where his order says something else, his order wins.
@@ -32,7 +33,7 @@ A statement the member opens is **read on their phone and dropped**. What's left
 
 Today the same songs live in Track lists (`setlists.html`), Royalties (`royalties.html`), the Royalty check, My Numbers and the services picker (spec 98 step 1). They become one section, **Royalties**, with three screens:
 
-1. **Home.** Your songs, how many still have a gap, and Sigmund's next three things to do. One table: song, then one dot for each place that should pay for it.
+1. **Home.** Leads with **Who owes you**: each place that may be holding money, which songs, and **how to get it** (join, register or claim, with the details ready to copy). Never an amount. Under it, one table: song, then one dot for each place that should pay for it.
 2. **Add songs.** Paste a list, pick a file (BMI catalog export, a distributor CSV, Excel), or open a statement to check. Each way ends in the same table, with "Not mine" on any line Sigmund isn't sure is yours.
 3. **Song.** Writers and shares ("Split equally" fills them in), right to collect for each writer, where the song is paid and where it isn't yet, and the cards to copy into BMI.
 

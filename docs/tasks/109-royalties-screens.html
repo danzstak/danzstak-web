@@ -47,6 +47,7 @@ td:first-child{text-align:left;max-width:150px;white-space:nowrap;overflow:hidde
 .card .step{font:700 11px/1 ui-monospace,Menlo,monospace;color:#ff7a45;letter-spacing:.1em;text-transform:uppercase}
 .card .f{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff14}
 .card .f:last-child{border-bottom:0}.card .f small{display:block;color:#a5a7ab}
+.owe{margin-top:10px;padding:14px;border:1px solid #ff5a1f66;border-radius:14px;background:#151517}.owe p{margin:6px 0 0;color:#c9ccd1}.owe .how{color:#ededea}.oh{display:flex;justify-content:space-between;align-items:center;gap:8px}.tag{font:700 11px/1 ui-monospace,Menlo,monospace;color:#ff7a45;text-transform:uppercase;letter-spacing:.06em}.btn.sm{min-height:40px;line-height:40px;font-size:15px;margin-top:10px}
 .copy{padding:6px 12px;border-radius:999px;border:1px solid #ffffff47;color:#ededea;font-size:13px}
 </style></head><body>
 <div class="note">Static screens for spec 109, with sample data. Nothing here is live and nothing is saved. Song titles are the owner's own released tracks. Writer details are made up.</div>
@@ -57,11 +58,20 @@ td:first-child{text-align:left;max-width:150px;white-space:nowrap;overflow:hidde
  <div class="pad">
   <span class="sticker">Royalties</span>
   <h1>Every song paid</h1>
-  <p class="lead"><span class="count">5 songs</span> still have a gap.</p>
-  <div class="sig"><p><b>Sigmund:</b> next for you</p><ol>
-   <li>Register 3 songs with SoundExchange.</li>
-   <li>Add Lonely Space at BMI. Its card is ready to copy.</li>
-   <li>Check 2 songs on your MLC export.</li></ol></div>
+  <p class="lead"><span class="count">3 places</span> may owe you for your songs.</p>
+  <h2>Who owes you</h2>
+  <div class="owe"><div class="oh"><b>SoundExchange</b><span class="tag">May be holding money</span></div>
+   <p>3 songs aren't registered: Data Revolution, Lonely Space, Fall Into Night.</p>
+   <p class="how"><b>How to get it:</b> join SoundExchange as the artist (free), then add the 3 songs. Sigmund has the details ready to copy.</p>
+   <a class="btn sm">Show me how</a></div>
+  <div class="owe"><div class="oh"><b>BMI</b><span class="tag">Not paying yet</span></div>
+   <p>Lonely Space isn't registered.</p>
+   <p class="how"><b>How to get it:</b> register it at BMI. Its card is ready, 5 steps to copy.</p>
+   <a class="btn sm">Open the card</a></div>
+  <div class="owe"><div class="oh"><b>The MLC</b><span class="tag">Check</span></div>
+   <p>2 songs aren't on your MLC export: SpermBot, Crisis.</p>
+   <p class="how"><b>How to get it:</b> add them in The MLC's portal. Unclaimed money there starts being shared out from April 2027.</p>
+   <a class="btn sm">Show me how</a></div>
   <h2>Your songs</h2>
   <table><thead><tr><th>Song</th><th>BMI</th><th>MLC</th><th>SX</th><th>Pub</th></tr></thead><tbody>
    <tr><td>Data Revolution</td><td><i class="d ok"></i></td><td><i class="d ok"></i></td><td><i class="d gap"></i></td><td><i class="d ok"></i></td></tr>
