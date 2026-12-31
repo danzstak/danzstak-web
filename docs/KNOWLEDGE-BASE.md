@@ -142,7 +142,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | --- | --- | --- |
 | Used | No refund (an email sent, a contact shown, a DS number used, an AI draft shown, an itinerary PDF made) | 2026-11-15 |
 | Unused | Refunded minus Stripe's processing fee; the member accepts the exact amount first | 2026-11-15 |
-| Before every purchase | A pop-up with these rules; the member ticks "I understand" | 2026-11-15 |
+| Before every purchase | A pop-up shows the refund policy first; the member ticks "I have read the refund policy." before Continue to payment works (owner 31 Dec: "refund policy comes before the payment", "make users tick the box"). The $30 Artist Manager account uses the same pop-up. | 2026-12-31 |
 | DanzStak's own error, or a legal right to a full refund | Full refund | 2026-11-15 |
 
 ## Launch
