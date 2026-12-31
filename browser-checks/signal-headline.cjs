@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const { pathToFileURL } = require("node:url");
 
 const types = { ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml" };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
@@ -19,7 +20,7 @@ const headlines = [
 ].map(h => h.slice(0, 120));
 
 (async () => {
-  const { articlePage } = await import(path.resolve("infrastructure/auth-api/signal.mjs"));
+  const { articlePage } = await import(pathToFileURL(path.resolve("infrastructure/auth-api/signal.mjs")).href);
   fs.mkdirSync(output, { recursive: true });
   const browser = await launch();
   try {
