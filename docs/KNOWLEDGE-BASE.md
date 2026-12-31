@@ -169,6 +169,15 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | Founding members | Every new account, past 250 too, until the owner says stop (26 Dec: "keep the gift on until i say take it off even if its more than 250"), gets a free AI EPK (with its 2 redesigns) and a free AI profile, once, given automatically; the members already in get theirs too. Public words say "founding members", never the number. Owner 17 Dec: "nobody gonna join unless you offer something real"; he chose the AI EPK and AI profile, for everyone in the first 250 | 2026-12-17 |
 | Bring a friend | Each member gets their own invite code and link. Bring 1 friend: 1 booking email credit. Bring 3: 4 more (5 in all). A friend counts once their profile is 75% done. Owner: "bring a 1 friend get 1 credit bring 3 get 5 credits. make a invite code"; on 17 Dec he chose booking email credits, 5 in all, and counting at 75% | 2026-12-17 |
 
+## AI labels and human review (every place: members' content, Sigmund, press, The Signal, newsletters, DanzStak's own posts)
+
+| Fact | Value | Since | Source |
+| --- | --- | --- | --- |
+| Words and media a person reviewed | No AI line. A person reads the whole text, or sees the finished picture or film, and says yes before it is published or sent; facts, quotes and numbers are checked first | 2026-12-31 | Owner: "it does not have to say ai generated on the article but it must have a suibstansive human review", "it does not need to say ai on the content or generated media but must have a human review" |
+| Looks like a deepfake | Labelled "Made with AI" (it "Fatta con l'IA", fr "Fait avec l'IA", es "Hecho con IA"): any picture, voice or video that could be taken for a real person or a real event. Illustrations, cards, covers and graphics that don't pass for real get no label | 2026-12-31 | Owner: "if it looks deep fake it gets the label ortherwise its a human review", "all places so pass the word", "we dont do deep fakes" |
+| Nobody reads it first | Ends with "Written with AI" (DanzStak's own Facebook Page, spec 105) | 2026-12-31 | Spec 105 |
+| Emails and letters | Leave only with a person's yes to the exact words; what the AI wrote is logged (spec 105) | 2026-12-31 | Owner: "on letter and emails you the users needs a real approval", "keep logs of all ai generated content" |
+
 ## Changed (old values, so nobody brings them back)
 
 | Was | Now | When |
