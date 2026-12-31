@@ -50,12 +50,12 @@
   const say = value => window.danzstakTranslate?.(value) || value;
   // Listen tiles with no record jacket (owner 2026-12-06, his SoundCloud tiles bare: "images missing"): the
   // track's own artwork from SoundCloud and Mixcloud (GET /epk/preview), served by those sites' own picture servers.
-  // A Bandcamp record's cover is the artist's own upload (Bandcamp's pages are not read).
+  // A Bandcamp album or track: its cover from the preview tags Bandcamp publishes for sharing (owner 30 Dec 2026).
   const art = new Map();
   function artFor(url) {
     if (art.has(url)) return art.get(url);
     let host = ""; try { host = new URL(url).hostname; } catch { return Promise.resolve(""); }
-    const ask = /^(www\.|m\.)?soundcloud\.com$/i.test(host) ? ["preview", /^https:\/\/i\d\.sndcdn\.com\//] : /^(www\.|m\.)?mixcloud\.com$/i.test(host) ? ["preview", /^https:\/\/thumbnailer\.mixcloud\.com\//] : null;
+    const ask = /^(www\.|m\.)?soundcloud\.com$/i.test(host) ? ["preview", /^https:\/\/i\d\.sndcdn\.com\//] : /^(www\.|m\.)?mixcloud\.com$/i.test(host) ? ["preview", /^https:\/\/thumbnailer\.mixcloud\.com\//] : /^[a-z0-9-]+\.bandcamp\.com$/i.test(host) && /^\/(album|track)\//i.test(new URL(url).pathname) ? ["preview", /^https:\/\/f\d\.bcbits\.com\/img\//] : null;
     const answer = !ask ? Promise.resolve("") : fetch(`${api}/epk/${ask[0]}?u=${encodeURIComponent(url)}`, { credentials: "omit" }).then(r => r.ok ? r.json() : null).then(d => ask[1].test(d?.picture || "") ? d.picture : "").catch(() => "");
     art.set(url, answer); return answer;
   }

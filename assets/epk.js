@@ -448,9 +448,10 @@
   function listenPicks(items = [], act = "") {
     const sites = new Set(), songs = new Set(), chosen = new Set();
     const list = items.filter(item => /^https:\/\//i.test(item?.url || "")).map(item => { const provider = providerName(item.url), song = songKey(item, provider, act); return { item, site: provider.toLowerCase(), song, page: song === "the act's page" || song === provider.toLowerCase() }; });
-    // Songs from different sites first; then more songs from a site already used, so an act whose music is all on one
-    // site still gets six tracks (owner: "6 tracks"); artist pages last, one per site. A song is never shown twice.
-    for (const pass of ["new site", "song", "page"]) for (const entry of list) {
+    // Songs from different sites first, then artist pages, one per site. A site and a song are never shown twice (owner
+    // 30 Dec 2026, his Listen with three Bandcamp tiles: "6 cards 6 platforms 6 different tracks"); "One from each platform"
+    // in the builder (epk-mixes.js) fills the places from the other sites the act is on.
+    for (const pass of ["new site", "page"]) for (const entry of list) {
       if (chosen.size >= LISTEN_MAX || chosen.has(entry) || entry.page !== (pass === "page")) continue;
       if ((pass !== "song" && sites.has(entry.site)) || (!entry.page && songs.has(entry.song))) continue;
       sites.add(entry.site); songs.add(entry.song); chosen.add(entry);

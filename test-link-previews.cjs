@@ -38,7 +38,7 @@ for (const page of ["feed.html", "profile.html"]) {
 }
 // Owner 2026-11-23: "Before adding to the epk need to make sure the video is there and playable." oEmbed decides.
 (async () => {
-  const { linkPreview } = await import("./infrastructure/auth-api/link-preview.mjs");
+  const { linkPreview, safePublicUrl } = await import("./infrastructure/auth-api/link-preview.mjs");
   const publicDns = async () => [{ address: "93.184.216.34" }];
   const page = { status: 200, ok: true, headers: new Map([["content-type", "text/html"]]), text: async () => "<head><title>- YouTube</title></head>" };
   const answer = status => async target => /oembed/.test(target)
@@ -57,7 +57,12 @@ for (const page of ["feed.html", "profile.html"]) {
   assert.equal((await linkPreview("https://youtu.be/AAAAAAAAAA4", { resolver: publicDns, fetcher: down })).playable, null, "unknown when YouTube can't be reached");
   await linkPreview("https://youtu.be/AAAAAAAAAA4", { resolver: publicDns, fetcher: down });
   assert.equal(calls, 2, "an unknown answer isn't cached");
-  assert.equal(await linkPreview("https://example.bandcamp.com/album/x", { resolver: publicDns, fetcher: async () => { throw new Error("Bandcamp was asked"); } }), null, "Bandcamp's pages are not read (its policy, 2026-12-25)");
+  // A Bandcamp album or track page: its preview tags only, like Facebook (owner 30 Dec 2026). Every other Bandcamp page and every other reader stays off.
+  const bandcampHead = async () => new Response('<html><head><meta property="og:title" content="Virtual Cortex, by Eroticon"><meta property="og:image" content="https://f4.bcbits.com/img/a4105153394_5.jpg"></head>', { headers: { "content-type": "text/html" } });
+  const band = await linkPreview("https://example.bandcamp.com/album/virtual-cortex", { resolver: publicDns, fetcher: bandcampHead });
+  assert.equal(band?.image, "https://f4.bcbits.com/img/a4105153394_5.jpg", "a Bandcamp album's preview tags give its cover");
+  assert.equal(await linkPreview("https://example.bandcamp.com/music", { resolver: publicDns, fetcher: async () => { throw new Error("Bandcamp was asked"); } }), null, "other Bandcamp pages are not read");
+  assert.equal(await safePublicUrl("https://example.bandcamp.com/album/virtual-cortex", publicDns), null, "readers other than the link preview stay off Bandcamp");
   const music = await linkPreview("https://soundcloud.com/example/x", { resolver: publicDns, fetcher: async () => page });
   assert.equal(music.playable, null, "only YouTube and Vimeo are checked");
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
