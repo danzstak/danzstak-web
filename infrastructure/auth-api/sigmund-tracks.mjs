@@ -2,6 +2,7 @@
 // platform" (owner, 30 Dec 2026). Read by code, not by the model, so the right places are always looked at and in this order. Nobody is signed in anywhere, no music
 // is fetched and no page of a music service is opened: Bandcamp's policy says no program may read its site (offLimits, link-preview.mjs), and SoundCloud and Spotify don't want theirs given to an AI, so those
 // are the search engine's title and link. Deezer and Apple Music are asked through their public catalogues, like the release watch does; those give the album and the date.
+import { appleArtist, appleArtistsFrom, deezerArtist, deezerArtistsFrom } from "./epk-streaming.mjs";
 export const TRACK_PLACES = Object.freeze([
   ["Bandcamp", ["bandcamp.com"]], ["SoundCloud", ["soundcloud.com"]], ["Discogs", ["discogs.com"]], ["Spotify", ["open.spotify.com"]],
   ["Apple Music", ["music.apple.com"]], ["Deezer", ["deezer.com"]], ["Tidal, Beatport and YouTube Music", ["tidal.com", "beatport.com", "music.youtube.com"]]
@@ -15,7 +16,13 @@ const CATALOGUES = {
 // "Crossing the Rubicon by Eroticon" is not Sabaton's song of that name (seen in the real catalogue, 30 Dec 2026). "Stand by Me" is a title, so the whole name may also stand in the title itself.
 const actIn = name => / (?:by|from|di|von) (?!.* (?:by|from|di|von) )(.+)$/i.exec(name)?.[1].trim() || "";
 const close = text => words(text).join(""), rightAct = (name, one) => { const act = actIn(name); return !act || close(one.by).includes(close(act)) || close(one.title).includes(close(name)); };
-const fromCatalogue = async (place, name, wanted, fetchJson, most) => CATALOGUES[place].list(await fetchJson(CATALOGUES[place].url(wanted.join(" "), most))).filter(one => one.title && /^https:/.test(one.url || "")).filter(one => rightAct(name, one)).map(one => ({ url: one.url, title: `${one.title} by ${one.by || "an act it doesn't name"}`, snippet: [one.album ? `On: ${one.album}.` : "", one.day ? `Out: ${one.day}.` : ""].filter(Boolean).join(" "), site: place }));
+const fromCatalogue = async (place, name, wanted, fetchJson, most) => CATALOGUES[place].list(await fetchJson(CATALOGUES[place].url(wanted.join(" "), most))).filter(one => one.title && /^https:/.test(one.url || "")).filter(one => rightAct(name, one)).map(asItem(place));
+// Everything by one act, by its own number: from their links, or the artist of exactly that name. A search for the word "Eroticon" gives Exoticón and Emoticon first and never that act (31 Dec 2026).
+const BY_NUMBER = {
+  "Deezer": async (act, links, fetchJson) => { const ids = links.map(deezerArtist).filter(Boolean), of = ids.length ? ids : deezerArtistsFrom(await fetchJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(act)}&limit=10`), act); return (await Promise.all([...new Set(of)].slice(0, 2).map(id => fetchJson(`https://api.deezer.com/artist/${id}/albums?limit=100`)))).flatMap(got => got?.data || []).map(one => ({ title: one.title, by: act, day: one.release_date, url: one.link })); },
+  "Apple Music": async (act, links, fetchJson) => { const ids = links.map(appleArtist).filter(Boolean), of = ids.length ? ids : appleArtistsFrom(await fetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(act)}&entity=musicArtist&limit=10`), act); return of.length ? CATALOGUES["Apple Music"].list(await fetchJson(`https://itunes.apple.com/lookup?id=${[...new Set(of)].slice(0, 2).join(",")}&entity=song&limit=200`)) : []; }
+};
+const asItem = place => one => ({ url: one.url, title: `${one.title} by ${one.by || "an act it doesn't name"}`, snippet: [one.album ? `On: ${one.album}.` : "", one.day ? `Out: ${one.day}.` : ""].filter(Boolean).join(" "), site: place });
 const FIND = /^(?:hey |hi |ok |so |yo |please |pls |per favore |por favor |s'il te plaît |can you |could you |will you |i need you to |i want you to |help me |puoi |puedes |peux-tu |tu peux )*(?:find|search(?: up)?|look (?:up|for)|where(?:'s| is| can (?:i|you|we) (?:find|hear|get|listen to|stream|buy))|who (?:made|sings|sang|did|recorded|plays|is)|cerca(?:mi|re)?|trova(?:mi|re)?|dov'è|dove (?:trovo|sento|è)|chi (?:ha fatto|canta|è)|cherche(?:r|z)?|trouve(?:r|z)?|où (?:est|trouver|écouter)|qui (?:a fait|chante|est)|busca(?:r|me)?|encuentra(?:me)?|encontrar|dónde (?:está|encuentro|escucho)|quién (?:hizo|canta|es))(?!\p{L})\s*(?:for |me |us |up |moi |nous )*/iu;
 const DET = "(?:the |a |an |this |that |my |our |his |her |their |il |lo |la |le |l'|un |una |une |uno |el |los |mi |mio |mia |mon |ma |mes |su |questo |questa |ce |cette |este |esta )*(?:new |newest |latest |last |old |first |nuovo |nuova |ultimo |nouvel |nouveau |dernier |nuevo |último )?";
 const NOUN = "(?:track|song|tune|album|ep|lp|single|record|remix|mixtape|traccia|canzone|brano|singolo|disco|morceau|chanson|titre|canción|cancion|tema|sencillo|sencilla)";
@@ -43,6 +50,18 @@ export function musicAsk(question) {
   const name = named(first ? rest.slice(first[0].length) : rest.replace(new RegExp(`\\s${NOUN}(?=$|\\s+(?:by|from|di|de|von)\\s)`, "iu"), "").replace(new RegExp(`^${DET}(?=\\S+\\s)`, "iu"), whole => /^the $/i.test(whole) ? whole : ""));
   return words(name).some(word => !SMALL.has(word)) ? { kind: "track", name } : null;
 }
+// "where can people hear She's a Goddess?", "is Crossing the Rubicon online anywhere?" (31 Dec 2026): a song by its title alone. The second is only one when that title stands in their own
+// things, so "is my page up?" stays what it is: sure is false.
+const SHOPS = "(?:bandcamp|sound ?cloud|discogs|spotify|apple music|deezer|tidal|beatport|you ?tube(?: music)?)";
+const HEAR = /^(?:hey |hi |ok |so |yo )*(?:where (?:can|could|do|will) (?:people|fans|they|everyone|folks|(?:my|our) fans) (?:hear|listen to|stream)|dove (?:si può|possono|può la gente) (?:sentire|ascoltare)|où (?:peut-on|on peut|les gens peuvent) (?:écouter|entendre)|dónde (?:se puede|pueden|puede la gente) (?:escuchar|oír))\s+(.+)$/iu;
+const OUT = new RegExp(`^(?:hey |hi |ok |so |yo )*(?:(?:is|are|è|está) (.+?) (?:out|up|online|live|streaming|available|uscit[oa]|en línea|(?:on|su|en) ${SHOPS})|est-ce que (.+?) est (?:en ligne|sortie?|sur ${SHOPS}))(?: (?:anywhere|somewhere|yet|already|now|online|già|déjà|ya|quelque part|da qualche parte|en algún sitio))*$`, "iu");
+const NO_TITLE = /^(?:(?:my|our|the|your|this|that|these|all|la|mia|nostra|notre|ma|mi|nuestra|de) )*(?:it|them|us|me|you|him|her|this|that|these|music|songs?|tracks?|stuff|sound|sets?|band|act|(?:new |latest |last )?(?:single|record|album|ep|release|catalog(?:ue)?|music|song|track|stuff)s?|musica|musique|música|canzoni|chansons|canciones)$/iu;
+export function hearAsk(question) {
+  const said = String(question || "").replace(/[“”]/g, "\"").replace(/’/g, "'").replace(/\s+/g, " ").trim().replace(/[?.!\s]+$/, ""); if (said.length > 120 || /[.?!]\s+\S/.test(said)) return null;
+  const hear = HEAR.exec(said), out = hear ? null : OUT.exec(said), rest = (hear?.[1] || out?.[1] || out?.[2] || "").replace(ON, ""), first = FIRST.exec(rest), name = named(first ? rest.slice(first[0].length) : rest);
+  return name && !ELSE.test(rest) && !NO_TITLE.test(name) && words(name).some(word => !SMALL.has(word)) ? { kind: "track", name, sure: Boolean(hear) } : null;
+}
+export const byAct = (name, act) => act && !actIn(name) ? `${name} by ${String(act).slice(0, 80)}` : name;
 // "find my track The Delta": theirs, so by the act whose chat it is.
 export const ofAct = (name, question, act) => act && !actIn(name) && /(?<!\p{L})(?:my|our|mi[oa]|nostr[oa]|m(?:on|a)|notre|mi|nuestr[oa])(?!\p{L})/iu.test(question) ? `${name} by ${String(act).slice(0, 80)}` : name;
 export const artistQuery = name => `${name} music artist`;
@@ -68,7 +87,7 @@ export async function findTracks(name, { search, bad = () => false, fetchJson = 
       const good = pick(hits); if (good.length || !act || /^Tidal/.test(place)) return { place, state: good.length ? "found" : "nothing", items: good };
       // Two ways a song that is out was missed (31 Dec 2026): Apple trips over a word of the title, so everything by that act is held against it here; and a song on an album has no page a search
       // engine shows, so when it came up nowhere the act's own page is given (below) and he asks which record it is on, instead of asking whether it is out.
-      if (fetchJson && CATALOGUES[place]) { const title = words(titleOnly(name)).filter(word => word.length > 1), whole = item => { const has = new Set(words(item.title)); return title.length > 0 && title.every(word => has.has(word)); }, more = pick((await fromCatalogue(place, name, [act], fetchJson, 200)).filter(whole)); return { place, state: more.length ? "found" : "nothing", items: more }; }
+      if (fetchJson && CATALOGUES[place]) { const title = words(titleOnly(name)).filter(word => word.length > 1), whole = item => { const has = new Set(words(item.title)); return title.length > 0 && title.every(word => has.has(word)); }, links = (own?.links || []).map(one => one?.url), theirs = pick((await BY_NUMBER[place](act, links, fetchJson).catch(() => [])).filter(one => one.title && /^https:/.test(one.url || "")).map(asItem(place)).filter(whole)), more = theirs.length ? theirs : pick((await fromCatalogue(place, name, [act], fetchJson, 200)).filter(whole)); return { place, state: more.length ? "found" : "nothing", items: more }; }
       return { place, state: "nothing", items: [] };
     } catch { return { place, state: "unread", items: [] }; }
   }));
