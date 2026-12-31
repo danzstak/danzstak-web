@@ -612,6 +612,11 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   siteNow: sigmundNow(),
+  // The band's own songs, looked at before any search (sigmund-tracks.mjs): their five newest press kits, their release sheets and what they keep to vinyl.
+  ownMusic: async member => {
+    const kits = (await Promise.all((await epkSummaries(member)).slice(0, 5).map(({ epkId }) => db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: member }, tourId: { S: epkRecordId(epkId) } } })).then(({ Item }) => epkKitOf(Item)).catch(() => null)))).filter(Boolean), [vinyl, sheets] = await Promise.all([sigmundVinyl.names(member).catch(() => []), sigmundRelease.sheets(member).catch(() => [])]);
+    return { act: kits.find(kit => kit.artistName)?.artistName || "", links: kits.flatMap(kit => [...(kit.musicLinks || []), ...(kit.videoLinks || [])]).filter(one => one?.url && one.label), text: kits.flatMap(kit => [...(kit.releases || []).map(one => typeof one === "string" ? one : [one?.title, one?.label, one?.year].filter(Boolean).join(", ")), kit.bio]).filter(Boolean).join("\n"), sheets, vinyl };
+  },
   releaseForm: async (member, site) => site === "tunecore" && isHouseAccount(member) ? sigmundRelease.form(member, site) : undefined, // the owner's own acts first (30 Dec 2026)
   notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),

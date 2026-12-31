@@ -135,6 +135,8 @@ export function createSigmundRelease({ store, vinyl, facts, clock = Date.now }) 
     },
     // A tap under his question: only what a button can say.
     tap: async (userId, field, value) => { const [kept, had, marks] = await Promise.all([row(userId), facts(userId), vinyl.names(userId)]), open = kept.sheets[0]; if (!open || !["where", "samewriters", "different", "notyours", "split", "move", "lyrics", "date", "label", "skip"].includes(field)) return null; if (field === "date" && value !== "asap" || field === "label" && value !== "none") return null; return put(userId, kept, fill(open, [{ field, track: "", value: field === "skip" ? open.asked : value }], { asked: open.asked, ...await about(userId, had, marks) }), had); },
+    // What they are putting out, for a question about one of their songs: names, date and where, never a writer or a share.
+    sheets: async userId => (await row(userId)).sheets.map(one => ({ title: one.title || "", date: one.date || "", where: one.where || "", tracks: (one.tracks || []).map(track => track.title).filter(Boolean) })),
     form: async (userId, id) => { const [kept, had] = await Promise.all([row(userId), facts(userId)]), open = kept.sheets[0]; if (!open || nextAsk(open) || !Object.hasOwn(FORMS, id)) return null; const ipi = name => had.songs?.flatMap(song => song.writers).find(one => same(one.name, name) && one.ipi)?.ipi; const own = value => String(value || "").replace(/\bme\b/, had.me || "me"); return rowsFor(id, { ...open, performers: own(open.performers), producers: own(open.producers), tracks: open.tracks.map(one => ({ ...one, writers: one.writers.map(writer => ({ ...writer, ipi: writer.ipi || ipi(writer.name) || "" })) })) }); }
   };
 }
