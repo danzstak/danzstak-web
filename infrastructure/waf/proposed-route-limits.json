@@ -1,0 +1,66 @@
+{
+  "POST /phone-verification/send": {
+    "ThrottlingRateLimit": 1,
+    "ThrottlingBurstLimit": 3
+  },
+  "POST /phone-verification/confirm": {
+    "ThrottlingRateLimit": 2,
+    "ThrottlingBurstLimit": 5
+  },
+  "POST /epk/verify/code": {
+    "ThrottlingRateLimit": 1,
+    "ThrottlingBurstLimit": 3
+  },
+  "POST /epk/verify/check": {
+    "ThrottlingRateLimit": 1,
+    "ThrottlingBurstLimit": 3
+  },
+  "POST /calls/invites/redeem": {
+    "ThrottlingRateLimit": 2,
+    "ThrottlingBurstLimit": 5
+  },
+  "POST /gift/redeem": {
+    "ThrottlingRateLimit": 2,
+    "ThrottlingBurstLimit": 5
+  },
+  "GET /auth/login": {
+    "ThrottlingRateLimit": 5,
+    "ThrottlingBurstLimit": 20
+  },
+  "GET /auth/signup": {
+    "ThrottlingRateLimit": 5,
+    "ThrottlingBurstLimit": 20
+  },
+  "GET /auth/callback": {
+    "ThrottlingRateLimit": 5,
+    "ThrottlingBurstLimit": 20
+  },
+  "GET /auth/reset-password": {
+    "ThrottlingRateLimit": 5,
+    "ThrottlingBurstLimit": 20
+  },
+  "GET /auth/reauth": {
+    "ThrottlingRateLimit": 5,
+    "ThrottlingBurstLimit": 20
+  },
+  "POST /auth/refresh": {
+    "ThrottlingRateLimit": 25,
+    "ThrottlingBurstLimit": 50
+  },
+  "POST /fans/join": {
+    "ThrottlingRateLimit": 2,
+    "ThrottlingBurstLimit": 10
+  },
+  "POST /waitlist": {
+    "ThrottlingRateLimit": 1,
+    "ThrottlingBurstLimit": 2
+  },
+  "POST /support-tickets": {
+    "ThrottlingRateLimit": 2,
+    "ThrottlingBurstLimit": 10
+  },
+  "POST /reports": {
+    "ThrottlingRateLimit": 2,
+    "ThrottlingBurstLimit": 10
+  }
+}

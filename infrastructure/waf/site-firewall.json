@@ -1,0 +1,63 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "DanzStak website firewall (infrastructure/waf/README.md). The CLOUDFRONT-scope web ACL that the Amplify console created on 29 Dec 2026 for app d31oovi2mos5iz, and its association with that app. Adopted by import: stack DANZSTAK-WAF-Site in us-east-1. Every value matches the live web ACL; change it here, never in the Amplify or WAF console.",
+  "Parameters": {
+    "AmplifyAppId": {
+      "Type": "String",
+      "Default": "d31oovi2mos5iz",
+      "Description": "Amplify app the web ACL protects (every branch and domain of the app)."
+    },
+    "AmplifyRegion": {
+      "Type": "String",
+      "Default": "us-west-1",
+      "Description": "Region of the Amplify app. The web ACL itself always lives in us-east-1."
+    }
+  },
+  "Resources": {
+    "SiteWebAcl": {
+      "Type": "AWS::WAFv2::WebACL",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Name": "CreatedByAmplify-d31oovi2mos5iz-12a94a1b-af52-4345-afc8-c51b0ffd3537",
+        "Scope": "CLOUDFRONT",
+        "Description": "WebACL for Amplify App d31oovi2mos5iz",
+        "DefaultAction": { "Allow": {} },
+        "OnSourceDDoSProtectionConfig": { "ALBLowReputationMode": "ACTIVE_UNDER_DDOS" },
+        "Rules": [
+          {
+            "Name": "AWS-AWSManagedRulesAmazonIpReputationList",
+            "Priority": 0,
+            "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesAmazonIpReputationList" } },
+            "OverrideAction": { "None": {} },
+            "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "AWS-AWSManagedRulesAmazonIpReputationList" }
+          },
+          {
+            "Name": "AWS-AWSManagedRulesCommonRuleSet",
+            "Priority": 1,
+            "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesCommonRuleSet" } },
+            "OverrideAction": { "None": {} },
+            "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "AWS-AWSManagedRulesCommonRuleSet" }
+          },
+          {
+            "Name": "AWS-AWSManagedRulesKnownBadInputsRuleSet",
+            "Priority": 2,
+            "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesKnownBadInputsRuleSet" } },
+            "OverrideAction": { "None": {} },
+            "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "AWS-AWSManagedRulesKnownBadInputsRuleSet" }
+          }
+        ],
+        "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "Amplify-d31oovi2mos5iz" }
+      }
+    },
+    "SiteWebAclAssociation": {
+      "Type": "AWS::WAFv2::WebACLAssociation",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "ResourceArn": { "Fn::Sub": "arn:${AWS::Partition}:amplify:${AmplifyRegion}:${AWS::AccountId}:apps/${AmplifyAppId}" },
+        "WebACLArn": { "Fn::GetAtt": ["SiteWebAcl", "Arn"] }
+      }
+    }
+  }
+}
