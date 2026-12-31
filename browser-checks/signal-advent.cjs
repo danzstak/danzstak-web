@@ -5,7 +5,9 @@
 // - 10 Dec: DanzStak's Christmas card, linking to the card page; Christmas header on;
 // - 13 Dec just after midnight: door 1 (day-12 picture, the twelfth day); 24 Dec in Italian: door 12 (day-01);
 // - a page left open on 13 Dec at 23:59 turns to door 2 by itself after midnight;
-// - 7 Jan: no card and the plain header; the logo stays in the header with the snow and lights;
+// - 31 Dec (owner 31 Dec: "take the christmas stuff out and make it happy new years"): no Christmas card, header or
+//   sleigh; the New Year header and "Happy New Year" (Italian: "Buon anno");
+// - 7 Jan: no card and the plain header;
 // - 320/390/1280px: no sideways scroll, the card picture loads. node browser-checks/signal-advent.cjs
 const fs = require("node:fs");
 const path = require("node:path");
@@ -37,7 +39,7 @@ async function open(browser, width, locale, when) {
 const state = page => page.evaluate(() => {
   const box = document.getElementById("signalAdvent"), img = document.getElementById("signalAdventImage");
   const logo = document.querySelector(".signal-logo__img").getBoundingClientRect();
-  return { shown: !box.hidden, xmas: document.documentElement.classList.contains("signal-xmas"), door: box.dataset.door, src: img.getAttribute("src"), href: document.getElementById("signalAdventLink").getAttribute("href"),
+  return { shown: !box.hidden, newYear: document.documentElement.classList.contains("signal-newyear"), cardShown: getComputedStyle(document.getElementById("signalAdventLink")).display !== "none", xmas: document.documentElement.classList.contains("signal-xmas"), door: box.dataset.door, src: img.getAttribute("src"), href: document.getElementById("signalAdventLink").getAttribute("href"),
     title: document.getElementById("signalAdventTitle").textContent, text: document.getElementById("signalAdventText").textContent, logo: logo.width > 100 && logo.top < 200,
     waves: document.querySelectorAll(".signal-waves path").length === 2 && getComputedStyle(document.querySelector(".signal-waves__in")).animationName === "signal-wave",
     sleigh: Boolean(document.querySelector(".signal-logo a .signal-sleigh svg")),
@@ -73,9 +75,19 @@ const loaded = page => page.waitForFunction(() => { const img = document.getElem
     s = await state(page);
     assert.equal(s.door, "2", "a page left open turns to door 2 at midnight"); assert.equal(s.src, "/assets/cards/12-days/day-11.jpg"); await context.close();
 
+    for (const width of [320, 390, 1280]) {
+      ({ page, context } = await open(browser, width, "en-US", "2026-12-31T10:00:00"));
+      s = await state(page);
+      assert.ok(s.shown && s.newYear && !s.xmas && !s.sleigh && !s.lights && !s.cardShown && s.logo && !s.overflow, `${width} 31 Dec: New Year header and greeting, nothing Christmas, no overflow`);
+      assert.equal(s.title, "Happy New Year"); assert.match(s.text, /DanzStak/); await context.close();
+    }
+    ({ page, context } = await open(browser, 390, "it-IT", "2027-01-02T10:00:00"));
+    s = await state(page);
+    assert.ok(s.newYear && !s.xmas); assert.equal(s.title, "Buon anno"); await context.close();
+
     ({ page, context } = await open(browser, 390, "en-US", "2027-01-07T09:00:00"));
     s = await state(page);
-    assert.ok(!s.shown && !s.xmas && s.logo && !s.lights && !s.sleigh && s.waves, "7 Jan: no card, plain header without Santa, the logo's waves still move"); await context.close();
-    console.log("The Signal Christmas card checks passed at 320/390/1280px: Christmas card until 12 Dec, door N from 12+N Dec at local midnight (also while the page is open), Italian words, Christmas header with the logo until 6 Jan.");
+    assert.ok(!s.shown && !s.xmas && !s.newYear && s.logo && !s.lights && !s.sleigh && s.waves, "7 Jan: no card, plain header without Santa, the logo's waves still move"); await context.close();
+    console.log("The Signal Christmas card checks passed at 320/390/1280px: Christmas card until 12 Dec, door N from 12+N Dec at local midnight (also while the page is open), Italian words, Christmas header until Christmas Day, Happy New Year from 26 Dec to 6 Jan.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
