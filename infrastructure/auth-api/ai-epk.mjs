@@ -276,7 +276,9 @@ export function videoKind(url, title = "") {
 export const isMusicSite = url => MUSIC_SITE_HOSTS.test(hostOf(url));
 // The act's own name never counts as an adult or a music word ("Eroticon" is a techno act).
 export function isAdultResult(item, artistName = "") {
-  // An adult word in the host counts only off the music sites, and never inside the act's own name ("eroticon.bandcamp.com").
+  // An adult word in the host counts only off the music sites, and never inside the act's own name ("eroticon.bandcamp.com"). "The Delta by Eroticon" names the act at its end:
+  // held as one name, it threw out every page of that act (31 Dec 2026).
+  const act = / (?:by|from|di|von) (?!.* (?:by|from|di|von) )(.{3,})$/i.exec(String(artistName))?.[1]; if (act) return isAdultResult({ ...item, title: String(item?.title || "").replace(new RegExp(escapeRegExp(String(artistName)), "gi"), " ") }, act);
   const host = hostOf(item?.url), plainName = String(artistName).toLowerCase().replace(/[^a-z0-9]/g, "");
   const hostRest = plainName ? host.replace(new RegExp(escapeRegExp(plainName), "g"), " ") : host;
   if (host && (ADULT_HOST_LIST.test(host) || (!isMusicSite(item.url) && ADULT_HOST_WORDS.test(hostRest)))) return true;

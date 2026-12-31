@@ -12,7 +12,7 @@
 // Part 2 (owner 2026-12-07): the first call also says what to look up in DanzStak itself (clubs, promoters, published
 // EPKs, Bazaar items, sigmund-data.mjs); what comes back is numbered in <danzstak> and shown as cards under the answer.
 import { asksToConnect, connectKnowledge } from "./sigmund-connects.mjs";
-import { artistQuery, findTracks, musicAsk, trackNote, ofAct } from "./sigmund-tracks.mjs";
+import { artistQuery, findTracks, musicAsk, trackNote, ofAct, byAct, hearAsk, ownTracks } from "./sigmund-tracks.mjs";
 import { PRESS_SCHEMA, checkPress, cleanPress, pressSystem } from "./sigmund-press.mjs";
 import { RELEASE_SCHEMA, releaseSystem } from "./sigmund-release.mjs";
 import { countFor, spokenDates, seenBefore, aboutHouse, beforeOf, checkStory, askedFor, withName, kindsFor, songsFor, storySchema, storySystem, thoughtOf, LOGOS, PRODUCTS, STORY_LONGEST } from "./sigmund-story.mjs";
@@ -1255,7 +1255,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const laptop = ownLaptop && asksHisLaptop(question) ? await ownLaptop(userId).catch(() => null) : null;
       const office = laptop || (siteNow && userId && (happening || asksForNumbers(question) || asksAboutHimself(question) || asksHisServer(question)) ? await siteNow.office(userId).catch(() => null) : null);
       const himself = siteNow?.himself && !happening && asksAboutHimself(question) ? await siteNow.himself().catch(() => null) : null;
-      const wantsMusic = files.length || danger ? null : musicAsk(question); if (wantsMusic?.kind === "track") wantsMusic.name = ofAct(wantsMusic.name, question, act?.name);
+      let wantsMusic = files.length || danger ? null : musicAsk(question); const heard = wantsMusic || files.length || danger ? null : hearAsk(question), ownThings = heard || wantsMusic?.kind === "track" ? act?.music || (userId && ownMusic ? await ownMusic(userId).catch(() => null) : null) : null, theirName = act?.name || ownThings?.act;
+      if (heard && (heard.sure || ownTracks(heard.name, ownThings))) wantsMusic = { kind: "track", name: byAct(heard.name, theirName) }; else if (wantsMusic?.kind === "track") wantsMusic.name = ofAct(wantsMusic.name, question, theirName);
       if (!wantsMusic && !happening && !office && !mine && !wantsDesk && !callList && !himself && classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !BAND_LIFE.test(question) && !helpItems.length && !picked.length && !courses) {
         await charge(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
@@ -1271,7 +1272,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const searcher = query && !himself ? await resolve(search) : null;
       const lookedUp = async (words, count) => { const known = memory ? await memory.cachedSearch(words) : null; if (known) return known; const got = await searcher.search(words, count); spent += SEARCH_CENTS; if (memory) await memory.saveSearch(words, got.filter(item => item?.url)); return got; };
       // A track or an album: Bandcamp, SoundCloud, Discogs, Spotify, then the other services (sigmund-tracks.mjs). When none of them has it, the web is searched like for anything else.
-      const tracks = searcher && wantsMusic?.kind === "track" ? await findTracks(wantsMusic.name, { search: words => lookedUp(words, 6), bad: isAdultResult, fetchJson: catalogue, own: act?.music || (userId && ownMusic ? await ownMusic(userId).catch(() => null) : null) }) : null; if (tracks) webItems = tracks.items;
+      const tracks = searcher && wantsMusic?.kind === "track" ? await findTracks(wantsMusic.name, { search: words => lookedUp(words, 6), bad: isAdultResult, fetchJson: catalogue, own: ownThings }) : null; if (tracks) webItems = tracks.items;
       if (searcher && !webItems.length) {
         try {
           const known = memory ? await memory.cachedSearch(query) : null;
