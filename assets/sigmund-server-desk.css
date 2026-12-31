@@ -188,3 +188,18 @@
 .dk-slip-row { padding: 12px 16px 4px; }
 .dk-slip-row p { margin: 0; overflow-wrap: anywhere; user-select: text; font-size: 18px; line-height: 1.4; }
 .dk-slip-row .dk-small { margin-bottom: 4px; font-size: 14px; color: #5f5d58; }
+/* The clubs he found, as rows they tap. */
+.dk-run { width: 100%; max-width: 480px; }
+.dk-run > p { margin: 8px 0; font-size: 15px; }
+.dk-run .dk-pages { margin-top: 12px; }
+.dk-run ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.srv .dk-club { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 2px solid #55534e; border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.srv .dk-club[aria-pressed="true"] { border-color: #22a559; }
+.srv .dk-club:disabled { border-style: dashed; cursor: default; }
+.dk-club i { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border: 2px solid currentColor; border-radius: 7px; font: 800 15px/1 Archivo, system-ui, sans-serif; }
+.dk-club[aria-pressed="true"] i { border-color: #15803d; background: #15803d; color: #fff; }
+.dk-club[aria-pressed="true"] i::before { content: "\2713"; }
+.dk-club:disabled i { visibility: hidden; }
+.dk-club span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.dk-club small { font-size: 14px; }
+.srv .dk-chip.is-off { opacity: .55; }

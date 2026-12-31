@@ -652,8 +652,20 @@
     return window.danzstakUnlockContacts?.open({ venues: lockedVenues(), first, opener, beforePay: async () => { if (dirty && !(await saveWorkspaceSnapshot())) throw new Error("DanzStak could not save this venue. Check the account status and try again before checkout."); } }) || null;
   }
   // Sigmund lines up a run (stage-sigmund.js) with this page's own saved list, private EPK links, contact checks and approved sends.
+  // The clubs picked in Sigmund's chat (stage-sigmund.js): one already on the list stays as it is, and only gets an address or a place it lacked.
+  let runReady; const runSettled = new Promise(done => { runReady = done; });
+  function addRunVenues(found) {
+    let left = 0; const keys = [], low = value => String(value || "").trim().toLowerCase();
+    for (const venue of found) {
+      const had = venues.find(item => identity(item) === identity(venue)) || venues.find(item => low(item.name) === low(venue.name) && (item.emails || []).some(email => (venue.emails || []).some(other => low(other) === low(email))));
+      if (had || venues.length < 100) keys.push(identity(had || venue));
+      if (had) { if (!had.emails?.length) had.emails = venue.emails; if (!had.position && venue.position) had.position = venue.position; } else if (venues.length < 100) venues.push(venue); else left += 1;
+    }
+    persist(); render(); return { left, keys };
+  }
   window.danzstakStageRun = {
-    clubs: () => venues.filter(venue => pipeline.stageOf(bookingStatus(venue)) === "found" && identity(venue).length <= 240 && venue.name), ready: () => accountLoaded, identity, artist, tour, epkFor: sendWithEpk, blocked: sendWithBlocked,
+    settled: runSettled, add: addRunVenues,
+    clubs: () => venues.filter(venue => pipeline.stageOf(bookingStatus(venue)) === "found" && identity(venue).length <= 240 && venue.name), ready: () => accountLoaded, identity, artist, tour, epkFor: sendWithEpk, blocked: sendWithBlocked, kits: () => epkChoices.map(item => ({ id: item.epkId, name: epkChoiceName(item) })),
     unlocked: venue => window.danzstakBookingContactUnlocked?.(identity(venue)) === true, emailOf: venue => (venue.emails || []).find(value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) || "",
     unlock: (opener, keys) => openUnlockSheet(opener, keys), save: async () => { persist(); const saved = await saveWorkspaceSnapshot(); render(); return saved; }, share: createVenueEpkShare, revoke: revokeVenueEpkShare, preflight: createOutreachPreflight, problem: () => accountStatus.textContent
   };
@@ -1306,7 +1318,9 @@
       if (epkHandoffRequested) await usePublishedEpk({ save:loaded, clearHandoff:true, auto:true });
       else if (loaded && (epkGate?.published || epkChoices.length)) await usePublishedEpk({ save:true, auto:true });
       if (loaded && followUpFocusVenue) focusFollowUpVenue(followUpFocusVenue);
-    });
+      return loaded;
+    }).catch(() => false).then(loaded => runReady(loaded === true));
   }
+  else runReady(false);
   if (window.danzstakBookingCreditReturn) focusCreditVenue(window.danzstakBookingCreditReturn);
 })();
