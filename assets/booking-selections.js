@@ -320,24 +320,26 @@
     result.textContent = money.format(projected); result.classList.toggle("financial-loss", projected < 0); result.classList.toggle("financial-profit", projected >= 0);
     document.getElementById("tmBreakEven").textContent = money.format(estimate.breakEvenRevenue || 0);
     document.getElementById("tmBookingSpend").textContent = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(estimate.bookingEmailsUsd || 0);
-    // Owner 21 Dec 2026: the band's own dates (added in Music HQ) sit on this calendar too, marked as booked outside DanzStak.
-    const calendar = document.getElementById("tourManagerCalendar");
-    const dated = [...venues.filter(venue => venue.booking?.showDate).map(venue => ({ date: venue.booking.showDate, name: venue.name, state: bookingStatus(venue), fee: venue.booking.performanceFee, currency: venue.booking.feeCurrency })),
-      ...ownShows.filter(show => show?.date && show.venue).map(show => ({ date: show.date, name: show.venue, state: show.state || "Confirmed", fee: show.fee, currency: show.currency, outside: show.source !== "danzstak" }))].sort((a, b) => a.date.localeCompare(b.date));
-    calendar.replaceChildren();
-    if (!dated.length) calendar.append(Object.assign(document.createElement("li"), { textContent: "Add proposed dates to selected venues." }));
-    dated.forEach((show, index) => {
-      if (index) {
-        const previous = dated[index - 1], gap = Math.round((Date.parse(`${show.date}T12:00:00Z`) - Date.parse(`${previous.date}T12:00:00Z`)) / 86400000);
-        if (gap > 1) { const open = document.createElement("li"); open.className = "calendar-gap"; open.textContent = `${gap - 1} open night${gap === 2 ? "" : "s"} between ${previous.name} and ${show.name}; search the route for replacement leads.`; calendar.append(open); }
-        if (gap === 0) { const clash = document.createElement("li"); clash.className = "calendar-gap calendar-clash"; clash.textContent = `Two shows on ${show.date}: ${previous.name} and ${show.name}.`; calendar.append(clash); }
-      }
-      const row = document.createElement("li");
-      row.textContent = `${show.date} · ${show.name} · ${show.state}${show.outside ? " · Booked outside DanzStak" : ""}${Number(show.fee) ? ` · ${show.currency || "USD"} ${Number(show.fee).toFixed(2)}` : ""}`;
-      if (show.state === "Confirmed") row.className = "calendar-confirmed";
-      if (show.date === askedGig) row.classList.add("calendar-asked"); // "See it on the calendar" in SYNC
-      calendar.append(row);
+    drawTourCalendar();
+  }
+
+  // The month, its shows and the sheet that changes one are tour-calendar.js (owner 31 Dec 2026: "The calendar needs to be editable
+  // and it looks funky"). The band's own dates from Music HQ sit on it too, marked as booked outside DanzStak.
+  let tourCalendar = null;
+  function drawTourCalendar() {
+    const box = document.getElementById("tourManagerCalendar"), kit = window.danzstakTourCalendar;
+    if (!box || !kit) return;
+    tourCalendar ||= kit.create(box, {
+      asked: askedGig, today: localToday, ready: () => accountLoaded, problem: () => accountStatus?.textContent || "", keep: () => persist(),
+      list: () => kit.shows(venues, ownShows, { statusOf: bookingStatus, identity }),
+      // Confirmed needs the club's written yes, which lives on the club's card.
+      next: (venue, date) => pipeline.nextStatuses(bookingStatus(venue), { showDate: date, today: localToday() }).filter(status => status !== "Confirmed" || bookingStatus(venue) === "Confirmed" || String(venue.booking?.confirmationEvidence || "").trim()),
+      moveNight: (venue, date) => { const booking = venue.booking; window.danzstakStageMoveNight?.(booking, date); booking.showDate = date; if (booking.dateEnd && booking.dateEnd <= date) booking.dateEnd = ""; },
+      saveClubs: async () => { persist(); const saved = await saveWorkspaceSnapshot(); render(); return saved; },
+      saveOwn: async body => { const data = await window.danzstakGigCalendar.saveOwnShow({ ...body, revision }); ownShows = Array.isArray(data.ownShows) ? data.ownShows : []; revision = data.revision || revision; serverEstimate = null; render(); return true; },
+      openClub: key => { stageFilter = "all"; render(); const card = [...cards.querySelectorAll(".venue-card[data-venue-key]")].find(node => node.dataset.venueKey === key); card?.scrollIntoView({ block: "start" }); card?.querySelector(CARD_CONTROLS)?.focus({ preventScroll: true }); }
     });
+    tourCalendar.draw();
   }
 
   // Save shows only while something is unsaved; a lone save icon read like a machine (owner 6 Dec).

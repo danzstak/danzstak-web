@@ -24,6 +24,6 @@ assert.match(billing, /danzstak-tour-manager-billing/, "Billing and outreach tot
 assert.match(css, /@media\(max-width:390px\)/, "The dashboard must have a narrow-phone layout");
 assert.match(html, /booking-billing\.js\?v=16/);
 assert.match(html, /booking-selections\.css\?v=29/);
-assert.match(html, /booking-selections\.js\?v=56/);
+assert.match(html, /booking-selections\.js\?v=57/);
 
 console.log("Tour Manager dashboard checks passed: complete booking states, confirmation evidence, EPK enforcement, outreach history, expense totals, calendar, and mobile layout.");

@@ -3,6 +3,7 @@
  "measured": "2026-12-13",
  "run": "https://github.com/danzstak/danzstak-web/actions/runs/49147030972",
  "seconds": {
+  "tour-calendar.cjs": 25,
   "sync-press-replies.cjs": 10,
   "guide-player.cjs": 45,
   "signal-pdf.cjs": 9,

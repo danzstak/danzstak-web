@@ -183,5 +183,5 @@
     return { get editing() { return editing; } };
   }
 
-  window.danzstakGigCalendar = { entries, clashes, upcomingConfirmed, icsFile, render };
+  window.danzstakGigCalendar = { entries, clashes, upcomingConfirmed, icsFile, render, showForm, saveOwnShow };
 })();

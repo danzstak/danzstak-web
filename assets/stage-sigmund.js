@@ -133,5 +133,7 @@
   const face = el("img"), text = el("p"), start = button("ds-btn ds-btn--go", "", node => open(node)); face.src = "assets/sigmund-face.jpg"; face.alt = "Sigmund"; bar.dataset.noTranslate = ""; bar.append(face, text, start);
   function paint() { const clubs = stage.clubs(), waiting = clubs.some(drafted), words = [el("strong", "", t(waiting ? "Your run is ready to check" : "Let Sigmund line it up"))]; bar.hidden = !stage.ready() || !clubs.length; if (!waiting) words.push(document.createTextNode(t("Pick your clubs. He puts them in route order and writes to each one. You read it and send it."))); text.replaceChildren(...words); start.textContent = t(waiting ? "Open my run" : "Line up my run"); }
   paint(); new MutationObserver(paint).observe(document.getElementById("selectedVenueCards"), { childList: true });
+  // The calendar moved a club's night: an email still waiting to go asks for the new one too.
+  window.danzstakStageMoveNight = (booking, date) => { const end = booking.dateEnd > date ? booking.dateEnd : ""; for (const code of ["en", "it", "fr", "es"]) { const before = phrase(booking.showDate, booking.dateEnd, code), after = phrase(date, end, code); if (before) for (const key of ["outreachSubject", "outreachDraft"]) if (booking[key]) booking[key] = booking[key].split(before).join(after); } };
   document.addEventListener("danzstak-tour-manager-credits", () => { paint(); }); void fromChat(); window.addEventListener("hashchange", () => { void fromChat(); });
 })();
