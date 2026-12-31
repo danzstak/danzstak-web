@@ -202,6 +202,7 @@ import { createSignalChart } from "./signal-chart.mjs";
 import { createMyWatch, salesJumpFields } from "./my-watch.mjs";
 import { createReleaseWatch, releaseNoticeFields } from "./release-watch.mjs";
 import { LIST_PLACE, STORE_CHECK, TODO_TYPE, createSurroundings, surroundingFields, surroundingNotice } from "./sigmund-surroundings.mjs";
+import { aiMarkedMedia } from "./ai-media-markers.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -305,6 +306,11 @@ const cognitoDomain = process.env.COGNITO_DOMAIN;
 const userPoolId = process.env.COGNITO_USER_POOL_ID;
 const siteUrl = process.env.SITE_URL;
 const mediaBucket = process.env.MEDIA_BUCKET;
+// Part of an uploaded file (an HTTP range), for the "AI content" check on Mix photos (ai-media-markers.mjs); null if it can't be read.
+const readMediaRange = async (key, range) => {
+  try { return Buffer.from(await (await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key, Range: range }))).Body.transformToByteArray()); }
+  catch { return null; }
+};
 // Task 38: media through CloudFront with cacheable signed URLs once MEDIA_CDN_DOMAIN and the signing key exist; S3 until then.
 const mediaCdn = createMediaCdn({
   domain: process.env.MEDIA_CDN_DOMAIN,
@@ -4408,6 +4414,7 @@ async function getSecurePosts(event) {
       albumId: item.albumId?.S || "",
       mediaRatio: Number(item.mediaRatio?.N || 0),
       reel: item.reel?.BOOL === true,
+      aiContent: item.aiContent?.BOOL === true || item.aiDetected?.BOOL === true,
       commentPolicy: item.commentPolicy?.S ?? "everyone",
       editHistory: postEditHistory(item),
       updatedAt: item.updatedAt?.S ?? "",
@@ -5050,6 +5057,15 @@ async function createSecurePost(event, member = "") {
   // "computer"; it can tell an iPad that reports itself as a Mac); an older app that doesn't is judged by its browser name.
   const agent = String(event.headers?.["user-agent"] || event.headers?.["User-Agent"] || "");
   const uploadSource = data.uploadSource === "mobile" || data.uploadSource === "computer" ? data.uploadSource : /Android|iPhone|iPad|iPod|Mobile/i.test(agent) ? "mobile" : "computer";
+  // "AI content" (owner 31 Dec 2026: "if someone posts a picture that looks ai i want an ai label in the post similar to
+  // facebook"): the poster marks the post, or a photo's own file says it was made or changed with AI (ai-media-markers.mjs).
+  // The two are kept apart: a label the file gave stays when the poster's own mark is taken off.
+  const aiContent = data.aiContent === true && !sharedSource;
+  let aiDetected = false;
+  if (mediaType === "image" && mediaKey && !sharedSource) {
+    try { aiDetected = (await Promise.all([mediaKey, ...moreMediaKeys].map(key => aiMarkedMedia(key, readMediaRange)))).some(Boolean); }
+    catch { aiDetected = false; }
+  }
   const postId = facebookImport ? importPostId : randomUUID();
   const importedAt = new Date().toISOString();
   const createdAt = facebookImport ? importedDate.toISOString() : importedAt;
@@ -5075,7 +5091,9 @@ async function createSecurePost(event, member = "") {
       // value that isn't a sane shape is left out (the frame then takes the shape when the media loads).
       ...(mediaKey && Number.isFinite(Number(data.mediaRatio)) && Number(data.mediaRatio) >= 0.1 && Number(data.mediaRatio) <= 10 ? { mediaRatio: { N: String(Math.round(Number(data.mediaRatio) * 10000) / 10000) } } : {}),
       ...(moreMediaKeys.length ? { moreMedia: { L: moreMediaKeys.map(key => ({ S: key })) } } : {}),
-      ...(posterKey ? { posterKey: { S: posterKey } } : {})
+      ...(posterKey ? { posterKey: { S: posterKey } } : {}),
+      ...(aiContent ? { aiContent: { BOOL: true } } : {}),
+      ...(aiDetected ? { aiDetected: { BOOL: true } } : {})
     },
     ConditionExpression: "attribute_not_exists(postId)"
   };
@@ -5145,6 +5163,7 @@ async function createSecurePost(event, member = "") {
       mediaType,
       moreMediaKeys,
       reel,
+      aiContent: aiContent || aiDetected,
       createdAt
     })
   };

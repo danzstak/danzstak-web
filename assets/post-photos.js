@@ -234,5 +234,23 @@
     if (element && Number.isFinite(value) && value > 0) element.style.setProperty("--fit-ar", clamp(value).toFixed(4));
   }
 
-  globalThis.danzstakPostPhotos = { mount, pick, tooMany, upload, attach, discard, uploadSource, albumChoice, shapeOf, presetShape, MAX };
+  // "AI content" (owner 31 Dec 2026: "if someone posts a picture that looks ai i want an ai label in the post similar to
+  // facebook", "see how it says ai content"). Under the chosen photos, beside the album, the poster can mark the post; the
+  // server also marks it when a photo's own file says AI made or changed it (infrastructure/auth-api/ai-media-markers.mjs).
+  // On the post the label leads the line under the name, before the time, as Facebook shows it.
+  function aiChoice() {
+    const label = document.createElement("label"), box = document.createElement("input"), text = document.createElement("span");
+    label.className = "post-ai-choice"; box.type = "checkbox"; box.name = "post-ai-content";
+    text.textContent = t("Created with AI"); label.append(box, text); // owner 31 Dec 2026: "Give them a check box was created with ai"
+    return { element: label, value: () => box.checked };
+  }
+  function aiLabel(article, on) {
+    const meta = article?.querySelector?.(".post-meta-line");
+    if (!on || !meta || meta.querySelector(".post-ai-label")) return;
+    const mark = document.createElement("span");
+    mark.className = "post-ai-label ds-post-head__ai"; mark.textContent = t("AI content");
+    meta.prepend(mark);
+  }
+
+  globalThis.danzstakPostPhotos = { mount, pick, tooMany, upload, attach, discard, uploadSource, albumChoice, aiChoice, aiLabel, shapeOf, presetShape, MAX };
 })();
