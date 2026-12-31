@@ -58,6 +58,11 @@
     return tokens.length ? tokens : [{ type: "text", text }];
   }
 
+  // A DanzStak page (a Signal story, an EPK, a shop) opens in the same window, so the phone's Back returns to the Mix (owner
+  // 31 Dec 2026, on a Signal story opened from the Mix: "when I click back it exits the app it should return to the mix"). In
+  // the installed app a new-window link opened a second app window, and Back closed it. Other sites still open on their own.
+  function ourPage(href) { try { return new URL(href, location.href).origin === location.origin; } catch { return false; } }
+
   function linkifyTextNode(node) {
     const tokens = userLinkTokens(node.nodeValue);
     if (!tokens.some(token => token.type === "link")) return;
@@ -70,8 +75,8 @@
       const link = document.createElement("a");
       link.className = "user-content-link";
       link.href = token.href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer nofollow ugc";
+      if (ourPage(token.href)) link.rel = "noopener";
+      else { link.target = "_blank"; link.rel = "noopener noreferrer nofollow ugc"; }
       link.referrerPolicy = "strict-origin-when-cross-origin";
       link.textContent = token.text;
       fragment.append(link);
