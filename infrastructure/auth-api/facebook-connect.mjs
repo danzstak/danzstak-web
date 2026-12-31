@@ -8,7 +8,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import { WROTE_KEY } from "./sigmund-imagination.mjs";
 import { VOICE_KEY, cleanVoice } from "./sigmund-voice.mjs";
-import { INTRO_MOST } from "./sigmund-page.mjs";
+import { INTRO_MOST, aimsOf } from "./sigmund-page.mjs";
 import { createInstagram } from "./instagram-posts.mjs";
 import { MESSAGE_SCOPE, createCommentMessages } from "./comment-messages.mjs";
 import { sayDates } from "./sigmund-posts.mjs";
@@ -163,11 +163,11 @@ export function createFacebook({ secret, store, queue, remind = null, tellMember
   const heldState = async userId => { const [list, ask, still] = await Promise.all([held.list(userId), held.waiting(userId), stopped(userId)]); return { ...(list.length || ask ? { held: { list, ask: still ? 0 : ask } } : {}), ...(still ? { stopped: true } : {}) }; };
   async function look(event, userId, app, body, language) {
     const page = await pageOf(userId, app); if (!page) return reply(event, 409, { error: "Connect your Facebook Page first.", reconnect: true });
-    const goal = page.house ? "gigs" : body.goal, epk = page.house ? "" : body.epk; // DanzStak's own Page is always Sigmund's voice, never a band's
+    const picked = aimsOf(body.goals ?? body.goal), goals = page.house ? ["gigs", ...picked.filter(one => !["gigs", "move"].includes(one))] : picked.filter(one => one !== "gigs"), goal = goals[0] || "", epk = page.house ? "" : body.epk; // DanzStak's own Page is always Sigmund's voice, never a band's
     const [now, feed, mails, reach] = await Promise.all([graph(`/${page.id}`, { app, token: page.token, params: { fields: "about,description,website" } }), graph(`/${page.id}/feed`, { app, token: page.token, params: { fields: "id,message,created_time,from", limit: "50" } }), graph(`/${page.id}`, { app, token: page.token, params: { fields: "emails" } }).catch(() => null), epk ? contact(userId, epk).catch(() => null) : null]);
     const posts = Array.isArray(feed.data) ? feed.data : [], own = posts.filter(post => post?.from?.id === page.id && text(post.message));
     const seen = [`Page name: ${page.name}`, `The line under the name: ${text(now.about) || "(empty)"}`, `About: ${text(now.description).slice(0, 2500) || "(empty)"}`, now.website ? `Website: ${text(now.website).slice(0, 200)}` : "Website: (empty)", "Newest posts:", ...own.slice(0, 10).map(post => `${String(post.created_time).slice(0, 10)}: ${text(post.message).slice(0, 250)}`)].join("\n").slice(0, 6000);
-    const out = await write(event, userId, { page: { goal, epk, voice: page.house ? "" : cleanVoice((await store.get(userId, VOICE_KEY))?.text), now: seen, want: body.want }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
+    const out = await write(event, userId, { page: { goal, goals, epk, voice: page.house ? "" : cleanVoice((await store.get(userId, VOICE_KEY))?.text), now: seen, want: body.want }, files: [], language }), found = JSON.parse(out.body); if (out.statusCode !== 200) return out;
     const before = { about: text(now.about), description: text(now.description) }, changes = found.pieces.filter(piece => page.house || ["intro", "about"].includes(piece.id)).map(piece => { const id = piece.id === "intro" ? "about" : piece.id === "about" ? "description" : piece.id; return { id, text: page.house ? sayDates(piece.text) : piece.text, ...(id in before ? { before: before[id] } : { on: LATER[id] ? new Date(clock() + LATER[id] * DAY).toISOString() : "" }) }; }), empty = [], doubles = doublesOf(posts, page.id), plan = randomId();
     // The website and the email only where the Page has none, and only from the press kit the member picked.
     if (reach && !text(now.website) && SHAPE.website.test(text(reach.website))) empty.push({ id: "website", text: text(reach.website), before: before.website = "" });
