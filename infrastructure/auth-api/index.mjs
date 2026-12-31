@@ -139,6 +139,7 @@ import { createFacebook } from "./facebook-connect.mjs";
 import { isInstagramInvoke } from "./instagram-posts.mjs";
 import { weekNotice } from "./post-week.mjs";
 import { pickClubs, planRun } from "./sigmund-booking.mjs";
+import { stageVenues } from "./sigmund-run.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
 import { VENUE_REPORT_OWNER, cleanReport, freshness, signalFromItem, signalUpdate, sortByFreshness, validSignalVenueKey, venueSignalKey } from "./booking-venue-signals.mjs";
@@ -646,7 +647,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
       return { credits: Number(credits?.builds?.N || 0), status };
     }
   },
-  booking: { plan: sigmundRun },
+  booking: { plan: sigmundRun, towns: ask => sigmundData().towns(ask), mails: clubsWithMail, open: pickedClubs },
   docs: sigmundDocs(),
   // "Roast this EPK": the member's own EPKs by the ids My EPKs uses, read as a visitor would see them.
   epks: {
@@ -8650,6 +8651,26 @@ async function sigmundDesk(userId, today) {
   let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
   const venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends));
   return deskItem(deskFacts({ venues, ownShows: storedOwnShows(saved.ownShows), followedUp: new Set(sends.filter(item => item.followUpTo?.S).map(item => item.venueKey?.S)), today }));
+}
+
+// The clubs picked in his chat (sigmund-run.mjs). The chat only hears which ones have a booking address; The Stage gets the clubs as a search there would give them.
+async function pickedRows(keys, fields = null) {
+  if (!keys.length) return [];
+  const got = await Promise.all(keys.map(key => db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: key } }, ...(fields ? { ProjectionExpression: fields } : {}) }))));
+  return got.filter(one => one.Item).map(one => Object.fromEntries(Object.entries(one.Item).map(([field, value]) => [field, sv(value)])));
+}
+const clubsWithMail = async keys => new Set((await pickedRows(keys, "venueKey, email")).filter(row => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email || "")).map(row => row.venueKey));
+async function pickedClubs(userId, keys) {
+  const venues = stageVenues(await pickedRows(keys));
+  if (!await memberHasEpk(userId)) return stripBookingContacts({ venues }).venues;
+  if (isHouseAccount(userId)) await houseOpens(userId, venues.filter(venue => venue.emails.length));
+  return venues;
+}
+// "not chrges ever on the eroticon and danzstak account for any product" (owner): on their own two accounts a picked club's contact is open and there are emails enough for it.
+async function houseOpens(userId, venues) {
+  const at = new Date().toISOString();
+  await Promise.all(venues.map(({ venueKey }) => db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: userId }, tourId: { S: `TOUR_MANAGER#CONTACT_UNLOCK#${venueKey}` }, venueKey: { S: venueKey }, status: { S: "active" }, paymentMethod: { S: "house" }, createdAt: { S: at } }, ConditionExpression: "attribute_not_exists(userId)" })).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; })));
+  if (venues.length) await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: "TOUR_MANAGER#BOOKING_EMAIL_CREDITS" } }, UpdateExpression: "ADD credits :more, includedCredits :more SET updatedAt = :at", ConditionExpression: "attribute_not_exists(credits) OR credits < :need", ExpressionAttributeValues: { ":more": { N: "20" }, ":need": { N: String(venues.length) }, ":at": { S: at } } })).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
 }
 
 // Sigmund lines up the clubs the member ticked (sigmund-booking.mjs): their own saved clubs, their own published EPK, their own dates taken.

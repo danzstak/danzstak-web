@@ -10,6 +10,7 @@
 // Counts ("about N techno clubs in Berlin on DanzStak") come from the same cached read, only for a signed-in member.
 import { searchText } from "./epk-search.mjs";
 import { CLUB_TIERS, TIER_RANK } from "./club-directory.mjs";
+import { listRow } from "./sigmund-run.mjs";
 import { shownRow, plainStatus } from "./sigmund-data-map.mjs";
 import { townWords, townMatches, townsIn, genreOf, GENRES } from "./sigmund-mcp.mjs";
 
@@ -183,7 +184,7 @@ export function createSigmundData({ loadClubs = async () => [], loadProducts = a
     const site = cleanSiteAsk(ask);
     if (!site) return [];
     try {
-      if (PLACE_KINDS[site.kind]) return rankTowns(await loadClubs(), site).map(record => clubCard(record, clock()));
+      if (PLACE_KINDS[site.kind]) return rankTowns(await loadClubs(), site).map(record => { const row = site.kind === "clubs" ? listRow(record) : null; return { ...clubCard(record, clock()), ...(row ? { row } : {}) }; });
       if (site.kind === "shop") return rankShop(await loadProducts(), site).map(shopCard);
       const query = [site.query, site.place].filter(Boolean).join(" ");
       if (searchText(query).replace(/\s/g, "").length < 2) return [];
@@ -208,6 +209,8 @@ export function createSigmundData({ loadClubs = async () => [], loadProducts = a
         : `No ${what} in ${counted.place} on DanzStak yet.`; }).filter(Boolean).join(" ");
     } catch { return ""; }
   };
+  // The towns a question is about, each by itself: for the run they plan from the chat (sigmund-run.mjs).
+  find.towns = async ask => { const site = cleanSiteAsk(ask); if (!site?.place || !PLACE_KINDS[site.kind]) return []; try { return townsOf(await loadClubs(), site).filter(Boolean); } catch { return []; } };
   return find;
 }
 

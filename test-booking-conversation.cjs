@@ -11,10 +11,20 @@ function control(id, value = "") {
 }
 for (const id of ["bookingBriefForm", "bookingBrief", "bookingBriefStatus", "bookingBriefExample", "bandName", "startCity", "musicGenre", "days", "showCount", "departOn", "bookingMode", "travelDirection", "endCity", "tourStops", "routeSearchAction"]) control(id);
 const context = vm.createContext({
-  window: {}, Event: class {},
-  document: { getElementById: id => controls.get(id) || null }
+  window: { addEventListener() {} }, Event: class {}, URLSearchParams, location: { hash: "", pathname: "/booking.html", search: "" }, history: { replaceState() {} },
+  document: { getElementById: id => controls.get(id) || null, addEventListener() {}, querySelector: () => null, documentElement: { dataset: {} } }
 });
 vm.runInContext(fs.readFileSync("assets/booking-conversation.js", "utf8"), context);
+
+// "Plan my run" from Sigmund's chat (31 Dec 2026): the towns and the days they told him, never the home town, and the words in the box can't change them.
+{
+  const boxes = new Map(), heard = {}, made = id => { const item = { id, value: "", clicked: 0, addEventListener(type, handler) { heard[`${id}:${type}`] = handler; }, dispatchEvent() {}, click() { this.clicked += 1; }, focus() {}, scrollIntoView() {}, querySelector: () => null }; boxes.set(id, item); return item; };
+  for (const id of ["bookingBriefForm", "bookingBrief", "bookingBriefStatus", "bandName", "startCity", "musicGenre", "days", "showCount", "departOn", "bookingMode", "travelDirection", "endCity", "tourStops", "routeSearchAction"]) made(id);
+  boxes.get("startCity").value = "San Francisco"; const spot = { hash: "#plan=Bologna%7CMilan%7CTorino&from=2099-03-15&to=2099-04-15", pathname: "/booking.html", search: "" }, chat = vm.createContext({ window: { addEventListener() {} }, Event: class {}, URLSearchParams, location: spot, history: { replaceState() { spot.hash = ""; } }, document: { getElementById: id => boxes.get(id) || null, addEventListener(type, handler) { heard[type] = handler; }, querySelector: () => ({}), documentElement: { dataset: {} } } });
+  vm.runInContext(fs.readFileSync("assets/booking-conversation.js", "utf8"), chat); assert.equal(boxes.get("startCity").value, "San Francisco", "waits for the saved details, so they can't come over it later");
+  chat.document.documentElement.dataset.bookingIdentity = "loaded"; heard["danzstak-booking-identity"](); const now = () => ["startCity", "tourStops", "endCity", "departOn", "days", "bookingMode"].map(id => boxes.get(id).value); const filled = ["Bologna", "Milan", "Torino", "2099-03-15", "32", "tour"];
+  assert.deepEqual(now(), filled); assert.equal(spot.hash, ""); heard["bookingBriefForm:submit"]({ preventDefault() {} }); assert.deepEqual(now(), filled, "pressing Plan my run keeps them"); assert.equal(boxes.get("routeSearchAction").clicked, 1);
+}
 
 const parse = context.window.danzstakParseTourBrief;
 controls.get("bandName").value = "Route Test";
@@ -106,7 +116,7 @@ const bookingConversation = fs.readFileSync("assets/booking-conversation.js", "u
 const bookingAgent = fs.readFileSync("assets/booking-agent.js", "utf8");
 const authApi = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
 assert.match(markup, /id="bookingBriefForm"/);
-assert.match(markup, /assets\/booking-conversation\.js\?v=486/);
+assert.match(markup, /assets\/booking-conversation\.js\?v=487/);
 assert.match(markup, /<details class="booking-tools">[\s\S]*?<summary aria-label="Use the map or fill in the details yourself">Map or manual<\/summary>/, "manual fields and the venue map should stay behind one optional disclosure");
 assert.match(bookingConversation, /details\.booking-tools/,
   "a missing plain-language field should reveal the optional manual controls before moving focus");
