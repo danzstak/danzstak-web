@@ -57,6 +57,7 @@ import { LOOK_LEAST, LOOK_MOST, LOOK_SCHEMA, LOOK_TIME, WRITE_LEAST, lookSystem,
 import { GRAVE_SAY, human, onlyGrave, typedIn, withoutFeelings } from "./sigmund-grave.mjs";
 import { RECORD_RULE, RECORD_SCHEMA, recordQuestion } from "./sigmund-record.mjs";
 import { wordOffer, HOUSE_SUBJECTS, IDEAS_SCHEMA, POSTS_SCHEMA, PHOTO_FIRST, calendar, checkPosts, postsSystem, promised, withoutPromised, POSTS_WANT, validZone } from "./sigmund-posts.mjs";
+import { READ_REPLY_SCHEMA, WAIT as REPLY_WAIT, readReplySystem } from "./sigmund-reply.mjs";
 import { LIST_KEY, LIST_MOST, TRIP_RULE, TRIP_SCHEMA, cleanTrip, listRule, runList } from "./sigmund-run.mjs";
 import { BOOK_SCHEMA, bookSystem, bookUser, writeRun } from "./sigmund-booking.mjs";
 import { ABOUT_MOST, checkMessage, cleanAbout, messageSystem, MESSAGE_SCHEMA, MESSAGE_WHO } from "./sigmund-message.mjs";
@@ -330,7 +331,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|posts?|voice|folder|when|job|act|did|point|answered|said|table|talk|told|again|listen|songs|had)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|posts?|voice|folder|when|job|act|did|point|answered|said|table|talk|told|again|listen|songs|had|club|ours|written)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -1510,6 +1511,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   handler.story = async ({ want, talk: lines, seconds = 30, kit, told = "", lately = [], imagine = false, brain = null, note }, charge) => writeStory({ ask: { talk: lines }, want, seconds, kit, told, ...talkOf(lines), lately, language: "en", imagine, ai: brain || await resolve(llm), charge, note });
   handler.hear = async (one, charge) => hearTell({ ...one, ai: await resolve(llm), charge });
   handler.tell = async ({ want, name, now, talk: lines }, charge) => writeTell({ want, name, now, ...talkOf(lines), language: "en", ai: await resolve(llm), charge });
+  // A club's answer, read for the band beside it in SYNC (sigmund-reply.mjs). No question of theirs is used; undefined while he rests. Only what DanzStak spends a day holds it.
+  handler.club = async ({ club, ours, written, language }, charge = addCost) => {
+    const ai = enabled && await resolve(llm); if (!ai || await spentToday() >= dailyCents) return undefined;
+    const result = await inTime(ai.complete({ purpose: "write", system: readReplySystem(language), user: `<written>\n${fence(calendar(Date.parse(written) || clock(), "UTC"))}\n</written>\n<ours>\n${fence(ours)}\n</ours>\n<club>\n${fence(club)}\n</club>`, schema: READ_REPLY_SCHEMA, maxTokens: 2500 }), REPLY_WAIT);
+    await charge(costCents(result)).catch(() => {}); return result.json || null;
+  };
   handler.turn = async (ask, charge) => { const said = hideSecrets(String(ask.said || "").trim()); return soundsInDanger(said) ? { ...CARE } : readTurn(ask, said, "en", await resolve(llm), charge); }; // his turn test only
   handler.costOf = costCents; handler.complete = async request => (await resolve(llm)).complete(request);
   handler.draft = draft;

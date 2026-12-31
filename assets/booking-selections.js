@@ -105,6 +105,7 @@
   const loadAccount = document.getElementById("loadBookingAccount");
   const artistInputs = { name: "pitchArtist", genre: "pitchGenre", hometown: "pitchHometown", epk: "pitchEpk", pitch: "pitchSummary" };
   const epkHandoffRequested = new URLSearchParams(location.search).get("from") === "epk";
+  const askedGig = new URLSearchParams(location.search).get("gig") || "";
   const followUpFocusVenue = (() => {
     const url = new URL(location.href), value = String(url.searchParams.get("focusVenue") || "");
     if (url.searchParams.has("focusVenue")) {
@@ -322,7 +323,7 @@
     // Owner 21 Dec 2026: the band's own dates (added in Music HQ) sit on this calendar too, marked as booked outside DanzStak.
     const calendar = document.getElementById("tourManagerCalendar");
     const dated = [...venues.filter(venue => venue.booking?.showDate).map(venue => ({ date: venue.booking.showDate, name: venue.name, state: bookingStatus(venue), fee: venue.booking.performanceFee, currency: venue.booking.feeCurrency })),
-      ...ownShows.filter(show => show?.date && show.venue).map(show => ({ date: show.date, name: show.venue, state: show.state || "Confirmed", fee: show.fee, currency: show.currency, outside: true }))].sort((a, b) => a.date.localeCompare(b.date));
+      ...ownShows.filter(show => show?.date && show.venue).map(show => ({ date: show.date, name: show.venue, state: show.state || "Confirmed", fee: show.fee, currency: show.currency, outside: show.source !== "danzstak" }))].sort((a, b) => a.date.localeCompare(b.date));
     calendar.replaceChildren();
     if (!dated.length) calendar.append(Object.assign(document.createElement("li"), { textContent: "Add proposed dates to selected venues." }));
     dated.forEach((show, index) => {
@@ -334,6 +335,7 @@
       const row = document.createElement("li");
       row.textContent = `${show.date} · ${show.name} · ${show.state}${show.outside ? " · Booked outside DanzStak" : ""}${Number(show.fee) ? ` · ${show.currency || "USD"} ${Number(show.fee).toFixed(2)}` : ""}`;
       if (show.state === "Confirmed") row.className = "calendar-confirmed";
+      if (show.date === askedGig) row.classList.add("calendar-asked"); // "See it on the calendar" in SYNC
       calendar.append(row);
     });
   }
@@ -353,6 +355,7 @@
     const confirmed = venues.filter(v => bookingStatus(v) === "Confirmed").length;
     // Owner 6 Dec: "more inviting, less mechanical". Tools, filters and the zero-filled overview wait for the first club.
     if (typeof document !== "undefined") document.body?.classList.toggle("pipeline-empty", !available);
+    if (typeof document !== "undefined") document.body?.classList.toggle("has-own-dates", typeof ownShows !== "undefined" && ownShows.length > 0);
     showUnsaved();
     status.textContent = `${venues.length} selected club${venues.length === 1 ? "" : "s"} · ${confirmed} confirmed · ${due} follow-ups due`;
     renderDashboard();
@@ -1068,6 +1071,7 @@
       accountLoaded = true;
       dirty = retainedAdditions.length > 0;
       render();
+      if (askedGig) requestAnimationFrame(() => document.querySelector(".calendar-asked")?.scrollIntoView({ block: "center" }));
       accountStatus.textContent = dirty ? "Account workspace loaded with new map selections. Save to keep the additions." : "Private account workspace loaded.";
       if (additions.length > retainedAdditions.length) accountStatus.textContent += ` Workspace limit: ${additions.length - retainedAdditions.length} new selections could not be added. Remove old leads and select them again on the map.`;
       return true;

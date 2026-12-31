@@ -25,6 +25,8 @@ class GetItemCommand extends Command {} class PutItemCommand extends Command {} 
     { name: "Yes Bar <question>", venueKey: "e", booking: { status: "Reply received" } }, { name: "Saved Only", venueKey: "f", booking: { status: "Not contacted" } }
   ], ownShows: [{ venue: "Barn", town: "Reno", date: "2027-01-02", fee: 0, currency: "USD", state: "Confirmed" }, { venue: "Maybe Hall", date: "2027-01-03", state: "Hold" }] });
   assert.match(facts, /next 60 days \(2\):\n- Sat, Jan 2, 2027: Barn, Reno, no fee written down\n- Sat, Jan 9, 2027: The Bell, fee 300 EUR/);
+  // Owner, 31 Dec 2026: "dont ever say how much the fee is to another booking".
+  assert.match(facts, /for the artist only: never in anything written to another club/); { const S = await import("./infrastructure/auth-api/sigmund.mjs"); assert.ok(S.RULES.includes(M.FEE_RULE), "in every answer he writes"); assert.match(M.FEE_RULE, /also when they ask you to/); assert.match(M.FEE_RULE, /taken that night or can't double book: never where, for whom or for how much/); }
   assert.match(facts, /Old Mill, fee 200 USD/); assert.match(facts, /doesn't know if it was paid/);
   assert.match(facts, /Follow-ups due[^\n]*\(1\):\n- Due Club/);
   assert.match(facts, /Yes Bar question: Reply received/, "a club's name can't open a tag");

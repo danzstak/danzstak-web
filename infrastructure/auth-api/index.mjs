@@ -145,6 +145,7 @@ import { isInstagramInvoke } from "./instagram-posts.mjs";
 import { weekNotice } from "./post-week.mjs";
 import { pickClubs, planRun } from "./sigmund-booking.mjs";
 import { stageVenues } from "./sigmund-run.mjs";
+import { createReplyReader } from "./sigmund-reply.mjs";
 import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
 import { VENUE_REPORT_OWNER, cleanReport, freshness, signalFromItem, signalUpdate, sortByFreshness, validSignalVenueKey, venueSignalKey } from "./booking-venue-signals.mjs";
@@ -713,8 +714,8 @@ const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: testBrain, costCents: result => sigmundHandler().costOf(result),
   ...examObjects, log: (message, details) => console.log(message, details)
 }));
-const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), tell: (ask, charge) => sigmundHandler().tell(ask, charge), hear: (ask, charge) => sigmundHandler().hear(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
-const modelTest = () => event => (event.turns || event.talks || event.imagines || event.tells ? turnTest : examTest)(event);
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), tell: (ask, charge) => sigmundHandler().tell(ask, charge), hear: (ask, charge) => sigmundHandler().hear(ask, charge), club: (ask, charge) => sigmundHandler().club(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
+const modelTest = () => event => (event.turns || event.talks || event.imagines || event.tells || event.clubs ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };
@@ -895,6 +896,10 @@ async function cardCreditRoute(event, method, path) {
 
 // What the AI wrote for a band, and what went out (ai-log.mjs). Its rows go through the same store as Sigmund's other rows, which is made further down.
 const aiLog = createAiLog({ store: { put: (...row) => machineStore.put(...row), list: (...row) => machineStore.list(...row) }, log: (message, details) => console.warn(message, details) });
+const clubAnswer = createReplyReader({
+  db, aiLog, commands: { GetItemCommand, QueryCommand, UpdateItemCommand }, tableName: toursTable, authenticate: getAuthenticatedUser, headersFor: event => corsHeaders(event.headers?.origin || event.headers?.Origin),
+  ask: async request => await lockdown.lockdownLevel() >= WORK_CLOSED ? undefined : sigmundHandler().club(request), log: (message, details) => console.log(message, details)
+});
 const tourManagerBilling = createTourManagerBilling({
   db, aiLog,
   cardCredit,
@@ -9554,6 +9559,7 @@ async function routeRequest(event) {
     if (path?.startsWith("/tour-manager/") || path?.startsWith("/phone-number/") || path?.startsWith("/sync-network-number/")) {
       if (method === "GET" && path === "/sync-network-number/entitlement") await ensureStripeSecrets();
       if (method === "POST" && ["/tour-manager/stripe/webhook", "/sync-network-number/stripe/webhook", "/tour-manager/checkout", "/tour-manager/contact-unlock/checkout", "/phone-number/checkout", "/sync-network-number/checkout", "/tour-manager/ai-epk/checkout", "/tour-manager/refunds/quote", "/tour-manager/refunds/accept"].includes(path)) await ensureStripeSecrets();
+      if (method === "POST" && path === "/tour-manager/outreach/read") return await clubAnswer(event); // Sigmund reads what the club wrote (sigmund-reply.mjs)
       const billingResponse = await tourManagerBilling(event);
       if (billingResponse) return billingResponse;
     }

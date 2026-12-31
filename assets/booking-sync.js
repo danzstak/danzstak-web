@@ -51,6 +51,7 @@
     const date = new Date(value || 0);
     return Number.isNaN(date.getTime()) ? "" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
   };
+  const say = value => (typeof window.danzstakTranslate === "function" ? window.danzstakTranslate(value) : value) || value; // the talk itself is never translated, so these lines are done one by one
   const labelFor = action => ({ interested: "Interested", offer_date: "Offered a date", confirm_date: "Confirmed a date", pass: "Passed", reply: "Reply" }[action] || "Reply");
 
   async function useDateOffer(button, outreachId, reply) {
@@ -74,6 +75,44 @@
     }
   }
 
+  // Owner 31 Dec 2026: "once confirmed a link should come up to the calendar in the tour manager". It stays under that answer.
+  function calendarLink(date) {
+    const link = document.createElement("a");
+    link.className = "booking-see-gig"; link.href = `booking-selections.html?gig=${encodeURIComponent(date)}#tourCalendarTitle`; link.textContent = say("See it on the calendar");
+    return link;
+  }
+
+  // Sigmund reads the club's answer and says what he found beside it (owner 31 Dec 2026: "Build it"). He only fills in the day; the tap is the band's.
+  const READ_LINES = { yes: "Check it against their words, then add it.", choice: "They offer more than one day. Tell them which one you want.", maybe: "Nothing is agreed yet.", no: "They can't this time. Nothing goes on your calendar.", price: "They ask what you want to be paid. That's your call." };
+  // Taken that night (owner's own lines, 31 Dec 2026): in the club's language, into the reply box; the band sends it. Never where they play or what it pays.
+  const TAKEN = ["Not available.", "I'm taken that night.", "Can't double book."], TAKEN_IN = {
+    en: TAKEN, it: ["Non sono disponibile.", "Quella sera ho già un impegno.", "Non posso fare due date la stessa sera."],
+    fr: ["Je ne suis pas disponible.", "J'ai déjà quelque chose ce soir-là.", "Je ne peux pas faire deux dates le même soir."], es: ["No estoy disponible.", "Esa noche ya la tengo ocupada.", "No puedo tocar en dos sitios la misma noche."]
+  };
+  function takenLines(wrote, day) {
+    const row = document.createElement("div"); row.className = "booking-taken"; const theirs = TAKEN_IN[wrote] || TAKEN;
+    TAKEN.forEach((one, index) => { const pick = document.createElement("button"); pick.type = "button"; pick.className = "booking-use-date"; pick.textContent = say(one); pick.addEventListener("click", () => { bookingInput.value = `${day}${theirs[index]}`; bookingInput.focus(); }); row.append(pick); });
+    return row;
+  }
+  async function readAnswer(box, day, thread, reply) {
+    try {
+      const wanted = String(document.documentElement.lang || "en").toLowerCase().split("-")[0], language = ["it", "fr", "es"].includes(wanted) ? wanted : "en";
+      const response = await fetch(`${API}/tour-manager/outreach/read`, { method: "POST", credentials: "include", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify({ outreachId: thread.message.id, replyId: reply.id, language }) });
+      const { reading } = await response.json(); if (!response.ok || !reading || !box.isConnected || reply.appliedStatus) return;
+      const line = (label, value, name = "") => { const row = document.createElement("p"); if (name) row.className = name; if (label) { const head = document.createElement("strong"); head.textContent = say(label); row.append(head); } if (value) row.append(text(value)); box.append(row); };
+      const named = date => new Date(`${date}T12:00:00`).toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      if (reading.said) line("In your language", reading.said, "booking-read-said");
+      const dates = Array.isArray(reading.dates) ? reading.dates : [], terms = Array.isArray(reading.terms) ? reading.terms : [], odd = dates.some(one => one.odd), taken = date => Boolean(reading.busy?.[date]?.length);
+      if (dates.length || reading.fee || terms.length || READ_LINES[reading.kind]) line("What Sigmund read", "", "booking-read-title");
+      for (const one of dates) { line("Day", named(one.date)); for (const other of reading.busy?.[one.date] || []) line("You already have something that day", other, "booking-read-busy"); if (taken(one.date)) box.append(takenLines(reading.wrote, dates.length > 1 ? `${new Date(`${one.date}T12:00:00`).toLocaleDateString(reading.wrote || "en", { day: "numeric", month: "long" })}: ` : "")); }
+      if (reading.fee) line("They pay", reading.fee);
+      if (terms.length) line("They also say", terms.join(" · "));
+      const full = dates.length > 0 && dates.every(one => taken(one.date)), next = full ? "You can't play both. Tap a line to answer them." : odd ? "The weekday and the date don't match. Ask them which day they mean." : READ_LINES[reading.kind]; if (next) { const row = document.createElement("p"); row.className = "booking-read-next"; row.textContent = say(next); box.append(row); }
+      if (reading.kind === "yes" && dates.length === 1 && !odd && !full && !day.value && dates[0].date >= day.min) day.value = dates[0].date;
+      if (!box.childElementCount) return; const low = messageList.scrollHeight - messageList.scrollTop - messageList.clientHeight < 80; box.hidden = false; if (low) messageList.scrollTop = messageList.scrollHeight;
+    } catch { /* their words stand above, and the day is picked by hand */ }
+  }
+
   // The club said yes in its own words: the band picks the day, and the gig is on the calendar.
   async function addGig(button, day, thread, reply) {
     if (!day.value) { day.focus(); bookingStatus.textContent = "Pick the date of the gig."; return; }
@@ -84,8 +123,10 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "The gig could not be added to your calendar.");
       reply.appliedStatus = data.status;
-      button.textContent = "On your calendar";
+      button.textContent = say("On your calendar");
       bookingStatus.textContent = "The gig is on your calendar.";
+      reply.appliedDate = data.proposedDate || day.value;
+      button.after(calendarLink(reply.appliedDate));
     } catch (error) {
       button.disabled = day.disabled = false;
       bookingStatus.textContent = error.message || "The gig could not be added to your calendar.";
@@ -162,6 +203,7 @@
         applied.className = "booking-date-offer";
         applied.append(text(`Tour Manager: ${reply.appliedStatus}`));
         bubble.append(applied);
+        if (reply.appliedStatus === "Confirmed" && reply.appliedDate) bubble.append(calendarLink(reply.appliedDate));
       }
       if (reply.direction !== "outbound" && !reply.appliedStatus && (reply.action === "interested" || reply.action === "pass")) {
         const useStatus = document.createElement("button");
@@ -185,12 +227,14 @@
       if (reply.action === "reply" && reply === thread.replies.filter(one => one.direction !== "outbound").at(-1) && !thread.replies.some(one => one.appliedStatus)) {
         const booked = document.createElement("div"), day = document.createElement("input"), add = document.createElement("button"), now = new Date();
         booked.className = "booking-gig-day";
-        day.type = "date"; day.setAttribute("aria-label", "Date of the gig");
+        day.type = "date"; day.setAttribute("aria-label", say("Date of the gig"));
         day.min = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-        add.type = "button"; add.className = "booking-use-date"; add.textContent = "Gig confirmed, add it";
+        add.type = "button"; add.className = "booking-use-date"; add.textContent = say("Gig confirmed, add it");
         add.addEventListener("click", () => addGig(add, day, thread, reply));
         booked.append(day, add);
-        bubble.append(booked);
+        const found = document.createElement("div"); found.className = "booking-read"; found.hidden = true;
+        bubble.append(found, booked);
+        readAnswer(found, day, thread, reply);
       }
       const replyTime = document.createElement("time");
       replyTime.append(text(formatDate(reply.createdAt)));

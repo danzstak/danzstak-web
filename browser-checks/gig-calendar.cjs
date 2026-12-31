@@ -105,6 +105,9 @@ async function centreTap(page, locator, label) {
       await page.locator("#hq-calendar .gig-calendar-row").first().waitFor({ state: "visible", timeout: 15000 });
       const calendarTop = await page.locator("#hq-calendar").evaluate(element => element.getBoundingClientRect().top);
       assert.ok(calendarTop >= -2 && calendarTop < 844, `${width}px My calendar did not open on the calendar (top ${calendarTop})`);
+      // A gig a club confirmed by mail isn't called booked outside DanzStak.
+      state.ownShows = [{ id: "own_00000000000a", date: day(27), venue: "Room", state: "Confirmed", source: "outside" }, { id: "own_bbbbbbbbbbbb", date: day(28), venue: "Mail Club", state: "Confirmed", source: "danzstak" }];
+      await page.goto(`${baseUrl}/feed.html?view=hq`, { waitUntil: "load" }); await page.locator(".gig-calendar-row", { hasText: "Mail Club" }).waitFor({ state: "visible", timeout: 15000 }); assert.equal(await page.locator(".gig-calendar-outside").count(), 1);
       assert.equal(errors.length, 0, `${width}px browser errors: ${errors.join(" | ")}`);
       await context.close();
     }

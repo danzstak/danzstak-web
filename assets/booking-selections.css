@@ -83,3 +83,4 @@
 .venue-club-replied{border-left-color:#ff5a1f}
 /* Spec 47 part 2: "Send with" picks which published EPK a pitch carries. */
 .booking-send-with{display:grid;gap:6px;font-weight:700}.booking-send-with select{width:100%;min-height:44px;padding:9px 10px;border:1px solid #a0aec0;border-radius:8px;font:inherit;background:#fff}.booking-sent-with{margin:0;font-size:.9rem;color:#4a5568;overflow-wrap:anywhere}.booking-sent-with strong{color:#1a202c}
+.calendar-asked{background:#dff3e5;border-radius:6px}

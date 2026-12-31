@@ -595,7 +595,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       followUpTo: item.followUpTo?.S || ""
     }));
     const replyResult = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :userId AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":userId": { S: userId }, ":prefix": { S: "TOUR_MANAGER#BOOKING_REPLY#" } }, ConsistentRead: true, ScanIndexForward: false, Limit: 200 }));
-    const replies = (replyResult.Items || []).map(item => ({ id: item.tourId?.S || "", outreachId: item.outreachId?.S || "", venueKey: item.venueKey?.S || "", direction: item.direction?.S === "outbound" ? "outbound" : "inbound", action: item.action?.S || "reply", content: item.content?.S || "", proposedDate: item.proposedDate?.S || "", status: item.status?.S || "received", appliedStatus: item.appliedStatus?.S || "", appliedAt: item.appliedAt?.S || "", createdAt: item.createdAt?.S || "" }));
+    const replies = (replyResult.Items || []).map(item => ({ id: item.tourId?.S || "", outreachId: item.outreachId?.S || "", venueKey: item.venueKey?.S || "", direction: item.direction?.S === "outbound" ? "outbound" : "inbound", action: item.action?.S || "reply", content: item.content?.S || "", proposedDate: item.proposedDate?.S || "", status: item.status?.S || "received", appliedStatus: item.appliedStatus?.S || "", appliedAt: item.appliedAt?.S || "", appliedDate: item.appliedDate?.S || (item.action?.S === "confirm_date" && item.appliedStatus?.S === "Confirmed" ? item.proposedDate?.S || "" : ""), createdAt: item.createdAt?.S || "" }));
     return response(200, { messages, replies }, headers);
   }
 
@@ -783,7 +783,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (offer.appliedStatus?.S) return offer.appliedDate?.S === date ? response(200, { saved: true, duplicate: true, proposedDate: date, venueName, status: "Confirmed", revision: before }, headers) : response(409, { error: "This venue reply was already applied with a different booking status." }, headers);
     if (venue) { const said = String(offer.content?.S || "").slice(0, 3000); venue.booking = { ...(venue.booking || {}), status: "Confirmed", showDate: date, dateOptions: [...new Set([...(Array.isArray(venue.booking?.dateOptions) ? venue.booking.dateOptions : []), date])].sort().slice(-30), replySummary: said, confirmationEvidence: `Venue wrote, and the artist confirmed ${date}: ${said}`.slice(0, 3000) }; }
     else {
-      const added = applyOwnShowOp(plan.ownShows, { op: "add", show: { date, venue: venueName, state: "Confirmed" } }, () => `own_${randomUUID().replace(/-/g, "").slice(0, 12)}`); if (added.error) return response(added.status || 400, { error: added.error }, headers);
+      const added = applyOwnShowOp(plan.ownShows, { op: "add", show: { date, venue: venueName, state: "Confirmed" } }, () => `own_${randomUUID().replace(/-/g, "").slice(0, 12)}`, "danzstak"); if (added.error) return response(added.status || 400, { error: added.error }, headers);
       plan = { venues: [], artist: {}, ...plan, ownShows: added.shows };
     }
     try {
