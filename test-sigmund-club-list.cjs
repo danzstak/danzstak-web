@@ -1,7 +1,7 @@
 "use strict";
 // The clubs he finds as a list they tap, and a run that opens with the towns and days they told him (owner, 31 Dec 2026: "put a list here for me to select",
 // "I will be in Italy and it sends me clubs from San Francisco"; docs/tasks/71-sigmund-books-it.md).
-const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), read = file => fs.readFileSync(`${__dirname}/${file}`, "utf8");
+const assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), read = file => fs.readFileSync(`${__dirname}/${file}`, "utf8").replace(/\r\n/g, "\n"); // GitHub checks out with Windows line ends
 (async () => {
   const R = await import("./infrastructure/auth-api/sigmund-run.mjs"), S = await import("./infrastructure/auth-api/sigmund.mjs"), D = await import("./infrastructure/auth-api/sigmund-data.mjs"), B = await import("./infrastructure/auth-api/sigmund-booking.mjs");
   // The days: only real ones, never past, never the wrong way round.
