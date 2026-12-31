@@ -21,12 +21,18 @@ function privateAddress(address) {
 // policy of 10 June 2026; owner 25 Dec 2026, asked whether to stop reading its pages: "yes"). Every page and picture reader goes through
 // safePublicUrl, for the address and for each redirect, so none of them ever asks these sites for anything.
 export function offLimits(value) { try { return /(^|\.)(bandcamp\.com|bcbits\.com)\.?$/i.test(new URL(String(value)).hostname); } catch { return false; } }
-export async function safePublicUrl(raw, resolver = lookup) {
+// The one exception (owner 30 Dec 2026, a Bandcamp link previewing on Facebook: "I can post and it pulls the preview"): a link
+// preview reads the head of one Bandcamp album or track page for the preview tags Bandcamp publishes for sharing (title,
+// cover), the way Facebook does. Bandcamp's robots.txt allows those pages. Only linkPreview asks for it; every other reader
+// stays off Bandcamp, and the cover itself is shown from Bandcamp's own picture server, never copied.
+export function bandcampRecord(value) { try { const url = new URL(String(value)); return url.protocol === "https:" && /^[a-z0-9-]{1,63}\.bandcamp\.com$/i.test(url.hostname) && /^\/(album|track)\/[a-z0-9_-]{1,120}\/?$/i.test(url.pathname); } catch { return false; } }
+export function realBandcampPicture(value) { try { const url = new URL(String(value || "")); return url.protocol === "https:" && /^f\d\.bcbits\.com$/i.test(url.hostname) && /^\/img\/[A-Za-z0-9_]+\.(jpg|jpeg|png)$/i.test(url.pathname) ? url.href : ""; } catch { return ""; } }
+export async function safePublicUrl(raw, resolver = lookup, { previewTags = false } = {}) {
   let url;
   try { url = new URL(String(raw || "").trim()); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) return null;
   const host = url.hostname.toLowerCase();
-  if (!host.includes(".") || host.endsWith(".local") || host.endsWith(".internal") || host === "localhost" || isIP(host) || offLimits(url.href)) return null;
+  if (!host.includes(".") || host.endsWith(".local") || host.endsWith(".internal") || host === "localhost" || isIP(host) || (offLimits(url.href) && !(previewTags && bandcampRecord(url.href)))) return null;
   try {
     const addresses = await resolver(host, { all: true });
     if (!addresses.length || addresses.some(entry => privateAddress(entry.address))) return null;
@@ -64,7 +70,7 @@ function youTubeId(url) {
 }
 
 export async function linkPreview(raw, { fetcher = fetch, resolver = lookup, now = Date.now } = {}) {
-  let url = await safePublicUrl(raw, resolver);
+  let url = await safePublicUrl(raw, resolver, { previewTags: true });
   if (!url) return null;
   const key = url.href, hit = cache.get(key);
   if (hit && now() - hit.at < CACHE_MS) return hit.value;
@@ -80,7 +86,7 @@ export async function linkPreview(raw, { fetcher = fetch, resolver = lookup, now
     try {
       const response = await fetcher(target.href, { redirect: "manual", signal: controller.signal, headers: { "user-agent": "DanzStakLinkPreview/1.0 (+https://danzstak.com)", accept: "text/html,application/xhtml+xml" } });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
-        const next = await safePublicUrl(new URL(response.headers.get("location") || "", target).href, resolver);
+        const next = await safePublicUrl(new URL(response.headers.get("location") || "", target).href, resolver, { previewTags: true });
         if (!next) break;
         if (target === url) url = next;
         target = next; continue;

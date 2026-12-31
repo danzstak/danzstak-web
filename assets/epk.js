@@ -448,8 +448,10 @@
   function listenPicks(items = [], act = "") {
     const sites = new Set(), songs = new Set(), chosen = new Set();
     const list = items.filter(item => /^https:\/\//i.test(item?.url || "")).map(item => { const provider = providerName(item.url), song = songKey(item, provider, act); return { item, site: provider.toLowerCase(), song, page: song === "the act's page" || song === provider.toLowerCase() }; });
-    // Songs from different sites first; then more songs from a site already used, so an act whose music is all on one
-    // site still gets six tracks (owner: "6 tracks"); artist pages last, one per site. A song is never shown twice.
+    // Songs from different sites first: six sites give six tiles, one per site (owner 30 Dec 2026: "6 cards 6 platforms 6
+    // different tracks"; "One from each platform" in the builder, epk-mixes.js, adds the other sites the act is on). Only
+    // when the act's links reach fewer sites does a second song from a site fill a place (owner: "6 tracks"); artist pages
+    // last, one per site. A song is never shown twice.
     for (const pass of ["new site", "song", "page"]) for (const entry of list) {
       if (chosen.size >= LISTEN_MAX || chosen.has(entry) || entry.page !== (pass === "page")) continue;
       if ((pass !== "song" && sites.has(entry.site)) || (!entry.page && songs.has(entry.song))) continue;
