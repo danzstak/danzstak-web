@@ -3,6 +3,9 @@
 // DanzStak account (the oldest member of the danzstak-owner group).
 //
 //   direct invoke { "source": "danzstak.signal-update", "story": { kind, headline, town, body, link, language } }
+//                 "at": "2027-02-01T00:00:00-08:00" loads it ahead: nobody sees it before that moment, then it is in
+//                 that month's issue by itself. "cover": true makes it that issue's cover. An issue's contents run newest
+//                 first, so stories loaded for one midnight are ordered by their seconds.
 //   direct invoke { "source": "danzstak.newsletter-send", "newsletter": { design, subject, preview, message,
 //                   button: { text, url }, pictures? }, "approvedBy": "owner" }
 //     → { id, url } or { refused: true, why }. IAM only: no HTTP route reaches either (isPublicityInvoke), like the
@@ -11,7 +14,7 @@
 //   POST /ops/sigmund { action: "publicity-stop", id }        stops a newsletter still going out
 //   POST /ops/sigmund { action: "publicity-take-down", id }   takes an official update down
 //
-// Refused: a newsletter within 6 days of the last, a link that isn't on https://danzstak.com in a newsletter or in a
+// Refused: a headline DanzStak already has on The Signal from the last 30 days, a newsletter within 6 days of the last, a link that isn't on https://danzstak.com in a newsletter or in a
 // story's headline and town (a story's words and its link may be any whole https:// page: a source, an organiser), a missing or too long field, a number of members or places
 // (public words never print one), and a newsletter without approvedBy "owner". Stories have no waiting time (owner 1 Jan
 // 2027: "One story every 6 days I make the rules and get rid of that rule").
@@ -27,6 +30,17 @@ export const STORY_GAP_MS = 0;
 export const STORY_MAX = 8000;
 export const OFFICIAL_BYLINE = "Sigmund for DanzStak";
 export const OFFICIAL_ACT = "DanzStak";
+export const AHEAD_MAX_MS = 62 * 86400000;
+
+// When a story is to go out. A time needs its zone, so "midnight" is never read as the server's midnight.
+export function checkAt(value, now) {
+  if (value === undefined || value === "") return { atMs: 0 };
+  const atMs = typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/.test(value) ? Date.parse(value) : NaN;
+  if (!Number.isFinite(atMs)) return { why: "The time needs a date, a time and its zone, like 2027-02-01T00:00:00-08:00." };
+  if (atMs <= now) return { why: "That time has passed. Leave it out to publish now." };
+  if (atMs > now + AHEAD_MAX_MS) return { why: "A story can be loaded up to two months ahead." };
+  return { atMs };
+}
 
 // Only a direct invoke: an API Gateway event always carries requestContext (and headers, a path, a version), an SNS or
 // schedule event its own shape. Any of those means it isn't one, whatever its "source" says.
@@ -126,7 +140,8 @@ export function checkNewsletter(input) {
 }
 
 // officialAccount() → the account's id or ""        paused(userId) → boolean
-// signal: publishOfficial(ownerId, story, { byline, gapMs }) → { id, url } | { nextAt }, officialState(), removeOfficial(id)
+// signal: publishOfficial(ownerId, story, { byline, gapMs, atMs, cover }) → { id, url, goesOut? } | { nextAt },
+//         officialState(), removeOfficial(id), waiting() → [{ id, headline, at, url }], officialNamed(headline) → url or ""
 // newsletter: official(artistId, act, letter, { gapMs, beforeSend }) → { job } | { error } | { nextAt }, stop(artistId, id), latestOf(artistId)
 // store: readAttempt(kind), saveAttempt(kind, { state, title, why, at }), clearAttempt(kind), log({ action, note, by, at })
 export function createPublicity({ officialAccount, paused = async () => false, signal, newsletter, store, authenticate, isOwner, corsHeaders, allowedOrigins, clock = Date.now, log = () => {} }) {
@@ -143,6 +158,11 @@ export function createPublicity({ officialAccount, paused = async () => false, s
     try {
       const checked = update ? checkUpdate(input) : checkNewsletter(input);
       if (checked.why) return await held("refused", checked.why);
+      const timed = checkAt(event.at, clock());
+      if (timed.why) return await held("refused", timed.why);
+      if (!update && timed.atMs) return await held("refused", "A newsletter can't be loaded ahead: it goes when it is sent.");
+      const already = update ? await signal.officialNamed(checked.story.headline) : "";
+      if (already) return await held("refused", `That headline is already on The Signal: ${already}`);
       if (event.draft === true) return await held("drafted", "");
       if (!update && event.approvedBy !== "owner") return await held("waiting", "The owner hasn't said yes to this newsletter: it needs approvedBy \"owner\".");
       const account = await officialAccount();
@@ -150,7 +170,7 @@ export function createPublicity({ officialAccount, paused = async () => false, s
       if (await paused(account)) return await held("refused", "The official DanzStak account is paused.");
       let made;
       if (update) {
-        made = await signal.publishOfficial(account, checked.story, { byline: OFFICIAL_BYLINE, gapMs: STORY_GAP_MS });
+        made = await signal.publishOfficial(account, checked.story, { byline: OFFICIAL_BYLINE, gapMs: STORY_GAP_MS, atMs: timed.atMs, cover: event.cover === true });
         if (made.nextAt) return await held("refused", `DanzStak's last update is less than 6 days old. The next one can go out ${day(made.nextAt)}, San Francisco time.`);
       } else {
         const sent = await newsletter.official(account, OFFICIAL_ACT, checked.letter, { gapMs: GAP_MS, beforeSend: job => quietly(() => store.log({ action: "publicity_newsletter", note: job.subject, by: "sigmund", at: iso() })) });
@@ -168,13 +188,13 @@ export function createPublicity({ officialAccount, paused = async () => false, s
 
   async function view() {
     const account = await officialAccount();
-    const [story, letter, updateTry, letterTry] = await Promise.all([signal.officialState(), account ? newsletter.latestOf(account) : null, store.readAttempt("update"), store.readAttempt("newsletter")]);
+    const [story, letter, updateTry, letterTry, ahead] = await Promise.all([signal.officialState(), account ? newsletter.latestOf(account) : null, store.readAttempt("update"), store.readAttempt("newsletter"), signal.waiting()]);
     const next = (at, gap) => at && Date.parse(at) + gap > clock() ? new Date(Date.parse(at) + gap).toISOString() : "";
     const newer = (attempt, last) => attempt && (!last || attempt.at > last.at) ? attempt : null;
     const update = story ? { id: story.id, title: story.headline, at: story.at, url: story.url, state: story.down ? "down" : "published" } : null;
     const news = letter ? { id: letter.id, title: letter.subject, at: letter.createdAt, url: letter.mix ? newsUrl(account, letter.id) : "", state: letter.status, sent: letter.sent, total: letter.total, stoppedFor: letter.stoppedFor, canStop: ["sending", "waiting"].includes(letter.status) } : null;
     return {
-      update: { last: update, attempt: newer(updateTry, update), nextAt: next(update?.at, STORY_GAP_MS) },
+      update: { last: update, attempt: newer(updateTry, update), nextAt: next(update?.at, STORY_GAP_MS), waiting: ahead.map(entry => ({ id: entry.id, title: entry.headline, at: entry.at })) },
       newsletter: { last: news, attempt: newer(letterTry, news), nextAt: next(news?.at, GAP_MS) }
     };
   }

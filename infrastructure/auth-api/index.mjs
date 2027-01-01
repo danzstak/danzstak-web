@@ -9363,7 +9363,7 @@ const publicityKey = kind => ({ userId: { S: PUBLICITY_PARTITION }, tourId: { S:
 const officialPublicity = createPublicity({
   officialAccount: danzstakNewsAccount,
   paused: async userId => Boolean(await accountRestriction(userId)),
-  signal: { publishOfficial: (...given) => signalService().publishOfficial(...given), officialState: () => signalService().officialState(), removeOfficial: id => signalService().removeOfficial(id) },
+  signal: { publishOfficial: (...given) => signalService().publishOfficial(...given), officialState: () => signalService().officialState(), removeOfficial: id => signalService().removeOfficial(id), waiting: () => signalService().waiting(), officialNamed: headline => signalService().officialNamed(headline) },
   newsletter,
   store: {
     async readAttempt(kind) {

@@ -743,6 +743,8 @@ Every 7 days DanzStak publishes "What's new on DanzStak" on The Signal as the of
 - Stop halts a send within ten emails. Nobody after that gets it, and it doesn't start again.
 - Checks: `test-signal-official.cjs`, `test-newsletter-official.cjs`, `browser-checks/ops-publicity.cjs`.
 
+**Loaded ahead (1 Jan 2027; owner: "the zine should have went out at midnight", "when the month changes over so does the signal").** The invoke takes `"at": "2027-02-01T00:00:00-08:00"` (with its zone, up to two months ahead) and `"cover": true`. The story is stored with that time and read by nobody before it: not the front page, the issue, its article page, the link preview, RSS, the sitemap or Sigmund. At that moment it is in that month's issue, with nothing running then. Admin → Sigmund → Publicity lists what is loaded, with Take down. A headline DanzStak already has on The Signal from the last 30 days is refused. **Each issue's words and pictures are loaded, after the owner's yes, by the 27th of the month before.**
+
 ### Part 4e. DanzStak's own newsletter goes out the same way (owner 9 Dec: "yes you design the newsletter and code publishes it")
 
 Claude designs and writes DanzStak News every week (the same scheduled task as Part 4d); the system sends it. This replaces "You OK each one" for DanzStak's own newsletter.
