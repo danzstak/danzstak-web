@@ -25,6 +25,8 @@ const GO = "rgb(21, 128, 61)", WHITE = "rgb(255, 255, 255)";
   try {
     for (const { owner, width, scheme, lang } of runs) {
       const label = `${owner ? "owner" : "visitor"} ${width}px ${scheme} ${lang}`;
+      // Moved to the magazine look (owner 1 Jan 2027): quiet buttons and the sheet take the kit's Night surface at Night.
+      const QUIET = scheme === "dark" ? "rgb(21, 21, 23)" : WHITE;
       const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme, locale: lang === "it" ? "it-IT" : "en-US", serviceWorkers: "block" });
       const page = await context.newPage(), errors = [];
       page.on("pageerror", error => errors.push(error.message));
@@ -78,7 +80,7 @@ const GO = "rgb(21, 128, 61)", WHITE = "rgb(255, 255, 255)";
         const icons = row.controls.map(c => c.icon);
         if (JSON.stringify(icons) !== JSON.stringify(expected)) failures.push(`${label}: row is ${JSON.stringify(icons)}, expected ${JSON.stringify(expected)}`);
         if (first?.background !== GO) failures.push(`${label}: the primary action is not green (${first?.background})`);
-        if (rest.some(c => c.background !== WHITE)) failures.push(`${label}: a secondary button is not quiet Day white ${JSON.stringify(rest.map(c => c.background))}`);
+        if (rest.some(c => c.background !== QUIET)) failures.push(`${label}: a secondary button is not the quiet ${scheme} surface ${JSON.stringify(rest.map(c => c.background))}`);
         const last = row.controls.reduce((max, c) => Math.max(max, c.right), 0);
         if (row.pile.l < last - 0.5 || row.pile.r > row.vw + 0.5 || Math.abs(row.pile.mid - first.mid) > 6) failures.push(`${label}: the friends' faces are not at the end of the row on screen (${JSON.stringify(row.pile)})`);
         if (lang === "it") {
@@ -98,7 +100,7 @@ const GO = "rgb(21, 128, 61)", WHITE = "rgb(255, 255, 255)";
             const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             return { background: getComputedStyle(panel).backgroundColor, text: item.textContent.trim(), h: r.height, hit: item.contains(hit), x: r.left + r.width / 2, y: r.top + r.height / 2 };
           });
-          if (sheet.background !== WHITE) failures.push(`${label}: the ⋯ sheet is not Day (${sheet.background})`);
+          if (sheet.background !== QUIET) failures.push(`${label}: the ⋯ sheet is not ${scheme} (${sheet.background})`);
           if (sheet.text !== (lang === "it" ? "Condividi profilo" : "Share profile")) failures.push(`${label}: the ⋯ sheet says "${sheet.text}"`);
           if (sheet.h < 44 || !sheet.hit) failures.push(`${label}: Share profile is not a clear 44px target`);
           if (more && !more.hit) failures.push(`${label}: ⋯ centre covered`);
