@@ -332,8 +332,9 @@
   // Around the scene as photo cards (owner 11 Dec: "get the previews to the articles", "look dope as spin"): each card is the
   // outlet's own article with the picture its feed or page gives, the outlet tag on the picture, the headline in display
   // type and a link out. No picture: a type poster of the outlet's name. The whole card opens the outlet's page.
+  // From the tenth card on a phone, a small picture beside the headline, so a full page of news stays easy to scroll.
   function sceneCard(row, index) {
-    const card = el("a", `sg-scard${index === 0 ? " sg-scard--lead" : ""}`); card.href = row.link; card.target = "_blank"; card.rel = "noopener";
+    const card = el("a", `sg-scard${index === 0 ? " sg-scard--lead" : index >= 9 ? " sg-scard--small" : ""}`); card.href = row.link; card.target = "_blank"; card.rel = "noopener";
     const frame = el("span", "sg-scard__frame");
     const poster = () => posterTile(`sg-scard__poster sg-scard__poster--${index % 4}`, row.outlet || "");
     if (/^https:\/\//.test(row.picture || "")) {
@@ -355,8 +356,20 @@
     rows.forEach((row, index) => list.append(sceneCard(row, index)));
     byId("sgScene").hidden = !rows.length;
   }
+  // A new look each issue (owner 1 Jan 2027: "the signal needs to change it up each issue"): Issue 1 keeps the house
+  // look, then the looks take turns from Issue 2: cut and paste first (owner 1 Jan: "use that for the issue 2"), then
+  // riot (signal-looks.css). ?look=riot or ?look=cutpaste previews one.
+  const LOOKS = ["cutpaste", "riot"];
+  function lookFor(n) {
+    const asked = new URLSearchParams(location.search).get("look");
+    if (asked === "house") return "";
+    if (LOOKS.includes(asked)) return asked;
+    return n >= 2 ? LOOKS[(n - 2) % LOOKS.length] : "";
+  }
   function paintIssueLine() {
     const n = issue.issue.number;
+    const look = lookFor(n);
+    if (look) document.documentElement.dataset.sgLook = look; else delete document.documentElement.dataset.sgLook;
     for (const node of document.querySelectorAll(".sgIssueN")) node.textContent = String(n);
     for (const node of document.querySelectorAll(".sgIssueNN")) node.textContent = two(n);
     byId("sgIssueNo").textContent = two(n);

@@ -1,0 +1,94 @@
+/* The Signal's issue looks (owner 1 Jan 2027: "i think the signal needs to change it up each issue", "i like #6",
+   then layout 3 with a band image). signal.js picks one look per issue number: Issue 1 keeps the house look, then
+   Issue 2 cut and paste ("use that for the issue 2"), Issue 3 riot, and round again. Same stories, sections and links; only the paint changes.
+   Designs: the canvas "The Signal layout ideas" (boards 3 and 6). Our own fonts only (font-src 'self'). */
+@font-face{font-family:"Signal Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:"Signal Type";src:url(fonts/special-elite.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Signal Work";src:url(fonts/work-sans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+
+/* ---------- Riot flyer terminal: asphalt black, xerox bone, acid yellow, overdriven magenta ---------- */
+html[data-sg-look="riot"]{--paper:#08080A;--ink:#EDEAE2;--red:#FF0055;--grey:#aaa69e;--rule:#3a3a3e;--band:#121214;--pale:#1c0810;--pale-line:#5a1830;--ghost:#3a1020;--body:#d9d5cd;--acid:#E6FF00;
+  --label:"Signal Mono",ui-monospace,Menlo,monospace;--serif:"Signal Sans",Arial,Helvetica,sans-serif}
+html[data-sg-look="riot"] body.signal-page{background-color:#08080A;background-image:repeating-radial-gradient(circle at 13% 37%,rgba(237,234,226,.035) 0 1px,transparent 1px 3px),repeating-radial-gradient(circle at 71% 64%,rgba(237,234,226,.03) 0 1px,transparent 1px 4px)}
+html[data-sg-look="riot"] body.signal-page *{border-radius:0 !important;box-shadow:none !important}
+html[data-sg-look="riot"] .sg-util{background:var(--acid);color:#08080A;border-bottom:2px solid #08080A;border-image:none;font-family:var(--label)}
+html[data-sg-look="riot"] .sg-util b{color:#08080A}
+html[data-sg-look="riot"] .sg-util__go{background:var(--red);color:#fff}
+html[data-sg-look="riot"] .signal-masthead,html[data-sg-look="riot"].signal-newyear .signal-masthead,html[data-sg-look="riot"].signal-xmas .signal-masthead{background:none;border-bottom:2px solid var(--ink);padding:18px 16px 10px}
+html[data-sg-look="riot"] .signal-masthead::before,html[data-sg-look="riot"] .signal-masthead::after,html[data-sg-look="riot"] .signal-logo a::after{display:none}
+html[data-sg-look="riot"] .signal-logo__img{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html[data-sg-look="riot"] .signal-waves{display:none}
+html[data-sg-look="riot"] .signal-logo a{width:auto;max-width:100%}
+html[data-sg-look="riot"] .signal-logo a::before{content:"SIGNAL//";display:block;white-space:nowrap;font:900 clamp(48px,15vw,176px)/.82 var(--display);letter-spacing:-.045em;color:var(--ink);text-shadow:5px 0 var(--red),-3px 0 var(--acid);transform:rotate(-1deg);transform-origin:left bottom}
+html[data-sg-look="riot"] .sg-issueline{font-family:var(--label);color:var(--acid);border-color:var(--ink)}
+html[data-sg-look="riot"] .sg-sharebar{border-color:var(--rule)}
+html[data-sg-look="riot"] .sg-nav{background:#08080A;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+html[data-sg-look="riot"] .sg-nav__item{font-family:var(--label);color:var(--ink)}
+html[data-sg-look="riot"] .sg-nav__item.on{background:var(--acid);color:#08080A}
+html[data-sg-look="riot"] .sg-h{font-weight:900;letter-spacing:-.04em}
+html[data-sg-look="riot"] .sg-h::before{content:"//";color:var(--red);font-family:var(--label);font-weight:700}
+html[data-sg-look="riot"] .sg-k,html[data-sg-look="riot"] .sg-b,html[data-sg-look="riot"] .sg-sub{font-family:var(--label)}
+html[data-sg-look="riot"] .sg-k{color:var(--acid)}
+/* The cover: a halftone photo behind a headline that cuts across it */
+html[data-sg-look="riot"] .sg-mag{border:2px solid var(--ink);background:#2a0a14}
+html[data-sg-look="riot"] .sg-mag__pic{filter:grayscale(1) contrast(1.6)}
+html[data-sg-look="riot"] .sg-mag::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background-image:radial-gradient(#08080A 30%,transparent 31%);background-size:6px 6px;opacity:.45}
+html[data-sg-look="riot"] .sg-mag__k{background:var(--acid);color:#08080A;font-family:var(--label);padding:4px 8px;align-self:flex-start}
+html[data-sg-look="riot"] .sg-mag__h{font-family:var(--display);font-weight:900;letter-spacing:-.045em;transform:rotate(-2deg);transform-origin:left bottom}
+html[data-sg-look="riot"] .sg-mag__mi,html[data-sg-look="riot"] .sg-mag__side{font-family:var(--label)}
+html[data-sg-look="riot"] .sg-toc__n{color:var(--red);font-family:var(--label)}
+html[data-sg-look="riot"] .sg-row{border-top:2px solid var(--rule)}
+html[data-sg-look="riot"] .sg-row__pic,html[data-sg-look="riot"] .sg-scard__pic,html[data-sg-look="riot"] .sg-iss__pic{filter:grayscale(1) contrast(1.35)}
+html[data-sg-look="riot"] .sg-scard__frame{border:2px solid var(--ink)}
+html[data-sg-look="riot"] .sg-scard__tag{background:var(--acid);color:#08080A;font-family:var(--label)}
+html[data-sg-look="riot"] .sg-spot,html[data-sg-look="riot"] .sg-dist,html[data-sg-look="riot"] .sg-lede,html[data-sg-look="riot"] .sg-desk{border:2px solid var(--ink)}
+html[data-sg-look="riot"] .signal-button,html[data-sg-look="riot"] .sg-go,html[data-sg-look="riot"] .sg-read,html[data-sg-look="riot"] .sg-morevids{background:var(--acid);color:#08080A;border:2px solid var(--acid);font-family:var(--label);text-transform:uppercase;letter-spacing:.08em}
+html[data-sg-look="riot"] .signal-button--quiet{background:transparent;color:var(--ink);border-color:var(--ink)}
+html[data-sg-look="riot"] .signal-field input,html[data-sg-look="riot"] .signal-field textarea,html[data-sg-look="riot"] .signal-field select{background:#121214;color:var(--ink);border:2px solid var(--rule)}
+/* signal.css paints some parts in fixed colours for white paper; on asphalt they swap so every word keeps 4.5:1 */
+html[data-sg-look="riot"] .sg-util__go,html[data-sg-look="riot"] .sg-soon,html[data-sg-look="riot"] .sg-iss__c,html[data-sg-look="riot"] .sg-scard__poster--0,html[data-sg-look="riot"] .sg-scard__poster--1,html[data-sg-look="riot"] .signal-kind input:checked+span{color:#08080A}
+html[data-sg-look="riot"] .sg-poster[class]{background:#1c1c20;color:var(--ink)}
+html[data-sg-look="riot"] .sg-band{background:#121214;color:var(--ink);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+html[data-sg-look="riot"] .sg-spot{background:#121214}
+html[data-sg-look="riot"] .sg-row__pic,html[data-sg-look="riot"] .sg-scard__frame,html[data-sg-look="riot"] .signal-picture__thumb,html[data-sg-look="riot"] .signal-mine__pic,html[data-sg-look="riot"] .sg-art__logo{background:#1c1c20}
+html[data-sg-look="riot"] .sg-wire__out,html[data-sg-look="riot"] .signal-rss,html[data-sg-look="riot"] .signal-about a,html[data-sg-look="riot"] .sg-desk .sg-note a,html[data-sg-look="riot"] .signal-home{color:var(--acid)}
+html[data-sg-look="riot"] .sg-sharebar__a{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+html[data-sg-look="riot"] .sg-sharebar__a:hover,html[data-sg-look="riot"] .sg-sharebar__a--native{background:var(--acid);color:#08080A;border-color:var(--acid)}
+html[data-sg-look="riot"] .signal-advent .signal-advent__title{color:var(--ink)}
+html[data-sg-look="riot"] .signal-advent .signal-advent__title span:first-child{color:var(--acid)}
+@keyframes sgRiotGlitch{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,-1px)}}
+html[data-sg-look="riot"] .sg-row__link:hover .sg-row__h,html[data-sg-look="riot"] .sg-toc__link:hover .sg-toc__h{color:var(--ink);text-shadow:2px 0 var(--red),-2px 0 var(--acid);animation:sgRiotGlitch .25s steps(2) infinite}
+
+/* ---------- Cut and paste: photocopied paper, typewriter captions, tape and a red stamp ---------- */
+html[data-sg-look="cutpaste"]{--paper:#efe8da;--ink:#121110;--red:#a8260f;--grey:#5c5850;--rule:#c8bea9;--band:#e4dccb;--body:#2a2826;--pale:#f6e3da;--pale-line:#e8b9a9;--ghost:#f1cfc2;
+  --label:"Signal Type","Courier New",monospace;--serif:"Signal Type","Courier New",monospace;--sans:"Signal Work",Arial,Helvetica,sans-serif;--display:"Signal Display",Impact,"Arial Narrow",sans-serif}
+html[data-sg-look="cutpaste"] body.signal-page{background-color:#efe8da}
+html[data-sg-look="cutpaste"] .sg-util{background:#121110;color:#efe8da;border-bottom:0}
+html[data-sg-look="cutpaste"] .sg-util b{color:#ff8c75}
+html[data-sg-look="cutpaste"] .signal-masthead,html[data-sg-look="cutpaste"].signal-newyear .signal-masthead,html[data-sg-look="cutpaste"].signal-xmas .signal-masthead{background:none;border-bottom:3px dashed var(--ink)}
+html[data-sg-look="cutpaste"] .signal-masthead::before,html[data-sg-look="cutpaste"] .signal-masthead::after,html[data-sg-look="cutpaste"] .signal-logo a::after{display:none}
+html[data-sg-look="cutpaste"] .signal-logo{position:relative}
+html[data-sg-look="cutpaste"] .signal-logo__img{filter:grayscale(1) contrast(1.5);transform:rotate(-2deg)}
+html[data-sg-look="cutpaste"] .signal-logo::before{content:"";position:absolute;left:12%;top:2%;z-index:2;width:110px;height:26px;background:rgba(255,235,150,.75);transform:rotate(-24deg);pointer-events:none}
+html[data-sg-look="cutpaste"] .sg-issueline{font-family:var(--label)}
+html[data-sg-look="cutpaste"] .sg-nav{background:var(--paper);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+html[data-sg-look="cutpaste"] .sg-nav__item{color:var(--ink);font-family:var(--label)}
+html[data-sg-look="cutpaste"] .sg-nav__item.on{background:var(--ink);color:var(--paper)}
+html[data-sg-look="cutpaste"] .sg-h{display:inline-flex;background:var(--ink);color:var(--paper);font-family:var(--display);font-weight:400;padding:2px 12px;transform:rotate(-1deg)}
+html[data-sg-look="cutpaste"] .sg-mag{border:14px solid #fff;border-bottom-width:40px;background:#9a958c;transform:rotate(-1deg);box-shadow:0 6px 16px rgba(0,0,0,.25)}
+html[data-sg-look="cutpaste"] .sg-mag__pic,html[data-sg-look="cutpaste"] .sg-row__pic,html[data-sg-look="cutpaste"] .sg-scard__pic,html[data-sg-look="cutpaste"] .sg-iss__pic{filter:grayscale(1) contrast(1.3)}
+html[data-sg-look="cutpaste"] .sg-mag__k{background:var(--red);color:#fff;padding:4px 10px;align-self:flex-start;transform:rotate(-1deg)}
+html[data-sg-look="cutpaste"] .sg-mag__h{font-family:var(--display);font-weight:400}
+html[data-sg-look="cutpaste"] .sg-mag__d{font-family:var(--label)}
+html[data-sg-look="cutpaste"] .sg-row{border-top:2px dashed var(--rule)}
+html[data-sg-look="cutpaste"] .sg-row__h,html[data-sg-look="cutpaste"] .sg-toc__h{font-family:var(--display);font-weight:400}
+html[data-sg-look="cutpaste"] .sg-scard{position:relative;background:#fff;padding:10px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+html[data-sg-look="cutpaste"] .sg-wire__row:nth-child(odd) .sg-scard{transform:rotate(-1deg)}
+html[data-sg-look="cutpaste"] .sg-wire__row:nth-child(even) .sg-scard{transform:rotate(1deg)}
+html[data-sg-look="cutpaste"] .sg-scard__tag{background:var(--red);color:#fff}
+html[data-sg-look="cutpaste"] .signal-button,html[data-sg-look="cutpaste"] .sg-go,html[data-sg-look="cutpaste"] .sg-read,html[data-sg-look="cutpaste"] .sg-morevids{background:var(--ink);color:var(--paper);border-radius:0;border:2px solid var(--ink)}
+html[data-sg-look="cutpaste"] .signal-button--quiet{background:transparent;color:var(--ink)}
+html[data-sg-look="cutpaste"] .sg-spot,html[data-sg-look="cutpaste"] .sg-dist,html[data-sg-look="cutpaste"] .sg-lede{background:#fff;border-radius:0}
+
+@media (prefers-reduced-motion:reduce){html[data-sg-look] .sg-row__link:hover .sg-row__h,html[data-sg-look] .sg-toc__link:hover .sg-toc__h{animation:none}}
+@media print{html[data-sg-look] body.signal-page{background:#fff}}
