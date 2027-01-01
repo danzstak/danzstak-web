@@ -62,7 +62,7 @@ async function columns(page, list) {
       assert.equal(friends.overflow, false, `${width}px: nothing runs off the side`);
       if (cols > 1) {
         const card = await page.locator("#friendsList > .ds-row").first().evaluate(row => { const s = getComputedStyle(row), b = getComputedStyle(row, "::before"); return { radius: parseFloat(s.borderTopLeftRadius), border: parseFloat(s.borderTopWidth), divider: b.display }; });
-        assert.ok(card.radius >= 12 && card.border >= 1, `${width}px: each friend on a light card`);
+        assert.ok(card.radius >= 4 && card.border >= 1, `${width}px: each friend on a card (4px corners in the magazine look, 12px+ in the others)`);
         assert.equal(card.divider, "none", `${width}px: no full-width divider lines in the grid`);
       }
       // Requests: each group is a grid like the lists, and each request's button sits at the right of the name, not under it.

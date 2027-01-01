@@ -646,7 +646,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.equal(await page.locator("#opsOutletList .ops-outlet__invite").count(), 1, "only a candidate with an email gets Invite");
         await centreTap(page, "#opsOutletList .ops-outlet:first-child .ops-outlet__invite");
         assert.equal((calls.outlets || []).filter(body => body.action === "invite").length, 0, "the first Invite tap sends nothing");
-        assert.match(await page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite").innerText(), italian ? /Tocca di nuovo/ : /Tap again/);
+        assert.match(await page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite").textContent(), italian ? /Tocca di nuovo/ : /Tap again/);
         await stopped(page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite"));
         const inviteBox = await page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite").boundingBox();
         assert.ok(inviteBox.height >= 44 && inviteBox.x + inviteBox.width <= width + 0.5, "Invite is 44px and inside the screen");

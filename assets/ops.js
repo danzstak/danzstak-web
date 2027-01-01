@@ -643,6 +643,7 @@
     const again = el("a", "ops-reauth", t("Sign in again"));
     again.href = `${API}/auth/reauth?next=ops`;
     status.append(again);
+    status.scrollIntoView({ block: "nearest" }); // next to the button that was tapped, on the screen
   }
 
   // Account actions (spec 49 part 2): Pause or Resume, Sign out everywhere, Remove (waits for Delete my account).

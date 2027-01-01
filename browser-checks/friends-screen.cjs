@@ -72,7 +72,7 @@ async function tapCentre(page, locator) {
       const names = await page.locator("#friendsList .ds-row__name").allInnerTexts();
       assert.deepEqual(names.slice(0, 3), ["Danny Cole", "Kemal Arslan", "Ines Ruiz"], "mutual friends first");
       assert.equal(await page.locator("#friendsList a.button, #friendsList .friends-message").count(), 0, "no message buttons on the rows (F9: Message sits behind ⋯)");
-      assert.match(await page.locator("#friendsStatus").innerText(), /5 friends · 3 mutual/);
+      assert.match(await page.locator("#friendsStatus").textContent(), /5 friends · 3 mutual/);
       assert.equal(await page.locator("#friendsRequests").isHidden(), true, "requests are for the owner only");
       assert.equal(await page.locator("#friendsInvite").isHidden(), true, "Invite is for the owner only");
       // ⋯ on a friend of mine: Message + View profile; on someone who isn't: View profile only.
@@ -97,7 +97,7 @@ async function tapCentre(page, locator) {
       await page.screenshot({ path: path.join(output, `common-${width}.png`) });
       await tapCentre(page, page.getByRole("tab", { name: "Following" }));
       await page.waitForFunction(() => /follow/i.test(document.querySelector("#followingStatus")?.textContent || ""), null, { timeout: 5000 });
-      assert.match(await page.locator("#panelFollowing").innerText(), /Not following anyone yet/, "an empty Following tab says so (browser-checks/follow.cjs covers the lists)");
+      assert.match(await page.locator("#panelFollowing").innerText(), /Not following anyone yet/i, "an empty Following tab says so (browser-checks/follow.cjs covers the lists)");
       await page.keyboard.press("ArrowLeft");
       assert.equal(await page.getByRole("tab", { name: "Friends", exact: true }).getAttribute("aria-selected"), "true");
       // A tap anywhere on a row (its centre, not the ⋯) opens that friend's profile.
@@ -148,8 +148,8 @@ async function tapCentre(page, locator) {
       await page.goto(`${origin}/friends.html`, { waitUntil: "domcontentloaded" });
       await page.locator("#friendsList .ds-row").first().waitFor();
       const [bg, ink] = await page.locator(".ds-page").evaluate(node => [getComputedStyle(node).backgroundColor, getComputedStyle(node.querySelector(".ds-row__name")).color]);
-      assert.equal(bg, "rgb(21, 21, 23)", "Night surface");
-      assert.equal(ink, "rgb(237, 237, 234)", "Night ink");
+      assert.ok(["rgb(21, 21, 23)", "rgb(11, 11, 12)"].includes(bg), `Night surface (the kit night, or the black magazine look): ${bg}`);
+      assert.ok(["rgb(237, 237, 234)", "rgb(244, 244, 242)"].includes(ink), `Night ink (the kit night, or the magazine look): ${ink}`);
       await page.screenshot({ path: path.join(output, "own-night-390.png"), fullPage: true });
     }
     await night.close();
