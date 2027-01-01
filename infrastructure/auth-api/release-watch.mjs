@@ -2,12 +2,12 @@
 // "the notification should open the sigmund chat and and sigmund tells users how to use the ext" (owner 2026-12-26; spec 69).
 // Once a day each member with a published EPK is looked up in Deezer's and Apple Music's public catalogues (epk-streaming.mjs), where
 // distributors send the same release as to Spotify. Spotify itself isn't read: its terms bar automated reading. A release out in the last
-// 30 days gets one bell notice; its row in the member's bell is also pushed to their devices (notice-push.mjs). One notice a day at most.
+// 30 days gets one bell notice each; its row in the member's bell is also pushed to their devices (notice-push.mjs). Three a day at most.
 import { createHash } from "node:crypto";
 import { appleArtist, appleArtistsFrom, appleReleasesFrom, deezerArtist, deezerArtistsFrom, deezerReleasesFrom } from "./epk-streaming.mjs";
 
 export const RELEASE_PARTITION = "release-watch", RELEASE_PREFS = "SETLISTRELEASES", RELEASE_TYPE = "release";
-export const RELEASE_LIMITS = Object.freeze({ days: 30, members: 12, known: 400 });
+export const RELEASE_LIMITS = Object.freeze({ days: 30, members: 12, known: 400, perDay: 3 });
 const S = value => ({ S: String(value) }), DAY = 86400000;
 export const titleKey = title => String(title || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+[-–—]\s+(single|ep)$|\s*\((single|ep)\)$/i, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 const words = value => String(value ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
@@ -97,8 +97,13 @@ export function createReleaseWatch({ db, commands, toursTable, noticesTable, pub
       if (await alertsOn(userId) && !await paused(userId)) {
         const releases = (await Promise.all(kits.get(userId).slice(0, 5).map(kit => catalogueOf(fetchJson, kit)))).flat();
         // A song that is on their royalty sheet already is told too: the band fills the sheet before the release and wants to hear that it's out (owner, 30 Dec 2026).
-        const next = freshReleases(releases, today, known)[0], notice = next && releaseNotice({ tableName: noticesTable, email: await emailForUser(userId).catch(() => ""), title: next.title, url: next.url, at });
-        if (notice) { try { await db.send(new PutItemCommand(notice)); sent = true; } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } known.add(titleKey(next.title)); }
+        // Every release out that day gets its own notice, each opening its own song (owner 31 Dec 2026: "Yes build and resend", after two
+        // singles came out on one day and only one rang). A few a day at most; the rest come the next day, so a back catalogue never floods the bell.
+        const due = freshReleases(releases, today, known).slice(0, RELEASE_LIMITS.perDay), email = due.length ? await emailForUser(userId).catch(() => "") : "";
+        for (const next of due) {
+          const notice = releaseNotice({ tableName: noticesTable, email, title: next.title, url: next.url, at });
+          if (notice) { try { await db.send(new PutItemCommand(notice)); sent = true; } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } known.add(titleKey(next.title)); }
+        }
       }
       if (sent) counts.sent += 1;
       const keep = [...known].filter(Boolean).slice(-RELEASE_LIMITS.known);
