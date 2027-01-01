@@ -74,6 +74,7 @@
     if (url.origin === location.origin && url.pathname === location.pathname && url.search === location.search) return null;
     return names(node).some(text => COSTS.test(match.plain(text))) || /\b(logout|signout|delete|unsubscribe|checkout|cart)\b/i.test(url.pathname + url.search) ? null : url.href;
   }
+  let armed = null; const owned = new WeakSet(); // what the artist put in by hand stays as it is
   let sets = [], boxes = [], buttons = [], links = [], menu = null, tried = new WeakSet(); const chosen = new WeakSet(), passed = new WeakMap(), pressed = new Map();
   const types = field => native(field) && kind(field) === "listbox" && !field.readOnly; // a box that suggests as you type
   const stops = list => list.some(field => field.type === "password" || /^cc-/.test(field.autocomplete || "") || match.stops(about(field)));
@@ -103,7 +104,7 @@
       if (field.closest("[role='search']")) continue; if (answered(item)) { const ticked = paper && isChoice(field) ? group.fields.map(other => flat(optionText(other), 80)) : null; if (ticked && (ticked.length > 1 && (ticked.every(one => YESNO.test(one)) || ticked.some(one => NOPUB.test(one))) || ticked.length === 1 && /publisher/i.test(label))) sets.push({ ...item, label: question || (ticked.length === 1 ? label : ""), options: ticked }); const on = paper && isChoice(field) ? group.fields.filter(isOn).map(other => flat(optionText(other), 80)).join(", ") : ""; full.push(on && on !== label ? `${label}: ${on}` : label); continue; }
       if (isMenu(field)) { if (chosen.has(field)) full.push(label); else if (match.yours(label) || pressed.get(field) > 1) mine.push(label); continue; } // his to open, below
       const own = !label || group.fields.some(other => match.yours(about(other)) || /^(one-time-code|bday|sex|username)/.test(other.autocomplete || "")) || match.yours(label), choice = isChoice(field) && group.fields.length > 1 || kind(field) === "select";
-      if (paper && field.disabled) continue; if (own || tried.has(field) || !choice && !usable(field) && !types(field) || field.disabled) { mine.push(label); continue; }
+      if (owned.has(field) && field.value && !isChoice(field)) { full.push(label); continue; } if (paper && field.disabled) continue; if (own || tried.has(field) || !choice && !usable(field) && !types(field) || field.disabled) { mine.push(label); continue; }
       const options = kind(field) === "select" ? [...field.options].map(option => option.disabled || !option.value ? "" : flat(option.text, 80)) : choice ? group.fields.map(other => flat(optionText(other), 80)) : null;
       if (options && options.length > (paper ? 400 : 60)) { (paper && field.value ? full : mine).push(label); continue; }
       const most = match.limit(`${label} | ${field.placeholder || ""}`, field.maxLength); boxes.push({ ...item, options, many: kind(field) === "checkbox" || field.multiple === true, most });
@@ -123,7 +124,7 @@
   }
   const must = (field, label) => !(kind(field) === "select" && field.value && !/^(please )?(select|choose)/i.test(field.selectedOptions[0]?.text || "")) && (field.required || field.getAttribute("aria-required") === "true" || /\*/.test(label) || /\brequired\b/i.test(label));
   // What was ticked already where a wrong tick costs money: a yes or no, and whatever says "no publisher". He never takes the site's own answer there for the artist's.
-  const YESNO = /^(yes|no)[.!]?$/i, NOPUB = /\b(no|without( a| any)?) publishers?\b|\bnot published\b/i, ticks = () => sets.map(({ label, options, fields }, at) => ({ at, label, options, on: fields.flatMap((one, n) => isOn(one) ? [n] : []) }));
+  const YESNO = /^(yes|no)[.!]?$/i, NOPUB = /\b(no|without( a| any)?) publishers?\b|\bnot published\b/i, ticks = () => sets.map(({ label, options, fields }, at) => ({ at, label, options, own: fields.some(one => owned.has(one)), on: fields.flatMap((one, n) => isOn(one) ? [n] : []) }));
   // What the page says about its publisher, its shares and its mistakes. Read here, and only numbers, yes or no and the site's own sentence leave it, for the chat.
   const adds = () => { const near = node => match.plain(node.parentElement?.innerText || ""); return [...document.querySelectorAll("button,a,[role='button'],input[type='button']")].find(node => seen(node) && !off(node) && (/^add( a| new| original)* publisher$/.test(match.plain(read0(node)[0] || "")) || /^(click )?here$/.test(match.plain(read0(node)[0] || "")) && /\badd a publisher\b/.test(near(node)))) || null; };
   function state(name) {
@@ -134,9 +135,9 @@
       wrong: [...new Set(marked)].filter(line => line.split(/\s+/).length > 3).slice(0, 2), marks: [...new Set(marked)].slice(0, 4), path: /errors?\b/i.test(location.pathname.replace(/([a-z])([A-Z])/g, "$1 $2")), question: (/(?:^|[.\n!?] ?)((?:are|is|does|do|will|has|have|who|what|which|how many)\b[^.?!\n]{0,140}\bpublishers?\b[^.?!\n]{0,80}\?)/i.exec(root.innerText) || [])[1] || "", stayed: [...pressed].some(([node, times]) => times > 1 && node.isConnected && seen(node)) };
   }
   // What is still empty of the last look, for the chat to ask about.
-  const left = () => boxes.flatMap((box, at) => box.field.isConnected && shown(box.field) && !answered(box) ? [{ at, label: box.label, options: box.options, must: must(box.field, box.label), now: kind(box.field) === "select" && box.field.value ? flat(box.field.selectedOptions[0]?.text, 80) : "" }] : []);
+  const left = () => boxes.flatMap((box, at) => box.field.isConnected && shown(box.field) && !answered(box) && !(owned.has(box.field) && box.field.value) ? [{ at, label: box.label, options: box.options, must: must(box.field, box.label), now: kind(box.field) === "select" && box.field.value ? flat(box.field.selectedOptions[0]?.text, 80) : "" }] : []);
   // Where the mouse goes: the middle of one thing from the last look, scrolled into view, and only if he may still press it.
-  let armed = null, pointer = null;
+  let pointer = null, hold = 0, fade = 0, due = null, touches = 0, lately = 0;
   const wait = ms => new Promise(done => setTimeout(done, ms)), allowed = item => item.may() && item.nodes.some(node => node.isConnected);
   const target = (what, at, option) => {
     if (what === "button") { const node = buttons[at]; return node && { node, nodes: [node], step: step(node) && !theirs(node), may: () => plainButton(node) }; }
@@ -153,14 +154,26 @@
     armed = null; const item = target(what, at, option); if (!item || !allowed(item)) return null;
     item.node.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }); await wait(80);
     const rect = item.node.getBoundingClientRect(), x = Math.min(Math.max(rect.left + rect.width / 2, 2), innerWidth - 2), y = Math.min(Math.max(rect.top + rect.height / 2, 2), innerHeight - 2);
-    armed = { ...item, hit: false, held: true }; point(x, y); return { x, y };
+    armed = { ...item, hit: false, held: false, x, y }; point(x, y); return { x, y };
   }
+  // The page is the artist's (the real BMI, 1 Jan 2027: "it locks up and i cant fill in the forms"). He only ever holds back a press on the very spot he aims at,
+  // from just before the press, and that ends by itself after a second, whatever happens to him or his panel. Any other real press or key is theirs: he lets go at once.
+  function lift(item) { clearTimeout(hold); hold = setTimeout(() => { item.held = false; setTimeout(() => { if (armed === item) armed = null; }, 1500); }, 1000); }
+  function touch() { touches += 1; lately = Date.now(); armed = null; if (due) due.dead = true; pointer?.remove(); pointer = null; }
+  const hand = clear => { const got = { count: touches, ago: Date.now() - lately }; if (clear) touches = 0; return got; }, mineAt = (event, near = 3) => Boolean(armed) && Math.abs(event.clientX - armed.x) <= near && Math.abs(event.clientY - armed.y) <= 3;
+  const expects = (field, left) => { due = { field, left, dead: false, until: Date.now() + 1500 }; }, waits = () => due && Date.now() < due.until ? due : null, inside = (event, field) => !field || event.composedPath().includes(field);
   // The mouse is over the right thing, seen by the page itself, and it is still something he may press.
-  const ready = () => Boolean(armed?.hit && allowed(armed));
+  const ready = () => { if (!armed?.hit || !allowed(armed)) return false; armed.held = true; lift(armed); return true; };
   const hits = event => armed.nodes.some(node => event.composedPath().includes(node));
-  addEventListener("mousemove", event => { if (armed?.held && event.isTrusted) armed.hit = hits(event); }, true);
+  addEventListener("mousemove", event => { if (event.isTrusted && mineAt(event, 7)) armed.hit = hits(event); }, true);
   // Between his press and its end nothing else can take the click; and no form is sent by it, whatever the button said.
-  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) addEventListener(type, event => { if (!armed || !event.isTrusted) return; if (!armed.held) { if (type === "pointerdown") armed = null; return; } if (!hits(event)) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
+  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) addEventListener(type, event => { if (!event.isTrusted) return; if (armed?.held && mineAt(event)) { lift(armed); if (!hits(event)) { event.preventDefault(); event.stopImmediatePropagation(); } return; } if (type === "pointerdown") touch(); }, true);
+  addEventListener("keydown", event => {
+    if (!event.isTrusted || /^(Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) return; const his = waits();
+    if (his && his.left[0] === event.key) { if (!his.dead && inside(event, his.field)) { his.left.shift(); his.until = Date.now() + 1500; return; } his.left = []; event.preventDefault(); event.stopImmediatePropagation(); if (!his.dead) touch(); return; } // his own key never lands in a box the artist just went to
+    touch();
+  }, true);
+  for (const type of ["input", "change"]) addEventListener(type, event => { const field = event.target; if (!event.isTrusted || !field?.matches?.("input,select,textarea") || (type === "change") !== (field.tagName === "SELECT" || isChoice(field)) || armed?.held && armed.nodes.includes(field)) return; const his = waits(); if (his && !his.dead && his.field === field) { his.until = Date.now() + 1500; return; } owned.add(field); if (field.tagName === "SELECT") touch(); }, true);
   addEventListener("submit", event => { if (armed && !armed.step) { event.preventDefault(); event.stopImmediatePropagation(); armed.sent = true; } }, true);
   // After the press: what came of it. A form it tried to send stays held back a little longer.
   async function after(what, at) {
@@ -174,21 +187,23 @@
     if (isMenu(box)) { chosen.add(box); add({ field: box, fields: [box], label: menuName(box), value, wrote: true }); }
   }
   let typed = null;
-  const focused = at => { const field = boxes[at]?.field; return Boolean(field) && (document.activeElement === field || field.contains(document.activeElement)); };
+  const focused = (at, text = "") => { const field = boxes[at]?.field, on = Boolean(field) && (document.activeElement === field || field.contains(document.activeElement)); if (on) expects(field, text.length <= 60 && !text.includes("\n") ? [...text] : []); return on; };
+  // Before each key: is it still his box, and did nobody else touch the page?
+  const going = () => { if (!due || due.dead || due.field && document.activeElement !== due.field && !due.field.contains(document.activeElement)) return false; due.until = Date.now() + 1500; return true; }, expect = key => expects(null, [key]);
   // What the mouse and keys left in a box: kept as his only when it is exactly what he meant, else emptied again.
   function wrote(at, value, picks) {
-    const box = boxes[at]; if (!box) return false; const { field, fields, label } = box;
+    if (armed) armed.held = false; const dead = due?.dead; due = null; const box = boxes[at]; if (!box) return false; const { field, fields, label } = box;
     if (picks) { if (!picks.every(pick => isOn(fields[pick]))) return false; add({ field, fields, label, value: picks.map(pick => box.options[pick]).join(", "), picks, wrote: true }); return true; }
-    const now = kind(field) === "editor" ? field.innerText.trim() : field.value; if (now !== value) { if (kind(field) !== "editor") clear(field); return false; }
+    const now = kind(field) === "editor" ? field.innerText.trim() : field.value; if (now !== value) { if (kind(field) !== "editor" && (!dead || value.startsWith(now))) clear(field); return false; }
     const item = { field, fields, label, value, wrote: true }; if (types(field)) { menu = field; typed = item; } add(item); return true;
   }
   const clear = field => { Object.getOwnPropertyDescriptor(field.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set.call(field, ""); field.dispatchEvent(new Event("input", { bubbles: true })); };
   // His mouse, drawn on the page so the member can follow it. It can't be clicked and it goes when he stops.
   function point(x, y) {
     if (!pointer?.isConnected) { pointer = document.createElement("div"); pointer.setAttribute("aria-hidden", "true"); Object.assign(pointer.style, { position: "fixed", left: "0", top: "0", width: "22px", height: "22px", border: "3px solid #ff5a1f", borderRadius: "50%", background: "rgba(255,90,31,.25)", boxShadow: "0 0 0 2px #fff", pointerEvents: "none", zIndex: "2147483647", transition: matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "transform .18s ease-out" }); document.documentElement.append(pointer); }
-    pointer.style.transform = `translate(${x - 14}px,${y - 14}px)`;
+    pointer.style.transform = `translate(${x - 14}px,${y - 14}px)`; clearTimeout(fade); fade = setTimeout(() => { pointer?.remove(); pointer = null; }, 1500);
   }
-  function rest() { armed = null; pointer?.remove(); pointer = null; }
+  function rest() { armed = due = null; pointer?.remove(); pointer = null; }
   // Which page of a form this is, so he can go on by himself once the member has turned it.
   const sign = () => { const list = fields(); return { boxes: [...new Set(list.map(field => flat(labelOf(field), 100)).filter(Boolean))].slice(0, 60), stop: stops(list), form: typing(list) }; };
   // What the mouse couldn't do: a list the browser draws itself, or a box that didn't take the keys. Then it marks the boxes he left.
@@ -211,5 +226,5 @@
     if (box.options ? !picks.length : !text || !match.fits(text, box.most)) return []; const item = { field: box.field, fields: box.fields, label: box.label, value: picks ? picks.map(at => box.options[at]).join(", ") : text, wrote: true };
     return await place(item, picks) ? (add(item), [item.label]) : [];
   }
-  root.sigmundWorks = { put, left, ticks, state, fill, look, read, aim, ready, after, listed, edit, focused, wrote, act, rest, sign };
+  root.sigmundWorks = { put, left, ticks, state, fill, look, read, aim, ready, after, listed, edit, focused, going, expect, hand, wrote, act, rest, sign };
 })(globalThis);

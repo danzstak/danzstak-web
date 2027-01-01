@@ -57,7 +57,7 @@
   }
   async function write(step, box, on) {
     if (box.options) { for (const pick of step.picks || []) if (!await press("pick", step.at, pick, on)) return false; await wait(150); return on() && inPage((at, picks) => globalThis.sigmundWorks.wrote(at, "", picks), [step.at, step.picks]); }
-    if (!step.text || !await press("box", step.at, null, on) || !await inPage(at => globalThis.sigmundWorks.focused(at), [step.at])) return false;
+    if (!step.text || !await press("box", step.at, null, on) || !await inPage((at, text) => globalThis.sigmundWorks.focused(at, text), [step.at, step.text])) return false;
     say.textContent = t("Typing: {what}", { what: box.label }); await sigmundHands.type(step.text, on); return inPage((at, text) => globalThis.sigmundWorks.wrote(at, text), [step.at, step.text]);
   }
   // A link of the page: same site at once; another site only with the member's yes; never one whose rules say no.
@@ -292,7 +292,7 @@
     // Addresses in the job itself: places he may open, like a search's results.
     found = [...new Set(job.match(/\b(?:https:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s,;]*)?/gi) || [])].map(text => /^https:/i.test(text) ? text : `https://${text}`).filter(href => !sigmundSites.barred(href)).slice(0, 8).map(href => ({ label: hostOf(href), href, note: "from the job" })); asked.after(el("h2", "", t("What he did"))); if (to) { await chrome.tabs.update(tabId, { url: to }); await wait(400); } void begin(); }));
   main.append(bar, el("p", "small", t("The pages' words and your EPK, without your booking name, email and phone, go to DanzStak's AI. Each time he thinks uses one of today's questions, {n} at most a job.", { n: MOST })), asked, log, now, acts);
-  addEventListener("pagehide", () => { closeDesk(); void sigmundHands.free(); });
+  addEventListener("pagehide", () => { closeDesk(); void sigmundHands.free(); void inPage(() => globalThis.sigmundWorks?.rest()).catch(() => {}); });
   // Asked for in his chat, on a site they allowed before: the tap there was the start.
   if (said.length > 2 && home && await chrome.permissions.contains({ origins: origins(start) })) acts.querySelector("button").click();
 })();

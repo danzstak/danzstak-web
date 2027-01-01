@@ -5,11 +5,11 @@
 // button goes down. There is no Enter key here, so no form is ever sent from the keyboard.
 (root => {
   const KEYS = Object.freeze({ Escape: 27 }), wait = ms => new Promise(done => setTimeout(done, ms));
-  let on = null, ended = null, zoom = 1;
+  let on = null, ended = null, zoom = 1, leaving = Promise.resolve();
   const send = (method, params) => { if (!on) throw new Error("hands"); let late; return Promise.race([chrome.debugger.sendCommand(on, method, params), new Promise((done, fail) => { late = setTimeout(() => fail(new Error("silent")), 5000); })]).finally(() => clearTimeout(late)); };
   chrome.debugger.onDetach.addListener((from, why) => { if (!on || from.tabId !== on.tabId) return; on = null; ended?.(why); });
-  async function take(tabId, whenEnded) { ended = whenEnded; if (on?.tabId === tabId) return; await free(); const tab = { tabId }; try { await chrome.debugger.attach(tab, "1.3"); } catch { await chrome.debugger.detach(tab).catch(() => {}); await wait(300); await chrome.debugger.attach(tab, "1.3"); } /* his own earlier panel may still hold it; another tool's hold he can't end */ on = tab; await wait(250); } // the bar moves the page down a little
-  async function free() { const tab = on; on = null; if (tab) await chrome.debugger.detach(tab).catch(() => {}); }
+  async function take(tabId, whenEnded) { ended = whenEnded; if (on?.tabId === tabId) return; await free(); await leaving; const tab = { tabId }; try { await chrome.debugger.attach(tab, "1.3"); } catch { await chrome.debugger.detach(tab).catch(() => {}); await wait(300); await chrome.debugger.attach(tab, "1.3"); } /* his own earlier panel may still hold it; another tool's hold he can't end */ on = tab; await wait(250); } // the bar moves the page down a little
+  async function free() { const tab = on; on = null; if (tab) leaving = chrome.debugger.detach(tab).catch(() => {}); await leaving; }
   const mouse = (type, { x, y }, more = {}) => send("Input.dispatchMouseEvent", { type, x: x * zoom, y: y * zoom, ...more });
   // One press on a place works.js gave. `ready` is the page's own word that the mouse is over that very thing.
   async function click(point, ready) {
@@ -23,7 +23,7 @@
   async function type(text, going) {
     const parts = text.length <= 60 && !text.includes("\n") ? [...text] : text.match(/[\s\S]{1,24}/gu) || [];
     for (const part of parts) {
-      if (!going()) return false;
+      if (!await going()) return false;
       if ([...part].length === 1 && part >= " ") { await send("Input.dispatchKeyEvent", { type: "keyDown", key: part, text: part, unmodifiedText: part }); await send("Input.dispatchKeyEvent", { type: "keyUp", key: part }); } else await send("Input.insertText", { text: part });
       await wait(12);
     }
