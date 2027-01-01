@@ -118,7 +118,9 @@
     const headline = byId("sgMagHeadline"), title = cover ? coverLine(cover.headline) : say("empty");
     headline.textContent = title; headline.lang = cover?.language || ""; headline.classList.toggle("sg-mag__h--long", title.length > 28);
     const deck = byId("sgMagDeck"); deck.textContent = cover?.deck || ""; deck.lang = cover?.language || "";
-    const side = byId("sgMagSide"); side.replaceChildren();
+    // A cover photo stays clear: no cover lines over it (owner 1 Jan 2027: "take the words off his face"); the stories
+    // are listed beside the cover in In this issue.
+    const side = byId("sgMagSide"); side.replaceChildren(); side.hidden = Boolean(cover && cover.photo);
     contents.filter(story => !cover || story.id !== cover.id).slice(0, 2).forEach((story, index) => { const line = el("span", "sg-mag__line"); line.append(el("b", "", two(index + 2)), text("span", "", coverLine(story.headline), story.language)); side.append(line); });
     const toc = byId("sgToc"); toc.replaceChildren();
     contents.forEach((story, index) => {

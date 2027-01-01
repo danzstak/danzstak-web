@@ -467,6 +467,7 @@ const contrastFailures = page => page.evaluate(() => {
       assert.equal(await page.evaluate(() => document.documentElement.dataset.sgLook), want, `Issue ${number}${query}: look ${want || "house"}`);
       // A DanzStak or Signal cover story with its own photo fills the cover with it, never the small mark (owner 1 Jan 2027).
       assert.equal(await page.locator("#sgMag").evaluate(node => node.classList.contains("sg-mag--mark")), false, "a cover photo fills the cover");
+      assert.equal(await page.locator("#sgMagSide").isVisible(), false, "no cover lines over a cover photo");
       await context.close();
     }
     for (const look of ["riot", "cutpaste"]) {
