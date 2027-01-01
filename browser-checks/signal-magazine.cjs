@@ -479,8 +479,29 @@ const contrastFailures = page => page.evaluate(() => {
         assert.deepEqual(await contrastFailures(page), [], `${look} ${width}px: contrast`);
         for (const item of await page.locator(".sg-nav__item:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${look} ${width}px: nav items are 44px`);
         if (width !== 320) await page.screenshot({ path: path.join(output, `signal-look-${look}-${width}.png`), fullPage: true });
+        // Cut and paste is the owner's layout (owner 1 Jan 2027: "3rd layout", "no white border", "fill the placeholder"):
+        // an unframed cover, every other story once as a card with its own picture (never a stand-in logo), and the
+        // story lists only when a section is picked.
+        if (look === "cutpaste") {
+          const stories = issueFor(true, true, 2).contents;
+          assert.equal(await page.locator(".sg-mag").evaluate(node => getComputedStyle(node).borderTopWidth), "0px", `${width}px: no frame on the cover`);
+          assert.equal(await page.locator(".sg-scard").first().evaluate(node => getComputedStyle(node).paddingTop), "0px", `${width}px: no frame on the headline cards`);
+          assert.equal(await page.locator(".sg-toc__list li:visible").count(), stories.length - 1, `${width}px: every other story is a card`);
+          assert.equal(await page.locator(".sg-toc__pic").count(), stories.filter(story => story.photo || story.video || story.logo).length, `${width}px: only a story's own picture`);
+          assert.equal(await page.locator("#sgNews").isVisible(), false, `${width}px: each story once on the front page`);
+          assert.equal(await page.locator(".sg-stamp").isVisible(), true, `${width}px: the stamp`);
+          await tapCentre(page, page.locator('.sg-nav__item[data-go="news"]'), width, "News");
+          assert.equal(await page.locator("#sgNews").isVisible(), true, `${width}px: a picked section shows its stories`);
+        }
         await context.close();
       }
+    }
+    // The cover's wordmark stays inside the cover (it was cut off on a computer, 1 Jan 2027).
+    for (const width of [320, 390, 900, 1280]) {
+      const { context, page } = await open(browser, width, "en-US", "out", { full: true });
+      const word = await page.locator(".sg-mag__mt .sg-wm").boundingBox(), cover = await page.locator(".sg-mag").boundingBox();
+      assert.ok(word.x >= cover.x - 0.5 && word.x + word.width <= cover.x + cover.width + 0.5, `${width}px: THE SIGNAL. fits the cover (${Math.round(word.width)} in ${Math.round(cover.width)})`);
+      await context.close();
     }
     console.log("The Signal magazine checks passed.");
   } finally { await browser.close(); }
