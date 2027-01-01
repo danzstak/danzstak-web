@@ -128,6 +128,8 @@
   const target = (what, at, option) => {
     if (what === "button") { const node = buttons[at]; return node && { node, nodes: [node], step: step(node) && !theirs(node), may: () => plainButton(node) }; }
     if (what === "link") { const to = links[at]; return to?.node && clean(to.node) && !to.node.target && new URL(to.href).origin === location.origin ? { node: to.node, nodes: [to.node], may: () => plainLink(to.node) === to.href } : null; }
+    // "Enter a new publisher name" beside a list that is on: pressed when the artist's own isn't in that list.
+    if (what === "fresh") { const field = fields().find(one => native(one) && one.type === "radio" && !one.checked && /\b(enter|add|new)\b.*\bpublisher\b/i.test(optionText(one))), node = field && (seen(field) ? field : [...(field.labels || [])].find(seen)); return node ? { node, nodes: [node, field], may: () => shown(field) && !field.disabled } : null; }
     if (what === "row") { const node = editor(); return node && { node, nodes: [node], step: true, may: () => node === editor() && !ends(node) }; }
     const box = boxes[at], field = box && (what === "pick" ? box.fields[option] : box.field); if (!field) return null;
     const node = seen(field) ? field : [...(field.labels || [])].find(seen); return node && { node, nodes: [node, field], may: () => shown(field) && !field.disabled && !match.yours(what === "pick" ? optionText(field) : about(field)) };
