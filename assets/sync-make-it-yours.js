@@ -27,7 +27,8 @@
   // light-only until a dark SYNC theme is designed and contrast-tested on every screen, so a saved "dark" shows light.
   const darkWanted = () => false;
   function apply() {
-    const root = document.documentElement, accent = ACCENTS[prefs.accent] || ACCENTS.orange, dark = darkWanted();
+    // Night on a dark phone (owner 1 Jan 2027): ds-looks.js sets .look-night; my bubbles take the accent's Night tint.
+    const root = document.documentElement, accent = ACCENTS[prefs.accent] || ACCENTS.orange, dark = darkWanted(), night = Boolean(root.classList?.contains?.("look-night"));
     root.dataset.syncAccent = prefs.accent;
     root.dataset.syncBubbles = prefs.bubbles;
     root.dataset.syncText = String(prefs.textSize);
@@ -35,8 +36,8 @@
     root.dataset.syncTheme = prefs.theme;
     root.style.setProperty("--sync-accent", accent.solid);
     root.style.setProperty("--sync-on-accent", accent.on);
-    root.style.setProperty("--sync-mine-bg", dark ? accent.darkTint : accent.tint);
-    root.style.setProperty("--sync-mine-ink", dark ? accent.darkInk : accent.ink);
+    root.style.setProperty("--sync-mine-bg", dark || night ? accent.darkTint : accent.tint);
+    root.style.setProperty("--sync-mine-ink", dark || night ? accent.darkInk : accent.ink);
   }
   function cache() { try { localStorage.setItem(CACHE, JSON.stringify(prefs)); } catch {} }
   function save() {

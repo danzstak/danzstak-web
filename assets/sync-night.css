@@ -1,0 +1,47 @@
+/* SYNC at Night (owner 1 Jan 2027: the site is white paper in Day and black at Night; "SYNC its own batch").
+   The retired .dark-mode (owner 2026-11-18: unreadable text, jumbled list) stays off. This is the designed Night theme:
+   colours only, never layout or timers, and only when ds-looks.js puts .look-night on <html> (a moved page on a dark phone,
+   or Night picked in Settings). Every screen is contrast-checked: text at least 4.5:1 on its ground. */
+:root.look-night{
+  color-scheme:dark;
+  --sync-blue:#EDEDEA;--sync-orange:#FF5A1F;--sync-ink:#EDEDEA;--sync-muted:#9A9DA4;--sync-line:#2A2A2E;
+  --sync-surface:#111113;--sync-soft:#000;--sync-canvas:#0B0B0C;--sync-incoming:#1C1C1F;--sync-outgoing:#3A1A0D;
+}
+/* Day: the small orange label reads at 4.5:1 on SYNC's light grey (the magazine's darker orange for small text). */
+html[data-look-night] .sync-kicker{color:#C2410C}
+/* Grounds: the page, the list, the thread, the bars. */
+:root.look-night :is(body,.messages-page,.chat-shell,.chat-sidebar){background:#000!important;color:#EDEDEA}
+:root.look-night :is(.chat-list-panel,.message-list){background-color:#0B0B0C!important}
+:root.look-night :is(.chat-header,.conversation-header,.conversation-status,.message-form,.online-panel){background:#111113!important;color:#EDEDEA;border-color:#2A2A2E!important}
+/* Rows and cards in the list. */
+:root.look-night :is(.conversation-row,.conversation-user){background:#111113!important;border-color:#2A2A2E!important}
+:root.look-night .conversation-user.is-active{background:#1C1C1F!important}
+:root.look-night :is(.conversation-copy strong,.conversation-user strong){color:#EDEDEA!important}
+:root.look-night .sync-sections{background:#111113!important;border-color:#2A2A2E!important}
+:root.look-night .sync-sections button.active{background:#2A2A2E!important;color:#EDEDEA!important}
+:root.look-night .sync-kicker{color:#FF7A45}
+/* Fields. */
+:root.look-night :is(.chat-search,.chat-sidebar input,.message-input-shell,.message-form input,.message-edit-form textarea){background:#1C1C1F!important;color:#EDEDEA!important;border-color:#2A2A2E!important}
+:root.look-night :is(.chat-sidebar input,.message-form input,.message-edit-form textarea)::placeholder{color:#8E9199}
+/* Bubbles: incoming dark grey, mine takes the accent's Night tint (sync-make-it-yours.js). */
+:root.look-night .message:not(.mine){background:#1C1C1F!important;color:#EDEDEA!important;border-color:transparent!important}
+:root.look-night .message:not(.mine) :is(.message-meta,time){color:#9A9DA4!important}
+:root.look-night :is(.message.call-log,.load-earlier-messages,.message-link-preview,.message-reaction,.message-attachment-recovery){background:#1C1C1F!important;color:#EDEDEA!important;border-color:#2A2A2E!important}
+/* Menus, sheets and dialogs. */
+:root.look-night :is(.conversation-menu,.message-capture-menu,.emoji-palette,.message-reaction-palette,.message-selection-toolbar,.contact-details-dialog,.contact-details-dialog>header,.contact-details-block,.contact-details-identity,.contact-details-privacy,.calling-devices-dialog,.sync-device-choice,.sync-install-dialog){background:#151517!important;color:#EDEDEA!important;border-color:#2A2A2E!important}
+:root.look-night :is(.conversation-menu,.message-capture-menu,.contact-details-actions,.message-selection-actions,.sync-device-choice-actions) :is(button,a){color:#EDEDEA}
+:root.look-night :is(.conversation-menu button,.message-capture-menu button):is(:hover,:focus-visible){background:#2A2A2E!important}
+:root.look-night :is(.new-chat-button,.chat-heading-button,.conversation-header-actions button,.emoji-control>button,.ringback-button){color:#EDEDEA}
+/* Names and lines that chat.css inks in dark navy. */
+:root.look-night :is(.conversation-name,.chat-contact-name,.chat-contact,.chats-heading h1,.sync-wordmark){color:#EDEDEA!important}
+:root.look-night :is(.conversation-copy small,.conversation-user time,.conversation-presence,.sync-section-note){color:#9A9DA4!important}
+/* Sigmund's pinned row. */
+:root.look-night :is(.sync-sigmund-row,.sync-sigmund-pin){background:#111113!important;border-color:#2A2A2E!important}
+:root.look-night .sync-sigmund-copy :is(strong,b){color:#EDEDEA!important}
+:root.look-night .sync-sigmund-copy :is(small,span,p){color:#9A9DA4!important}
+/* Icons in the bars follow the light ink (they draw with currentColor). */
+:root.look-night :is(.conversation-header,.chat-header,.chats-heading,.chat-sidebar-header,.message-form) :is(button,a,svg):not(.primary){color:#EDEDEA}
+:root.look-night .conversation-back{color:#EDEDEA!important}
+/* The unread count and the date chip. */
+:root.look-night .conversation-unread{background:#FF5A1F!important;color:#0B0B0C!important}
+:root.look-night :is(.message-date-chip span,.message-date,.message-list[data-wallpaper] .chat-note){background:#1C1C1F!important;color:#C9CCD1!important;box-shadow:none!important}
