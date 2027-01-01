@@ -4,7 +4,8 @@
 // - every pill is at least 44px high, a tap on its centre selects it (elementFromPoint hits the pill), no sideways scroll;
 // - on a phone the pill row runs edge to edge;
 // - About shows Location and Work on one line and Website below, each with its icon; a visitor never sees "Not added";
-// - Night on a page that hasn't moved keeps the pills and About on Day (no dark block on a light page);
+// - the profile has moved to the magazine look (owner 1 Jan 2027: Day white paper, Night black): Day keeps the pills and
+//   About on white with Day ink; Night puts them on the kit's Night surface with Night ink;
 // - the Friends tab chosen from the keyboard shows one row to the Friends screen, never a second friends list;
 // - Italian: the labels and the row are translated.
 // Run: DANZSTAK_BASE_URL=http://127.0.0.1:8135 node browser-checks/profile-kit.cjs   (CAPTURE=dir for screenshots)
@@ -28,6 +29,7 @@ function profileFor(owner) {
   try {
     for (const run of runs) {
       const { owner, width, scheme, lang } = run, label = `${owner ? "owner" : "visitor"} ${width}px ${scheme} ${lang}`;
+      const SURFACE = scheme === "dark" ? "rgb(21, 21, 23)" : "rgb(255, 255, 255)", INK = scheme === "dark" ? "rgb(237, 237, 234)" : "rgb(11, 11, 12)";
       const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme, locale: lang === "it" ? "it-IT" : "en-US", serviceWorkers: "block" });
       const page = await context.newPage(), errors = [];
       page.on("pageerror", error => errors.push(error.message));
@@ -54,7 +56,7 @@ function profileFor(owner) {
         if (!pills.kit) failures.push(`${label}: the tabs are not the kit pill row`);
         if (pills.items.some(item => !item.kit || item.height < 44)) failures.push(`${label}: a pill is not a 44px kit pill ${JSON.stringify(pills.items)}`);
         if (pills.left > 0.5 || pills.right < width - 0.5) failures.push(`${label}: the pill row does not run edge to edge (${pills.left}–${pills.right})`);
-        if (pills.background !== "rgb(255, 255, 255)") failures.push(`${label}: the pill row is not on Day white (${pills.background})`);
+        if (pills.background !== SURFACE) failures.push(`${label}: the pill row is not on the ${scheme} surface (${pills.background})`);
         if (pills.overflow) failures.push(`${label}: sideways scroll`);
         // Centre tap on About (scroll the pill into view first, like a thumb would).
         const about = page.locator('.profile-tabs [data-profile-tab="About"]');
@@ -71,7 +73,7 @@ function profileFor(owner) {
           return { kit: details.classList.contains("ds-facts"), background: getComputedStyle(details).backgroundColor, location: fact("profileLocation"), work: fact("profileWork"), website: fact("profileWebsite"), overflow: document.documentElement.scrollWidth > innerWidth };
         });
         if (!facts.kit) failures.push(`${label}: About is not kit facts`);
-        if (facts.background !== "rgb(255, 255, 255)") failures.push(`${label}: About is not on Day white (${facts.background})`);
+        if (facts.background !== SURFACE) failures.push(`${label}: About is not on the ${scheme} surface (${facts.background})`);
         const expectedLabels = lang === "it" ? { location: "Luogo", work: "Lavoro", website: "Sito web" } : { location: "Location", work: "Work", website: "Website" };
         for (const key of ["location", "work", "website"]) {
           const item = facts[key];
@@ -79,7 +81,7 @@ function profileFor(owner) {
           if (!item.icon) failures.push(`${label}: ${key} has no icon`);
           if (item.label.toLocaleLowerCase() !== expectedLabels[key].toLocaleLowerCase()) failures.push(`${label}: ${key} label is "${item.label}"`);
           if (/^(Not added|Non aggiunto)$/.test(item.value) && !owner) failures.push(`${label}: a visitor sees "${item.value}"`);
-          if (item.ink !== "rgb(11, 11, 12)" && !/^(Not added|Non aggiunto)$/.test(item.value)) failures.push(`${label}: ${key} value is not Day ink (${item.ink})`);
+          if (item.ink !== INK && !/^(Not added|Non aggiunto)$/.test(item.value)) failures.push(`${label}: ${key} value is not ${scheme} ink (${item.ink})`);
         }
         if (owner && facts.location && facts.work && facts.location.top !== facts.work.top) failures.push(`${label}: Location and Work are not on one line`);
         if (owner && facts.website?.value !== (lang === "it" ? "Non aggiunto" : "Not added")) failures.push(`${label}: the owner's empty Website reads "${facts.website?.value}"`);
