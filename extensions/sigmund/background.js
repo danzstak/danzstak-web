@@ -35,6 +35,12 @@ function openBeside(message, sender) {
   const path = message.job === "form" ? `panel.html?tab=${tabId}&to=${encodeURIComponent(String(message.to || "").slice(0, 1000))}` : message.job === "do" ? `panel.html?tab=${tabId}&job=${encodeURIComponent(String(message.ask || "").slice(0, 300))}` : "posts.html";
   void chrome.sidePanel.setOptions({ tabId, path, enabled: true }); return chrome.sidePanel.open({ tabId }).then(() => ({ ok: true }));
 }
+// DanzStak's full copy: his icon opens the one chat beside the page (drive.js; owner, 1 Jan 2027: "the ext should be a chatbot"). Straight from the click, which also lets him see that
+// page's address. The store's copy has no side panel and keeps its window.
+if (chrome.sidePanel && chrome.action?.onClicked) {
+  void chrome.action.setPopup({ popup: "" });
+  chrome.action.onClicked.addListener(tab => { void chrome.sidePanel.setOptions({ tabId: tab.id, path: `drive.html?tab=${tab.id}`, enabled: true }); void chrome.sidePanel.open({ tabId: tab.id }); });
+}
 // What the member typed to him in the popup (talk.js). It goes through a DanzStak tab of the member's own, opened for it and closed after. The answer
 // waits in session memory: the popup may be closed by then. The words of the page they have open never go along.
 async function talk({ question, language, fresh }) {

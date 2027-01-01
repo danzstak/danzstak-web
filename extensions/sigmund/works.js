@@ -19,9 +19,31 @@
   const CLOSES = /^(x|×|✕|close|close (dialog|popup|window|banner|menu)|dismiss|skip|not now|no thanks|reject( all)?( cookies)?|decline( all)?( cookies)?|refuse( all)?|(only|use) necessary( cookies)?( only)?|necessary( cookies)? only|essential( cookies)? only|chiudi|rifiuta( tutto| tutti)?|solo (i )?necessari|no grazie|fermer|refuser( tout)?|tout refuser|continuer sans accepter|non merci|cerrar|rechazar( todo| todas)?|solo necesarias|no gracias)$/;
   const isMenu = node => /^(combobox|listbox)$/.test(node.getAttribute("role") || "") && !/^(INPUT|SELECT)$/.test(node.tagName), isOption = node => node.getAttribute("role") === "option", opens = node => isMenu(node) || node.tagName === "SUMMARY" || node.getAttribute("role") === "tab" || node.hasAttribute("aria-expanded");
   const menuName = node => flat(labelOf(node) || asked(node.parentElement, node), 100), clean = node => names(node).length > 0 && !names(node).some(text => NEVER.test(match.plain(text)) || /[€$£]\s?\d|\d\s?[€$£]/.test(text)); // a button with a price is the member's
+  // On a society's or distributor's page (drive.js, the owner's own two accounts) he also turns the steps of a form: Start, Next, Continue, Save, Add. Never what sends, releases, sells, signs or agrees.
+  let paper = false; const STEP = /^(start|begin|next|continue|proceed|save|edit|add|new|create|ok|done|search|look ?up|select|register (a |an )?new (work|song))\b/, FINAL = /\b(submit|send|pay|payment|buy|purchase|order|cart|checkout|upgrade|subscribe|plan|trial|agree|accept|consent|terms|sign|signature|publish|distribute|deliver|release (music|now|it|single|album)|finali[sz]e|delete|remove|cancel|upload|confirm|log ?(in|out)|sign ?(in|up|out)|account|card|bank|withdraw)\b|^release$/, PRICE = /[€$£]\s?\d|\d\s?[€$£]/, AGREES = /\bby (clicking|continuing|pressing|submitting|proceeding|saving)\b[^.]{0,120}\b(agree|accept|consent|certify|warrant)/i;
+  function step(node) {
+    if (!paper || !node.isConnected || node.disabled || node.getAttribute("aria-disabled") === "true" || !seen(node) || /^(reset|image)$/.test(node.type || "")) return false;
+    const said = names(node).slice(0, 3).map(text => match.plain(text)).filter(Boolean); if (!said.length || !STEP.test(said[0]) || said.some(text => FINAL.test(text))) return false;
+    if (AGREES.test((node.closest("form,dialog,[role='dialog']") || document.body).innerText)) return false;
+    return true;
+  }
+  // There, whatever else a button looks like: what ends the job, and anything standing under a price, is the member's.
+  function theirs(node) {
+    if (!paper) return false; if (names(node).some(text => FINAL.test(match.plain(text)))) return true;
+    for (let box = node.parentElement; box && box !== document.body && box.querySelectorAll("button,a[href],[role='button'],input[type='submit']").length <= 1; box = box.parentElement) if (PRICE.test(box.innerText)) return true;
+    return false;
+  }
+  // The pop-up the open boxes stand in, if they do.
+  const over = list => { for (const field of list) for (let up = field.parentElement; up && up !== document.body; up = up.parentElement) if (/^(fixed|absolute)$/.test(getComputedStyle(up).position) && form.parts.popup(up)) return up; return null; };
+  // There he reads the open form and the page's headings, never a list of what the member has there.
+  function readPaper(list) {
+    const root = over(list) || document.querySelector("main,[role='main']") || document.body, lines = [];
+    for (const node of root.querySelectorAll("h1,h2,h3,h4,[role='heading'],legend,label,p,small,[role='alert'],[role='status']")) { if (!seen(node) || node.closest("table,[role='grid'],[role='table'],nav,footer") || node.querySelector("h1,h2,h3,p,label")) continue; const line = flat(node.innerText, 300); if (line && lines.at(-1) !== line) lines.push(/^H\d$/.test(node.tagName) ? `# ${line}` : line); }
+    return lines.join("\n").slice(0, 6000);
+  }
   // What he may press: a tab, a menu and its choices, "Show the form", closing a window in the way. Never a button that sends a form.
   function plainButton(node) {
-    if (node === next()) return true;
+    if (theirs(node)) return false; if (node === next() || step(node)) return true;
     if (!node.isConnected || node.disabled || node.getAttribute("aria-disabled") === "true" || !seen(node) || node.closest("a[href]") || /^(submit|image|reset)$/.test(node.type || "") && node.form) return false;
     const said = names(node); if (said.length && CLOSES.test(match.plain(node.getAttribute("aria-label") || said[0]) || said[0].trim())) return true;
     if (isMenu(node)) return !match.yours(menuName(node)) && !match.yours(about(node));
@@ -30,6 +52,7 @@
     return clean(node) && (opens(node) || !typing(fields()) || !names(node).some(text => SENDS.test(match.plain(text))));
   }
   function plainLink(node) {
+    if (theirs(node)) return null;
     let url; try { url = new URL(node.href); } catch { return null; }
     if (url.protocol !== "https:" || url.username || node.hasAttribute("download") || !seen(node) || /\.(pdf|zip|docx?|xlsx?|dmg|exe|mp3|wav)$/i.test(url.pathname)) return null;
     if (url.origin === location.origin && url.pathname === location.pathname && url.search === location.search) return null;
@@ -53,14 +76,14 @@
     const lines = [...over, ...root.innerText.split("\n").map(line => flat(line, 600)).filter(Boolean).map(line => heads.has(line) ? `# ${line}` : line)], pictures = [...root.querySelectorAll("img[alt]")].filter(node => seen(node) && node.alt.trim().length > 12).slice(0, 12).map(node => `Picture: ${flat(node.alt, 200)}`);
     const all = [...lines, ...pictures]; let size = 0; return all.filter((line, at) => { const start = size < MOST - 3000; if (!start && !MATTERS.test(line) || size + line.length + 1 > MOST) return false; size += line.length + 1; return true; }).join("\n");
   }
-  function look() {
-    const list = fields(); if (stops(list)) return { stop: "sign-in" };
+  function look(sheet = false) {
+    paper = sheet; const list = fields(); if (stops(list)) return { stop: "sign-in" };
     const done = new Set(); boxes = []; const mine = [], full = [];
     for (const field of list) {
       if (done.has(field)) continue;
       const group = isChoice(field) ? together(field, list) : { box: null, fields: [field] }; group.fields.forEach(other => done.add(other));
       const label = flat((group.fields.length > 1 || kind(field) === "radio") && asked(group.box, field) || (isChoice(field) ? optionText(field) : labelOf(field)), 200), item = { field, fields: group.fields, label };
-      if (field.closest("[role='search']")) continue; if (answered(item)) { full.push(label); continue; }
+      if (field.closest("[role='search']")) continue; if (answered(item)) { const on = paper && isChoice(field) ? group.fields.filter(isOn).map(other => flat(optionText(other), 80)).join(", ") : ""; full.push(on && on !== label ? `${label}: ${on}` : label); continue; }
       if (isMenu(field)) { if (chosen.has(field)) full.push(label); else if (match.yours(label) || pressed.get(field) > 1) mine.push(label); continue; } // his to open, below
       const own = !label || group.fields.some(other => match.yours(about(other)) || /^(one-time-code|bday|sex|username)/.test(other.autocomplete || "")) || match.yours(label), choice = isChoice(field) && group.fields.length > 1 || kind(field) === "select";
       if (own || tried.has(field) || !choice && !usable(field) && !types(field) || field.disabled) { mine.push(label); continue; }
@@ -69,21 +92,25 @@
       const most = match.limit(`${label} | ${field.placeholder || ""}`, field.maxLength); boxes.push({ ...item, options, many: kind(field) === "checkbox" || field.multiple === true, most });
       if (boxes.length === 40) break;
     }
-    const turn = next(), all = [...document.querySelectorAll("button,input[type='button'],summary,[role='button'],[role='tab'],[role='menuitem'],[role='combobox'],[role='listbox'],[role='option']")].filter(node => node !== turn && !(isMenu(node) && node.parentElement?.closest("[role='combobox']")));
-    buttons = all.filter(node => (pressed.get(node) || 0) < 2 && !chosen.has(node) && !(isMenu(node) && answered({ field: node, fields: [node] })) && plainButton(node)).slice(0, 60);
-    links = []; const had = new Set(); for (const node of document.querySelectorAll("a[href]")) { const href = plainLink(node); if (!href || had.has(href)) continue; had.add(href); links.push({ node, label: flat(names(node)[0], 100), href }); if (links.length === 60) break; }
+    const front = paper ? over(list) : null, aside = node => paper && (front ? !front.contains(node) : Boolean(node.closest("table,[role='grid'],[role='table']")) && !step(node)) || paper && theirs(node); // what lies behind a pop-up, or in a list of theirs
+    const turn = paper ? null : next(), all = [...document.querySelectorAll("button,input[type='button']," + (paper ? "input[type='submit']," : "") + "summary,[role='button'],[role='tab'],[role='menuitem'],[role='combobox'],[role='listbox'],[role='option']")].filter(node => node !== turn && !(isMenu(node) && node.parentElement?.closest("[role='combobox']")));
+    buttons = all.filter(node => !aside(node) && (pressed.get(node) || 0) < 2 && !chosen.has(node) && !(isMenu(node) && answered({ field: node, fields: [node] })) && plainButton(node)).slice(0, 60);
+    links = []; const had = new Set(); for (const node of document.querySelectorAll("a[href]")) { const href = aside(node) ? null : plainLink(node); if (!href || had.has(href)) continue; had.add(href); links.push({ node, label: flat(names(node)[0], 100), href }); if (links.length === 60) break; }
     // A form drawn inside this page by another site: he can go to it as a page of its own.
     for (const frame of document.querySelectorAll("iframe[src]")) { let url; try { url = new URL(frame.src); } catch { continue; } if (url.protocol !== "https:" || url.origin === location.origin || !seen(frame) || frame.getBoundingClientRect().height < 200 || had.has(url.href) || !/form|apply|submit|typeform|tally|airtable/i.test(url.href)) continue; had.add(url.href); links.push({ node: null, label: flat(`The form shown on this page: ${frame.title || url.hostname}`, 100), href: url.href }); }
     const left = [...document.querySelectorAll("button,input[type='submit'],input[type='button'],[role='button']")].filter(node => seen(node) && !buttons.includes(node) && node !== turn && names(node).length).map(node => flat(names(node)[0], 80)).slice(0, 12);
     const what = node => isMenu(node) ? "menu" : isOption(node) ? "choice" : node.getAttribute("role") === "tab" ? "tab" : "button";
-    return { stop: "", title: flat(document.title, 200), text: read(), form: typing(list), next: Boolean(turn), mine: mine.filter(Boolean).slice(0, 40), full: full.filter(Boolean).slice(0, 40), left, menus: buttons.filter(node => isMenu(node) || isOption(node)).length, more: scrollY + innerHeight < document.documentElement.scrollHeight - 200, links: links.map(({ label, href }) => ({ label, href })),
-      boxes: boxes.map(({ label, options, many, field, most }) => ({ label, kind: options ? "choice" : kind(field) === "textarea" ? "long" : "short", options, many, characters: Number.isFinite(most.characters) ? most.characters : 0, words: Number.isFinite(most.words) ? most.words : 0 })), buttons: buttons.map(node => ({ label: isMenu(node) ? menuName(node) : flat(names(node)[0], 80), kind: what(node) })) };
+    return { stop: "", title: flat(document.title, 200), text: paper ? readPaper(list) : read(), form: typing(list), next: Boolean(turn), mine: mine.filter(Boolean).slice(0, 40), full: full.filter(Boolean).slice(0, 40), left, menus: buttons.filter(node => isMenu(node) || isOption(node)).length, more: !paper && scrollY + innerHeight < document.documentElement.scrollHeight - 200, links: links.map(({ label, href }) => ({ label, href })),
+      boxes: boxes.map(({ label, options, many, field, most }) => ({ label, must: must(field, label), now: kind(field) === "select" && field.value ? flat(field.selectedOptions[0]?.text, 80) : "", kind: options ? "choice" : kind(field) === "textarea" ? "long" : "short", options, many, characters: Number.isFinite(most.characters) ? most.characters : 0, words: Number.isFinite(most.words) ? most.words : 0 })), buttons: buttons.map(node => ({ label: isMenu(node) ? menuName(node) : flat(names(node)[0], 80), kind: what(node) })) };
   }
+  const must = (field, label) => !(kind(field) === "select" && field.value && !/^(please )?(select|choose)/i.test(field.selectedOptions[0]?.text || "")) && (field.required || field.getAttribute("aria-required") === "true" || /\*/.test(label) || /\brequired\b/i.test(label));
+  // What is still empty of the last look, for the chat to ask about.
+  const left = () => boxes.flatMap((box, at) => box.field.isConnected && shown(box.field) && !answered(box) ? [{ at, label: box.label, options: box.options, must: must(box.field, box.label) }] : []);
   // Where the mouse goes: the middle of one thing from the last look, scrolled into view, and only if he may still press it.
   let armed = null, pointer = null;
   const wait = ms => new Promise(done => setTimeout(done, ms)), allowed = item => item.may() && item.nodes.some(node => node.isConnected);
   const target = (what, at, option) => {
-    if (what === "button") { const node = buttons[at]; return node && { node, nodes: [node], may: () => plainButton(node) }; }
+    if (what === "button") { const node = buttons[at]; return node && { node, nodes: [node], step: step(node) && !theirs(node), may: () => plainButton(node) }; }
     if (what === "link") { const to = links[at]; return to?.node && clean(to.node) && !to.node.target && new URL(to.href).origin === location.origin ? { node: to.node, nodes: [to.node], may: () => plainLink(to.node) === to.href } : null; }
     const box = boxes[at], field = box && (what === "pick" ? box.fields[option] : box.field); if (!field) return null;
     const node = seen(field) ? field : [...(field.labels || [])].find(seen); return node && { node, nodes: [node, field], may: () => shown(field) && !field.disabled && !match.yours(what === "pick" ? optionText(field) : about(field)) };
@@ -100,7 +127,7 @@
   addEventListener("mousemove", event => { if (armed?.held && event.isTrusted) armed.hit = hits(event); }, true);
   // Between his press and its end nothing else can take the click; and no form is sent by it, whatever the button said.
   for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) addEventListener(type, event => { if (!armed || !event.isTrusted) return; if (!armed.held) { if (type === "pointerdown") armed = null; return; } if (!hits(event)) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
-  addEventListener("submit", event => { if (armed) { event.preventDefault(); event.stopImmediatePropagation(); armed.sent = true; } }, true);
+  addEventListener("submit", event => { if (armed && !armed.step) { event.preventDefault(); event.stopImmediatePropagation(); armed.sent = true; } }, true);
   // After the press: what came of it. A form it tried to send stays held back a little longer.
   async function after(what, at) {
     const item = armed; if (!item) return { sent: false }; item.held = false; const node = what === "button" ? buttons[at] : null;
@@ -144,5 +171,11 @@
     for (const box of boxes) if (box.field.isConnected) { passed.set(box.field, (passed.get(box.field) || 0) + 1); if (onward && !steps.length && passed.get(box.field) < 4) continue; tried.add(box.field); if (!answered(box)) mark(box.field, "#ff5a1f"); }
     return did;
   }
-  root.sigmundWorks = { fill, look, read, aim, ready, after, focused, wrote, act, rest, sign };
+  // One box the mouse and the keys couldn't do, put in without them. Nothing else on the page is touched.
+  async function put(step) {
+    const box = boxes[step.at]; if (!box?.field.isConnected || !shown(box.field) || match.yours(box.label)) return []; const picks = box.options ? (step.picks || []).filter(at => box.options[at]) : null, text = String(step.text || "");
+    if (box.options ? !picks.length : !text || !match.fits(text, box.most)) return []; const item = { field: box.field, fields: box.fields, label: box.label, value: picks ? picks.map(at => box.options[at]).join(", ") : text, wrote: true };
+    return await place(item, picks) ? (add(item), [item.label]) : [];
+  }
+  root.sigmundWorks = { put, left, fill, look, read, aim, ready, after, focused, wrote, act, rest, sign };
 })(globalThis);
