@@ -253,7 +253,7 @@
         const mark = first => inPage(first => globalThis.sigmundForm?.watch ? globalThis.sigmundForm.watch(first) : "new", [first]); try { await mark(true); } catch { /* the page is going */ }
         for (let tries = 0; tries < 600; tries += 1) {
           await wait(1000); if (!on()) return; const at = await chrome.tabs.get(tabId).catch(() => null); if (!at) return; if (!on()) return; if (!at.url || at.status !== "complete" || sigmundSites.sheet(at.url)?.id !== place.id) continue;
-          if (document.hasFocus() && now.contains(document.activeElement) && document.activeElement.value && document.activeElement.tagName === "INPUT") continue; // they are typing an answer here, this moment; a picked list or a box they left doesn't hold him up
+          if (document.hasFocus() && now.contains(document.activeElement) && document.activeElement.value && /^input$/i.test(document.activeElement.tagName)) continue; // they are typing an answer here, this moment; a picked list or a box they left doesn't hold him up
           let fresh = false; try { fresh = await mark(false); if (fresh === "new") fresh = await opened(); if (fresh) { await wait(600); } } catch { continue; } if (!on()) return; if (!fresh) continue;
           note(t("Next page of the form")); began = true; void put(mode, one, name); return;
         }
