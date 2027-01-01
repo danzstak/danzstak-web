@@ -6,7 +6,7 @@
 (root => {
   const KEYS = Object.freeze({ Escape: 27 }), wait = ms => new Promise(done => setTimeout(done, ms));
   let on = null, ended = null, zoom = 1;
-  const send = (method, params) => { if (!on) throw new Error("hands"); return chrome.debugger.sendCommand(on, method, params); };
+  const send = (method, params) => { if (!on) throw new Error("hands"); let late; return Promise.race([chrome.debugger.sendCommand(on, method, params), new Promise((done, fail) => { late = setTimeout(() => fail(new Error("silent")), 5000); })]).finally(() => clearTimeout(late)); };
   chrome.debugger.onDetach.addListener((from, why) => { if (!on || from.tabId !== on.tabId) return; on = null; ended?.(why); });
   async function take(tabId, whenEnded) { ended = whenEnded; if (on?.tabId === tabId) return; await free(); const tab = { tabId }; await chrome.debugger.attach(tab, "1.3"); on = tab; await wait(250); } // the bar moves the page down a little
   async function free() { const tab = on; on = null; if (tab) await chrome.debugger.detach(tab).catch(() => {}); }
@@ -16,7 +16,8 @@
     if (!point) return false; zoom = await chrome.tabs.getZoom(on?.tabId).catch(() => 1);
     await mouse("mouseMoved", { x: Math.max(0, point.x - 6), y: point.y }); await wait(160); await mouse("mouseMoved", point); await wait(60);
     if (!await ready() || !on) return false;
-    await mouse("mousePressed", point, { button: "left", buttons: 1, clickCount: 1 }); await wait(40); await mouse("mouseReleased", point, { button: "left", clickCount: 1 }); return true;
+    // From here on it counts as pressed, also when the page goes away before it says so: he looks again, he never presses again for that.
+    try { await mouse("mousePressed", point, { button: "left", buttons: 1, clickCount: 1 }); await wait(40); await mouse("mouseReleased", point, { button: "left", clickCount: 1 }); } catch { if (!on) return false; } return true;
   }
   // A short answer key by key, so a page that suggests or checks as you type works; a long one a few words at a time.
   async function type(text, going) {

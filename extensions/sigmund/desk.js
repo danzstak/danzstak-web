@@ -11,6 +11,7 @@
   }
   // Signed out: the tab comes forward to log in, and stays the member's.
   const show = () => { const login = desk; desk = 0; void chrome.tabs.update(login, { active: true }); };
-  const ask = message => chrome.tabs.sendMessage(desk, { ...message, type: "works-ask" });
+  // Two minutes at most, far longer than an answer takes: a tab that is lost never holds him up for good.
+  const ask = message => { let late; return Promise.race([chrome.tabs.sendMessage(desk, { ...message, type: "works-ask" }), new Promise((done, fail) => { late = setTimeout(() => fail(new Error("desk")), 120000); })]).finally(() => clearTimeout(late)); };
   root.sigmundDesk = { open, close, show, ask };
 })(self);
