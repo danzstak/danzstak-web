@@ -199,17 +199,18 @@ const jpegSize = buffer => {
   assert.equal(current.members, 11); assert.equal(current.scene.length, 24, "24 outside headlines at 10–29 member stories");
   assert.equal(I.ISSUE_SEEDS["2026-12"].cover, "0mxgs0szb-31f097f6", "Issue 1's cover is This is The Signal, as set on 9 Dec");
 
-  // Owner 11 Dec: "It will be issue 1 until it's perfect." With the hold on (the live setting), Issue 1 stays open past
-  // December and January's stories go into it; Issue 2 isn't out and nothing says when Issue 1 closes.
-  assert.equal(I.HELD_ISSUE, 1, "Issue 1 is held");
-  assert.equal(I.heldMonth("2027-03"), "2026-12"); assert.equal(I.heldMonth("2027-03", 0), "2027-03");
-  assert.equal(I.storyIssue("2027-02-10T12:00:00Z"), 1, "a February story is in Issue 1 while it is held");
+  // Owner 11 Dec: "It will be issue 1 until it's perfect."; owner 1 Jan 2027: "archive issue 1". The live setting is
+  // now off (Issue 1 is a back issue, January is Issue 2); the hold itself still works when it is set, so check it.
+  assert.equal(I.HELD_ISSUE, 0, "Issue 1 is archived: no issue is held");
+  assert.equal(I.heldMonth("2027-03"), "2027-03"); assert.equal(I.heldMonth("2027-03", 1), "2026-12");
+  assert.equal(I.storyIssue("2027-01-10T12:00:00Z"), 2, "a January story is in Issue 2");
+  assert.equal(I.storyIssue("2026-12-20T12:00:00Z"), 1, "a December story stays in Issue 1");
   const heldSignal = S.createSignal({
     db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName: "tours",
     authenticate: async () => session, corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]),
     epkOf: async userId => epks[userId] || null, nameOf: async userId => names[userId] || "", avatarOf: async userId => avatars[userId] || "",
     readMedia: async () => ({ type: "image/png", bytes: new Uint8Array([1]) }),
-    isOwner: async userId => userId === owner, scene: async () => sceneRows, clock: () => now, random: Math.random
+    isOwner: async userId => userId === owner, scene: async () => sceneRows, clock: () => now, random: Math.random, heldIssue: 1
   });
   const heldCall = (method, path) => heldSignal.handle({ headers: { origin: "https://danzstak.com" } }, method, path);
   const heldNow = json(await heldCall("GET", "/signal/issue/current"));

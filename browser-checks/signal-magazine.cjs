@@ -40,9 +40,9 @@ const extra = [
   story("0mxgq5555-bbbbbbb5", { act: "The Low Hums", kind: "tour", headline: "The Low Hums add West Coast dates", deck: "Six cities in March.", createdAt: "2026-12-03T10:00:00Z" }),
   story("0mxgq6666-bbbbbbb6", { act: "Kite Club", kind: "release", headline: "Kite Club return with a live album", deck: "Recorded in one night.", createdAt: "2026-12-02T10:00:00Z" })
 ];
-const issueFor = (withVideo, full = false) => {
+const issueFor = (withVideo, full = false, number = 1) => {
   const list = [...(withVideo ? [letter, update, release, tour] : [letter, update, release, { ...tour, link: "" }]), ...(full ? extra : [])];
-  return { issue: { number: 1, month: "2026-12", open: true, closes: "2026-12-31" }, next: { number: 2, month: "2027-01", closes: "2026-12-31" }, cover: letter, editorId: letter.id, contents: list, stories: list, counts: {}, members: 2,
+  return { issue: { number, month: number === 1 ? "2026-12" : `2027-${String(number - 1).padStart(2, "0")}`, open: true, closes: "2026-12-31" }, next: { number: 2, month: "2027-01", closes: "2026-12-31" }, cover: letter, editorId: letter.id, contents: list, stories: list, counts: {}, members: 2,
     scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z", picture: "https://cdn.mixmag.test/france.jpg" }, { outlet: "Kerrang!", site: "https://www.kerrang.com", headline: "A row with no picture", link: "https://www.kerrang.com/x", at: "2026-12-08T08:00:00Z", picture: "" }, ...Array.from({ length: 10 }, (_, i) => ({ outlet: `Outlet ${i}`, site: `https://outlet${i}.test`, headline: `Around the scene headline number ${i} from a news outlet`, link: `https://outlet${i}.test/music/${i}`, at: "2026-12-07T08:00:00Z", picture: i % 2 ? "" : `https://cdn.outlet${i}.test/p.jpg` }))] };
 };
 const newsletters = [{ act: "Eroticon", subject: "January dates are in", preheader: "Berlin, Paris, Bologna", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }];
@@ -50,7 +50,7 @@ const newsletters = [{ act: "Eroticon", subject: "January dates are in", prehead
 // NEWS-VIDEOS: ten music news videos from four channels (the route answers newest first).
 const newsVideos = Array.from({ length: 10 }, (_, i) => ({ id: `newsvid${String(i).padStart(4, "0")}`, title: `Music news video ${i + 1}`, channelId: `UC${String(i % 4).repeat(22)}`, channel: ["Gear Desk", "Scene Wire", "Money Talk", "Studio Hour"][i % 4], kind: ["gear", "news", "business", "making"][i % 4], region: "", tags: [], at: `2026-12-${String(10 - (i % 9)).padStart(2, "0")}T10:00:00Z` }));
 
-async function open(browser, width, locale, who, { video = true, news = true, past = false, full = false } = {}) {
+async function open(browser, width, locale, who, { video = true, news = true, past = false, full = false, number = 1, query = "" } = {}) {
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
@@ -65,7 +65,7 @@ async function open(browser, width, locale, who, { video = true, news = true, pa
     if (/youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com/.test(url.hostname)) { providers.push(url.href); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }); }
     if (url.hostname === "api.danzstak.com") {
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" } });
-      if (url.pathname === "/signal/issue/current") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(issueFor(video, full)) });
+      if (url.pathname === "/signal/issue/current") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(issueFor(video, full, number)) });
       if (url.pathname === "/signal/videos") return news ? route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ videos: newsVideos }) }) : route.abort();
       if (url.pathname === "/signal/issues") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ issues: [...(past ? [{ number: 0, month: "2026-11", open: false, url: "https://danzstak.com/signal/issue/0", stories: 2, cover: { headline: "November", picture: "" }, drawnCover: "" }] : []), { number: 1, month: "2026-12", open: true, url: "https://danzstak.com/signal/issue/1", stories: 4, cover: { headline: letter.headline, picture: letter.picture }, drawnCover: "" }] }) });
       if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: [], newsletters }) });
@@ -96,7 +96,7 @@ async function open(browser, width, locale, who, { video = true, news = true, pa
     if (!local.startsWith(process.cwd()) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) return route.fulfill({ status: 404, body: "" });
     return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   });
-  await page.goto(`${base}/signal.html`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/signal.html${query}`, { waitUntil: "networkidle" });
   return { context, page, errors, posted, providers, joined, changed, uploads };
 }
 
@@ -457,6 +457,27 @@ const contrastFailures = page => page.evaluate(() => {
       assert.match(await page.locator(".sg-toc .sg-h").textContent(), /In questo numero/);
       if (width === 390) await page.screenshot({ path: path.join(output, `signal-issue-${width}.png`), fullPage: true });
       await context.close();
+    }
+
+    // A new look each issue (owner 1 Jan 2027: "the signal needs to change it up each issue"): Issue 1 keeps the house
+    // look, Issue 2 is cut and paste (owner: "use that for the issue 2"), Issue 3 riot, Issue 4 cut and paste again; ?look= previews one. Each look keeps everything
+    // inside the screen and every word at 4.5:1.
+    for (const [number, query, want] of [[1, "", undefined], [2, "", "cutpaste"], [3, "", "riot"], [4, "", "cutpaste"], [1, "?look=riot", "riot"], [2, "?look=house", undefined]]) {
+      const { context, page } = await open(browser, 390, "en-US", "out", { full: true, number, query });
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.sgLook), want, `Issue ${number}${query}: look ${want || "house"}`);
+      await context.close();
+    }
+    for (const look of ["riot", "cutpaste"]) {
+      for (const width of [320, 390, 1280]) {
+        const { context, page, errors } = await open(browser, width, "en-US", "out", { full: true, number: look === "cutpaste" ? 2 : 3 });
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.sgLook), look);
+        assert.deepEqual(errors, [], `${look} ${width}px: no script errors`);
+        assert.equal(await sideways(page), false, `${look} ${width}px: nothing sideways`);
+        assert.deepEqual(await contrastFailures(page), [], `${look} ${width}px: contrast`);
+        for (const item of await page.locator(".sg-nav__item:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${look} ${width}px: nav items are 44px`);
+        if (width !== 320) await page.screenshot({ path: path.join(output, `signal-look-${look}-${width}.png`), fullPage: true });
+        await context.close();
+      }
     }
     console.log("The Signal magazine checks passed.");
   } finally { await browser.close(); }

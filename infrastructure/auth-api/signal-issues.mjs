@@ -4,8 +4,9 @@
 export const ISSUE_ZONE = "America/Los_Angeles";
 export const FIRST_ISSUE_MONTH = "2026-12";
 // Owner 11 Dec 2026: "It will be issue 1 until it's perfect." While HELD_ISSUE is set, that issue stays open past its
-// month and every new story goes into it; the next issue only opens once it is set back to 0.
-export const HELD_ISSUE = 1;
+// month and every new story goes into it; the next issue only opens once it is set back to 0. Owner 1 Jan 2027:
+// "archive issue 1": the hold is off, Issue 1 is a back issue and January is Issue 2.
+export const HELD_ISSUE = 0;
 // Set by Claude on 9 Dec (spec 58 "Live since 9 Dec"): Issue 1's cover and editor's letter are "This is The Signal".
 // Used only when an issue's record is first written; the owner changes them on Admin → Signal.
 export const ISSUE_SEEDS = Object.freeze({ "2026-12": Object.freeze({ cover: "0mxgs0szb-31f097f6", editor: "0mxgs0szb-31f097f6" }) });
