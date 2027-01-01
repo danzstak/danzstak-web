@@ -106,7 +106,9 @@
     const { cover, contents } = issue;
     const mag = byId("sgMag"), pic = byId("sgMagPic");
     mag.href = cover ? cover.url : "#sgNews";
-    mag.classList.toggle("sg-mag--mark", Boolean(cover && cover.byline));
+    // A DanzStak or Signal story wears the small mark, unless it has its own photo: then the photo fills the cover
+    // (owner 1 Jan 2027: "make sure you get an image of sigmund in the window").
+    mag.classList.toggle("sg-mag--mark", Boolean(cover && cover.byline && !cover.photo));
     // Issue 1 without a cover photo shows its printed cover; later issues fall back to the type cover.
     const poster = !(cover && cover.photo) && issue.issue?.number === 1;
     mag.classList.toggle("sg-mag--poster", poster);
