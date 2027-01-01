@@ -11,8 +11,10 @@
 //   POST /ops/sigmund { action: "publicity-stop", id }        stops a newsletter still going out
 //   POST /ops/sigmund { action: "publicity-take-down", id }   takes an official update down
 //
-// Refused: a second within 6 days, a link that isn't on https://danzstak.com, a missing or too long field, a number of
-// members or places (public words never print one), and a newsletter without approvedBy "owner".
+// Refused: a newsletter within 6 days of the last, a link that isn't on https://danzstak.com in a newsletter or in a
+// story's headline and town (a story's words and its link may be any whole https:// page: a source, an organiser), a missing or too long field, a number of members or places
+// (public words never print one), and a newsletter without approvedBy "owner". Stories have no waiting time (owner 1 Jan
+// 2027: "One story every 6 days I make the rules and get rid of that rule").
 import { cleanStory, KINDS, LANGUAGES, validStoryId } from "./signal.mjs";
 import { SUBJECT_MAX, TEXT_MAX } from "./newsletter.mjs";
 import { LOOK_IDS, PREHEADER_MAX, BUTTON_LABEL_MAX } from "./newsletter-design.mjs";
@@ -21,6 +23,7 @@ export const SIGNAL_UPDATE = "danzstak.signal-update";
 export const NEWSLETTER_SEND = "danzstak.newsletter-send";
 export const PUBLICITY_PARTITION = "publicity";
 export const GAP_MS = 6 * 86400000;
+export const STORY_GAP_MS = 0;
 export const STORY_MAX = 8000;
 export const OFFICIAL_BYLINE = "Sigmund for DanzStak";
 export const OFFICIAL_ACT = "DanzStak";
@@ -39,10 +42,16 @@ export function onDanzstak(link) {
     return url.protocol === "https:" && url.hostname === "danzstak.com" && !url.port && !url.username && !url.password;
   } catch { return false; }
 }
-export function outsideLink(text) {
+// A whole https:// address with a real host: a story credits a source or an organiser with one. Never http, a bare
+// address, a password in the address or a port.
+function fullHttps(link) {
+  try { const url = new URL(link); return url.protocol === "https:" && /\./.test(url.hostname) && !url.port && !url.username && !url.password; } catch { return false; }
+}
+export function outsideLink(text, { https = false } = {}) {
   for (const [found] of String(text || "").matchAll(LINKISH)) {
     const link = found.replace(/[.,;:!?)\]]+$/, "");
     if (/^(mailto:)?support@danzstak\.com$/i.test(link)) continue;
+    if (https && fullHttps(link)) continue;
     if (onDanzstak(/^[a-z][a-z0-9+.-]*:/i.test(link) ? link : `https://${link}`)) continue;
     return link.slice(0, 120);
   }
@@ -72,8 +81,8 @@ export function memberCount(text) {
 const text = value => typeof value === "string" ? value.trim() : "";
 const no = why => ({ why });
 function wordsRefused(parts) {
-  for (const [name, value] of parts) {
-    const link = outsideLink(value);
+  for (const [name, value, links] of parts) {
+    const link = outsideLink(value, links);
     if (link) return `The ${name} has a link that isn't on https://danzstak.com: ${link}`;
     const count = memberCount(value);
     if (count) return `The ${name} gives a number of members or places ("${count}"). Public words never print one.`;
@@ -86,7 +95,9 @@ export function checkUpdate(input) {
   for (const field of ["kind", "headline", "town", "body", "link", "language"]) if (!text(input?.[field])) return no(`The story's ${field} is missing.`);
   if (!KINDS.includes(text(input.kind))) return no(`The story's kind has to be one of: ${KINDS.join(", ")}.`);
   if (!LANGUAGES.includes(text(input.language))) return no(`The story's language has to be one of: ${LANGUAGES.join(", ")}.`);
-  if (!onDanzstak(text(input.link))) return no("The story's link isn't on https://danzstak.com.");
+  // Owner 1 Jan 2027: "Links only to danzstak.com I gave many sources to pull from": a story's link may be any whole
+  // https:// page (its source, an organiser). The newsletter's button stays on danzstak.com.
+  if (!fullHttps(text(input.link))) return no("The story's link has to be a whole https:// address.");
   const { story, error } = cleanStory({ ...input, city: input.town }, { bodyMax: STORY_MAX });
   if (error) return no(error);
   // logo: "on" (the default) or "off". Off leaves the DanzStak logo out of the top of the page (beside the byline and over
@@ -94,7 +105,7 @@ export function checkUpdate(input) {
   // publisher does not publisg fotos"). The small product marks at the end of the article stay.
   if (input.logo !== undefined && !["on", "off"].includes(text(input.logo))) return no("The story's logo has to be on or off.");
   if (text(input.logo) === "off") story.noLogo = true;
-  const why = wordsRefused([["headline", story.headline], ["town", story.city], ["story", story.body]]);
+  const why = wordsRefused([["headline", story.headline], ["town", story.city], ["story", story.body, { https: true }]]);
   return why ? no(why) : { story };
 }
 
@@ -139,7 +150,7 @@ export function createPublicity({ officialAccount, paused = async () => false, s
       if (await paused(account)) return await held("refused", "The official DanzStak account is paused.");
       let made;
       if (update) {
-        made = await signal.publishOfficial(account, checked.story, { byline: OFFICIAL_BYLINE, gapMs: GAP_MS });
+        made = await signal.publishOfficial(account, checked.story, { byline: OFFICIAL_BYLINE, gapMs: STORY_GAP_MS });
         if (made.nextAt) return await held("refused", `DanzStak's last update is less than 6 days old. The next one can go out ${day(made.nextAt)}, San Francisco time.`);
       } else {
         const sent = await newsletter.official(account, OFFICIAL_ACT, checked.letter, { gapMs: GAP_MS, beforeSend: job => quietly(() => store.log({ action: "publicity_newsletter", note: job.subject, by: "sigmund", at: iso() })) });
@@ -163,7 +174,7 @@ export function createPublicity({ officialAccount, paused = async () => false, s
     const update = story ? { id: story.id, title: story.headline, at: story.at, url: story.url, state: story.down ? "down" : "published" } : null;
     const news = letter ? { id: letter.id, title: letter.subject, at: letter.createdAt, url: letter.mix ? newsUrl(account, letter.id) : "", state: letter.status, sent: letter.sent, total: letter.total, stoppedFor: letter.stoppedFor, canStop: ["sending", "waiting"].includes(letter.status) } : null;
     return {
-      update: { last: update, attempt: newer(updateTry, update), nextAt: next(update?.at, GAP_MS) },
+      update: { last: update, attempt: newer(updateTry, update), nextAt: next(update?.at, STORY_GAP_MS) },
       newsletter: { last: news, attempt: newer(letterTry, news), nextAt: next(news?.at, GAP_MS) }
     };
   }
