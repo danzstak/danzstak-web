@@ -75,8 +75,8 @@
     Object.getOwnPropertyDescriptor(proto, "value").set.call(field, value);
     for (const name of ["input", "change"]) field.dispatchEvent(new Event(name, { bubbles: true }));
   }
-  // The only click he ever makes: on a choice (a round button or a tick box), or on the form's own Next button.
-  function press(node, what) { if (what === "choice" ? isChoice(node) : what === "next" && node === nextButton()) node.click(); }
+  // The only clicks he ever makes: on a choice (a round button or a tick box), on the form's own Next button, or on Start beside the next step of a release.
+  function press(node, what) { if (what === "choice" ? isChoice(node) : what === "next" ? node === nextButton() : what === "start" && node === steps()?.node) node.click(); }
   function mark(field, color) { marks.push({ field, outline: field.style.outline, offset: field.style.outlineOffset }); field.style.outline = `3px solid ${color}`; field.style.outlineOffset = "2px"; }
   function unmark(only) { for (const { field, outline, offset } of marks) if (!only || field === only) { field.style.outline = outline; field.style.outlineOffset = offset; } marks = only ? marks.filter(item => item.field !== only) : []; }
   const here = item => item.fields.some(field => field.isConnected && shown(field));
@@ -129,11 +129,41 @@
     return [...document.querySelectorAll("iframe[src]")].some(frame => /recaptcha\/(api2|enterprise)|hcaptcha\.com|challenges\.cloudflare\.com|arkoselabs|funcaptcha/i.test(frame.src) && !/size=invisible/i.test(frame.src) && big(frame))
       || [...document.querySelectorAll("h1,h2,[role='alert'],[role='dialog'],[role='alertdialog']")].some(node => big(node) && WARNS.test(match.plain(node.innerText)));
   }
+  // A list with a search box over it (the works a member has there) is no form: he waits for the real one and leaves the box alone.
+  const SEEK = /\b(search|filter|find|cerca|filtra|trova|recherche|rechercher|filtrer|buscar|filtrar)\b/, CLEAR = /\b(reset|clear|cancella|azzera|effacer|reinitialiser|borrar|limpiar)\b/, SONG = /\b(title|titolo|titre|titulo|song|track|work|piece|composition|recording|isrc|iswc|brano|opera|chanson|oeuvre|cancion|obra)\b/;
+  function searches(field) {
+    if (field.closest("[role='search']") || SEEK.test(match.plain(`${labelOf(field)} ${field.placeholder || ""}`))) return true; const said = node => match.plain(node.tagName === "INPUT" ? node.value : words(node) || node.getAttribute("aria-label") || "");
+    let owner = field.form || field.parentElement; const pressed = () => [...owner.querySelectorAll("button,input[type='button'],input[type='submit'],[role='button']")].filter(seen); while (!field.form && owner && owner !== document.body && !pressed().length) owner = owner.parentElement;
+    const buttons = owner ? pressed().map(said).filter(Boolean) : []; return buttons.some(text => SEEK.test(text)) && buttons.every(text => SEEK.test(text) || CLEAR.test(text));
+  }
+  // A page that only lists the steps of a release, each with its own Start (TuneCore's "Create Single", the owner's screen, 1 Jan 2027). Never one that sells something.
+  const START = /^(start|begin|inizia|commencer|demarrer|empezar|comenzar|iniciar)$/, SELLS = /[$€£]|\b(trial|upgrade|plans?|subscri\w*|buy|pay|cart|checkout|unlimited|pro|premium|publishing)\b/i;
+  const STEP = /^(\d+ )?(release details|stores?( and| &)? social platforms|stores|tracks?|track details|artwork|cover art)$/; // a title that isn't marked as a heading
+  function steps() {
+    if (every().filter(shown).some(field => field.type === "password" || !searches(field) && TEXT.test(kind(field)))) return null;
+    for (const node of document.querySelectorAll("button,[role='button'],a[href]")) {
+      if (!START.test(match.plain((words(node) || node.getAttribute("aria-label") || "").replace(/[^\p{L}\s]/gu, " "))) || node.disabled || node.getAttribute("aria-disabled") === "true" || node.type === "submit" && node.form || !seen(node)) continue;
+      if (node.tagName === "A" && new URL(node.href, location.href).origin !== location.origin) continue;
+      const HEAD = "h1,h2,h3,h4,h5,[role='heading']", named = box => words(box.querySelector(HEAD)) || [words(box), ...String(box.innerText || "").split("\n").map(line => line.trim())].find(line => STEP.test(match.plain(line))) || ""; let card = node.parentElement; while (card && card !== document.body && !named(card)) card = card.parentElement; if (!card || card === document.body || SELLS.test(card.innerText)) continue;
+      const step = named(card).replace(/^\d+[.)]?\s*/, "").slice(0, 60), head = [...document.querySelectorAll("h1")].find(seen); if (step) return { node, step, page: head ? words(head).slice(0, 60) : "" };
+    }
+    return null;
+  }
+  const where = () => { const at = steps(); return at ? { step: at.step, page: at.page } : null; };
+  async function begin() { const at = steps(); if (!at) return false; press(at.node, "start"); for (let tries = 0; tries < 50; tries += 1) { await wait(100); if (!at.node.isConnected || !seen(at.node) || every().filter(shown).some(field => TEXT.test(kind(field)) && !searches(field))) { await wait(400); return true; } } return false; }
+  const LIST = "[role='grid'],[role='table'],table:has(th)";
+  function ready() {
+    if (checked()) return "check"; const fields = every().filter(shown); if (fields.some(field => field.type === "password")) return "";
+    const rest = fields.filter(field => !isChoice(field) && !field.disabled && !field.readOnly && !field.closest(LIST) && !searches(field)), owners = new Map(); for (const field of rest) { const owner = field.form || document; owners.set(owner, [...(owners.get(owner) || []), field]); }
+    const works = [...document.querySelectorAll(LIST)].some(list => seen(list) && list.querySelector("a[href],input[type='checkbox'],button"));
+    if ([...owners.values()].some(list => list.length >= (works ? 4 : 2) && list.some(field => SONG.test(match.plain(labelOf(field)))))) return "form";
+    return !rest.length && [...document.querySelectorAll("iframe[src]")].some(frame => { const at = frame.getBoundingClientRect(); return at.width > 400 && at.height > 300 && seen(frame); }) ? "frame" : "";
+  }
   async function fill({ act, release, royalty, music, mode, keep = false }) {
     if (/^(royalty|music)$/.test(mode) && checked()) return state("check");
     // Tapped again: the boxes in view are done afresh, and photos and other pages stay as they are.
     lastMode = mode; unmark(); const afresh = item => !keep && here(item) && !item.file; filled = [...filled.filter(item => !afresh(item)), ...takeBack(filled.filter(afresh))]; yours = yours.filter(item => !here(item));
-    if (keep) filled.filter(here).forEach(item => mark(item.field, "#15803d")); const fields = every(), all = fields.filter(shown).filter(field => mode !== "royalty" || !(isChoice(field) && field.closest("table,[role='grid'],[role='table']"))), had = filled.length + yours.length;
+    if (keep) filled.filter(here).forEach(item => mark(item.field, "#15803d")); const fields = every(), all = fields.filter(shown).filter(field => mode !== "royalty" || !(isChoice(field) && field.closest("table,[role='grid'],[role='table']"))), had = filled.length + yours.length; if (mode === "royalty" && all.length && all.every(searches)) return state("none");
     // One form only: the one he can answer most of, never the newsletter box in the footer.
     const forms = new Map();
     for (const field of all) { const owner = field.form || field.closest("form") || document; if (!forms.has(owner)) forms.set(owner, []); forms.get(owner).push(field); }
@@ -251,5 +281,5 @@
   const sends = node => Boolean(node) && SENDS.test(match.plain(node.tagName === "INPUT" ? node.value : words(node) || node.getAttribute("aria-label") || ""));
   // What works.js uses when the member gave Sigmund a job: the same boxes, the same guards. What he adds is undone with the rest.
   const add = item => { yours = yours.filter(other => other.field !== item.field); unmark(item.field); filled.push(item); mark(item.field, "#15803d"); };
-  root.sigmundForm = { fill, again, answers, sends, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, put, mark, add, next: nextButton, checked, help: field => `${byIds(field.getAttribute("aria-describedby"))} ${field.placeholder || ""}`.trim(), open: () => { state(); return yours.filter(here); }, done: () => filled.filter(here), drop: (item, trouble) => { filled = filled.filter(other => other !== item); unmark(item.field); yours.push({ ...item, value: "", fact: "", trouble }); mark(item.field, "#ff5a1f"); } } };
+  root.sigmundForm = { fill, ready, where, begin, again, answers, sends, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, put, mark, add, next: nextButton, checked, help: field => `${byIds(field.getAttribute("aria-describedby"))} ${field.placeholder || ""}`.trim(), open: () => { state(); return yours.filter(here); }, done: () => filled.filter(here), drop: (item, trouble) => { filled = filled.filter(other => other !== item); unmark(item.field); yours.push({ ...item, value: "", fact: "", trouble }); mark(item.field, "#ff5a1f"); } } };
 })(globalThis);

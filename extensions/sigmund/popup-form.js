@@ -30,6 +30,10 @@ const sigmundFormReady = (async () => {
   const sheet = chrome.sidePanel ? sigmundSites.sheet(here?.url || "") : null;
   const beside = song => `&sheet=1${song ? `&song=${encodeURIComponent(song.slice(0, 200))}` : ""}`;
   if (sheet) globalThis.sigmundSheet = (song, failed) => { void chrome.sidePanel.setOptions({ tabId: here.id, path: `panel.html?tab=${here.id}${beside(song)}`, enabled: true }); void chrome.sidePanel.open({ tabId: here.id }).then(() => close(), failed); }; // from his chat (talk.js)
+  if (sheet) { // his first screen here (talk.js): the songs that aren't done, as far as this browser knows
+    const { registered: there = [] } = await chrome.storage.session.get("registered"), done = new Set([...await sigmundAgreed.done.get(sheet.id), ...(sheet.id === "bmi" ? there : [])].map(sigmundFacts.songKey));
+    globalThis.sigmundStart = { site: sigmundSites.NAMES[sheet.id], songs: (royalty?.songs || []).filter(song => ![song.isrc, song.title].some(key => key && done.has(sigmundFacts.songKey(key)))).map(song => song.title) };
+  }
   if (sheet) main.append(el("h1", "", t("Fill this form")), el("p", "", t(sheet.fills ? "He gets your royalty sheet from DanzStak, opens beside the page and fills in what it answers. You can stop him." : "He gets your royalty sheet from DanzStak and opens beside the page.")), panel("go", t("Get my details"), beside("")));
   if (sheet && !site && !act && !release && !royalty && !lastHere) { main.dataset.held = "1"; return true; }
   if (!site && !act && !release && !royalty && !lastHere) { main.append(...give(), el("h1", "", t("Fill this form")), el("p", "", t("To fill in forms, open your EPK or your stories in The Signal on DanzStak and tap Send to the Sigmund extension.")), open()); return true; }

@@ -157,3 +157,11 @@ No pictures and no fixed list per site after all: Sigmund's teacher passed on th
 Open to the owner's own two accounts (`isHouseAccount`): the sheet is on Eroticon's, and his sign-in as owner is DanzStak's. Every other account only copies. BMI's share is asked, with what the sheet says beside it: we haven't seen whether BMI counts to 100 or 200. "BMI already has {song}" comes from the catalog saved in My songs (rows with a work number), when the sheet says the society is BMI.
 
 Practice, with the owner watching: Dog of Hades first, stop before Submit, he checks every box; Crossing the Rubicon after that one is right.
+
+### He starts with the page (1 Jan 2027, extension 2.13.0)
+
+From the owner's first try at BMI, passed on by Sigmund's teacher and approved as a plan in the build chat: on BMI's list of works, with no form open, he showed the old chat about clubs and found no form. Now he opens with "You're at BMI. Pick a song.", says "Press Add New Work, then I fill in {song}." and starts when the form is open. He never presses it himself.
+
+BMI's share: a search of BMI's own site says registrations are on a 200% scale, 100% for writers and 100% for publishers, and that a writer without a publisher ends at 200%. Its help pages didn't open (1 Jan 2027), so which number the box wants without a publisher isn't known: he says the scale and what the sheet says, and the member types it.
+
+TuneCore, the owner's own screen the same day ("it knows its on tunecore but doesnt know how to read and is straight html"): "Create Single" has no box at all, only four steps, the first with a Start. 2.12.0 showed a menu and found nothing to fill. Now he says "Create Single. Next is Release Details. Pick a song and I open it.", presses that Start once a song is picked and fills what opens. Songs are tapped, not picked from a menu. Checked on a rebuilt copy of that screen; the real page behind Start hasn't been seen yet.

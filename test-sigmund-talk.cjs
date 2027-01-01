@@ -17,6 +17,8 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), vm = requ
   assert.deepEqual(sent[0], { talk: "Find me a gig", history: [], language: "en", type: "works-ask" }, "the question and nothing of the open page"); assert.deepEqual(closed, [7], "his tab is closed after");
   assert.deepEqual(session.talk, [{ role: "member", text: "Find me a gig" }, { role: "sigmund", text: "Try the Docks.", sources: [{ url: "https://docks.example/play", title: "Play" }], form: "https://docks.example/form" }]); assert.equal(session.talking, 0);
   await talk("And after?"); assert.deepEqual(sent[1].history, [{ role: "member", text: "Find me a gig" }, { role: "sigmund", text: "Try the Docks." }]);
+  // Asked from a society's page: the talk about clubs stays out of it, and so it does for what follows.
+  await new Promise(done => main({ type: "talk", question: "yes", language: "en", fresh: true }, { id: "x", url: POPUP }, done)); assert.deepEqual(sent.at(-1).history, []); await talk("And then?"); assert.deepEqual(sent.at(-1).history.map(turn => turn.text), ["yes", "Try the Docks."]);
   reply = { status: 401, data: {} }; await talk("Hi"); assert.deepEqual(session.talk.at(-1), { role: "sigmund", text: "Log in to DanzStak, then ask me again.", known: true, login: true });
   reply = { status: 429, data: { error: "That's this month's questions." } }; await talk("Hi"); assert.equal(session.talk.at(-1).text, "That's this month's questions."); reply = new Error("gone"); await talk("Hi"); assert.equal(session.talk.at(-1).text, "I couldn't get through. Try again.");
   // One question at a time, and a chat forgotten while he thinks stays forgotten.

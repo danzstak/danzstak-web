@@ -37,12 +37,12 @@ function openBeside(message, sender) {
 }
 // What the member typed to him in the popup (talk.js). It goes through a DanzStak tab of the member's own, opened for it and closed after. The answer
 // waits in session memory: the popup may be closed by then. The words of the page they have open never go along.
-async function talk({ question, language }) {
+async function talk({ question, language, fresh }) {
   const said = async (turn, more = {}) => { const { talk } = await chrome.storage.session.get("talk"); await chrome.storage.session.set({ talk: [...(Array.isArray(talk) ? talk : []), turn].slice(-30), ...more }); };
   const text = String(question || "").trim().slice(0, 1000), { talking } = await chrome.storage.session.get("talking"); if (!text || !await sigmundAgreed.has() || Date.now() - (Number(talking) || 0) < 75000) return;
-  const before = (await chrome.storage.session.get("talk")).talk || [], mark = Date.now(); await said({ role: "member", text }, { talking: mark });
+  const before = (await chrome.storage.session.get("talk")).talk || [], mark = Date.now(); await said({ role: "member", text, ...(fresh === true ? { start: true } : {}) }, { talking: mark });
   const alive = setInterval(() => void chrome.storage.session.get("talking"), 20000); let answer = null; // Chrome stops an idle worker after 30 seconds
-  try { await sigmundDesk.open(); answer = await sigmundDesk.ask({ talk: text, history: before.filter(turn => !turn.known).slice(-8).map(turn => ({ role: turn.role, text: turn.text })), language }); } catch { /* offline, or the tab was closed */ } finally { clearInterval(alive); sigmundDesk.close(); }
+  try { await sigmundDesk.open(); answer = await sigmundDesk.ask({ talk: text, history: (fresh === true ? [] : before.slice(Math.max(0, before.findLastIndex(turn => turn.start)))).filter(turn => !turn.known).slice(-8).map(turn => ({ role: turn.role, text: turn.text })), language }); } catch { /* offline, or the tab was closed */ } finally { clearInterval(alive); sigmundDesk.close(); }
   if ((await chrome.storage.session.get("talking")).talking !== mark) return; // forgotten meanwhile
   const data = answer?.data || {}, https = address => typeof address === "string" && /^https:\/\//.test(address), known = words => ({ role: "sigmund", text: words, known: true });
   await said(answer?.status === 200 && data.answer ? { role: "sigmund", text: String(data.answer).slice(0, 8000), sources: (Array.isArray(data.sources) ? data.sources : []).filter(source => https(source?.url)).slice(0, 8).map(source => ({ url: source.url, title: String(source.title || new URL(source.url).hostname).slice(0, 160) })), form: https(data.form) ? data.form : "" }

@@ -84,6 +84,8 @@
     const ask = { goal: pick(found?.goal, ["book", "listen", "tickets", "merch", "press", "move"]), want: text(found?.want, 1000), now: text(found?.now, 6000), language: pick(found?.language, ["en", "it", "fr", "es"]), pictures: (Array.isArray(found?.pictures) ? found.pictures : []).filter(shot => typeof shot === "string" && shot.length <= 2500000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(shot)).slice(0, 3) };
     return ask.goal || ask.want || ask.now || ask.pictures.length ? ask : null;
   }
-  const api = { pageask, makeover, message, personal, act, release, photos, gig, page, press, royalty, music };
+  // One song, however it is written.
+  const songKey = text => String(text || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const api = { songKey, pageask, makeover, message, personal, act, release, photos, gig, page, press, royalty, music };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundFacts = api;
 })(typeof self === "undefined" ? this : self);
