@@ -632,6 +632,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
     return { act: kits.find(kit => kit.artistName)?.artistName || "", links: kits.flatMap(kit => [...(kit.musicLinks || []), ...(kit.videoLinks || [])]).filter(one => one?.url && one.label), text: kits.flatMap(kit => [...(kit.releases || []).map(one => typeof one === "string" ? one : [one?.title, one?.label, one?.year].filter(Boolean).join(", ")), kit.bio]).filter(Boolean).join("\n"), sheets, vinyl };
   },
   releaseForm: async (member, site) => site === "tunecore" && isHouseAccount(member) ? sigmundRelease.form(member, site) : undefined, // the owner's own acts first (30 Dec 2026)
+  boxesFor: async member => isHouseAccount(member), // the owner's own two accounts only (1 Jan 2027: "Fill it in, only for me"); never another member's
   notOurs: userId => notOurs.list(userId).catch(() => []),
   ownNumbers: userId => myNumbers.forSigmund(userId),
   ownLaptop: userId => sigmundMachine.forSigmund(userId),
@@ -720,8 +721,8 @@ const examTest = whenOpen(WORK_CLOSED, createModelTest({
   answer: request => sigmundHandler().answer(request), brainFor: testBrain, costCents: result => sigmundHandler().costOf(result),
   ...examObjects, log: (message, details) => console.log(message, details)
 }));
-const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), tell: (ask, charge) => sigmundHandler().tell(ask, charge), hear: (ask, charge) => sigmundHandler().hear(ask, charge), club: (ask, charge) => sigmundHandler().club(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
-const modelTest = () => event => (event.turns || event.talks || event.imagines || event.tells || event.clubs ? turnTest : examTest)(event);
+const turnTest = whenOpen(WORK_CLOSED, createTurnTest({ turn: (ask, charge) => sigmundHandler().turn(ask, charge), answer: request => sigmundHandler().answer(request), post: (ask, charge) => sigmundHandler().post(ask, charge), story: (ask, charge) => sigmundHandler().story(ask, charge), tell: (ask, charge) => sigmundHandler().tell(ask, charge), hear: (ask, charge) => sigmundHandler().hear(ask, charge), club: (ask, charge) => sigmundHandler().club(ask, charge), boxes: (ask, charge) => sigmundHandler().boxes(ask, charge), brainFor: testBrain, ...examObjects })); // his teacher's lines for the one door
+const modelTest = () => event => (event.turns || event.talks || event.imagines || event.tells || event.clubs || event.boxes ? turnTest : examTest)(event);
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] };

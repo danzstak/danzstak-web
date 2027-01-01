@@ -117,14 +117,23 @@
   function state(reason = "") {
     // A box the member has answered since is off the list. One on a page the form has thrown away can't be checked any more.
     yours = yours.filter(item => { if (!item.field.isConnected || !answered(item)) return true; unmark(item.field); return false; });
-    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item), wrote: item.wrote === true })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [], write: writable(item) })) };
+    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item), wrote: item.wrote === true, trouble: item.trouble || "" })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [], write: writable(item), trouble: item.trouble || "" })) };
   }
   const photoTypes = (field, label) => match.photo(label) && !match.yours(about(field)) ? ["image/jpeg", "image/png"].filter(type => { const takes = (field.accept || "").toLowerCase().split(",").map(part => part.trim()).filter(Boolean); return !takes.length || takes.some(part => part === type || part === "image/*" || part === "*/*" || (type === "image/jpeg" ? [".jpg", ".jpeg"] : [".png"]).includes(part)); }) : [];
 
-  async function fill({ act, release, royalty, music, mode }) {
+  // The site checks who is there, or warns: that is the member's to answer. A box they solved already, or a badge that asks nothing, doesn't count.
+  const WARNS = /\b(verify (that )?you are (a )?human|are you (a )?(human|robot)|not a robot|unusual (activity|traffic)|automated (access|activity|requests|queries)|access denied|account (has been |is )?(locked|suspended))\b/;
+  function checked() {
+    if ([...document.querySelectorAll("[name='g-recaptcha-response'],[name='h-captcha-response'],[name='cf-turnstile-response']")].some(box => box.value)) return false;
+    const big = node => { const at = node.getBoundingClientRect(); return at.width > 50 && at.height > 30 && node.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
+    return [...document.querySelectorAll("iframe[src]")].some(frame => /recaptcha\/(api2|enterprise)|hcaptcha\.com|challenges\.cloudflare\.com|arkoselabs|funcaptcha/i.test(frame.src) && !/size=invisible/i.test(frame.src) && big(frame))
+      || [...document.querySelectorAll("h1,h2,[role='alert'],[role='dialog'],[role='alertdialog']")].some(node => big(node) && WARNS.test(match.plain(node.innerText)));
+  }
+  async function fill({ act, release, royalty, music, mode, keep = false }) {
+    if (/^(royalty|music)$/.test(mode) && checked()) return state("check");
     // Tapped again: the boxes in view are done afresh, and photos and other pages stay as they are.
-    lastMode = mode; unmark(); const afresh = item => here(item) && !item.file; filled = [...filled.filter(item => !afresh(item)), ...takeBack(filled.filter(afresh))]; yours = yours.filter(item => !here(item));
-    const fields = every(), all = fields.filter(shown), had = filled.length + yours.length;
+    lastMode = mode; unmark(); const afresh = item => !keep && here(item) && !item.file; filled = [...filled.filter(item => !afresh(item)), ...takeBack(filled.filter(afresh))]; yours = yours.filter(item => !here(item));
+    if (keep) filled.filter(here).forEach(item => mark(item.field, "#15803d")); const fields = every(), all = fields.filter(shown).filter(field => mode !== "royalty" || !(isChoice(field) && field.closest("table,[role='grid'],[role='table']"))), had = filled.length + yours.length;
     // One form only: the one he can answer most of, never the newsletter box in the footer.
     const forms = new Map();
     for (const field of all) { const owner = field.form || field.closest("form") || document; if (!forms.has(owner)) forms.set(owner, []); forms.get(owner).push(field); }
@@ -158,8 +167,8 @@
     // One song, one writer: a second row of writer boxes stays empty.
     const once = new Set(); if (/^(royalty|music)$/.test(mode)) for (const item of best) if (item.value) { if (once.has(item.fact)) item.value = ""; else once.add(item.fact); }
     const page = best.map(item => item.label).join("|"), gone = [...filled, ...yours].filter(item => item.page === page && !item.field.isConnected); filled = filled.filter(item => !gone.includes(item)); yours = yours.filter(item => !gone.includes(item));
-    for (const { field, fields, label, value, picks, other, write } of best) {
-      const item = { field, fields, label: label.slice(0, 120), value, page, ...(write ? { other, write } : {}) };
+    for (const { field, fields, label, fact = "", value, picks, other, write } of best) {
+      const item = { field, fields, label: label.slice(0, 120), fact, value, page, ...(write ? { other, write } : {}) };
       if (answered(item)) { const mine = TEXT.test(kind(field)) && gone.find(old => old.label === item.label && old.value === field.value); if (mine && !filled.some(old => old.field === field)) { filled.push({ ...item, value: mine.value }); mark(field, "#15803d"); } continue; } // the member's own words stay
       if (value && await place(item, picks)) { filled.push(item); mark(field, "#15803d"); continue; }
       item.value = ""; if (kind(field) === "file") item.types = photoTypes(field, item.label);
@@ -242,5 +251,5 @@
   const sends = node => Boolean(node) && SENDS.test(match.plain(node.tagName === "INPUT" ? node.value : words(node) || node.getAttribute("aria-label") || ""));
   // What works.js uses when the member gave Sigmund a job: the same boxes, the same guards. What he adds is undone with the rest.
   const add = item => { yours = yours.filter(other => other.field !== item.field); unmark(item.field); filled.push(item); mark(item.field, "#15803d"); };
-  root.sigmundForm = { fill, again, answers, sends, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, mark, add, next: nextButton } };
+  root.sigmundForm = { fill, again, answers, sends, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, put, mark, add, next: nextButton, checked, help: field => `${byIds(field.getAttribute("aria-describedby"))} ${field.placeholder || ""}`.trim(), open: () => { state(); return yours.filter(here); }, done: () => filled.filter(here), drop: (item, trouble) => { filled = filled.filter(other => other !== item); unmark(item.field); yours.push({ ...item, value: "", fact: "", trouble }); mark(item.field, "#ff5a1f"); } } };
 })(globalThis);
