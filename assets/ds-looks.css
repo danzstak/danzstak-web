@@ -203,3 +203,10 @@
 :root[data-look="backstage"][data-look-night]:has(#contactForm) body>h1{max-width:640px;margin:20px auto 0;padding:0 16px;line-height:1.1}
 /* The social import window on a moved profile at Night: quiet buttons take the Night surface, not the page's pale grey. */
 :root[data-look="backstage"].look-night .facebook-import-dialog :is(button,.ds-icon-button):not(.primary){background:#1C1C1F;color:#EDEDEA;border-color:#2A2A2E}
+/* The side menu at Night (owner 1 Jan 2027: "If a highlight an item on the menu that labels should read through the
+   highlight"). Its hover/focus/open colours were Day's pale grey under the Night label; at Night the highlight is dark. */
+:root[data-look="backstage"].look-night .menu :is(a,button,.menu-action,.menu-group-toggle):is(:hover,:focus,:focus-visible,:active,.active,[aria-current],[aria-expanded="true"]){background:#2A2A2E!important;color:#EDEDEA!important}
+:root[data-look="backstage"].look-night .menu :is(a,button,.menu-action,.menu-group-toggle):is(:hover,:focus,:focus-visible,:active,.active,[aria-current],[aria-expanded="true"]) :is(span,strong,svg){color:inherit!important}
+:root[data-look="backstage"].look-night .menu-close:hover{background:#2A2A2E}
+:root[data-look="backstage"].look-night #mobileNavMenu{background:#151517}
+:root[data-look="backstage"].look-night .menu-profile-copy strong{color:#EDEDEA}
