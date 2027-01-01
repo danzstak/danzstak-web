@@ -121,7 +121,16 @@
   }
   const photoTypes = (field, label) => match.photo(label) && !match.yours(about(field)) ? ["image/jpeg", "image/png"].filter(type => { const takes = (field.accept || "").toLowerCase().split(",").map(part => part.trim()).filter(Boolean); return !takes.length || takes.some(part => part === type || part === "image/*" || part === "*/*" || (type === "image/jpeg" ? [".jpg", ".jpeg"] : [".png"]).includes(part)); }) : [];
 
+  // The site checks who is there, or warns: that is the member's to answer. A box they solved already, or a badge that asks nothing, doesn't count.
+  const WARNS = /\b(verify (that )?you are (a )?human|are you (a )?(human|robot)|not a robot|unusual (activity|traffic)|automated (access|activity|requests|queries)|access denied|account (has been |is )?(locked|suspended))\b/;
+  function checked() {
+    if ([...document.querySelectorAll("[name='g-recaptcha-response'],[name='h-captcha-response'],[name='cf-turnstile-response']")].some(box => box.value)) return false;
+    const big = node => { const at = node.getBoundingClientRect(); return at.width > 50 && at.height > 30 && node.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
+    return [...document.querySelectorAll("iframe[src]")].some(frame => /recaptcha\/(api2|enterprise)|hcaptcha\.com|challenges\.cloudflare\.com|arkoselabs|funcaptcha/i.test(frame.src) && !/size=invisible/i.test(frame.src) && big(frame))
+      || [...document.querySelectorAll("h1,h2,[role='alert'],[role='dialog'],[role='alertdialog']")].some(node => big(node) && WARNS.test(match.plain(node.innerText)));
+  }
   async function fill({ act, release, royalty, music, mode }) {
+    if (/^(royalty|music)$/.test(mode) && checked()) return state("check");
     // Tapped again: the boxes in view are done afresh, and photos and other pages stay as they are.
     lastMode = mode; unmark(); const afresh = item => here(item) && !item.file; filled = [...filled.filter(item => !afresh(item)), ...takeBack(filled.filter(afresh))]; yours = yours.filter(item => !here(item));
     const fields = every(), all = fields.filter(shown), had = filled.length + yours.length;

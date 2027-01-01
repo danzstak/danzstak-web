@@ -16,6 +16,13 @@ void (async () => {
   const log = el("ol", "log"), form = el("form", "type"), input = el("textarea"), send = el("button", "go", t("Send")), chips = el("div", "acts"), foot = el("div", "acts");
   log.setAttribute("aria-live", "polite"); input.rows = 2; input.maxLength = 1000; input.placeholder = t("Type to Sigmund"); input.setAttribute("aria-label", t("Type to Sigmund")); send.type = "submit"; form.append(input, send);
   const here = { form: /\b(fill|apply|compil\w*|rempli\w*|rellen\w*)\b[^?]*\b(this|here|form|questo|qui|modulo|ce|ici|formulaire|este|aquí|formulario)\b/i };
+  // "Register Dog of Hades", or "fill in this form", on a site he knows the sheet for: he opens beside the page and starts. Chrome allows that only straight from the tap or Enter.
+  const REGISTER = /^(?:(?:please|can you|per favore|s'il te pla[iî]t|por favor),? )?(?:register|registra|iscrivi|enregistre|inscris|d[eé]clare|fill in|compila|remplis|rellena)\s+(?:(?:the|my|la|il|le|ma|mi) (?:song|track|canzone|brano|chanson|titre|canci[oó]n|tema) )?["“«]?\s*(.+?)\s*["”»]?(?:\s+(?:with|at|on|in|to|con|su|presso|chez|sur|à|en)\s+(?:the )?(?:bmi|tune ?core(?: publishing)?|sound ?exchange|mlc))?\s*[.!]*$/i;
+  const wanted = text => here.form.test(text) ? "" : /^(me|myself|my account|mi|moi|yo|(?:(?:all |the |my )*(?:songs?|tracks?|music)))$/i.test(REGISTER.exec(text)?.[1] || "") ? "" : REGISTER.exec(text)?.[1] ?? null;
+  function beside(text) {
+    const song = globalThis.sigmundSheet ? wanted(text.trim()) : null; if (song === null) return false; globalThis.sigmundSheet(song, () => show("form")); return true; // popup-form.js opens him
+  }
+  const fillHere = () => { if (beside("fill in this form")) return; show("form"); document.querySelector("#form [data-fill]")?.click(); };
   const WAIT = 75000; let turns = [], since = 0, timer = 0;
   const busy = () => since > 0 && Date.now() - since < WAIT;
   function draw() {
@@ -29,13 +36,13 @@ void (async () => {
   }
   const say = (question, text) => chrome.storage.session.set({ talk: [...turns, { role: "member", text: question }, { role: "sigmund", text, known: true }].slice(-30) });
   async function ask(question) {
-    const text = question.trim(); if (!text || busy()) return; input.value = "";
-    if (here.form.test(text)) { await say(text, "Here you go. It's just below."); show("form"); return; } // his tool on this page: no question used
+    const text = question.trim(); if (!text || beside(text) || busy()) return; input.value = "";
+    if (here.form.test(text)) { await say(text, "Here you go. It's just below."); fillHere(); return; } // his tool on this page: no question used
     if (sigmundUpdate.asked(text)) { await say(text, await sigmundUpdate.said()); return; } // about his own version: no question used either
     void chrome.runtime.sendMessage({ type: "talk", question: text, language: WORDS[language] ? language : "en" }).catch(() => {});
   }
   form.addEventListener("submit", event => { event.preventDefault(); void ask(input.value); }); input.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); void ask(input.value); } });
-  for (const [words, run] of [["Fill in this form", () => show("form")], ["Save this gig", () => show("gig")], ["Find me a gig", () => ask(t("Find me a gig"))], ["What should I do next?", () => ask(t("What should I do next?"))]]) chips.append(button("quiet", t(words), run));
+  for (const [words, run] of [["Fill in this form", fillHere], ["Save this gig", () => show("gig")], ["Find me a gig", () => ask(t("Find me a gig"))], ["What should I do next?", () => ask(t("What should I do next?"))]]) chips.append(button("quiet", t(words), run));
   const forget = button("quiet", t("Forget this chat"), () => { void chrome.storage.session.remove(["talk", "talking"]); }); foot.append(button("quiet", t("Open the full chat"), () => { void sigmundAsk(); }), forget);
   box.append(el("h1", "", t("What we doing today?")), log, chips, form, foot);
   const read = async () => { const kept = await chrome.storage.session.get(["talk", "talking"]); turns = Array.isArray(kept.talk) ? kept.talk : []; since = Number(kept.talking) || 0; draw(); };

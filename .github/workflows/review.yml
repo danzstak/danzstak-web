@@ -122,6 +122,7 @@ jobs:
             '.\browser-checks\ops-sigmund-page.cjs'
             '.\browser-checks\looks-same-layout.cjs'
             '.\browser-checks\sigmund-same-as-last.cjs'
+            '.\browser-checks\sigmund-sheet-job.cjs'
             '.\browser-checks\sigmund-open.cjs'
             '.\browser-checks\sigmund-readable.cjs'
             '.\browser-checks\call-video-two-party.cjs'
