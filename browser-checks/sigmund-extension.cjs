@@ -48,7 +48,7 @@ const GIG = `<!doctype html><title>Apply | Harbour</title><main><h1>Harbour Fest
     const lists = await context.newPage(); await lists.goto("https://danzstak.com/setlists.html"); await lists.locator(".set-open", { hasText: "Paradiso" }).click(); const sendList = lists.getByRole("button", { name: "Send to the Sigmund extension" });
     await sendList.click(); await lists.getByText("Sigmund asks you first.").waitFor(); assert.deepEqual(await held(), { session: {}, local: {} });
     welcome = await found(); await welcome.getByRole("button", { name: "No thanks" }).click(); await welcome.getByText("Sigmund does nothing and keeps nothing").waitFor(); assert.deepEqual(await held(), { session: {}, local: {} });
-    await welcome.reload(); await welcome.getByRole("button", { name: "I agree" }).click(); await welcome.getByRole("heading", { name: "Sigmund is ready" }).waitFor(); assert.deepEqual(await held(), { session: {}, local: { agreed: store ? 117 : 17 } }); await welcome.close();
+    await welcome.reload(); await welcome.getByRole("button", { name: "I agree" }).click(); await welcome.getByRole("heading", { name: "Sigmund is ready" }).waitFor(); assert.deepEqual(await held(), { session: {}, local: { agreed: store ? 122 : 22 } }); await welcome.close();
 
     // The toolbar button, pressed on a tab. Playwright doesn't take Chrome's popup for a page, so it is driven over the
     // debugging protocol: the same popup, in the same place, with the access that Chrome gave it for this one tab.
@@ -56,6 +56,7 @@ const GIG = `<!doctype html><title>Apply | Harbour</title><main><h1>Harbour Fest
     browser.on("Target.receivedMessageFromTarget", ({ message }) => { const data = JSON.parse(message); if (data.method === "Runtime.exceptionThrown") errors.push(data.params.exceptionDetails.exception?.description || data.params.exceptionDetails.text); if (data.id) { waiting.get(data.id)?.(data); waiting.delete(data.id); } });
     const targets = async type => (await browser.send("Target.getTargets", { filter: [{ type }] })).targetInfos;
     async function press(page) {
+      if (!store) await (context.serviceWorkers()[0] || await context.waitForEvent("serviceworker")).evaluate(() => chrome.action.setPopup({ popup: "popup.html" })); // his icon opens the chat now (sigmund-drive.cjs); "More" opens this window
       await page.bringToFront(); const url = page.url(), tab = (await targets("tab")).find(target => target.url === url); assert.ok(tab, `no tab ${url}`);
       await browser.send("Extensions.triggerAction", { id, targetId: tab.targetId });
       let target; for (let tries = 0; tries < 50 && !target; tries += 1) { target = (await targets("page")).find(found => found.url === `chrome-extension://${id}/popup.html`); if (!target) await new Promise(done => setTimeout(done, 100)); } assert.ok(target, "the popup opened");
