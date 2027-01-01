@@ -21,12 +21,14 @@ const MAX_BYTES = 600_000, TIMEOUT_MS = 4000, MAX_REDIRECTS = 3;
 const AGENT = "DanzStakSignal/1.0 (+https://danzstak.com/signal)";
 
 // How many outside headlines an issue carries: 8 while it has fewer than 10 member stories, 4 at 10–29, none from 30.
-export const sceneRowCount = memberStories => memberStories < 10 ? 8 : memberStories < 30 ? 4 : 0;
+// How many outside headlines an issue shows (owner 1 Jan 2027: "the signal needs to pull news stories to fill it up to look
+// like a real online zine"): a full page of them while members' own stories are few, still a page once members fill it.
+export const sceneRowCount = memberStories => memberStories < 10 ? 36 : memberStories < 30 ? 24 : 12;
 
-const notIcon = link => link && !/favicon|apple-touch-icon|\/icons?\/|site-?logo|[-_/]logo[-_.]/i.test(new URL(link).pathname) ? link : "";
-const httpsLink = value => { try { const url = new URL(String(value || "").trim()); return url.protocol === "https:" && url.href.length <= 600 ? url.href : ""; } catch { return ""; } };
-const host = value => { try { return new URL(value).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
-const clean = (value, max) => decodeHtml(decodeHtml(String(value || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+export const notIcon = link => link && !/favicon|apple-touch-icon|\/icons?\/|site-?logo|[-_/]logo[-_.]/i.test(new URL(link).pathname) ? link : "";
+export const httpsLink = value => { try { const url = new URL(String(value || "").trim()); return url.protocol === "https:" && url.href.length <= 600 ? url.href : ""; } catch { return ""; } };
+export const host = value => { try { return new URL(value).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
+export const clean = (value, max) => decodeHtml(decodeHtml(String(value || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 // The language an outlet writes in: two letters, English when the list doesn't say.
 export const feedLanguage = value => /^[a-z]{2}$/.test(String(value || "").toLowerCase()) ? String(value).toLowerCase() : "en";
@@ -173,7 +175,37 @@ export function createFeedFetcher({ fetcher = fetch, resolver = lookup, agent = 
     }
     return "";
   }
+  // The feeds a site's own home page names (<link rel="alternate" type="application/rss+xml|atom+xml">): robots.txt allows
+  // it, same site, read only until </head> (at most 300 KB), 4 s. Returns up to 3 https addresses on the same site.
+  async function feedsOnHome(site) {
+    let url = await safePublicUrl(site, resolver);
+    if (!url) return [];
+    const startHost = url.hostname.replace(/^www\./, "");
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      if (!robotsAllows(await robotsText(url.origin), url.pathname)) return [];
+      let response;
+      try { response = await get(url.href, "text/html,application/xhtml+xml"); } catch { return []; }
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const next = await safePublicUrl(new URL(response.headers.get("location") || "", url).href, resolver);
+        if (!next || next.hostname.replace(/^www\./, "") !== startHost) return [];
+        url = next; continue;
+      }
+      if (!response.ok || !String(response.headers.get("content-type") || "").includes("html")) return [];
+      let html = "";
+      try {
+        const reader = response.body?.getReader?.();
+        if (reader) {
+          const decoder = new TextDecoder();
+          while (html.length < 300000) { const { done, value } = await reader.read(); if (done) break; html += decoder.decode(value, { stream: true }); if (/<\/head>/i.test(html.slice(-PAGE_CHUNK))) break; }
+          try { await reader.cancel(); } catch {}
+        } else html = (await response.text()).slice(0, 300000);
+      } catch { return []; }
+      return feedLinks(html, url.href);
+    }
+    return [];
+  }
   readFeed.pictureOf = pictureOf;
+  readFeed.feedsOnHome = feedsOnHome;
   return readFeed;
   async function readFeed(feedUrl) {
     let url = await safePublicUrl(feedUrl, resolver);
@@ -195,6 +227,22 @@ export function createFeedFetcher({ fetcher = fetch, resolver = lookup, agent = 
     }
     return { reason: "redirects" };
   }
+}
+
+// The feed addresses a page's <head> names, on the page's own site, https, at most 3, RSS before Atom.
+export function feedLinks(html, pageUrl) {
+  const head = String(html || "").split(/<\/head>/i)[0];
+  const siteHost = host(pageUrl).split(".").slice(-2).join(".");
+  const out = [];
+  for (const tag of head.match(/<link\b[^>]*>/gi) || []) {
+    if (!/\brel=["']?alternate/i.test(tag) || !/\btype=["']?application\/(rss|atom)\+xml/i.test(tag)) continue;
+    if (/comments?\b|\/comments\//i.test(tag)) continue;
+    const href = (tag.match(/\bhref=["']([^"']+)["']/i) || [])[1];
+    let link = "";
+    try { link = httpsLink(new URL(decodeHtml(href || ""), pageUrl).href); } catch { link = ""; }
+    if (link && host(link).endsWith(siteHost) && !out.includes(link)) out.push(link);
+  }
+  return out.sort((a, b) => Number(/atom/i.test(a)) - Number(/atom/i.test(b))).slice(0, 3);
 }
 
 // The kept rows, refreshed at most once an hour (a lease on the stored record, so one request reads the feeds).

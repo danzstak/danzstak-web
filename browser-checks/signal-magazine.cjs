@@ -43,7 +43,7 @@ const extra = [
 const issueFor = (withVideo, full = false) => {
   const list = [...(withVideo ? [letter, update, release, tour] : [letter, update, release, { ...tour, link: "" }]), ...(full ? extra : [])];
   return { issue: { number: 1, month: "2026-12", open: true, closes: "2026-12-31" }, next: { number: 2, month: "2027-01", closes: "2026-12-31" }, cover: letter, editorId: letter.id, contents: list, stories: list, counts: {}, members: 2,
-    scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z", picture: "https://cdn.mixmag.test/france.jpg" }, { outlet: "Kerrang!", site: "https://www.kerrang.com", headline: "A row with no picture", link: "https://www.kerrang.com/x", at: "2026-12-08T08:00:00Z", picture: "" }] };
+    scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z", picture: "https://cdn.mixmag.test/france.jpg" }, { outlet: "Kerrang!", site: "https://www.kerrang.com", headline: "A row with no picture", link: "https://www.kerrang.com/x", at: "2026-12-08T08:00:00Z", picture: "" }, ...Array.from({ length: 10 }, (_, i) => ({ outlet: `Outlet ${i}`, site: `https://outlet${i}.test`, headline: `Around the scene headline number ${i} from a news outlet`, link: `https://outlet${i}.test/music/${i}`, at: "2026-12-07T08:00:00Z", picture: i % 2 ? "" : `https://cdn.outlet${i}.test/p.jpg` }))] };
 };
 const newsletters = [{ act: "Eroticon", subject: "January dates are in", preheader: "Berlin, Paris, Bologna", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }];
 
@@ -243,7 +243,12 @@ const contrastFailures = page => page.evaluate(() => {
         // Around the scene: photo cards (owner 11 Dec: "get the previews to the articles"); the whole card opens the outlet in a
         // new tab; the article's own picture, no referrer sent; a row with no picture gets a poster of the outlet's name.
         const cards = page.locator(".sg-scard");
-        assert.equal(await cards.count(), 2, `${where}: one card per row`);
+        assert.equal(await cards.count(), 12, `${where}: one card per row`);
+        // A full page of news (owner 1 Jan 2027: "fill it up to look like a real online zine"): from the tenth card, a small
+        // picture beside the headline on a phone; no card ever wider than the page.
+        assert.equal(await cards.nth(9).evaluate(node => node.classList.contains("sg-scard--small")), true, `${where}: the tenth card is a small one`);
+        if (width < 560) { const small = await cards.nth(9).locator(".sg-scard__frame").boundingBox(); assert.ok(small.width <= 120, `${where}: small picture beside the headline`); }
+        for (let n = 0; n < 12; n += 1) { const box = await cards.nth(n).boundingBox(); assert.ok(box.x >= -1 && box.x + box.width <= width + 1, `${where}: card ${n} stays on the page`); }
         assert.equal(await cards.first().getAttribute("target"), "_blank"); assert.equal(await cards.first().getAttribute("rel"), "noopener");
         assert.equal(await cards.first().getAttribute("href"), "https://mixmag.net/read/france");
         assert.equal(await cards.first().locator(".sg-scard__pic").getAttribute("src"), "https://cdn.mixmag.test/france.jpg", `${where}: the article's own picture`);
