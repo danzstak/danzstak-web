@@ -1,6 +1,6 @@
 # 109 · Royalties in one place, phone first
 
-**Status:** step 1 built (owner: "Build step 1"): Who owes you on the Royalties home, Split equally, 10 or 20 songs a page, and a statement taken as a list of tracks. Steps 2 to 6 wait for the owner. The screens are in `docs/tasks/109-royalties-screens.html`, with sample data.
+**Status:** step 1 built (owner: "Build step 1"): Who owes you on the Royalties home, Split equally, 10 or 20 songs a page, and a statement taken as a list of tracks. Steps 2 to 6 wait for the owner. The screens are in `docs/tasks/109-royalties-screens.html`, with sample data. Step 2 built (owner: "Start step 2"): loose title matching, with near-matches asked as Same song or Different songs, and one writer printed two ways (with and without a middle name) taken as one writer.
 
 ## 1. What the owner said in the DanzStak Builder chat, 31 Dec 2026
 

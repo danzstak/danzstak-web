@@ -149,6 +149,33 @@
     return [...works.values()].filter(entry => entry.title);
   }
 
+  // One writer printed two ways: BMI adds the middle name, a distributor's statement often doesn't. Same last name, and one first name starts the other.
+  const firstWords = writer => String(writer.first ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  function sameWriter(one, two) {
+    if (keyOf(one) === keyOf(two)) return true;
+    if (!same(one.last) || same(one.last) !== same(two.last)) return false;
+    const a = firstWords(one), b = firstWords(two), [short, long] = a.length <= b.length ? [a, b] : [b, a];
+    return short.length > 0 && short.every((word, at) => long[at] === word);
+  }
+  // The same people, when one file lists fewer of them: each writer of the shorter list is in the longer one.
+  const sameWriters = (one, two) => { const [short, long] = one.length <= two.length ? [one, two] : [two, one]; return short.length > 0 && short.every(writer => long.some(other => sameWriter(writer, other))); };
+  // What one file knows and the other doesn't (an IPI, a share) fills the gap; nothing already there is written over.
+  function fillWriters(song, writers) { for (const writer of writers) { const twin = song.writers.find(other => sameWriter(other, writer)); if (!twin) continue; if (!twin.ipi && writer.ipi) twin.ipi = writer.ipi; if (!twin.share && writer.share) twin.share = writer.share; } }
+
+  // ---- Loose titles (spec 109 step 2): one song from BMI's capitals, its 30-letter cut and the distributor's spelling. ----
+  // "same": the letters and digits match. "maybe": a leading The/A/An apart, or one title stops at 30 letters where the other goes on.
+  // A "maybe" is never merged on a guess: the artist says Same song or Different songs. A remix is its own song.
+  const bare = key => key.replace(/^(THE|AN|A)(?=\p{L})/u, "");
+  function loose(one, two) {
+    const a = same(one), b = same(two); if (!a || !b) return "";
+    if (a === b) return "same";
+    const article = title => /^(the|an?)\s/i.test(words(title));
+    if (article(one) !== article(two) && bare(a) === bare(b) && bare(a).length >= 4) return "maybe";
+    const [short, long, raw] = a.length < b.length ? [a, b, one] : [b, a, two], cut = words(raw).length;
+    if (short.length >= 12 && cut >= 24 && cut <= 30 && long.startsWith(short)) return "maybe";
+    return "";
+  }
+
   // ---- Several files → one list. The same title with the same writers is one work; with other writers it's kept twice. ----
   const writerKeys = writers => writers.map(keyOf).sort().join("|");
   function merge(lists) {
@@ -222,19 +249,26 @@
   }
 
   // ---- What would be added to the sheet, and what wouldn't, within the server's limits. ----
-  function plan(works, { songs = [], mine = [], rename = {}, main = "", me = {} } = {}) {
+  function plan(works, { songs = [], mine = [], rename = {}, main = "", me = {}, pairs = {} } = {}) {
     const mineSet = new Set(mine), under = artists(works, mine, { rename, main, me }), next = songs.map(song => ({ ...song, writers: (song.writers || []).map(writer => ({ ...writer })) }));
-    const result = { songs: next, added: [], filled: [], already: [], twice: [], cut: [], trimmed: [], also: [] };
+    const result = { songs: next, added: [], filled: [], already: [], twice: [], cut: [], trimmed: [], also: [], maybe: [] };
     let bytes = JSON.stringify({ songs: next }).length;
     for (const [index, work] of works.entries()) {
       const artist = under[index].artist, writers = work.writers.slice(0, LIMITS.writers).map(writer => ({ first: writer.first, last: writer.last, ipi: writer.ipi, role: writer.role, share: writer.share, me: mineSet.has(keyOf(writer)) }));
       if (work.writers.length > LIMITS.writers) result.trimmed.push(work.title);
       if (under[index].also.length) result.also.push({ title: work.title, artist, also: under[index].also });
-      const keys = writerKeys(writers), sameTitle = next.filter(song => same(song.title) === same(work.title) || same(song.title) === same(work.original));
-      if (sameTitle.some(song => song.writers.length && writerKeys(song.writers) === keys)) { result.already.push(work.title); continue; }
+      let sameTitle = next.filter(song => same(song.title) === same(work.title) || same(song.title) === same(work.original));
+      const keys = writerKeys(writers);
+      if (!sameTitle.length) {
+        const near = next.filter(song => loose(song.title, work.title) === "maybe" || (work.original && loose(song.title, work.original) === "maybe")), said = pairs[`${same(work.title)}~${same(near[0]?.title)}`];
+        if (near.length === 1 && said === "same") { const song = near[0]; if (!song.writers.length && writers.length) { song.writers = writers; if (!song.iswc) song.iswc = work.iswc; if (!song.artist) song.artist = artist; result.filled.push(work.title); bytes = JSON.stringify({ songs: next }).length; } else result.already.push(work.title); continue; }
+        if (near.length && said !== "apart") { result.maybe.push({ title: work.title, song: near[0].title, key: `${same(work.title)}~${same(near[0].title)}` }); continue; }
+      }
+      const twin = sameTitle.find(song => song.writers.length && (writerKeys(song.writers) === keys || sameWriters(song.writers, writers)));
+      if (twin) { fillWriters(twin, writers); result.already.push(work.title); continue; }
       const empty = sameTitle.find(song => !song.writers.length); // a song brought in from My songs without its writers
       if (empty && writers.length) { empty.writers = writers; if (!empty.iswc) empty.iswc = work.iswc; if (!empty.artist) empty.artist = artist; result.filled.push(work.title); bytes = JSON.stringify({ songs: next }).length; continue; }
-      if (sameTitle.length || works.some((other, at) => at !== index && same(other.original || other.title) === same(work.original || work.title))) result.twice.push(work.title);
+      if (sameTitle.length || works.some((other, at) => at !== index && same(other.original || other.title) === same(work.original || work.title) && !sameWriters(other.writers, work.writers) && writerKeys(other.writers) !== writerKeys(work.writers))) result.twice.push(work.title);
       const song = { title: words(work.title, 200), artist, release: "", year: "", isrc: "", iswc: work.iswc, writers }, cost = JSON.stringify(song).length + 1;
       if (next.length >= LIMITS.songs || bytes + cost > LIMITS.bytes) { result.cut.push(work.title); continue; }
       next.push(song); bytes += cost; result.added.push(work.title);
@@ -259,6 +293,6 @@
     return works.length ? { works } : { works: [], problem: "empty" };
   }
 
-  return { LIMITS, csv, pdfRows, lines, fieldOf, nameOf, namesIn, roleOf, worksIn, merge, people, artists, groups, plan, tidy, publisherOf, read, keyOf, display, same, stageNames, mainOf, withActs,
+  return { LIMITS, loose, sameWriter, csv, pdfRows, lines, fieldOf, nameOf, namesIn, roleOf, worksIn, merge, people, artists, groups, plan, tidy, publisherOf, read, keyOf, display, same, stageNames, mainOf, withActs,
     ACCEPT: ".csv,.xlsx,.pdf,.txt,.tsv,text/csv,text/comma-separated-values,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 });

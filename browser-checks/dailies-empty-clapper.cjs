@@ -113,7 +113,8 @@ function fixture(url) {
       assert.equal(result.overflow, false, `${width}px Dailies tile causes horizontal overflow`);
       assert.equal(result.scene, "SCENE 1");
       assert.equal(result.take, "TAKE 5");
-      assert.match(result.date, /2026/, `${width}px current date is not visible: ${result.date}`);
+      const years = [-1, 0, 1].map(days => String(new Date(Date.now() + days * 86400000).getFullYear())); // today's year wherever the browser's clock is, New Year's Eve included
+      assert.ok(years.some(year => result.date.includes(year)), `${width}px current date is not visible: ${result.date}`);
       assert.equal(result.slateVisible, true, `${width}px clapper is clipped or hidden`);
       assert.equal(result.photoVisible, true, `${width}px creator photo is missing below the clapper`);
       assert.equal(result.photoSize, "cover", `${width}px creator photo does not fill its slot`);
