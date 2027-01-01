@@ -201,3 +201,5 @@
 /* ---------- Batch 2: trusted contacts (owner 1 Jan 2027). Its own sheet is dark; Day is white paper, Night stays black. ---------- */
 :root[data-look="backstage"][data-look-night]:not(.look-night):has(#contactForm){color-scheme:light;--ground:#FFF;--ink:#0B0B0C;--muted:#52525B;--rule:#D4D4D8;--accent:#C2410C}
 :root[data-look="backstage"][data-look-night]:has(#contactForm) body>h1{max-width:640px;margin:20px auto 0;padding:0 16px;line-height:1.1}
+/* The social import window on a moved profile at Night: quiet buttons take the Night surface, not the page's pale grey. */
+:root[data-look="backstage"].look-night .facebook-import-dialog :is(button,.ds-icon-button):not(.primary){background:#1C1C1F;color:#EDEDEA;border-color:#2A2A2E}
