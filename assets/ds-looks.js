@@ -15,11 +15,19 @@
   let current = "backstage";
   try { const saved = localStorage.getItem(KEY); if (ids.includes(saved)) current = saved; } catch { /* the default look */ }
   document.documentElement.dataset.look = current;
+  // Backstage is white paper in Day and black at Night, following the phone (owner 1 Jan 2027). .look-night lets an
+  // older page take the Night colours once it has moved to the magazine look (data-look-night on its <html>); a page
+  // that hasn't moved stays Day, so it never goes half dark. Kit pages follow the phone in their own tokens.
+  const dark = window.matchMedia?.("(prefers-color-scheme: dark)");
+  const moved = document.documentElement.hasAttribute("data-look-night");
+  // Day or Night picked in Settings (html[data-theme]) wins over the phone, as on the kit pages.
+  const night = () => { const theme = document.documentElement.dataset.theme; document.documentElement.classList.toggle("look-night", moved && current === "backstage" && (theme === "dark" || (theme !== "light" && Boolean(dark?.matches)))); };
+  night(); dark?.addEventListener?.("change", night);
   const say = value => window.danzstakTranslate?.(value) || value;
 
   function set(id) {
     if (!ids.includes(id)) return;
-    current = id; document.documentElement.dataset.look = id;
+    current = id; document.documentElement.dataset.look = id; night();
     try { localStorage.setItem(KEY, id); } catch { /* this visit only */ }
     window.dispatchEvent(new CustomEvent("danzstak:look", { detail: { look: id } }));
   }

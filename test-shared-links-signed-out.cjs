@@ -27,7 +27,7 @@ const read = file => fs.readFileSync(file, "utf8");
   assert.match(read("scripts/deploy-smoke.cjs"), /\/share\/post\/00000000-0000-4000-8000-00000000000a\/data/, "and checked after each deploy");
 
   const post = read("post.html");
-  assert.match(post, /<html lang="en" data-join-bar="hold">/);
+  assert.match(post, /<html lang="en" data-join-bar="hold"[^>]*>/);
   assert.doesNotMatch(post, /<script>|style="/, "no inline script or style under the page's CSP");
   assert.match(post, /<meta name="robots" content="noindex">/);
   for (const page of ["post.html", "epk.html", "product.html", "event.html", "shop.html"]) {

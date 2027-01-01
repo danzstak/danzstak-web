@@ -25,6 +25,19 @@
 :root[data-look="backstage"]{--look-bar:#000;--look-bar-ink:#F4F4F2;--look-display:Anton,"Archivo",Impact,sans-serif}
 :root[data-look="backstage"] body:has(>.ds-page){background:#FFF}
 @media (prefers-color-scheme:dark){:root[data-look="backstage"] body:has(>.ds-page){background:#000}}
+/* Backstage at Night on the pages not yet on the kit (owner 1 Jan 2027: Day white paper, Night black). ds-looks.js puts
+   .look-night on <html> when the phone is dark, and the frame rules below, written for every look, take these colours. */
+:root[data-look="backstage"].look-night{color-scheme:dark}
+:root[data-look="backstage"].look-night{
+  --ds-canvas:#000;--ds-surface:#151517;--ds-surface-subtle:#1C1C1F;--ds-ink:#EDEDEA;--ds-ink-soft:#C9CCD1;--ds-muted:#8E9199;
+  --ds-hairline:#2A2A2E;--ds-border:#2A2A2E;--ds-accent:#FF5A1F;--ds-accent-soft:#2A1710;--ds-focus:#FF5A1F;
+  --look-bar:#000;--look-bar-ink:#F4F4F2;
+}
+/* A Day-pinned kit block (.ds--day) on a page that has moved takes Night with the page, so it never stays white on black. */
+:root[data-look="backstage"].look-night .ds.ds--day{color-scheme:dark;
+  --ds-canvas:#000;--ds-surface:#151517;--ds-surface-subtle:#1C1C1F;--ds-ink:#EDEDEA;--ds-ink-soft:#C9CCD1;--ds-muted:#8E9199;
+  --ds-hairline:#2A2A2E;--ds-accent-soft:#2A1710;--ds-online:#4ADE80;--ds-shadow-float:0 8px 24px rgb(0 0 0 / .5);
+}
 /* ---------- Afterhours: neon at 3 a.m. ---------- */
 :root[data-look="afterhours"]{color-scheme:dark}
 :root[data-look="afterhours"],:root[data-look="afterhours"] .ds{
@@ -51,18 +64,18 @@
 }
 
 /* ---------- the frame every page shares ---------- */
-:root[data-look]:not([data-look="backstage"]) body:is(#ds-look,*){background:var(--ds-canvas)!important;color:var(--ds-ink)!important;font-family:var(--ds-font)}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) body:is(#ds-look,*){background:var(--ds-canvas)!important;color:var(--ds-ink)!important;font-family:var(--ds-font,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif)}
 /* The page's own white containers take the look's ground (they were painted white with important rules). */
-:root[data-look]:not([data-look="backstage"]) :is(#feed,#yourMixMain,#newsFeedView,.layout,main,.profile-main,.profile-content,.friends-screen,.ds-screen):is(#ds-look,*){background:transparent!important}
-:root[data-look]:not([data-look="backstage"]) :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar){background:var(--look-bar)!important;color:var(--look-bar-ink)!important;border-color:var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(#feed,#yourMixMain,#newsFeedView,.layout,main,.profile-main,.profile-content,.friends-screen,.ds-screen):is(#ds-look,*){background:transparent!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar){background:var(--look-bar)!important;color:var(--look-bar-ink)!important;border-color:var(--ds-hairline)!important}
 :root[data-look="backstage"] body:has(>.ds-page) :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar){background:var(--look-bar)!important;color:var(--look-bar-ink)!important;border-color:var(--ds-hairline)!important}
 :root[data-look="studio"] :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar,.ds-mobile-nav){-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
-:root[data-look]:not([data-look="backstage"]) :is(header.topbar,.profile-app-header,.chat-header) :is(svg,button,a){color:var(--look-bar-ink)}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(header.topbar,.profile-app-header,.chat-header) :is(svg,button,a){color:var(--look-bar-ink)}
 :root[data-look="backstage"] body:has(>.ds-page) :is(header.topbar,.profile-app-header,.chat-header) :is(svg,button,a){color:var(--look-bar-ink)}
-:root[data-look]:not([data-look="backstage"]) .ds-mobile-nav{background:var(--look-bar)!important;border-top:1px solid var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) .ds-mobile-nav{background:var(--look-bar)!important;border-top:1px solid var(--ds-hairline)!important}
 /* The tabs you are not on stay easy to see (Zine's were near black on black: owner's picture, 2026-12-23). */
-:root[data-look]:not([data-look="backstage"]) .ds-mobile-nav a{color:var(--ds-ink-soft)!important}
-:root[data-look]:not([data-look="backstage"]) .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:var(--ds-accent)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) .ds-mobile-nav a{color:var(--ds-ink-soft)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:var(--ds-accent)!important}
 :root[data-look="zine"] .ds-mobile-nav{border-top:3px solid #121110!important}
 :root[data-look="zine"]:not(#ds-look) .ds-mobile-nav a{color:#EFE8DA!important}
 :root[data-look="zine"]:not(#ds-look) .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:#C22F1A!important}
@@ -73,13 +86,13 @@
    "Only 1 is correct … all the other templates are off a bit"). Posts used to get margins, side borders and round corners
    here, which pushed them off a phone's screen or squeezed them. Lines are drawn inside the box, so nothing moves
    (browser-checks/looks-same-layout.cjs). */
-:root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card,.profile-card,.ds-card,.card,.panel):is(#ds-look,*){background:var(--ds-surface)!important;color:var(--ds-ink)!important;border-color:var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(.post,.profile-post,.profile-post-card,.profile-card,.ds-card,.card,.panel):is(#ds-look,*){background:var(--ds-surface)!important;color:var(--ds-ink)!important;border-color:var(--ds-hairline)!important}
 :root[data-look="afterhours"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){box-shadow:inset 0 1px 0 rgb(255 62 165/.45)!important}
 :root[data-look="zine"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){box-shadow:inset 0 3px 0 #121110!important;background-image:radial-gradient(rgb(0 0 0/.05) 1px,transparent 1px)!important;background-size:4px 4px!important}
-:root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card) :is(p,span,strong,b,a:not(.ds-btn-go)):not([class*="avatar"],[class*="avatar"] *){color:inherit}
-:root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card) :is(small,time,.post-meta,.comment-time){color:var(--ds-muted)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(.post,.profile-post,.profile-post-card) :is(p,span,strong,b,a:not(.ds-btn-go)):not([class*="avatar"],[class*="avatar"] *){color:inherit}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(.post,.profile-post,.profile-post-card) :is(small,time,.post-meta,.comment-time){color:var(--ds-muted)!important}
 /* Secondary words and icons stay readable on the look's ground (Afterhours was too dim: owner 2026-12-02). */
-:root[data-look]:not([data-look="backstage"]) :is(.composer-media-button,.composer-media-word,.post-actions button:not(.likeBtn,.dislikeBtn),.post-action,.action-row button,.reaction-count,.comment-reply-button,.profile-tab,.ds-row__sub,.muted,.hint):is(#ds-look,*){color:var(--ds-ink-soft)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(.composer-media-button,.composer-media-word,.post-actions button:not(.likeBtn,.dislikeBtn),.post-action,.action-row button,.reaction-count,.comment-reply-button,.profile-tab,.ds-row__sub,.muted,.hint):is(#ds-look,*){color:var(--ds-ink-soft)!important}
 
 /* Like stays green and Dislike red, as in Backstage; brighter on Afterhours' dark ground. */
 :root[data-look="afterhours"] .post-actions .likeBtn:is(#ds-look,*){color:#5FE3A1!important}
@@ -87,12 +100,12 @@
 :root[data-look="afterhours"] .composer-media-button.composer-media-image svg{color:#5FE3A1}:root[data-look="afterhours"] .composer-media-button.composer-media-video svg{color:#FFB08A}
 
 /* Titles in the look's display type. */
-:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title){font-family:var(--look-display)}
+:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title),:root[data-look="backstage"][data-look-night] :is(h1,h2,.profile-name,.ds-title){font-family:var(--look-display)}
 :root[data-look="zine"] :is(h1,h2,.profile-name){text-transform:uppercase;letter-spacing:.02em;font-weight:400}
 :root[data-look="afterhours"] :is(h1,.profile-name){background:linear-gradient(90deg,#FF3EA5,#29E6FF);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 
 /* Text boxes take the look's surface. */
-:root[data-look]:not([data-look="backstage"]) :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){background-color:var(--ds-surface-subtle);color:var(--ds-ink);border-color:var(--ds-hairline)}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){background-color:var(--ds-surface-subtle);color:var(--ds-ink);border-color:var(--ds-hairline)}
 :root[data-look="zine"] :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){border-color:#121110;border-radius:0}
 
 /* ---------- the picker (sign-up and Edit profile) ---------- */
@@ -113,9 +126,9 @@
 .profile-edit-look h3{margin:0 0 8px;font-size:15px;font-weight:800}
 .ds-onboard--look .ds-look-tile{background:rgb(255 255 255/.06)}
 /* The rest of the white pieces found on Mix, profile, Friends and SYNC (composers, their buttons, search fields). */
-:root[data-look]:not([data-look="backstage"]) :is(.profile-wall-composer,.profile-create-shortcut,.profile-post-like,.profile-post-comment,.profile-post-share,.story-create):is(#ds-look,*){background:var(--ds-surface)!important;color:var(--ds-ink)!important;border-color:var(--ds-hairline)!important}
-:root[data-look]:not([data-look="backstage"]) :is(.profile-create-opener,.chat-search,.profile-showcase-add):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink-soft)!important;border-color:var(--ds-hairline)!important}
-:root[data-look]:not([data-look="backstage"]) .ds-pill:not(.active):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-current]):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(.profile-wall-composer,.profile-create-shortcut,.profile-post-like,.profile-post-comment,.profile-post-share,.story-create):is(#ds-look,*){background:var(--ds-surface)!important;color:var(--ds-ink)!important;border-color:var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(.profile-create-opener,.chat-search,.profile-showcase-add):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink-soft)!important;border-color:var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) .ds-pill:not(.active):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-current]):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink)!important}
 
 /* Afterhours turns the page's ink white, but forms and pop-ups are white paper in every look: white words on them could
    not be read (owner's Edit profile, 2026-12-23). Inside them the ink, lines and fields stay Backstage's. */
@@ -126,7 +139,7 @@
      "Works but colors are off": white words on pale buttons). */
   --ui-ink:var(--ds-ink);--ui-border:var(--ds-border);--ui-muted:var(--ds-surface-subtle);
 }
-:root[data-look]:not([data-look="backstage"]) .profile-showcase-add .profile-shop-preview-label strong,:root[data-look]:not([data-look="backstage"]) .profile-empty-wall{color:var(--ds-ink-soft)}
+:root[data-look]:not([data-look="backstage"]:not(.look-night)) .profile-showcase-add .profile-shop-preview-label strong,:root[data-look]:not([data-look="backstage"]:not(.look-night)) .profile-empty-wall{color:var(--ds-ink-soft)}
 :root[data-look="afterhours"] .profile-showcase-shop{color:#FFB08A}
 :root[data-look="studio"] .profile-app-header .profile-header-name{color:var(--look-bar-ink)}
 
@@ -174,3 +187,14 @@
 :root[data-look="backstage"] .ds-page a{color:inherit}
 :root[data-look="backstage"] .ds-page a:not(.ds-btn):not(.ds-icon-btn){text-decoration-color:var(--look-orange);text-underline-offset:3px}
 :root[data-look] :is(main,[tabindex="-1"]):focus{outline:none}
+/* ---------- Magazine look on the older pages, batch 1: a shared post and News (owner 1 Jan 2027: "Start older pages";
+   Day white paper, Night black). The bar is the black masthead with the orange rule, as on the kit pages. ---------- */
+:root[data-look="backstage"] body:has(>:is(.pp-top,.nv-top)){background:#FFF;color:#0B0B0C;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-look="backstage"] :is(.pp-top,.nv-top){background:#000;border-bottom:0;box-shadow:inset 0 -3px 0 #FF5A1F}
+:root[data-look="backstage"] :is(.pp-signin,.nv-back){color:#F4F4F2}
+:root[data-look="backstage"] .pp-card{border-radius:4px}
+:root[data-look="backstage"] .pp-author strong{font-family:Anton,"Archivo",Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.01em;text-transform:uppercase}
+:root[data-look="backstage"].look-night body:has(>:is(.pp-top,.nv-top)){background:#000;color:#F4F4F2}
+:root[data-look="backstage"].look-night .pp-card{background:#151517;border-color:#2A2A2E}
+:root[data-look="backstage"].look-night :is(.pp-status,.nv-status){color:#A1A1AA}
+:root[data-look="backstage"].look-night .pp-avatar{background:#F4F4F2}
