@@ -120,6 +120,7 @@ jobs:
         run: |
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\looks-same-layout.cjs'
+            '.\browser-checks\sigmund-same-as-last.cjs'
             '.\browser-checks\sigmund-open.cjs'
             '.\browser-checks\sigmund-readable.cjs'
             '.\browser-checks\call-video-two-party.cjs'

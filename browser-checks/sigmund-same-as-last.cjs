@@ -3,9 +3,10 @@
 // correct use the same as last time". The extension keeps the last form's answers per site on the member's computer; on the next
 // form there, Use the same as last time puts them in the empty boxes. Never a private box, never a box the member filled.
 const assert = require("node:assert/strict"), fs = require("node:fs"), { chromium } = require("playwright");
-const read = file => fs.readFileSync(`${__dirname}/extensions/sigmund/${file}`, "utf8");
+const path = require("node:path"), root = path.resolve(process.env.DANZSTAK_SITE_ROOT || path.join(__dirname, "..")), channel = process.env.DANZSTAK_BROWSER_CHANNEL || "msedge";
+const read = file => fs.readFileSync(path.join(root, "extensions", "sigmund", file), "utf8");
 (async () => {
-  const browser = await chromium.launch(), page = await browser.newPage(), sent = [];
+  const browser = await chromium.launch(channel === "bundled" ? {} : { channel }), page = await browser.newPage(), sent = [];
   await page.exposeFunction("sentToExtension", message => { sent.push(message); });
   const form = `<form><label>Legal name <input name="n"></label><label>Artist name <input name="a"></label><label>Tax ID <input name="t"></label>
     <label>Password <input type="password" name="p"></label><label>Country <select name="c"><option value="">Choose</option><option value="us">United States</option><option value="it">Italy</option></select></label>
