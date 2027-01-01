@@ -18,7 +18,7 @@ export const SAMPLE = "New Year's Eve in Oakley. We play Red Room and Glass Teet
 // His record as the live one gives it (posts-held.mjs): one that went up this afternoon and one that is planned.
 export const samplePosts = now => ({ page: "Wrecking Hymn", instagram: false, posts: [{ place: "Facebook", text: SAMPLE, at: new Date(now - 3 * 3600000).toISOString(), state: "up" }, { place: "Facebook", text: "Red Room, live. First clip Friday.", at: new Date(now + 3 * 86400000).toISOString(), state: "planned" }] });
 const round = cents => Math.round(cents * 100) / 100;
-export function createTurnTest({ turn, answer = null, post = null, story = null, tell = null, hear = null, club = null, brainFor = async () => null, putObject, getObject, clock = Date.now }) {
+export function createTurnTest({ turn, answer = null, post = null, story = null, tell = null, hear = null, club = null, boxes = null, brainFor = async () => null, putObject, getObject, clock = Date.now }) {
   const read = async (key, empty) => { try { return JSON.parse(await getObject(key)); } catch (error) { if (empty && ["NoSuchKey", "AccessDenied"].includes(error?.name)) return empty; throw error; } };
   // A whole talk (listen-talks.json): one typed line per call ({ talks: "<run>", id, round }), because a line takes two or three asks. What was said, the post on the table and what
   // he was told stay in talks-<run>.json between the calls, with a made-up act and shop.
@@ -60,6 +60,7 @@ export function createTurnTest({ turn, answer = null, post = null, story = null,
   }
   return async function run(event) {
     if (event.imagines) return imagined(event);
+    if (event.boxes) { let cents = 0; const began = clock(), answers = await boxes(event.boxes, async spent => { cents += spent; }); return { answers, cents: round(cents), ms: clock() - began }; } // a made-up form's boxes ({ boxes: { site, list } }); nothing kept
     if (event.clubs) return clubLine(event); if (event.tells) return tellLine(event); if (event.talks) return talkLine(event); const { turns: name, at } = event;
     if (!/^[a-z0-9-]{1,40}$/.test(String(name))) return { stopped: "unknown" }; const line = (await read(TURNS)).turns?.[at]; if (!line) return { stopped: "none" };
     const key = `sigmund-eval/self-test/turns-${name}.json`, kept = await read(key, { run: name, cents: 0, turns: [] }); if (kept.turns.some(one => one.at === at)) return { stopped: "done" }; if (kept.cents + TURN_TEST_RESERVE > TURN_TEST_CENTS) return { stopped: "cost" };

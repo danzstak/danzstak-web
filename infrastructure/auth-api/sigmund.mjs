@@ -46,6 +46,7 @@ import { FIRST_SLOT, asksToStart, createFirstJob, startKnowledge } from "./sigmu
 import { TELL_AGAIN, TELL_SCHEMA, checkTell, cleanHad, hadLine, ordersIt, placeOnly, tellSystem } from "./sigmund-tell.mjs";
 import { bare } from "./ai-label.mjs";
 import { HEAR_SCHEMA, HEAR_SYSTEM, SENDS, SENDS_STOPPED, mayTell, tellWords } from "./sigmund-tell-chat.mjs";
+import { BOXES_SCHEMA, BOXES_SYSTEM, boxWords, checkBoxes, cleanBoxes } from "./sigmund-boxes.mjs";
 import { extensionRule, PHONE_HELPER, WORK_SCHEMA, checkWork, cleanWork, workSystem, workWords } from "./sigmund-works.mjs";
 import { cleanVoice } from "./sigmund-voice.mjs";
 import { PERSON_SCHEMA, POST_MOST, answerFacts, answerSystem, checkAnswer } from "./sigmund-answer.mjs";
@@ -331,7 +332,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|posts?|voice|folder|when|job|act|did|point|answered|said|table|talk|told|again|listen|songs|had|club|ours|written)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|boxes|help|web|danzstak|language|member-notes|brief|page|now|file|attached|kit|profile|epk|chat|ask|about|page-now|posts?|voice|folder|when|job|act|did|point|answered|said|table|talk|told|again|listen|songs|had|club|ours|written)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -674,7 +675,7 @@ const OWN_NUMBERS = [
 ];
 export const asksOwnNumbers = question => OWN_NUMBERS.some(pattern => pattern.test(String(question || "")));
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, catalogue = null, releaseForm = null, ownMusic = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, aiLog = null, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, banterOn = () => process.env.SIGMUND_BANTER !== "off", answerLlm = null, postLlm = null, search = null, catalogue = null, releaseForm = null, boxesFor = async () => false, ownMusic = null, readPage = null, memory = null, uses = null, findOnDanzStak = null, countOnDanzStak = null, siteNow = null, ownNumbers = null, ownPosts = null, ownAct = null, ownBand = null, pictureOf = null, ownDesk = null, ownLaptop = null, loadPrompt = async () => "", docs = null, openCalls = null, gigs = null, booking = null, epks = null, notOurs = async () => [], profiles = null, firstJob = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, freeMonth = SIGMUND_FREE_MONTH, sends = null, onPlan = async () => false, serverOpen = () => false, roomy = () => false, imagines = async () => false, aiLog = null, lockdownLevel = async () => 0, accountCreatedAt = async () => "", signupOpen = null, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -1032,6 +1033,17 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     }
   }
 
+  async function readBoxes(list, ai, charge = addCost) { const result = await ai.complete({ purpose: "write", system: BOXES_SYSTEM, user: boxWords(list, fence), schema: BOXES_SCHEMA, maxTokens: 3000 }); await Promise.resolve(charge(costCents(result))).catch(() => {}); return checkBoxes(result.json, list); }
+  // Which kind of fact each box of an open form asks for (sigmund-boxes.mjs). An empty list asks only whether this account may; it costs nothing.
+  async function formBoxes(event, userId, body, language, say, ai) {
+    if (!await boxesFor(userId, body.boxes.site)) return reply(event, 403, { code: "THERE" });
+    const list = cleanBoxes(body.boxes); if (!list) return reply(event, 400, { error: say.ask }); if (!list.some(box => box.label)) return reply(event, 200, { answers: [] });
+    if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    try {
+      const answers = await readBoxes(list, ai); if (!answers) throw new Error("no answers"); return reply(event, 200, { answers });
+    } catch (error) { log("sigmund form boxes not read", { reason: clean(error?.name || "error", 60) }); return reply(event, 502, { error: say.failed || say.off }); }
+  }
+
   // "anybody should be able to post a gig in sigmund" (owner 2026-12-26; posted-gigs.mjs): he fills the form from their words for one question,
   // given back when he fails. Posting, pitching, closing and reporting cost none.
   async function gig(event, userId, body, language, say, ai) {
@@ -1163,6 +1175,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (event.fromFacebook === true && body.answer && typeof body.answer === "object") return kept(userId, "comment", language, await answerPost(event, userId, body, language, say, ai));
     // The release sheet for the browser helper, to the member who made it and only where DanzStak opened filling for that account (index.mjs). No AI, no cost.
     if (typeof body.release === "string") { const sheet = releaseForm && !body.table ? await releaseForm(userId, body.release) : undefined; return sheet ? reply(event, 200, sheet) : reply(event, sheet === null ? 404 : 403, { code: sheet === null ? "NONE" : "THERE" }); }
+    if (body.boxes && typeof body.boxes === "object") return formBoxes(event, userId, body, language, say, ai);
     if (body.work && typeof body.work === "object") return kept(userId, "form", language, await work(event, userId, body, language, say, ai));
     if (body.book && typeof body.book === "object") return kept(userId, "email", language, await book(event, userId, body, language, say, ai));
     // The clubs they tapped in the chat, as The Stage keeps them: no question used, nothing written yet (sigmund-run.mjs).
@@ -1509,6 +1522,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // The words of a post for his talk test: the same writer, with nobody's account.
   handler.post = async ({ want, talk: lines, kit, told = "", about = [], was = "", zone, had = [], imagine = false, brain = null, note, mayAsk = false }, charge) => { const { talk, said } = talkOf(lines), moment = clock(), words = `<when>\n${calendar(moment, zone)}\n</when>\n<page-now>\n(nothing yet)\n</page-now>\n<epk>\n${fence(kit)}\n</epk>${told ? `\n<told>\n${fence(told)}\n</told>` : ""}${talk ? `\n<talk>\n${fence(talk)}\n</talk>` : ""}\n<ask>\n${fence(want)}\n</ask>`; return writePosts({ words, facts: `${kit}\n${told}\n${said}\n${want}`, names: about, was, moment, zone, system: postsSystem("en", false, 0, false, true, { talk: Boolean(talk), told: Boolean(told), imagine }), ai: brain || await resolve(llm), charge, imagine, had, told, said: `${said}\n${want}`, kit, typed: typedIn(want), note, mayAsk: mayAsk && !imagine, talk }); };
   handler.story = async ({ want, talk: lines, seconds = 30, kit, told = "", lately = [], imagine = false, brain = null, note }, charge) => writeStory({ ask: { talk: lines }, want, seconds, kit, told, ...talkOf(lines), lately, language: "en", imagine, ai: brain || await resolve(llm), charge, note });
+  handler.boxes = async (raw, charge = addCost) => { const list = cleanBoxes(raw), ai = list && await resolve(llm); return ai ? readBoxes(list, ai, charge) : null; };
   handler.hear = async (one, charge) => hearTell({ ...one, ai: await resolve(llm), charge });
   handler.tell = async ({ want, name, now, talk: lines }, charge) => writeTell({ want, name, now, ...talkOf(lines), language: "en", ai: await resolve(llm), charge });
   // A club's answer, read for the band beside it in SYNC (sigmund-reply.mjs). No question of theirs is used; undefined while he rests. Only what DanzStak spends a day holds it.
