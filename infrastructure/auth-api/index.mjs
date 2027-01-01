@@ -1206,7 +1206,7 @@ const facebook = createFacebook({
   house: {
     think: async request => { const result = await sigmundHandler().complete({ purpose: "write", ...request }); await sigmundHandler().spend(result); return result.json; },
     aiLog, resting: () => sigmundHandler().resting(), actHeld: userId => sigmundMachine.stopped(userId), calls: stageOpenCalls, red: async () => Number((await morningSecurity())?.red) > 0,
-    tell: (n, key) => surroundings().todo("page_comments", key, "ops.html#sigmund", { n }),
+    tell: (n, key, kind = "page_comments") => surroundings().todo(kind, key, "ops.html#sigmund", { n }),
     audit: async ({ action, by, at }) => { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-log" }, tourId: { S: `sigmund#${randomUUID()}` }, action: { S: `sigmund_${action}` }, accountId: { S: "" }, reason: { S: "" }, note: { S: "" }, by: { S: by }, createdAt: { S: at } } })); }
   },
   write: (event, userId, body) => sigmundHandler()({ ...event, fromFacebook: true, isBase64Encoded: false, body: JSON.stringify(body) }),

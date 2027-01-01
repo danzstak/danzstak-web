@@ -5,7 +5,7 @@ Owner, 31 Dec 2026, latest words first: "text an images need a human review", "d
 ## The rule
 - **Words and pictures:** a person reads or sees them and says yes before they go out. No line under them.
 - **Pictures that can pass for real** (drawn by a picture model): "Made with AI", as before (`sigmund-art.mjs`, `event-art.js`). Real people are never made.
-- **What goes out with nobody reading it first:** DanzStak's own Facebook Page (`house-page.mjs`; the owner allowed that on 27 Dec). It ends with "Written with AI" until the owner decides otherwise.
+- **What goes out with nobody reading it first:** nothing any more. DanzStak's own Facebook Page was the one place; on 1 Jan 2027 the owner chose "Ask me for both", so each post and answer there waits for a yes and carries no line.
 
 ## How
 1. **Log** (`ai-log.mjs`): what he writes is written down before it is shown. Partition `ai-log#<userId>`, `MADE#…` for drafts and `OUT#…` for what went out, where, whether the AI wrote it and when they said yes. A draft that can't be written down isn't shown. Erased with the account. Chat answers stay in the chat's own memory.
