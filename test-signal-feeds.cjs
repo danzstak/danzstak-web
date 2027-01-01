@@ -8,7 +8,7 @@
 // - a link off the outlet's own site is dropped; robots.txt that disallows the feed skips it (the feed is never fetched);
 //   a redirect to another site is not followed; a private address is never read;
 // - rows merge one per link, 14 days, 50 at most, newest first; a removed outlet disappears;
-// - the strip shows 8 rows under 10 member stories, 4 at 10–29, none from 30;
+// - the strip shows 36 rows under 10 member stories, 24 at 10–29, 12 from 30 (owner 1 Jan 2027: "fill it up");
 // - the list is read at most once an hour (a lease); an entry with no feed address is skipped;
 // - data/signal-feeds.json loads, and the deploy script ships it next to the Auth API's modules.
 const assert = require("node:assert/strict");
@@ -128,7 +128,7 @@ const fs = require("node:fs");
   for (const code of ["it", "fr", "de", "es", "pt"]) assert.ok(F.feedOutlets({ outlets: list }).filter(entry => entry.language === code).length >= 2, `at least two ${code} outlets with a feed`);
 
   // How many rows an issue carries.
-  assert.equal(F.sceneRowCount(0), 8); assert.equal(F.sceneRowCount(9), 8); assert.equal(F.sceneRowCount(10), 4); assert.equal(F.sceneRowCount(29), 4); assert.equal(F.sceneRowCount(30), 0);
+  assert.equal(F.sceneRowCount(0), 36); assert.equal(F.sceneRowCount(9), 36); assert.equal(F.sceneRowCount(10), 24); assert.equal(F.sceneRowCount(29), 24); assert.equal(F.sceneRowCount(30), 12);
 
   // The store: the feeds are read at most once an hour, under a lease.
   let saved = null, leases = 0, reads = 0, clock = now;

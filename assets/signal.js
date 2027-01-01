@@ -332,8 +332,9 @@
   // Around the scene as photo cards (owner 11 Dec: "get the previews to the articles", "look dope as spin"): each card is the
   // outlet's own article with the picture its feed or page gives, the outlet tag on the picture, the headline in display
   // type and a link out. No picture: a type poster of the outlet's name. The whole card opens the outlet's page.
+  // From the tenth card on a phone, a small picture beside the headline, so a full page of news stays easy to scroll.
   function sceneCard(row, index) {
-    const card = el("a", `sg-scard${index === 0 ? " sg-scard--lead" : ""}`); card.href = row.link; card.target = "_blank"; card.rel = "noopener";
+    const card = el("a", `sg-scard${index === 0 ? " sg-scard--lead" : index >= 9 ? " sg-scard--small" : ""}`); card.href = row.link; card.target = "_blank"; card.rel = "noopener";
     const frame = el("span", "sg-scard__frame");
     const poster = () => posterTile(`sg-scard__poster sg-scard__poster--${index % 4}`, row.outlet || "");
     if (/^https:\/\//.test(row.picture || "")) {

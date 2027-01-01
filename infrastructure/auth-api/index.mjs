@@ -172,6 +172,7 @@ import { createFollows } from "./follows.mjs";
 import { createEpkSearch, indexEntry as epkIndexEntry } from "./epk-search.mjs";
 import { createSignal } from "./signal.mjs";
 import { SCENE_PARTITION, createFeedFetcher, createScene, feedOutlets } from "./signal-feeds.mjs";
+import { OUTLETS_PARTITION, SHARDS, createOutletFeeds, createOutletRows } from "./signal-outlet-feeds.mjs";
 import { NEWS_VIDEO_PARTITION, createNewsVideos, createVideoFeedReader } from "./news-videos.mjs";
 import { createEpkCovers } from "./epk-covers.mjs";
 import { budgetRooms } from "./budget-rooms.mjs";
@@ -7451,7 +7452,8 @@ const signalService = () => signalInstance ||= createSignal({
   newsletters: () => mixNewsletters(),
   // The Signal's editors are the owner accounts (spec 58: the owner picks the cover).
   isOwner: userId => ops.isOwner(userId),
-  scene: () => signalScene(),
+  // Around the scene: the curated music outlets first, then the owner's outlets (signal-outlet-feeds.mjs).
+  scene: async () => [...await signalScene(), ...await signalOutletRows()],
   log: (message, name) => console.warn(message, { errorName: name })
 });
 // "Around the scene" (spec 58 v2): outlets' own public feeds from data/signal-feeds.json (copied into the bundle by the
@@ -7483,6 +7485,50 @@ const signalScene = () => (signalSceneInstance ||= createScene({
       await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: SCENE_PARTITION }, tourId: { S: "rows" }, fetchedAt: { N: String(fetchedAt) }, rows: { S: JSON.stringify(rows) } } }));
     }
   },
+  log: (message, name) => console.warn(message, { errorName: name })
+}))();
+// The owner's outlets on The Signal (owner 1 Jan 2027: "use the outlets i gave you before"): the outlet sites are kept
+// private in the Tours table (signal-outlets / hosts#0..n, hosts only); their feeds are found and read by the hourly run,
+// never on a reader's request.
+const outletItem = tourId => ({ userId: { S: OUTLETS_PARTITION }, tourId: { S: tourId } });
+const outletJson = (item, fallback) => { try { return JSON.parse(item?.data?.S || ""); } catch { return fallback; } };
+async function putOutletItem(tourId, value) {
+  await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...outletItem(tourId), data: { S: JSON.stringify(value) } } }));
+}
+let signalOutletFeedsInstance = null;
+const signalOutletFeeds = () => signalOutletFeedsInstance ||= createOutletFeeds({
+  hosts: async () => {
+    const out = [];
+    let ExclusiveStartKey;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p AND begins_with(tourId, :h)", ExpressionAttributeValues: { ":p": { S: OUTLETS_PARTITION }, ":h": { S: "hosts#" } }, ExclusiveStartKey }));
+      for (const item of page.Items || []) out.push(...outletJson(item, []));
+      ExclusiveStartKey = page.LastEvaluatedKey;
+    } while (ExclusiveStartKey);
+    return out;
+  },
+  readFeed: createFeedFetcher(),
+  store: {
+    async loadAll() {
+      const ids = ["state", "rows", ...Array.from({ length: SHARDS }, (_, i) => `feeds#${i}`)];
+      const got = new Map();
+      let keys = ids.map(outletItem);
+      for (let attempt = 0; keys.length && attempt < 4; attempt += 1) {
+        const result = await db.send(new BatchGetItemCommand({ RequestItems: { [toursTable]: { Keys: keys } } }));
+        for (const item of result.Responses?.[toursTable] || []) got.set(item.tourId.S, item);
+        keys = result.UnprocessedKeys?.[toursTable]?.Keys || [];
+      }
+      return { state: outletJson(got.get("state"), {}), rows: outletJson(got.get("rows"), []), shards: Array.from({ length: SHARDS }, (_, i) => outletJson(got.get(`feeds#${i}`), {})) };
+    },
+    saveShard: (i, map) => putOutletItem(`feeds#${i}`, map),
+    saveState: state => putOutletItem("state", state),
+    saveRows: rows => putOutletItem("rows", rows)
+  },
+  log: (message, name) => console.warn(message, { errorName: name })
+});
+let signalOutletRowsInstance = null;
+const signalOutletRows = () => (signalOutletRowsInstance ||= createOutletRows({
+  load: async () => outletJson((await db.send(new GetItemCommand({ TableName: toursTable, Key: outletItem("rows") }))).Item, []),
   log: (message, name) => console.warn(message, { errorName: name })
 }))();
 let epkMixesInstance;
@@ -9478,6 +9524,10 @@ async function hourly() {
   try { lockLevel = await lockdown.lockdownLevel(); } catch { lockLevel = 0; }
   if (lockLevel >= OUT_CLOSED) await facebook.holdAll({ deadline: Date.now() + 8000 }).then(({ failed }) => { if (failed) console.error("Posts still to hold", { failed }); }).catch(error => console.error("Posts not held", { errorName: error?.name || "Error" }));
   const paused = lockLevel >= 3 ? { paused: "lockdown" } : null;
+  // The Signal's outside headlines from the owner's outlets (signal-outlet-feeds.mjs): beside the rest, reads only.
+  const outletsRun = paused ? Promise.resolve(paused) : signalOutletFeeds().tick({ deadline: start + 24000 })
+    .then(done => { console.log("Signal outlets", done); return done; })
+    .catch(error => { console.error("Signal outlets failed", { errorName: error?.name || "Error" }); return null; });
   const erase = paused || await accountEraser.eraseDue({ deadline: start + 12000 });
   let payouts = paused;
   if (!paused) {
@@ -9535,7 +9585,8 @@ async function hourly() {
   if (!held) try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
   await looked; await ownPage; await reminded; await heeded;
-  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup };
+  const signalOutlets = await outletsRun;
+  return { erase, payouts, ticketPayouts, signups, sigmund, tight, trackLists, salesWatch, chart, releases, pickup, signalOutlets };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
