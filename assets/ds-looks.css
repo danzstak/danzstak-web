@@ -46,9 +46,11 @@
 :root[data-look]:not([data-look="backstage"]) body:is(#ds-look,*){background:var(--ds-canvas)!important;color:var(--ds-ink)!important;font-family:var(--ds-font)}
 /* The page's own white containers take the look's ground (they were painted white with important rules). */
 :root[data-look]:not([data-look="backstage"]) :is(#feed,#yourMixMain,#newsFeedView,.layout,main,.profile-main,.profile-content,.friends-screen,.ds-screen):is(#ds-look,*){background:transparent!important}
-:root[data-look] :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar){background:var(--look-bar)!important;color:var(--look-bar-ink)!important;border-color:var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]) :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar){background:var(--look-bar)!important;color:var(--look-bar-ink)!important;border-color:var(--ds-hairline)!important}
+:root[data-look="backstage"] body:has(>.ds-page) :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar){background:var(--look-bar)!important;color:var(--look-bar-ink)!important;border-color:var(--ds-hairline)!important}
 :root[data-look="studio"] :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar,.ds-mobile-nav){-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
-:root[data-look] :is(header.topbar,.profile-app-header,.chat-header) :is(svg,button,a){color:var(--look-bar-ink)}
+:root[data-look]:not([data-look="backstage"]) :is(header.topbar,.profile-app-header,.chat-header) :is(svg,button,a){color:var(--look-bar-ink)}
+:root[data-look="backstage"] body:has(>.ds-page) :is(header.topbar,.profile-app-header,.chat-header) :is(svg,button,a){color:var(--look-bar-ink)}
 :root[data-look]:not([data-look="backstage"]) .ds-mobile-nav{background:var(--look-bar)!important;border-top:1px solid var(--ds-hairline)!important}
 /* The tabs you are not on stay easy to see (Zine's were near black on black: owner's picture, 2026-12-23). */
 :root[data-look]:not([data-look="backstage"]) .ds-mobile-nav a{color:var(--ds-ink-soft)!important}
@@ -123,16 +125,18 @@
 /* ---------- Backstage: the magazine details on kit screens ---------- */
 :root[data-look="backstage"] .ds-page{background:var(--ds-surface)}
 /* Top bar: black, the orange rule under it, the title as a headline. */
-:root[data-look="backstage"] .ds-page .ds-appbar{background:#000;border-bottom:3px solid var(--ds-accent);-webkit-backdrop-filter:none;backdrop-filter:none}
-:root[data-look="backstage"] .ds-page .ds-appbar__title{font-family:var(--look-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;font-size:26px;line-height:30px}
+:root[data-look="backstage"] .ds-page .ds-appbar{background:#000;box-shadow:inset 0 -3px 0 var(--ds-accent);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-look="backstage"] .ds-page .ds-appbar__title{font-family:var(--look-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;font-size:26px;line-height:28px}
 :root[data-look="backstage"] .ds-page .ds-appbar .ds-icon-btn{color:var(--ds-ink)}
 /* Section headings: heavy condensed capitals over a short orange bar. */
-:root[data-look="backstage"] .ds-page h2,:root[data-look="backstage"] .ds-page .num-section>h2{font-family:var(--look-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;font-size:32px;line-height:36px;margin:0 0 18px}
+:root[data-look="backstage"] .ds-page h2,:root[data-look="backstage"] .ds-page .num-section>h2{font-family:var(--look-display);font-weight:400;text-transform:uppercase;letter-spacing:.02em;font-size:32px;line-height:36px}
 :root[data-look="backstage"] .ds-page h2::after,:root[data-look="backstage"] .ds-page .num-section>h2::after{content:"";display:block;width:48px;height:4px;margin-top:10px;background:var(--ds-accent)}
+/* Phones: the same headline, smaller, so screens that fit one phone screen still do. */
+@media (max-width:600px){:root[data-look="backstage"] .ds-page h2,:root[data-look="backstage"] .ds-page .num-section>h2{font-size:24px;line-height:28px}:root[data-look="backstage"] .ds-page h2::after,:root[data-look="backstage"] .ds-page .num-section>h2::after{height:3px;margin-top:6px}}
 :root[data-look="backstage"] .ds-page .num-section{padding-top:28px;padding-bottom:8px;border-top:1px solid var(--ds-hairline)}
 :root[data-look="backstage"] .ds-page .num-section:first-child{border-top:0}
 /* Buttons: solid orange, black capitals; quiet ones outlined. Square, not pills. */
-:root[data-look="backstage"] .ds-page .ds-btn{border-radius:2px;text-transform:uppercase;letter-spacing:.06em;font-weight:900;font-stretch:90%}
+:root[data-look="backstage"] .ds-page .ds-btn{border-radius:2px;text-transform:uppercase;letter-spacing:.06em;font-weight:900;font-stretch:90%;max-width:100%;white-space:normal;text-align:center;line-height:1.15;padding-block:10px;overflow-wrap:anywhere}
 :root[data-look="backstage"] .ds-page .ds-btn--go{background:var(--ds-accent);color:#0B0B0C}
 :root[data-look="backstage"] .ds-page .ds-btn--go:hover{background:#FF7A45}
 :root[data-look="backstage"] .ds-page .ds-btn--quiet{background:transparent;color:var(--ds-ink);border:1px solid var(--ds-ink)}

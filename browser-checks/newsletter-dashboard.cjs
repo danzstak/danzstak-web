@@ -58,7 +58,7 @@ const centreTap = async (page, locator, what) => {
       let { context, page, errors, calls } = await open(browser, { width, locale, who: "artist" });
       const block = page.locator(".news__history");
       await block.locator(".news__past").first().waitFor({ timeout: 20000 });
-      assert.equal((await block.locator(".news__title").innerText()).trim(), w.title, `${where}: title`);
+      assert.equal((await block.locator(".news__title").textContent()).trim(), w.title, `${where}: title`);
       assert.equal(await block.locator(".news__past").count(), 2, `${where}: both newsletters`);
       const first = block.locator(".news__past").first();
       assert.equal((await first.locator(".news__past-subject").innerText()).trim(), "Latch-On is out on vinyl Friday", `${where}: newest first`);
@@ -86,7 +86,7 @@ const centreTap = async (page, locator, what) => {
 
       ({ context, page, errors, calls } = await open(browser, { width, locale, who: "label" }));
       await page.locator(".news__card .news__history .news__past").first().waitFor({ timeout: 20000 });
-      assert.equal((await page.locator(".news__card .news__history .news__title").innerText()).trim(), w.sentTitle, `${where}: a label sees the artist's newsletters`);
+      assert.equal((await page.locator(".news__card .news__history .news__title").textContent()).trim(), w.sentTitle, `${where}: a label sees the artist's newsletters`);
       assert.ok(calls.includes(`/fans/newsletter/history?for=${artist}`), `${where}: asked for the artist's list`);
       assert.deepEqual(errors, [], `${where}: no page errors (label)`);
       await context.close();
