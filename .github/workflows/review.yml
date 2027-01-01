@@ -119,6 +119,7 @@ jobs:
           NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
         run: |
           .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\ops-sigmund-page.cjs'
             '.\browser-checks\looks-same-layout.cjs'
             '.\browser-checks\sigmund-same-as-last.cjs'
             '.\browser-checks\sigmund-open.cjs'
@@ -376,7 +377,6 @@ jobs:
             '.\browser-checks\sigmund-fills-forms.cjs'
             '.\browser-checks\ops-publicity.cjs'
             '.\browser-checks\ops-sigmund-profile.cjs'
-            '.\browser-checks\ops-sigmund-page.cjs'
             '.\browser-checks\ops-sigmund-acts.cjs'
             '.\browser-checks\ops-security-days.cjs'
             '.\browser-checks\server-tab.cjs'
