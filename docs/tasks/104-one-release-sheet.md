@@ -143,3 +143,17 @@ Only the band: choosing the files, Release Music (it accepts the terms and locks
 - "put out seven judges" from an act that said vinyl: no distributor form, asks about the plant.
 - "make a video for the new record" when its tracks are vinyl only: no track of it under the video; "put Glass Teeth on it": yes.
 - Made-up releases only. The owner's legal name, writer numbers and song data never enter the repo or the logs.
+
+## He fetches the sheet and starts on one sentence (1 Jan 2027)
+
+Owner: "this dont work nothing like when claude it" (passed on by Sigmund's teacher). He had the store's copy, which has no side panel. Built for the full copy, 2.11.0: on SoundExchange, The MLC, BMI and TuneCore he gets the royalty sheet and the release through the member's own DanzStak tab, and "Register {song}" opens him beside the page with each step and Stop.
+
+Owner's choice for BMI, asked in the build chat after being told its terms bar robots and the account could be locked: "Fill it in, only for me". Next: BMI's Register New Works and TuneCore Publishing's "Add a new song", decided per account on the server, for the owner's own account only, never in the store's copy. Only the open form; his catalog, statements and earnings there are never read. Until then both are copy only.
+
+### A form he hasn't seen (1 Jan 2027, extension 2.12.0)
+
+No pictures and no fixed list per site after all: Sigmund's teacher passed on the owner's "claude filled out those forms so sigmund should be able to". Asked in the build chat whether the names, choices and help text of boxes he doesn't know may go to the AI on BMI and TuneCore Publishing, for his account only, the owner said "Yes to both". Names, IPI numbers, shares, titles, earnings and the catalog never go: labels that hold one are dropped, lists of people or works stay on the computer, rows of a table aren't read.
+
+Open to the owner's own two accounts (`isHouseAccount`): the sheet is on Eroticon's, and his sign-in as owner is DanzStak's. Every other account only copies. BMI's share is asked, with what the sheet says beside it: we haven't seen whether BMI counts to 100 or 200. "BMI already has {song}" comes from the catalog saved in My songs (rows with a work number), when the sheet says the society is BMI.
+
+Practice, with the owner watching: Dog of Hades first, stop before Submit, he checks every box; Crossing the Rubicon after that one is right.
