@@ -64,18 +64,27 @@
     return false;
   }
   const words = node => { if (!node) return ""; const copy = node.cloneNode(true); copy.querySelectorAll("input,textarea,select,button,script,style,option").forEach(part => part.remove()); return copy.textContent.replace(/\s+/g, " ").trim().slice(0, 300); };
+  // BMI prints a "Help tip:" inside its questions, in red: help for a person, never part of the question's name.
+  const tipless = text => text.replace(/\s*help tip\s*:.*$/i, "").trim();
   const byIds = ids => String(ids || "").split(/\s+/).filter(Boolean).map(id => words(document.getElementById(id))).filter(Boolean).join(" ");
   function near(field) {
     for (let node = field, up = 0; node && up < 3 && node.tagName !== "FORM" && node !== document.body; node = node.parentElement, up += 1) {
       for (let before = node.previousSibling; before; before = before.previousSibling) {
         if (before.nodeType === 1 && (before.matches("input,textarea,select,button") || before.querySelector("input,textarea,select"))) return "";
-        const text = before.nodeType === 3 ? before.textContent.replace(/\s+/g, " ").trim() : before.nodeType === 1 ? words(before) : "";
-        if (text) return text.length <= 120 ? text : "";
+        const text = before.nodeType === 3 ? before.textContent.replace(/\s+/g, " ").trim() : before.nodeType === 1 ? words(before) : "", said = tipless(text);
+        if (said) return said.length <= 120 ? said : "";
       }
     }
     return "";
   }
-  const labelOf = field => [...(field.labels || [])].map(words).filter(Boolean).join(" ") || byIds(field.getAttribute("aria-labelledby")) || String(field.getAttribute("aria-label") || "").trim() || near(field) || String(field.placeholder || "").trim() || String(field.name || field.id || "").trim();
+  // A round button with its name after it, not tied to it: what follows, up to the next thing to fill in.
+  function following(field) {
+    for (let node = field, up = 0; node && up < 2 && node.tagName !== "FORM" && node !== document.body; node = node.parentElement, up += 1) for (let after = node.nextSibling; after; after = after.nextSibling) {
+      if (after.nodeType === 1 && after.matches("input,textarea,select,button")) return ""; const said = after.nodeType === 3 ? tipless(after.textContent.replace(/\s+/g, " ").trim()) : after.nodeType === 1 ? tipless(words(after)) : ""; if (said) return said.length <= 120 ? said : "";
+    }
+    return "";
+  }
+  const labelOf = field => tipless([...(field.labels || [])].map(words).filter(Boolean).join(" ")) || byIds(field.getAttribute("aria-labelledby")) || String(field.getAttribute("aria-label") || "").trim() || (/^(radio|checkbox)$/.test(field.type) ? following(field) : "") || near(field) || String(field.placeholder || "").trim() || String(field.name || field.id || "").trim();
   // Everything the page says about the box: any of it naming a password, card or ID makes it the member's.
   const about = field => [labelOf(field), field.name, field.id, field.placeholder, field.getAttribute("aria-label"), field.autocomplete, byIds(field.getAttribute("aria-describedby"))].filter(value => typeof value === "string").join(" | ");
   // Choices that answer one question are one item: the same name, or a group of their own with no text box in it.
@@ -93,7 +102,7 @@
   function asked(box, field) {
     if (!box) return "";
     const heading = field.closest("[role='listitem']")?.querySelector("[role='heading']");
-    return words(box.querySelector("legend")) || byIds(box.getAttribute("aria-labelledby")) || String(box.getAttribute("aria-label") || "").trim() || (heading ? words(heading) : "") || near(box);
+    return tipless(words(box.querySelector("legend"))) || byIds(box.getAttribute("aria-labelledby")) || String(box.getAttribute("aria-label") || "").trim() || (heading ? words(heading) : "") || near(box);
   }
   const optionText = field => native(field) ? labelOf(field) : String(field.getAttribute("aria-label") || "").trim() || byIds(field.getAttribute("aria-labelledby")) || words(field);
   const usable = field => TEXT.test(kind(field)) && !field.disabled && !field.readOnly && !field.closest("[role='search']");
