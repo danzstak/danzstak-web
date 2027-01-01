@@ -175,7 +175,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | --- | --- | --- | --- |
 | Words and media a person reviewed | No AI line. A person reads the whole text, or sees the finished picture or film, and says yes before it is published or sent; facts, quotes and numbers are checked first | 2026-12-31 | Owner: "it does not have to say ai generated on the article but it must have a suibstansive human review", "it does not need to say ai on the content or generated media but must have a human review" |
 | Looks like a deepfake | Labelled "Made with AI" (it "Fatta con l'IA", fr "Fait avec l'IA", es "Hecho con IA"): any picture, voice or video that could be taken for a real person or a real event. Illustrations, cards, covers and graphics that don't pass for real get no label | 2026-12-31 | Owner: "if it looks deep fake it gets the label ortherwise its a human review", "all places so pass the word", "we dont do deep fakes" |
-| Nobody reads it first | Ends with "Written with AI" (DanzStak's own Facebook Page, spec 105) | 2026-12-31 | Spec 105 |
+| Nobody reads it first | Doesn't exist any more: on DanzStak's own Facebook Page each post and each answer waits for the owner's yes, and carries no AI line | 2027-01-01 | Owner's choice: "Ask me for both"; specs 86 and 105 |
 | Emails and letters | Leave only with a person's yes to the exact words; what the AI wrote is logged (spec 105) | 2026-12-31 | Owner: "on letter and emails you the users needs a real approval", "keep logs of all ai generated content" |
 
 ## Changed (old values, so nobody brings them back)

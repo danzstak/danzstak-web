@@ -1,6 +1,6 @@
 "use strict";
 // Admin → Sigmund → DanzStak's Facebook Page (docs/tasks/86-sigmund-runs-the-page.md). At 320/360/390/430 (touch) and 1280, English and
-// Italian, fixtures only: closed on load; not connected; a post to look at; one tap gives him the Page; what he put up, Take it down in two taps; the
+// Italian (what waits for a yes: French and Spanish too), fixtures only: closed on load; not connected; a post to look at; one tap gives him the Page; what he put up, Take it down in two taps; the
 // comments that wait, Done; Pause; why he stopped; hidden for anyone who isn't an owner; 44px, nothing off the screen, no page errors.
 // Edge can measure a 44px button as 43.99995: compare to the hundredth of a pixel.
 const hundredth = value => Math.round(value * 100) / 100;
@@ -36,6 +36,8 @@ async function open(browser, { width, lang, start, status = 200 }) {
         if (body.action === "page-try") state = { ...state, example: SENT };
         if (body.action === "page-on") state = { ...state, on: true, started: true, problem: undefined, done: [1, 2, 3, 4, 5, 6].map(n => item(`500_${n}`, n % 2 === 0)), planned: [{ id: "500_71", text: "An old one, planned before he ran the Page.", at: "2027-01-01T09:36:00Z" }], waiting: [{ id: "w1", url: "https://www.facebook.com/500/posts/1?comment_id=1", at: "2026-12-27T20:00:00Z" }, { id: "w2", url: "https://evil.example/", at: "2026-12-27T21:00:00Z" }] };
         if (body.action === "page-drop") state = { ...state, planned: state.planned.filter(one => one.id !== body.id) };
+        if (body.action === "page-ok" && body.text === "Too late") return reply({ error: "That comment is gone or already answered.", code: "COMMENT_GONE" }, 409);
+        if (["page-ok", "page-skip"].includes(body.action)) state = { ...state, drafts: state.drafts.filter(one => one.id !== body.id) };
         if (body.action === "page-off") state = { ...state, on: false };
         if (body.action === "page-remove") state = { ...state, done: state.done.filter(one => one.id !== body.id) };
         if (body.action === "page-done") state = { ...state, waiting: state.waiting.filter(one => one.id !== body.id) };
@@ -94,10 +96,33 @@ async function one(browser, width, lang) {
   console.log(`ok ${label}`);
 }
 
+// What waits for the owner's yes: read, changed, sent with one tap, left out; the reason stands next to the button when it can't go.
+const YES = { en: ["Ready for your yes: 3", "Put it up", "Send the answer", "Don't use it", "gone or already answered"], it: ["Pronti per il tuo sì: 3", "Pubblicalo", "Invia la risposta", "Non usarlo", "non c'è più"], fr: ["Prêts pour votre oui : 3", "Le publier", "Envoyer la réponse", "Ne pas l'utiliser", "n'existe plus"], es: ["Listos para tu sí: 3", "Publicarlo", "Enviar la respuesta", "No usarlo", "ya no está"] };
+async function waits(browser, width, lang) {
+  const label = `${width}px ${lang} drafts`, touch = width < 900, [head, put, send, skip, gone] = YES[lang], at = "2027-01-01T18:00:00Z";
+  const drafts = [{ id: "d1", reply: false, text: SENT, at }, { id: "d2", reply: true, text: "Free, right here: https://danzstak.com/gigs.html?src=facebook", comment: "How do I see the open calls? <b>x</b> averyveryveryveryveryveryveryveryverylongwordwithoutanyspaceinit", url: "https://www.facebook.com/500/posts/1?comment_id=1", at }, { id: "d3", reply: true, text: "Yes, many take DJs.", comment: "", url: "https://evil.example/", at }];
+  const { context, page, errors, posts } = await open(browser, { width, lang, start: { ...OFF, on: true, started: true, drafts } }); await page.waitForSelector("#opsSigPage:not([hidden])");
+  assert.ok((await page.textContent("#opsSigPageSummary")).includes(head), `${label}: told while closed`); await centreTap(page, page.locator("#opsSigPageToggle"), touch);
+  const box = page.locator("#opsSigPageBox"), named = name => box.getByRole("button", { name, exact: true }), left = async n => assert.ok(await settle(page, async () => await box.locator("textarea").count() === n), `${label}: ${n} left`);
+  await left(3); assert.equal(await box.locator("b").count(), 0); assert.ok((await box.textContent()).includes("<b>x</b>"), "their words stay words"); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: stays on the screen`);
+  for (const node of await box.locator("a, button, textarea").all()) assert.ok(hundredth((await node.boundingBox()).height) >= 44, `${label}: 44px`); assert.equal(await box.locator("textarea").first().evaluate(node => getComputedStyle(node).fontSize), "16px");
+  for (const href of await box.locator("a").evaluateAll(all => all.map(one => one.href))) assert.match(href, /^https:\/\/www\.facebook\.com\//);
+  if (width === 390) await page.locator("#opsSigPage").screenshot({ path: path.join(output, `yes-${width}-${lang}.png`) });
+  await box.locator("textarea").nth(1).fill("Too late"); await centreTap(page, named(send).first(), touch); assert.ok(await settle(page, async () => (await box.textContent()).includes(gone)), `${label}: says why`); await left(3);
+  await box.locator("textarea").nth(1).fill("My own words"); await centreTap(page, named(send).first(), touch); await left(2); await centreTap(page, named(put), touch); await left(1); await centreTap(page, named(skip), touch); await left(0);
+  assert.deepEqual(posts, [{ action: "page-ok", id: "d2", text: "Too late" }, { action: "page-ok", id: "d2", text: "My own words" }, { action: "page-ok", id: "d1", text: SENT }, { action: "page-skip", id: "d3" }]); assert.deepEqual(errors, [], label); await context.close(); console.log(`ok ${label}`);
+}
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await launch();
-  try { for (const width of [320, 360, 390, 430, 1280]) await Promise.all(["en", "it"].map(lang => one(browser, width, lang))); }
+  // The two parts side by side: each waits mostly for the page, not for the machine.
+  try {
+    await Promise.all([
+      (async () => { for (const width of [320, 360, 390, 430, 1280]) await Promise.all(["en", "it"].map(lang => one(browser, width, lang))); })(),
+      ...Object.keys(YES).map(async lang => { for (const width of [320, 360, 390, 430, 1280]) await waits(browser, width, lang); })
+    ]);
+  }
   finally { await browser.close(); }
   console.log("DanzStak's Facebook Page in Admin: ok (320/360/390/430/1280, English and Italian)");
 })().catch(error => { console.error(error); process.exit(1); });
