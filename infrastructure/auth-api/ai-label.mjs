@@ -1,5 +1,5 @@
 // Owner, 31 Dec 2026: "text an images need a human review", "deep fakes get labeled" (docs/tasks/105-ai-label.md). Words and pictures leave after a person's yes and carry no line.
-// The line is for what goes out with nobody reading it first: DanzStak's own Page (house-page.mjs). Whose words a text is made of is read from the log of what Sigmund wrote (ai-log.mjs).
+// The line is for what would go out with nobody reading it first. Nothing does since 1 Jan 2027: DanzStak's own Page waits for the owner's yes too (house-page.mjs). Whose words a text is made of is read from the log of what Sigmund wrote (ai-log.mjs).
 import { createHash } from "node:crypto";
 
 export const TEXT_LABEL = Object.freeze({ en: "Written with AI", it: "Scritto con l'IA", fr: "Écrit avec l'IA", es: "Escrito con IA" });
