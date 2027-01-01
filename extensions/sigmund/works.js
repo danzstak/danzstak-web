@@ -105,7 +105,7 @@
       const own = !label || group.fields.some(other => match.yours(about(other)) || /^(one-time-code|bday|sex|username)/.test(other.autocomplete || "")) || match.yours(label), choice = isChoice(field) && group.fields.length > 1 || kind(field) === "select";
       if (paper && field.disabled) continue; if (own || tried.has(field) || !choice && !usable(field) && !types(field) || field.disabled) { mine.push(label); continue; }
       const options = kind(field) === "select" ? [...field.options].map(option => option.disabled || !option.value ? "" : flat(option.text, 80)) : choice ? group.fields.map(other => flat(optionText(other), 80)) : null;
-      if (options && options.length > 60) { (paper && field.value ? full : mine).push(label); continue; }
+      if (options && options.length > (paper ? 400 : 60)) { (paper && field.value ? full : mine).push(label); continue; }
       const most = match.limit(`${label} | ${field.placeholder || ""}`, field.maxLength); boxes.push({ ...item, options, many: kind(field) === "checkbox" || field.multiple === true, most });
       if (boxes.length === 40) break;
     }
