@@ -48,12 +48,20 @@ async function talk({ question, language }) {
   await said(answer?.status === 200 && data.answer ? { role: "sigmund", text: String(data.answer).slice(0, 8000), sources: (Array.isArray(data.sources) ? data.sources : []).filter(source => https(source?.url)).slice(0, 8).map(source => ({ url: source.url, title: String(source.title || new URL(source.url).hostname).slice(0, 160) })), form: https(data.form) ? data.form : "" }
     : answer?.status === 401 ? { ...known("Log in to DanzStak, then ask me again."), login: true } : data.error ? { role: "sigmund", text: String(data.error).slice(0, 400) } : known("I couldn't get through. Try again."), { talking: 0 });
 }
+// Same as last time: each site's last form answers, on this computer only, for the next form there. Twenty sites at most.
+async function keepLast(message, sender) {
+  const page = String(sender.tab?.url || sender.url || ""); let host = ""; try { host = new URL(page).hostname; } catch { return; }
+  const list = Array.isArray(message.answers) ? message.answers.filter(item => typeof item?.label === "string" && typeof item?.value === "string" && item.label.trim() && item.label.length <= 120 && item.value.trim() && item.value.length <= 1000).slice(0, 60) : [];
+  if (!page.startsWith("https://") || !host || host === "danzstak.com" || !list.length) return;
+  if (await sigmundAgreed.has()) await sigmundAgreed.last.put(host, list);
+}
 // The small chat window (ask.js) was closed: its number goes too.
 chrome.windows.onRemoved.addListener(async closed => { if ((await chrome.storage.session.get("chat")).chat?.window === closed) await chrome.storage.session.remove("chat"); });
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
   if (sender.id !== chrome.runtime.id) return false;
   if (message?.type === "works-ready") return false; // for desk.js
   if (message?.type === "talk") { if ((sender.url || "").split(/[?#]/)[0] === chrome.runtime.getURL("popup.html")) talk(message).then(() => answer({ ok: true }), () => answer({ ok: false })); return true; }
+  if (message?.type === "form-last") { keepLast(message, sender).then(() => answer({ ok: true }), () => answer({ ok: false })); return true; }
   if (message?.type === "open") { openBeside(message, sender).then(answer, () => answer({ ok: false })); return true; }
   (/^(gig|page|press|pageask)-(ask|done)$/.test(message?.type) ? waiting : take)(message, sender.url || "").then(answer, () => answer({ ok: false, reason: "failed" }));
   return true; // the answer comes later
