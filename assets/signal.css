@@ -290,6 +290,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 @media (min-width:560px){.sg-wire__list{grid-template-columns:repeat(2,minmax(0,1fr))}.sg-scard--lead{grid-column:1/-1}.sg-wire__row:first-child{grid-column:1/-1}.sg-scard--lead .sg-scard__frame{aspect-ratio:16/8}.sg-scard--lead .sg-scard__h{font-size:clamp(26px,4vw,40px);line-height:1.08}}
 @media (min-width:560px) and (max-width:999px){.sg-wire__row:last-child:nth-child(even){grid-column:1/-1}.sg-wire__row:last-child:nth-child(even) .sg-scard__frame{aspect-ratio:16/8}}
 @media (min-width:1000px){.sg-wire__list{grid-template-columns:repeat(4,minmax(0,1fr))}.sg-wire__row:first-child{grid-column:span 2;grid-row:span 2}.sg-scard--lead .sg-scard__frame{aspect-ratio:4/3}.sg-wire__row:last-child:nth-child(4n){grid-column:span 2}.sg-wire__row:last-child:nth-child(4n) .sg-scard__frame{aspect-ratio:16/8}}
+@media (max-width:559px){.sg-scard--small{flex-direction:row;align-items:flex-start;gap:12px}.sg-scard--small .sg-scard__frame{flex:0 0 112px;aspect-ratio:1/1}.sg-scard--small .sg-scard__tag{display:none}.sg-scard--small .sg-scard__name{font-size:22px}.sg-scard--small .sg-scard__h{font-size:17px;line-height:1.15}.sg-scard--small .sg-wire__out{min-height:32px}.sg-wire__list{gap:16px}}
 .sg-wire__out{display:inline-flex;align-items:center;min-height:44px;color:#b30500;font:600 12px/1.2 var(--label);letter-spacing:.08em;text-transform:uppercase}
 
 /* Back issues: a shelf of covers, sideways */

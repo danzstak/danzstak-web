@@ -87,7 +87,7 @@ const jpegSize = buffer => {
   class QueryCommand { constructor(input) { this.input = input; } }
   class DeleteItemCommand { constructor(input) { this.input = input; } }
   const owner = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", artist = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", fan = "cccccccc-cccc-4ccc-8ccc-cccccccccccc", plain = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-  let now = Date.parse("2026-12-05T12:00:00Z"), session = null, sceneRows = Array.from({ length: 9 }, (_, i) => ({ outlet: "Mixmag", site: "https://mixmag.net", headline: `Row ${i}`, link: `https://mixmag.net/${i}`, at: "2026-12-05T00:00:00Z" }));
+  let now = Date.parse("2026-12-05T12:00:00Z"), session = null, sceneRows = Array.from({ length: 40 }, (_, i) => ({ outlet: "Mixmag", site: "https://mixmag.net", headline: `Row ${i}`, link: `https://mixmag.net/${i}`, at: "2026-12-05T00:00:00Z" }));
   const epks = { [artist]: { epkId: "eroticon-epk1", act: "Eroticon", genres: ["Techno"], hometown: "San Francisco", photoKey: "epk/a/photo.jpg", logoKey: "epk/a/logo.png" } };
   const names = { [owner]: "DanzStak", [fan]: "Mary Writer", [plain]: "No Picture" };
   const avatars = { [fan]: "users/fan/avatar.png" };
@@ -106,7 +106,7 @@ const jpegSize = buffer => {
   // An issue before any story: Issue 1, no cover, Around the scene's 8 rows.
   let current = json(await call("GET", "/signal/issue/current"));
   assert.equal(current.issue.number, 1); assert.equal(current.issue.month, "2026-12"); assert.equal(current.issue.open, true); assert.equal(current.issue.closes, "2026-12-31");
-  assert.equal(current.cover, null, "no stories: a type-only cover"); assert.equal(current.scene.length, 8, "8 outside headlines under 10 member stories");
+  assert.equal(current.cover, null, "no stories: a type-only cover"); assert.equal(current.scene.length, 36, "36 outside headlines under 10 member stories");
   assert.equal((await call("GET", "/signal/issue/2")).statusCode, 404, "next month's issue isn't out");
   assert.equal(json(await call("GET", "/signal/issue/9999")).error, "That issue of The Signal isn't out.", "the smoke check's own 404");
 
@@ -135,7 +135,7 @@ const jpegSize = buffer => {
   assert.equal(current.contents[0].id, release.id, "the cover comes first in the contents");
   assert.equal(current.editorId, letter.id, "the editor's letter: the newest story by The Signal");
   assert.deepEqual(current.counts, { news: 5, release: 1 });
-  assert.equal(current.members, 4); assert.equal(current.scene.length, 8);
+  assert.equal(current.members, 4); assert.equal(current.scene.length, 36);
   assert.ok(current.stories.every(story => story.picture), "a picture on every story");
 
   // Choosing the cover: owners only, a fresh sign-in, a story from this issue, logged.
@@ -196,20 +196,21 @@ const jpegSize = buffer => {
   for (let i = 0; i < 3; i += 1) for (const who of [artist, fan, plain]) { await publish(who, { kind: "news", headline: `Member story number ${i} from ${who.slice(0, 4)}` }); now += 86400000; }
   for (let i = 0; i < 2; i += 1) { now += 86400000; await publish(fan, { kind: "news", headline: `Another member story ${i}` }); }
   current = json(await call("GET", "/signal/issue/current"));
-  assert.equal(current.members, 11); assert.equal(current.scene.length, 4, "4 outside headlines at 10–29 member stories");
+  assert.equal(current.members, 11); assert.equal(current.scene.length, 24, "24 outside headlines at 10–29 member stories");
   assert.equal(I.ISSUE_SEEDS["2026-12"].cover, "0mxgs0szb-31f097f6", "Issue 1's cover is This is The Signal, as set on 9 Dec");
 
-  // Owner 11 Dec: "It will be issue 1 until it's perfect." With the hold on (the live setting), Issue 1 stays open past
-  // December and January's stories go into it; Issue 2 isn't out and nothing says when Issue 1 closes.
-  assert.equal(I.HELD_ISSUE, 1, "Issue 1 is held");
-  assert.equal(I.heldMonth("2027-03"), "2026-12"); assert.equal(I.heldMonth("2027-03", 0), "2027-03");
-  assert.equal(I.storyIssue("2027-02-10T12:00:00Z"), 1, "a February story is in Issue 1 while it is held");
+  // Owner 11 Dec: "It will be issue 1 until it's perfect."; owner 1 Jan 2027: "archive issue 1". The live setting is
+  // now off (Issue 1 is a back issue, January is Issue 2); the hold itself still works when it is set, so check it.
+  assert.equal(I.HELD_ISSUE, 0, "Issue 1 is archived: no issue is held");
+  assert.equal(I.heldMonth("2027-03"), "2027-03"); assert.equal(I.heldMonth("2027-03", 1), "2026-12");
+  assert.equal(I.storyIssue("2027-01-10T12:00:00Z"), 2, "a January story is in Issue 2");
+  assert.equal(I.storyIssue("2026-12-20T12:00:00Z"), 1, "a December story stays in Issue 1");
   const heldSignal = S.createSignal({
     db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName: "tours",
     authenticate: async () => session, corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]),
     epkOf: async userId => epks[userId] || null, nameOf: async userId => names[userId] || "", avatarOf: async userId => avatars[userId] || "",
     readMedia: async () => ({ type: "image/png", bytes: new Uint8Array([1]) }),
-    isOwner: async userId => userId === owner, scene: async () => sceneRows, clock: () => now, random: Math.random
+    isOwner: async userId => userId === owner, scene: async () => sceneRows, clock: () => now, random: Math.random, heldIssue: 1
   });
   const heldCall = (method, path) => heldSignal.handle({ headers: { origin: "https://danzstak.com" } }, method, path);
   const heldNow = json(await heldCall("GET", "/signal/issue/current"));
