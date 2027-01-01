@@ -137,7 +137,7 @@
   // What is still empty of the last look, for the chat to ask about.
   const left = () => boxes.flatMap((box, at) => box.field.isConnected && shown(box.field) && !answered(box) && !(owned.has(box.field) && box.field.value) ? [{ at, label: box.label, options: box.options, must: must(box.field, box.label), now: kind(box.field) === "select" && box.field.value ? flat(box.field.selectedOptions[0]?.text, 80) : "" }] : []);
   // Where the mouse goes: the middle of one thing from the last look, scrolled into view, and only if he may still press it.
-  let pointer = null, hold = 0, fade = 0, due = null, touches = 0, lately = 0;
+  let pointer = null, hold = 0, fade = 0, due = null, touches = 0, lately = 0, esc = false;
   const wait = ms => new Promise(done => setTimeout(done, ms)), allowed = item => item.may() && item.nodes.some(node => node.isConnected);
   const target = (what, at, option) => {
     if (what === "button") { const node = buttons[at]; return node && { node, nodes: [node], step: step(node) && !theirs(node), may: () => plainButton(node) }; }
@@ -161,7 +161,7 @@
   function lift(item) { clearTimeout(hold); hold = setTimeout(() => { item.held = false; setTimeout(() => { if (armed === item) armed = null; }, 1500); }, 1000); }
   function touch() { touches += 1; lately = Date.now(); armed = null; if (due) due.dead = true; pointer?.remove(); pointer = null; }
   const hand = clear => { const got = { count: touches, ago: Date.now() - lately }; if (clear) touches = 0; return got; }, mineAt = (event, near = 3) => Boolean(armed) && Math.abs(event.clientX - armed.x) <= near && Math.abs(event.clientY - armed.y) <= 3;
-  const expects = (field, left) => { due = { field, left, dead: false, until: Date.now() + 1500 }; }, waits = () => due && Date.now() < due.until ? due : null, inside = (event, field) => !field || event.composedPath().includes(field);
+  const expects = (field, left, text = "") => { due = { field, left, text, dead: false, until: Date.now() + 1500 }; }, waits = () => due && Date.now() < due.until ? due : null, inside = (event, field) => !field || event.composedPath().includes(field);
   // The mouse is over the right thing, seen by the page itself, and it is still something he may press.
   const ready = () => { if (!armed?.hit || !allowed(armed)) return false; armed.held = true; lift(armed); return true; };
   const hits = event => armed.nodes.some(node => event.composedPath().includes(node));
@@ -170,8 +170,8 @@
   for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) addEventListener(type, event => { if (!event.isTrusted) return; if (armed?.held && mineAt(event)) { lift(armed); if (!hits(event)) { event.preventDefault(); event.stopImmediatePropagation(); } return; } if (type === "pointerdown") touch(); }, true);
   addEventListener("keydown", event => {
     if (!event.isTrusted || /^(Shift|Control|Alt|Meta|CapsLock)$/.test(event.key)) return; const his = waits();
-    if (his && his.left[0] === event.key) { if (!his.dead && inside(event, his.field)) { his.left.shift(); his.until = Date.now() + 1500; return; } his.left = []; event.preventDefault(); event.stopImmediatePropagation(); if (!his.dead) touch(); return; } // his own key never lands in a box the artist just went to
-    touch();
+    if (his && his.left[0] === event.key) { if (!his.dead && inside(event, his.field)) { esc = false; his.left.shift(); his.until = Date.now() + 1500; return; } his.left = []; event.preventDefault(); event.stopImmediatePropagation(); if (!his.dead) touch(); return; } // his own key never lands in a box the artist just went to
+    touch(); esc = event.key === "Escape";
   }, true);
   for (const type of ["input", "change"]) addEventListener(type, event => { const field = event.target; if (!event.isTrusted || !field?.matches?.("input,select,textarea") || (type === "change") !== (field.tagName === "SELECT" || isChoice(field)) || armed?.held && armed.nodes.includes(field)) return; const his = waits(); if (his && !his.dead && his.field === field) { his.until = Date.now() + 1500; return; } owned.add(field); if (field.tagName === "SELECT") touch(); }, true);
   addEventListener("submit", event => { if (armed && !armed.step) { event.preventDefault(); event.stopImmediatePropagation(); armed.sent = true; } }, true);
@@ -187,14 +187,14 @@
     if (isMenu(box)) { chosen.add(box); add({ field: box, fields: [box], label: menuName(box), value, wrote: true }); }
   }
   let typed = null;
-  const focused = (at, text = "") => { const field = boxes[at]?.field, on = Boolean(field) && (document.activeElement === field || field.contains(document.activeElement)); if (on) expects(field, text.length <= 60 && !text.includes("\n") ? [...text] : []); return on; };
+  const focused = (at, text = "") => { const field = boxes[at]?.field, on = Boolean(field) && (document.activeElement === field || field.contains(document.activeElement)); if (on) expects(field, text.length <= 60 && !text.includes("\n") ? [...text] : [], text); return on; };
   // Before each key: is it still his box, and did nobody else touch the page?
   const going = () => { if (!due || due.dead || due.field && document.activeElement !== due.field && !due.field.contains(document.activeElement)) return false; due.until = Date.now() + 1500; return true; }, expect = key => expects(null, [key]);
   // What the mouse and keys left in a box: kept as his only when it is exactly what he meant, else emptied again.
   function wrote(at, value, picks) {
     if (armed) armed.held = false; const dead = due?.dead; due = null; const box = boxes[at]; if (!box) return false; const { field, fields, label } = box;
     if (picks) { if (!picks.every(pick => isOn(fields[pick]))) return false; add({ field, fields, label, value: picks.map(pick => box.options[pick]).join(", "), picks, wrote: true }); return true; }
-    const now = kind(field) === "editor" ? field.innerText.trim() : field.value; if (now !== value) { if (kind(field) !== "editor" && (!dead || value.startsWith(now))) clear(field); return false; }
+    const now = kind(field) === "editor" ? field.innerText.trim() : field.value; if (now !== value) { if (kind(field) !== "editor" && !owned.has(field) && (!dead || value.startsWith(now))) clear(field); return false; }
     const item = { field, fields, label, value, wrote: true }; if (types(field)) { menu = field; typed = item; } add(item); return true;
   }
   const clear = field => { Object.getOwnPropertyDescriptor(field.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set.call(field, ""); field.dispatchEvent(new Event("input", { bubbles: true })); };
@@ -203,7 +203,11 @@
     if (!pointer?.isConnected) { pointer = document.createElement("div"); pointer.setAttribute("aria-hidden", "true"); Object.assign(pointer.style, { position: "fixed", left: "0", top: "0", width: "22px", height: "22px", border: "3px solid #ff5a1f", borderRadius: "50%", background: "rgba(255,90,31,.25)", boxShadow: "0 0 0 2px #fff", pointerEvents: "none", zIndex: "2147483647", transition: matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "transform .18s ease-out" }); document.documentElement.append(pointer); }
     pointer.style.transform = `translate(${x - 14}px,${y - 14}px)`; clearTimeout(fade); fade = setTimeout(() => { pointer?.remove(); pointer = null; }, 1500);
   }
-  function rest() { armed = due = null; pointer?.remove(); pointer = null; }
+  function rest() {
+    // Stopped in the middle of a word: half a title is worse than none, so it goes, and the key that was on its way goes nowhere.
+    if (due?.text && due.field.isConnected && kind(due.field) !== "editor" && !owned.has(due.field) && due.field.value && due.field.value !== due.text && due.text.startsWith(due.field.value)) clear(due.field);
+    if (due) { due.dead = true; due.until = Date.now() + 300; } armed = null; pointer?.remove(); pointer = null;
+  }
   // Which page of a form this is, so he can go on by himself once the member has turned it.
   const sign = () => { const list = fields(); return { boxes: [...new Set(list.map(field => flat(labelOf(field), 100)).filter(Boolean))].slice(0, 60), stop: stops(list), form: typing(list) }; };
   // What the mouse couldn't do: a list the browser draws itself, or a box that didn't take the keys. Then it marks the boxes he left.
@@ -226,5 +230,5 @@
     if (box.options ? !picks.length : !text || !match.fits(text, box.most)) return []; const item = { field: box.field, fields: box.fields, label: box.label, value: picks ? picks.map(at => box.options[at]).join(", ") : text, wrote: true };
     return await place(item, picks) ? (add(item), [item.label]) : [];
   }
-  root.sigmundWorks = { put, left, ticks, state, fill, look, read, aim, ready, after, listed, edit, focused, going, expect, hand, wrote, act, rest, sign };
+  root.sigmundWorks = { put, left, ticks, state, fill, look, read, aim, ready, after, listed, edit, focused, going, expect, hand, escaped: () => esc, wrote, act, rest, sign };
 })(globalThis);
