@@ -196,7 +196,7 @@ import { createSigmundFiles } from "./sigmund-files.mjs";
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
-import { clubAnswers, deskFacts, deskItem } from "./sigmund-manager.mjs";
+import { clubAnswers, deskFacts, deskItem, testVenues } from "./sigmund-manager.mjs";
 import { createMyNumbers } from "./my-numbers.mjs";
 import { createSavedGigs } from "./saved-gigs.mjs";
 import { createSignalChart } from "./signal-chart.mjs";
@@ -8782,7 +8782,7 @@ async function sigmundDesk(userId, today) {
   const [workspace, sends, replies] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true })), bookingSendItems(userId),
     queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :userId AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":userId": { S: userId }, ":prefix": { S: "TOUR_MANAGER#BOOKING_REPLY#" } } }).catch(() => null)]);
   let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
-  const venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends));
+  const tests = testVenues(sends), venues = withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends)).filter(venue => !tests.has(venue.venueKey));
   return deskItem(deskFacts({ venues, ownShows: storedOwnShows(saved.ownShows), followedUp: new Set(sends.filter(item => item.followUpTo?.S).map(item => item.venueKey?.S)), answers: replies && clubAnswers(sends, replies), today }));
 }
 
@@ -8899,7 +8899,7 @@ async function bookingEpkChoices(userId) {
 }
 
 async function bookingSendItems(userId) {
-  const result = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :userId AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":userId": { S: userId }, ":prefix": { S: "TOUR_MANAGER#EMAIL_SEND#" } }, ProjectionExpression: "tourId, venueKey, #status, sentAt, providerAcceptedAt, createdAt, followUpTo, repliedAt", ExpressionAttributeNames: { "#status": "status" }, ConsistentRead: true, Limit: 500 }));
+  const result = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :userId AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":userId": { S: userId }, ":prefix": { S: "TOUR_MANAGER#EMAIL_SEND#" } }, ProjectionExpression: "tourId, venueKey, venueName, #status, sentAt, providerAcceptedAt, createdAt, followUpTo, repliedAt, template, artistEmail, recipient", ExpressionAttributeNames: { "#status": "status" }, ConsistentRead: true, Limit: 500 }));
   return result.Items || [];
 }
 const sentEmailCount = items => items.filter(item => item.status?.S === "sent").length;

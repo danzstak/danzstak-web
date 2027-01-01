@@ -75,6 +75,7 @@
   // Where he gets the member's royalty sheet by himself and works from it beside the page (owner, 1 Jan 2027). fills: he puts it in; else every answer is there to copy and the page isn't touched.
   const SHEETS = [["soundexchange.com", "soundexchange", true], ["themlc.com", "mlc", true], ["bmi.com", "bmi", false], ["tunecore.com", "tunecore", false]];
   const sheet = address => { try { const url = new URL(address), host = url.hostname.toLowerCase(), found = url.protocol === "https:" && SHEETS.find(([name]) => host === name || host.endsWith(`.${name}`)); return found ? { id: found[1], site: found[0], fills: found[2] } : null; } catch { return null; } };
-  const api = { HOME, sheet, music, barred, social, pageBox, chats, chat, off, read, reason };
+  const NAMES = { bmi: "BMI", tunecore: "TuneCore", soundexchange: "SoundExchange", mlc: "The MLC" };
+  const api = { HOME, NAMES, sheet, music, barred, social, pageBox, chats, chat, off, read, reason };
   if (typeof module === "object" && module.exports) module.exports = api; else root.sigmundSites = api;
 })(typeof self === "undefined" ? this : self);
