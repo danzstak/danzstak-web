@@ -78,11 +78,11 @@
   }
   function look(sheet = false) {
     paper = sheet; const list = fields(); if (stops(list)) return { stop: "sign-in" };
-    const done = new Set(); boxes = []; const mine = [], full = [];
+    const done = new Set(); boxes = []; const mine = [], full = []; const bare = text => text.replace(/\s+/g, "").toLowerCase(), lists = paper ? [...document.querySelectorAll("table,[role='grid'],[role='table']")].map(node => ({ node, text: bare(node.textContent) })) : []; // what stands in a list of theirs beside the form is never taken for a question
     for (const field of list) {
       if (done.has(field)) continue;
       const group = isChoice(field) ? together(field, list) : { box: null, fields: [field] }; group.fields.forEach(other => done.add(other));
-      const label = flat((group.fields.length > 1 || kind(field) === "radio") && asked(group.box, field) || (isChoice(field) ? optionText(field) : labelOf(field)), 200), item = { field, fields: group.fields, label };
+      const question = (group.fields.length > 1 || kind(field) === "radio") && asked(group.box, field), label = flat(question && !lists.some(one => !one.node.contains(field) && bare(question) && one.text.includes(bare(question))) && question || (isChoice(field) ? optionText(field) : labelOf(field)), 200), item = { field, fields: group.fields, label };
       if (field.closest("[role='search']")) continue; if (answered(item)) { const on = paper && isChoice(field) ? group.fields.filter(isOn).map(other => flat(optionText(other), 80)).join(", ") : ""; full.push(on && on !== label ? `${label}: ${on}` : label); continue; }
       if (isMenu(field)) { if (chosen.has(field)) full.push(label); else if (match.yours(label) || pressed.get(field) > 1) mine.push(label); continue; } // his to open, below
       const own = !label || group.fields.some(other => match.yours(about(other)) || /^(one-time-code|bday|sex|username)/.test(other.autocomplete || "")) || match.yours(label), choice = isChoice(field) && group.fields.length > 1 || kind(field) === "select";

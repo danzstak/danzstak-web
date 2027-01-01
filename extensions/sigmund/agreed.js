@@ -14,7 +14,7 @@
   const last = {
     get: async host => (await chrome.storage.local.get("last")).last?.[host] || null,
     put: async (host, answers) => { const { last: all = {} } = await chrome.storage.local.get("last"); all[host] = { at: Date.now(), answers }; await chrome.storage.local.set({ last: Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20)) }); },
-    forget: async host => { const { last: all = {} } = await chrome.storage.local.get("last"); delete all[host]; await chrome.storage.local.set({ last: all }); }
+    forget: async host => { const { last: all = {} } = await chrome.storage.local.get("last"); delete all[host]; for (const key of Object.keys(all)) if (key.startsWith("chat ") && `.${host}`.endsWith(`.${key.slice(5)}`)) delete all[key]; await chrome.storage.local.set({ last: all }); }
   };
   // Songs the member said are submitted or there already, by site: the code or the title, on this computer only.
   const done = {
