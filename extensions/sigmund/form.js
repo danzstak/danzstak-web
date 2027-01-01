@@ -17,6 +17,33 @@
   }
   const isChoice = field => /^(radio|checkbox)$/.test(kind(field)), native = field => field.tagName === "INPUT", isOn = field => native(field) ? field.checked : field.getAttribute("aria-checked") === "true";
   // A box nobody can see could take a member's phone number without them knowing: it is left alone.
+  // What a person could click: the thing on top at its own middle. BMI's pop-up (owner's first try, 1 Jan 2027) isn't read by the usual signs alone: older pop-ups keep
+  // aria-hidden on while they are open, or hang in a wrapper of no height. Kept for one look at the page.
+  let looks = null; const look = () => { if (!looks) { looks = { hit: new Map(), open: new Map(), front: undefined }; queueMicrotask(() => { looks = null; }); } return looks; };
+  function hit(node) {
+    const { hit: had } = look(); if (had.has(node)) return had.get(node); const box = node.getBoundingClientRect(), top = box.width > 0 && box.height > 0 ? document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) : null;
+    const yes = Boolean(top) && (top === node || node.contains(top) || top.closest("label")?.control === node); had.set(node, yes); return yes;
+  }
+  const CONTROLS = "input,textarea,select,button,[role='button'],[role='combobox'],[role='textbox']", open = box => { const { open: had } = look(); if (!had.has(box)) had.set(box, [...box.querySelectorAll(CONTROLS)].some(hit)); return had.get(box); };
+  // A pop-up lies over the page and has several things to press. One box alone under that sign may be a trap for programs, so it stays left out.
+  function popup(box) { if ([...box.querySelectorAll(CONTROLS)].filter(hit).length < 2) return false; for (let up = box; up && up !== document.body; up = up.parentElement) if (floats(up)) return true; return false; }
+  // Hidden by a sign only, or for real? inert always counts: nobody can click there.
+  function veiled(field) { if (field.closest("[inert]")) return true; for (let box = field.closest("[aria-hidden='true']"); box; box = box.parentElement?.closest("[aria-hidden='true']")) if (!popup(box)) return true; return false; }
+  // A pop-up with a form of its own over a greyed page: what lies behind it isn't this form. Returns the pop-up, or null.
+  const floats = node => /^(fixed|absolute)$/.test(getComputedStyle(node).position);
+  function front() {
+    const now = look(); if (now.front !== undefined) return now.front; now.front = null;
+    for (const [x, y] of [[.5, .5], [.02, .02], [.98, .02], [.02, .98], [.98, .98]]) {
+      for (let node = document.elementFromPoint(innerWidth * x, innerHeight * y); node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+        const at = node.getBoundingClientRect(); if (!floats(node) || at.width < innerWidth * .9 || at.height < innerHeight * .9) continue;
+        const inside = [...document.querySelectorAll("input:not([type='checkbox']):not([type='hidden']),textarea,select")].filter(hit); if (!inside.length || [...document.querySelectorAll(CONTROLS)].every(other => node.contains(other))) continue;
+        let box = null; if (node.contains(inside[0])) box = node; else for (let up = inside[0].parentElement; up && up !== document.body; up = up.parentElement) if (floats(up) && !up.contains(node)) box = up;
+        if (box) return now.front = box;
+      }
+    }
+    return null;
+  }
+  const behind = field => { const over = front(); return Boolean(over) && !over.contains(field) && !hit(field); };
   function seen(field) {
     if (!field.checkVisibility?.({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true })) return false;
     const box = field.getBoundingClientRect();
@@ -24,14 +51,14 @@
     for (let node = field; node && node !== document.body; node = node.parentElement) {
       const style = getComputedStyle(node);
       if (Number(style.opacity) < 0.1 || style.clipPath !== "none" && /inset\((50|100)%/.test(style.clipPath) || style.clip !== "auto" && /rect\((0|1)px,? (0|1)px,? (0|1)px,? (0|1)px\)/.test(style.clip)) return false;
-      if (node !== field && style.overflow !== "visible") { const frame = node.getBoundingClientRect(); if (frame.width < 4 || frame.height < 4) return false; }
+      if (node !== field && style.overflow !== "visible") { const frame = node.getBoundingClientRect(); if ((frame.width < 4 || frame.height < 4) && !open(node)) return false; }
     }
-    return !field.closest("[aria-hidden='true'],[inert]");
+    return !veiled(field) && !behind(field);
   }
   // Forms often hide the real round button or file box and draw their own: then its label, or the drop area, must be in view.
   function shown(field) {
     if (seen(field)) return true;
-    if (!native(field) || !/^(radio|checkbox|file)$/.test(field.type) || field.closest("[aria-hidden='true'],[inert]")) return false;
+    if (!native(field) || !/^(radio|checkbox|file)$/.test(field.type) || veiled(field) || behind(field)) return false;
     if ([...(field.labels || [])].some(seen)) return true;
     for (let node = field.parentElement, up = 0; field.type === "file" && node && up < 3 && node.tagName !== "FORM" && node !== document.body; node = node.parentElement, up += 1) if (seen(node) && words(node) && node.querySelectorAll("input,textarea,select").length === 1) return true;
     return false;
@@ -96,11 +123,12 @@
   const NEXT = /^(next|next page|next step|next section|avanti|successivo|successiva|pagina successiva|prossima pagina|suivant|suivante|page suivante|etape suivante|siguiente|pagina siguiente|siguiente pagina|siguiente paso)$/;
   const SENDS = /\b(submit|send|pay|buy|order|checkout|publish|post|accept|agree|sign|confirm|delete|login|register|invia|paga|accetta|envoyer|payer|accepter|enviar|pagar|aceptar)\b/;
   const AGREES = /\b(by|cliccando|premendo|continuando|proseguendo|en (cliquant|continuant|poursuivant)|al (hacer clic|pulsar|continuar))\b[^.]{0,90}\b(agree|accept|consent|accett|acconsent|accept|consen|acept)/;
+  const saysNext = node => NEXT.test(match.plain(String(node.tagName === "INPUT" ? node.value : words(node) || node.getAttribute("aria-label") || "").replace(/[^\p{L}\s]/gu, " ")));
+  const goes = () => [...document.querySelectorAll("button,input[type='button'],input[type='submit'],[role='button'],a")].some(node => saysNext(node) && seen(node));
   function nextButton() {
     const fields = every(); if (fields.filter(shown).some(field => field.type === "password" || /^cc-/.test(field.autocomplete || "") || match.stops(about(field)))) return null;
     const buttons = [...document.querySelectorAll("button,input[type='button'],[role='button']")].filter(node => {
-      const text = node.tagName === "INPUT" ? node.value : words(node) || node.getAttribute("aria-label") || "";
-      if (!NEXT.test(match.plain(String(text).replace(/[^\p{L}\s]/gu, " ")))) return false;
+      if (!saysNext(node)) return false;
       if ([node.getAttribute("aria-label"), node.title, node.name, node.id, node.value].some(value => typeof value === "string" && SENDS.test(match.plain(value)))) return false;
       if (node.disabled || node.getAttribute("aria-disabled") === "true" || !seen(node)) return false;
       if (node.tagName === "BUTTON" && node.type !== "button" && node.form) return false;
@@ -117,7 +145,7 @@
   function state(reason = "") {
     // A box the member has answered since is off the list. One on a page the form has thrown away can't be checked any more.
     yours = yours.filter(item => { if (!item.field.isConnected || !answered(item)) return true; unmark(item.field); return false; });
-    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item), wrote: item.wrote === true, trouble: item.trouble || "" })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [], write: writable(item), trouble: item.trouble || "" })) };
+    return { ok: !reason, reason, mode: lastMode, next: Boolean(nextButton()), goes: goes(), filled: filled.map(item => ({ label: item.label, value: item.value, away: !here(item), wrote: item.wrote === true, trouble: item.trouble || "" })), yours: yours.map(item => ({ label: item.label, away: !here(item), types: item.types || [], write: writable(item), trouble: item.trouble || "" })) };
   }
   const photoTypes = (field, label) => match.photo(label) && !match.yours(about(field)) ? ["image/jpeg", "image/png"].filter(type => { const takes = (field.accept || "").toLowerCase().split(",").map(part => part.trim()).filter(Boolean); return !takes.length || takes.some(part => part === type || part === "image/*" || part === "*/*" || (type === "image/jpeg" ? [".jpg", ".jpeg"] : [".png"]).includes(part)); }) : [];
 
@@ -151,6 +179,15 @@
   }
   const where = () => { const at = steps(); return at ? { step: at.step, page: at.page } : null; };
   async function begin() { const at = steps(); if (!at) return false; press(at.node, "start"); for (let tries = 0; tries < 50; tries += 1) { await wait(100); if (!at.node.isConnected || !seen(at.node) || every().filter(shown).some(field => TEXT.test(kind(field)) && !searches(field))) { await wait(400); return true; } } return false; }
+  // Has the page moved on since he last looked (a pop-up, the next step)? Counted by the boxes in view, never by what is in them.
+  let known = null; const sight = () => every().filter(shown);
+  function watch(first) { const now = sight(); if (first || !known) { known = new Set(now); return false; } return now.length > 0 && now.some(field => !known.has(field)); }
+  // For the builder, when he finds nothing: the boxes and what kept him from them. Their own labels (the panel takes out the member's words), never what is in them.
+  function report() {
+    const why = field => shown(field) ? "ok" : field.closest("[inert]") ? "inert" : !field.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ? "not drawn" : veiled(field) ? "aria-hidden" : behind(field) ? "behind a pop-up" : hit(field) ? "on top, still skipped" : "covered, cut off or tiny";
+    const frames = [...document.querySelectorAll("iframe")].filter(frame => frame.getBoundingClientRect().height > 60).map(frame => { let count = "another site's"; try { count = `${frame.contentDocument.querySelectorAll(FIELDS).length} boxes`; } catch { /* closed to him */ } return count; });
+    return { boxes: every().slice(0, 60).map(field => ({ kind: kind(field), label: labelOf(field).slice(0, 80), why: why(field) })), frames, popup: Boolean(front()), buttons: goes() };
+  }
   const LIST = "[role='grid'],[role='table'],table:has(th)";
   function ready() {
     if (checked()) return "check"; const fields = every().filter(shown); if (fields.some(field => field.type === "password")) return "";
@@ -281,5 +318,5 @@
   const sends = node => Boolean(node) && SENDS.test(match.plain(node.tagName === "INPUT" ? node.value : words(node) || node.getAttribute("aria-label") || ""));
   // What works.js uses when the member gave Sigmund a job: the same boxes, the same guards. What he adds is undone with the rest.
   const add = item => { yours = yours.filter(other => other.field !== item.field); unmark(item.field); filled.push(item); mark(item.field, "#15803d"); };
-  root.sigmundForm = { fill, ready, where, begin, again, answers, sends, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, put, mark, add, next: nextButton, checked, help: field => `${byIds(field.getAttribute("aria-describedby"))} ${field.placeholder || ""}`.trim(), open: () => { state(); return yours.filter(here); }, done: () => filled.filter(here), drop: (item, trouble) => { filled = filled.filter(other => other !== item); unmark(item.field); yours.push({ ...item, value: "", fact: "", trouble }); mark(item.field, "#ff5a1f"); } } };
+  root.sigmundForm = { fill, watch, report, ready, where, begin, again, answers, sends, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, put, mark, add, next: nextButton, checked, help: field => `${byIds(field.getAttribute("aria-describedby"))} ${field.placeholder || ""}`.trim(), open: () => { state(); return yours.filter(here); }, done: () => filled.filter(here), drop: (item, trouble) => { filled = filled.filter(other => other !== item); unmark(item.field); yours.push({ ...item, value: "", fact: "", trouble }); mark(item.field, "#ff5a1f"); } } };
 })(globalThis);

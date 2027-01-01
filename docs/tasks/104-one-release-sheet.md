@@ -165,3 +165,14 @@ From the owner's first try at BMI, passed on by Sigmund's teacher and approved a
 BMI's share: a search of BMI's own site says registrations are on a 200% scale, 100% for writers and 100% for publishers, and that a writer without a publisher ends at 200%. Its help pages didn't open (1 Jan 2027), so which number the box wants without a publisher isn't known: he says the scale and what the sheet says, and the member types it.
 
 TuneCore, the owner's own screen the same day ("it knows its on tunecore but doesnt know how to read and is straight html"): "Create Single" has no box at all, only four steps, the first with a Start. 2.12.0 showed a menu and found nothing to fill. Now he says "Create Single. Next is Release Details. Pick a song and I open it.", presses that Start once a song is picked and fills what opens. Songs are tapped, not picked from a menu. Checked on a rebuilt copy of that screen; the real page behind Start hasn't been seen yet.
+
+BMI's real first step (two pictures of the owner's, passed on by Sigmund's teacher, 1 Jan 2027): step 1 of 5 asks "Classical" or "All Other Genres" (already right), then "Add Basic Work Info" opens as a pop-up. He filled nothing there. Rebuilt as a test with every cause that fits: a fade, `aria-hidden` left on, a wrapper without height, a Next that sends the form on. Which one it is on BMI isn't proven yet.
+
+### Next: one chat, and he drives (owner, typed in the build chat, 1 Jan 2027)
+
+"you can make browser, keyboard, mouse controls so why have you been messing with the html form intergration from the 90s"; "the ext should be a chatbot"; "no html forms from the 90s"; "i should be able to say fillout this form"; "reads the page and fillout the form"; "and then the user does not have to fill out bmi stuff on danzstak with the ipi number when it goes live the track should already show up in danzstak".
+
+- Beside the page there is one chat. No menus, no boxes to fill in there. He says what he sees and does, asks in the chat, and the member answers in the chat.
+- "fillout this form": he reads the page and works it with the mouse and the keyboard (`works.js`, `hands.js`), BMI and TuneCore included. What he knows comes from the sheet, on the member's computer; the page's words go to the AI with the member's own taken out, on the owner's accounts, after a yes on his first screen.
+- Submit, paying, signing and signing in stay the member's.
+- A writer number is never typed into DanzStak by hand when a page of the member's already shows it. When a release goes live, the track is on their sheet with its code.
