@@ -8,7 +8,7 @@
   let on = null, ended = null, zoom = 1;
   const send = (method, params) => { if (!on) throw new Error("hands"); let late; return Promise.race([chrome.debugger.sendCommand(on, method, params), new Promise((done, fail) => { late = setTimeout(() => fail(new Error("silent")), 5000); })]).finally(() => clearTimeout(late)); };
   chrome.debugger.onDetach.addListener((from, why) => { if (!on || from.tabId !== on.tabId) return; on = null; ended?.(why); });
-  async function take(tabId, whenEnded) { ended = whenEnded; if (on?.tabId === tabId) return; await free(); const tab = { tabId }; await chrome.debugger.attach(tab, "1.3"); on = tab; await wait(250); } // the bar moves the page down a little
+  async function take(tabId, whenEnded) { ended = whenEnded; if (on?.tabId === tabId) return; await free(); const tab = { tabId }; try { await chrome.debugger.attach(tab, "1.3"); } catch { await chrome.debugger.detach(tab).catch(() => {}); await wait(300); await chrome.debugger.attach(tab, "1.3"); } /* his own earlier panel may still hold it; another tool's hold he can't end */ on = tab; await wait(250); } // the bar moves the page down a little
   async function free() { const tab = on; on = null; if (tab) await chrome.debugger.detach(tab).catch(() => {}); }
   const mouse = (type, { x, y }, more = {}) => send("Input.dispatchMouseEvent", { type, x: x * zoom, y: y * zoom, ...more });
   // One press on a place works.js gave. `ready` is the page's own word that the mouse is over that very thing.

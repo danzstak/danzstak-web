@@ -21,26 +21,40 @@
   const menuName = node => flat(labelOf(node) || asked(node.parentElement, node), 100), clean = node => names(node).length > 0 && !names(node).some(text => NEVER.test(match.plain(text)) || /[€$£]\s?\d|\d\s?[€$£]/.test(text)); // a button with a price is the member's
   // On a society's or distributor's page (drive.js, the owner's own two accounts) he also turns the steps of a form: Start, Next, Continue, Save, Add. Never what sends, releases, sells, signs or agrees.
   let paper = false; const STEP = /^(start|begin|next|continue|proceed|save|edit|add|new|create|ok|done|search|look ?up|select|register (a |an )?new (work|song))\b/, FINAL = /\b(submit|send|pay|payment|buy|purchase|order|cart|checkout|upgrade|subscribe|plan|trial|agree|accept|consent|terms|sign|signature|publish|distribute|deliver|release (music|now|it|single|album)|finali[sz]e|delete|remove|cancel|upload|confirm|log ?(in|out)|sign ?(in|up|out)|account|card|bank|withdraw)\b|^release$/, PRICE = /[€$£]\s?\d|\d\s?[€$£]/, AGREES = /\bby (clicking|continuing|pressing|submitting|proceeding|saving)\b[^.]{0,120}\b(agree|accept|consent|certify|warrant)/i;
+  // What a person reads on a button decides. Its hidden name counts only for the hard words: a Next may be called submitForm inside.
+  const HARD = /\b(pay|payment|buy|purchase|checkout|order|delete|remove|agree|cancel)\b/, read0 = node => { const list = [node.tagName === "INPUT" ? node.value : words(node) || node.innerText, node.getAttribute("aria-label"), node.title].filter(text => typeof text === "string" && text.trim()); return list.length ? list : names(node); }, ends = node => read0(node).some(text => FINAL.test(match.plain(text))) || [node.name, node.id].some(text => typeof text === "string" && HARD.test(match.plain(text)));
+  const hollow = node => node.tagName === "A" && (!node.getAttribute("href") || /^(#|javascript:)/i.test(node.getAttribute("href").trim())), off = node => node.disabled || node.getAttribute("aria-disabled") === "true" || node.classList.contains("disabled"); // a link that goes nowhere is a button
   function step(node) {
-    if (!paper || !node.isConnected || node.disabled || node.getAttribute("aria-disabled") === "true" || !seen(node) || /^(reset|image)$/.test(node.type || "")) return false;
-    const said = names(node).slice(0, 3).map(text => match.plain(text)).filter(Boolean); if (!said.length || !STEP.test(said[0]) || said.some(text => FINAL.test(text))) return false;
-    if (AGREES.test((node.closest("form,dialog,[role='dialog']") || document.body).innerText)) return false;
+    if (!paper || !node.isConnected || off(node) || !seen(node) || /^(reset|image)$/.test(node.type || "")) return false;
+    const said = read0(node).map(text => match.plain(text)).filter(Boolean); if (!said.length || !STEP.test(said[0]) || /\banother\b/.test(said[0]) || ends(node)) return false;
+    if (AGREES.test((node.closest("form,dialog,[role='dialog']") || over(fields()) || document.body).innerText)) return false;
     return true;
   }
   // There, whatever else a button looks like: what ends the job, and anything standing under a price, is the member's.
   function theirs(node) {
-    if (!paper) return false; if (names(node).some(text => FINAL.test(match.plain(text)))) return true;
+    if (!paper) return false; if (ends(node)) return true;
     for (let box = node.parentElement; box && box !== document.body && box.querySelectorAll("button,a[href],[role='button'],input[type='submit']").length <= 1; box = box.parentElement) if (PRICE.test(box.innerText)) return true;
     return false;
   }
   // The pop-up the open boxes stand in, if they do.
-  const over = list => { for (const field of list) for (let up = field.parentElement; up && up !== document.body; up = up.parentElement) if (/^(fixed|absolute)$/.test(getComputedStyle(up).position) && form.parts.popup(up)) return up; return null; };
+  // A box inside it may float too: the one that also holds its Next or Save is the pop-up.
+  const over = list => { let first = null; for (const field of list) { for (let up = field.parentElement; up && up !== document.body; up = up.parentElement) if (/^(fixed|absolute)$/.test(getComputedStyle(up).position) && form.parts.popup(up)) { first ||= up; if ([...up.querySelectorAll("button,a,input[type='submit'],input[type='button'],[role='button']")].some(node => seen(node) && STEP.test(match.plain(read0(node)[0] || "")))) return up; } if (first) return first; } return null; };
   // There he reads the open form and the page's headings, never a list of what the member has there.
   function readPaper(list) {
     const root = over(list) || document.querySelector("main,[role='main']") || document.body, lines = [];
     for (const node of root.querySelectorAll("h1,h2,h3,h4,[role='heading'],legend,label,p,small,[role='alert'],[role='status']")) { if (!seen(node) || node.closest("table,[role='grid'],[role='table'],nav,footer") || node.querySelector("h1,h2,h3,p,label")) continue; const line = flat(node.innerText, 300); if (line && lines.at(-1) !== line) lines.push(/^H\d$/.test(node.tagName) ? `# ${line}` : line); }
     return lines.join("\n").slice(0, 6000);
   }
+  // The row of a song in their own list of works, when it isn't finished there: his to open again, never to start twice. Nothing else of the list is read or sent.
+  const ROW = "tr,[role='row']"; let row = null;
+  function listed(title) {
+    row = null; const want = match.plain(title); if (!want || over(fields())) return null;
+    for (const node of document.querySelectorAll(ROW)) { if (!seen(node) || node.querySelector(ROW)) continue; const text = flat(node.innerText, 2000), state = /\bincomplete\b/i.test(text) ? "open" : /\bready to submit\b/i.test(text) ? "ready" : ""; if (state && [...node.querySelectorAll("td,th,[role='cell'],[role='gridcell']")].some(cell => match.plain(cell.innerText) === want)) { row = node; if (state === "open") return { state }; } }
+    return row ? { state: "ready" } : null;
+  }
+  const editor = () => { const can = node => seen(node) && !off(node), named = (node, words) => words.test(match.plain(read0(node)[0] || "")), all = [...document.querySelectorAll("a,button,[role='menuitem'],[role='button'],input[type='button'],input[type='submit']")].filter(can), near = all.filter(node => row?.contains(node)), loose = all.filter(node => !node.closest(ROW) && node.closest("[role='menu'],ul,[class*='menu']")); return near.find(node => named(node, /^edit$/)) || (near.some(node => node.getAttribute("aria-expanded") === "true") || opened ? loose.find(node => named(node, /^edit$/)) : null) || near.find(node => named(node, /^actions?$/)) || null; }; let opened = false;
+  // A list the browser draws itself in that row: Edit picked in it.
+  function edit() { const list = row && [...row.querySelectorAll("select")].find(node => [...node.options].some(one => /^edit$/i.test(one.text.trim()))); if (!list) return false; list.value = [...list.options].find(one => /^edit$/i.test(one.text.trim())).value; list.dispatchEvent(new Event("change", { bubbles: true })); return true; }
   // What he may press: a tab, a menu and its choices, "Show the form", closing a window in the way. Never a button that sends a form.
   function plainButton(node) {
     if (theirs(node)) return false; if (node === next() || step(node)) return true;
@@ -82,7 +96,8 @@
     for (const field of list) {
       if (done.has(field)) continue;
       const group = isChoice(field) ? together(field, list) : { box: null, fields: [field] }; group.fields.forEach(other => done.add(other));
-      const question = (group.fields.length > 1 || kind(field) === "radio") && asked(group.box, field), label = flat(question && !lists.some(one => !one.node.contains(field) && bare(question) && one.text.includes(bare(question))) && question || (isChoice(field) ? optionText(field) : labelOf(field)), 200), item = { field, fields: group.fields, label };
+      const code = text => text && !/\s/.test(text) && (text === field.name || text === field.id || /[a-z][A-Z]|\w\.\w|_/.test(text)), plainly = text => { if (/^[A-Z0-9]+$/.test(text)) return text; const own = text.split(".").at(-1).replace(/^(options|option|chk|txt|ddl|sel|lbl|rdo|cb|opt)(?=[A-Z])/, "").replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").trim().toLowerCase(); return own.charAt(0).toUpperCase() + own.slice(1); }; // a site's inside names never reach the chat
+      const question = (group.fields.length > 1 || kind(field) === "radio") && asked(group.box, field), label = flat(question && !lists.some(one => !one.node.contains(field) && bare(question) && one.text.includes(bare(question))) && question || (isChoice(field) ? optionText(field) : labelOf(field)), 200).replace(/^.*$/s, text => paper && code(text) ? plainly(text) : text), item = { field, fields: group.fields, label }; if (paper && kind(field) === "checkbox" && (code(labelOf(field)) || field.closest(ROW))) continue;
       if (field.closest("[role='search']")) continue; if (answered(item)) { const on = paper && isChoice(field) ? group.fields.filter(isOn).map(other => flat(optionText(other), 80)).join(", ") : ""; full.push(on && on !== label ? `${label}: ${on}` : label); continue; }
       if (isMenu(field)) { if (chosen.has(field)) full.push(label); else if (match.yours(label) || pressed.get(field) > 1) mine.push(label); continue; } // his to open, below
       const own = !label || group.fields.some(other => match.yours(about(other)) || /^(one-time-code|bday|sex|username)/.test(other.autocomplete || "")) || match.yours(label), choice = isChoice(field) && group.fields.length > 1 || kind(field) === "select";
@@ -94,6 +109,7 @@
     }
     const front = paper ? over(list) : null, aside = node => paper && (front ? !front.contains(node) : Boolean(node.closest("table,[role='grid'],[role='table']")) && !step(node)) || paper && theirs(node); // what lies behind a pop-up, or in a list of theirs
     const turn = paper ? null : next(), all = [...document.querySelectorAll("button,input[type='button']," + (paper ? "input[type='submit']," : "") + "summary,[role='button'],[role='tab'],[role='menuitem'],[role='combobox'],[role='listbox'],[role='option']")].filter(node => node !== turn && !(isMenu(node) && node.parentElement?.closest("[role='combobox']")));
+    if (paper) all.push(...[...document.querySelectorAll("a")].filter(node => hollow(node) && node.getAttribute("role") !== "button" && step(node)));
     buttons = all.filter(node => !aside(node) && (pressed.get(node) || 0) < 2 && !chosen.has(node) && !(isMenu(node) && answered({ field: node, fields: [node] })) && plainButton(node)).slice(0, 60);
     links = []; const had = new Set(); for (const node of document.querySelectorAll("a[href]")) { const href = aside(node) ? null : plainLink(node); if (!href || had.has(href)) continue; had.add(href); links.push({ node, label: flat(names(node)[0], 100), href }); if (links.length === 60) break; }
     // A form drawn inside this page by another site: he can go to it as a page of its own.
@@ -105,13 +121,14 @@
   }
   const must = (field, label) => !(kind(field) === "select" && field.value && !/^(please )?(select|choose)/i.test(field.selectedOptions[0]?.text || "")) && (field.required || field.getAttribute("aria-required") === "true" || /\*/.test(label) || /\brequired\b/i.test(label));
   // What is still empty of the last look, for the chat to ask about.
-  const left = () => boxes.flatMap((box, at) => box.field.isConnected && shown(box.field) && !answered(box) ? [{ at, label: box.label, options: box.options, must: must(box.field, box.label) }] : []);
+  const left = () => boxes.flatMap((box, at) => box.field.isConnected && shown(box.field) && !answered(box) ? [{ at, label: box.label, options: box.options, must: must(box.field, box.label), now: kind(box.field) === "select" && box.field.value ? flat(box.field.selectedOptions[0]?.text, 80) : "" }] : []);
   // Where the mouse goes: the middle of one thing from the last look, scrolled into view, and only if he may still press it.
   let armed = null, pointer = null;
   const wait = ms => new Promise(done => setTimeout(done, ms)), allowed = item => item.may() && item.nodes.some(node => node.isConnected);
   const target = (what, at, option) => {
     if (what === "button") { const node = buttons[at]; return node && { node, nodes: [node], step: step(node) && !theirs(node), may: () => plainButton(node) }; }
     if (what === "link") { const to = links[at]; return to?.node && clean(to.node) && !to.node.target && new URL(to.href).origin === location.origin ? { node: to.node, nodes: [to.node], may: () => plainLink(to.node) === to.href } : null; }
+    if (what === "row") { const node = editor(); return node && { node, nodes: [node], step: true, may: () => node === editor() && !ends(node) }; }
     const box = boxes[at], field = box && (what === "pick" ? box.fields[option] : box.field); if (!field) return null;
     const node = seen(field) ? field : [...(field.labels || [])].find(seen); return node && { node, nodes: [node, field], may: () => shown(field) && !field.disabled && !match.yours(what === "pick" ? optionText(field) : about(field)) };
   };
@@ -130,7 +147,7 @@
   addEventListener("submit", event => { if (armed && !armed.step) { event.preventDefault(); event.stopImmediatePropagation(); armed.sent = true; } }, true);
   // After the press: what came of it. A form it tried to send stays held back a little longer.
   async function after(what, at) {
-    const item = armed; if (!item) return { sent: false }; item.held = false; const node = what === "button" ? buttons[at] : null;
+    const item = armed; if (!item) return { sent: false }; item.held = false; if (what === "row") opened = true; const node = what === "button" ? buttons[at] : null;
     if (node) { pressed.set(node, (pressed.get(node) || 0) + 1); if (isMenu(node) || node.hasAttribute("aria-haspopup")) menu = node; }
     await wait(500); if (node && isOption(node) && menu) took(node); const sent = item.sent === true; setTimeout(() => { if (armed === item) armed = null; }, 1000); return { sent };
   }
@@ -177,5 +194,5 @@
     if (box.options ? !picks.length : !text || !match.fits(text, box.most)) return []; const item = { field: box.field, fields: box.fields, label: box.label, value: picks ? picks.map(at => box.options[at]).join(", ") : text, wrote: true };
     return await place(item, picks) ? (add(item), [item.label]) : [];
   }
-  root.sigmundWorks = { put, left, fill, look, read, aim, ready, after, focused, wrote, act, rest, sign };
+  root.sigmundWorks = { put, left, fill, look, read, aim, ready, after, listed, edit, focused, wrote, act, rest, sign };
 })(globalThis);
