@@ -18,16 +18,43 @@ export function freshReleases(releases, today, known = new Set()) {
   const seen = new Set();
   return releases.filter(item => { const id = titleKey(item.title), ago = /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? daysAgo(item.date, today) : -1; if (!id || known.has(id) || seen.has(id) || ago < 0 || ago > RELEASE_LIMITS.days) return false; seen.add(id); return true; }).sort((a, b) => b.date.localeCompare(a.date));
 }
-export function releaseNotice({ tableName, email, title, at }) {
+export function releaseNotice({ tableName, email, title, at, url = "" }) {
   const address = String(email || "").trim().toLowerCase(), name = words(title);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || !titleKey(name)) return null;
   return {
     TableName: tableName,
-    Item: { userEmail: S(address), eventId: S(`${RELEASE_TYPE}#${createHash("sha256").update(titleKey(name)).digest("hex").slice(0, 24)}`), type: S(RELEASE_TYPE), title: S(name), createdAt: S(at), read: { BOOL: false }, expiresAt: { N: String(Math.floor(Date.parse(at) / 1000) + 90 * 86400) } },
+    Item: { userEmail: S(address), eventId: S(`${RELEASE_TYPE}#${createHash("sha256").update(titleKey(name)).digest("hex").slice(0, 24)}`), type: S(RELEASE_TYPE), title: S(name), ...(refOf(url) ? { ref: S(refOf(url)) } : {}), createdAt: S(at), read: { BOOL: false }, expiresAt: { N: String(Math.floor(Date.parse(at) / 1000) + 90 * 86400) } },
     ConditionExpression: "attribute_not_exists(eventId)"
   };
 }
-export const releaseNoticeFields = item => item?.type?.S === RELEASE_TYPE ? { title: item.title?.S || "", name: "DanzStak", memberId: "", picture: "" } : {};
+export const releaseNoticeFields = item => item?.type?.S === RELEASE_TYPE ? { title: item.title?.S || "", name: "DanzStak", memberId: "", picture: "", ...(refOf(item.ref?.S) ? { ref: item.ref.S } : {}) } : {};
+
+// Which record a notice is about, so tapping it opens that release's songs filled in (owner 31 Dec 2026: "these numbers should already be in
+// there because I clicked on the link for that track"; "yes the isrc should be there"). "deezer:<album id>" or "apple:<collection id>".
+export function refOf(value) {
+  const text = String(value ?? ""), ref = /^(deezer|apple):(\d{1,15})$/.exec(text); if (ref) return text;
+  const deezer = /^https:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}\/)?album\/(\d{1,15})(?:[/?#]|$)/.exec(text); if (deezer) return `deezer:${deezer[1]}`;
+  const apple = /^https:\/\/music\.apple\.com\/.*\/album\/(?:[^/]+\/)?(\d{1,15})(?:[/?#]|$)/.exec(text); if (apple) return `apple:${apple[1]}`;
+  return "";
+}
+
+// A release's songs from the store's own public catalogue, never a guess. Deezer's track record carries the ISRC (its site doesn't show it);
+// Apple's public lookup doesn't, so a release read there comes back without one and the page says so.
+export async function releaseTracks(fetchJson, value, limit = 30) {
+  const ref = refOf(value); if (!ref) return null;
+  const [site, id] = ref.split(":"), year = date => /^\d{4}/.test(String(date || "")) ? String(date).slice(0, 4) : "";
+  if (site === "deezer") {
+    const album = await fetchJson(`https://api.deezer.com/album/${id}`); if (!album || album.error || !album.title) return null;
+    const list = (Array.isArray(album.tracks?.data) ? album.tracks.data : []).filter(track => Number.isSafeInteger(track?.id)).slice(0, limit);
+    const full = await Promise.all(list.map(track => fetchJson(`https://api.deezer.com/track/${track.id}`).catch(() => null)));
+    return { site: "Deezer", release: words(album.title), year: year(album.release_date), date: /^\d{4}-\d{2}-\d{2}$/.test(album.release_date || "") ? album.release_date : "",
+      tracks: list.map((track, at) => { const one = full[at] && !full[at].error ? full[at] : {}; const isrc = String(one.isrc || track.isrc || "").toUpperCase(); return { title: words(one.title || track.title), artist: words(one.artist?.name || track.artist?.name || album.artist?.name), isrc: /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc) ? isrc : "" }; }).filter(track => track.title) };
+  }
+  const data = await fetchJson(`https://itunes.apple.com/lookup?id=${id}&entity=song&limit=${limit + 1}`), rows = Array.isArray(data?.results) ? data.results : [];
+  const album = rows.find(row => row?.wrapperType === "collection"); if (!album) return null;
+  return { site: "Apple Music", release: words(String(album.collectionName || "").replace(/\s+-\s+(Single|EP)$/i, "")), year: year(album.releaseDate), date: String(album.releaseDate || "").slice(0, 10),
+    tracks: rows.filter(row => row?.wrapperType === "track" && row?.kind === "song").slice(0, limit).map(row => ({ title: words(row.trackName), artist: words(row.artistName), isrc: "" })).filter(track => track.title) };
+}
 
 // The act's own records. An id in its links is the act. A name alone could be somebody else, so an artist found by name counts only
 // when it also has a record the EPK already names.
@@ -70,7 +97,7 @@ export function createReleaseWatch({ db, commands, toursTable, noticesTable, pub
       if (await alertsOn(userId) && !await paused(userId)) {
         const releases = (await Promise.all(kits.get(userId).slice(0, 5).map(kit => catalogueOf(fetchJson, kit)))).flat();
         // A song that is on their royalty sheet already is told too: the band fills the sheet before the release and wants to hear that it's out (owner, 30 Dec 2026).
-        const next = freshReleases(releases, today, known)[0], notice = next && releaseNotice({ tableName: noticesTable, email: await emailForUser(userId).catch(() => ""), title: next.title, at });
+        const next = freshReleases(releases, today, known)[0], notice = next && releaseNotice({ tableName: noticesTable, email: await emailForUser(userId).catch(() => ""), title: next.title, url: next.url, at });
         if (notice) { try { await db.send(new PutItemCommand(notice)); sent = true; } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } known.add(titleKey(next.title)); }
       }
       if (sent) counts.sent += 1;
@@ -79,5 +106,5 @@ export function createReleaseWatch({ db, commands, toursTable, noticesTable, pub
     }
     return counts;
   }
-  return { run, alertsOn, setAlerts };
+  return { run, alertsOn, setAlerts, tracks: ref => releaseTracks(fetchJson, ref) };
 }
