@@ -100,7 +100,8 @@
 :root[data-look="afterhours"] .composer-media-button.composer-media-image svg{color:#5FE3A1}:root[data-look="afterhours"] .composer-media-button.composer-media-video svg{color:#FFB08A}
 
 /* Titles in the look's display type. */
-:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title),:root[data-look="backstage"][data-look-night] :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name){font-family:var(--look-display)}
+:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title),/* The Pipeline (booking-selections) keeps the kit's Archivo headline the owner approved on 31 Dec; it takes only Day/Night. */
+:root[data-look="backstage"][data-look-night]:not(:has(#bookingCreditBalance)) :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name){font-family:var(--look-display)}
 :root[data-look="zine"] :is(h1,h2,.profile-name){text-transform:uppercase;letter-spacing:.02em;font-weight:400}
 :root[data-look="afterhours"] :is(h1,.profile-name){background:linear-gradient(90deg,#FF3EA5,#29E6FF);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 
@@ -235,3 +236,21 @@
 :root[data-look="backstage"].look-night .shop-public-item{background:#151517;color:#EDEDEA}
 :root[data-look="backstage"].look-night .shop-public-item-close{background:#2A2A2E;color:#EDEDEA}
 :root[data-look="backstage"].look-night .shop-public-checkout{background:#2A2A2E;color:#C9CCD1}
+/* ---------- Batch 4: booking, gigs, support and the legal pages (owner 1 Jan 2027: "go"). Colours only. ---------- */
+/* The page root itself is black at Night on a moved page (no pale edge when the page is pulled past its end). */
+:root[data-look="backstage"].look-night{background:#000}
+/* Booking: the map panel and the "club not on the map" form. */
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue){background:#151517;border-color:#2A2A2E;box-shadow:none}
+:root[data-look="backstage"].look-night .booking-map-panel>p{color:#9A9DA4}
+/* Support: the request card. */
+:root[data-look="backstage"].look-night .support-card{background:#151517;border-color:#2A2A2E;box-shadow:none}
+:root[data-look="backstage"].look-night .support-card :is(.hint,.hint span){color:#9A9DA4}
+/* A venue's reply page: the small label in the header. */
+:root[data-look="backstage"].look-night main>header span{color:#C9CCD1}
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue,.support-card) .eyebrow{color:#FF7A45}
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue,.support-card) :is(summary,h2,h3,label){color:#EDEDEA}
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue,.support-card) p:not(.eyebrow){color:#C9CCD1}
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue) button.secondary{color:#FF7A45!important}
+:root[data-look="backstage"].look-night .support-card a{color:#8AB4FF}
+/* The Pipeline's hometown stripe stays at Night (tour-hometown.css paints it on the body; the Night ground must not wipe it). */
+:root[data-look="backstage"].look-night body[data-tour-hometown]:is(#ds-look,*){background-image:linear-gradient(var(--tour-accent),var(--tour-accent))!important;background-size:100% 6px!important;background-repeat:no-repeat!important}
