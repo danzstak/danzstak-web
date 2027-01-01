@@ -2,8 +2,8 @@
 // SIGNAL-OFFICIAL, the weekly update (spec 53 Part 4d; owner 23 Dec 2026: "Sigmund should be doing danzstak
 // publicity"). Sigmund publishes DanzStak's own update on The Signal through a direct invoke. Checks:
 // - it publishes as the official account, tagged official, with the DanzStak logo and "Sigmund for DanzStak";
-// - a second within 6 days is refused, two at once publish one, and it is allowed again after 6 days;
-// - an outside link, a missing or too long field and a number of members or places are refused with a plain reason;
+// - no waiting time between stories (owner 1 Jan 2027: "get rid of that rule"): a second, a third right after all go out;
+// - a story's words may link whole https:// pages (credits, organisers); any other outside link, a missing or too long field and a number of members or places are refused with a plain reason;
 // - one admin-log line, written with the story; a draft publishes nothing;
 // - a web request can never start it, whatever its "source" says; Admin's view and Take down are owner only;
 // - an owner can take it down from Admin and from the story's page, and only official updates.
@@ -45,8 +45,11 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   for (const field of ["kind", "headline", "town", "body", "link", "language"]) { await refused({ [field]: "" }, new RegExp(`${field} is missing`)); await refused({ [field]: undefined }, /is missing/); }
   await refused({ kind: "gossip" }, /has to be one of/); await refused({ language: "xx" }, /language has to be one of/);
   await refused({ headline: "x".repeat(121) }, /120 characters/); await refused({ body: "x".repeat(8001) }, /8000 characters/); await refused({ town: "x".repeat(61) }, /town short/);
-  for (const link of ["https://example.com/x", "http://danzstak.com", "https://danzstak.com.evil.test/", "https://danzstak.com@evil.test/", "https://api.danzstak.com/x", "https://danzstak.com:8443/", "javascript:alert(1)"]) await refused({ link }, /isn't on https:\/\/danzstak\.com/);
-  for (const link of ["https://example.com/x", "www.example.org", "example.com", "bit.ly/abc", "someone@example.com", "http://danzstak.com"]) await refused({ body: `${story.body} See ${link}.` }, /has a link that isn't on https:\/\/danzstak\.com/);
+  for (const link of ["http://danzstak.com", "https://danzstak.com@evil.test/", "https://danzstak.com:8443/", "javascript:alert(1)", "danzstak.com/x", "https://localhost/"]) await refused({ link }, /whole https:\/\/ address/);
+  for (const link of ["https://example.com/x", "https://api.danzstak.com/x", "https://www.nme.com/news/music/x"]) assert.ok(P.checkUpdate({ ...story, link }).story, `a story may link its source: ${link}`);
+  for (const link of ["www.example.org", "example.com", "bit.ly/abc", "someone@example.com", "http://danzstak.com", "http://example.com/x", "https://user:pw@example.com/", "https://example.com:8443/"]) await refused({ body: `${story.body} See ${link}.` }, /has a link that isn't on https:\/\/danzstak\.com/);
+  for (const link of ["https://example.com/x", "https://www.stereogum.com/2484116/news"]) assert.ok(P.checkUpdate({ ...story, body: `${story.body} (Source: ${link})` }).story, `a whole https link is fine in a story: ${link}`);
+  await refused({ headline: "Read it at https://example.com/x" }, /headline has a link/);
   for (const count of ["1,200 members", "over 300 new clubs", "two thousand venues", "hundreds of record shops", "2.5 million people", "più di 300 locali", "1 200 membres", "miles de artistas"]) await refused({ body: `${story.body} We now have ${count}.` }, /number of members or places/);
   await refused({ headline: "DanzStak passes 250 members" }, /headline gives a number of members/);
   assert.equal(P.memberCount("Everything in one place for bands. From 24 December members can add 3 tracks for $9.90 a month."), "", "a date, a price and one place aren't counts");
@@ -58,9 +61,8 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   assert.deepEqual(await send({}, { draft: true }), { drafted: true }); assert.equal(stories().length, 0, "a draft publishes nothing"); assert.equal(attempts.get("update").state, "drafted");
 
   // Published as the official account.
-  const [first, second] = await Promise.all([send(), send()]), made = first.id ? first : second, other = first.id ? second : first;
+  const made = await send();
   assert.match(made.url, /^https:\/\/danzstak\.com\/signal\/[a-z0-9]{8,12}-[a-f0-9]{8}$/); assert.ok(made.url.endsWith(made.id));
-  assert.equal(other.refused, true, "two at once: one goes out"); assert.match(other.why, /less than 6 days old.*Wednesday, December 30.*San Francisco time/);
   assert.equal(stories().length, 1);
   const row = stories()[0];
   assert.equal(row.ownerId.S, official); assert.equal(row.official.S, "danzstak"); assert.equal(row.act.S, "Sigmund for DanzStak"); assert.equal(row.city.S, "San Francisco");
@@ -93,7 +95,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   assert.equal(await call("GET", null), null, "Sigmund's own tab is left to his tasks"); assert.equal(await call("POST", { action: "start" }), null); assert.equal(await publicity.handle({}, "GET", "/ops/me"), null);
   attempts.delete("update");
   let seen = JSON.parse((await view()).body);
-  assert.equal(seen.update.last.state, "published"); assert.equal(seen.update.last.url, made.url); assert.equal(seen.update.nextAt, new Date(clock + 6 * DAY).toISOString()); assert.equal(seen.newsletter.last, null);
+  assert.equal(seen.update.last.state, "published"); assert.equal(seen.update.last.url, made.url); assert.equal(seen.update.nextAt, "", "no waiting time after a story"); assert.equal(seen.newsletter.last, null);
   // A member's story can't be taken down this way; the official one can, by any owner.
   rows.set("signal|abcdefgh1-00000001", { ...row, tourId: { S: "abcdefgh1-00000001" }, id: { S: "abcdefgh1-00000001" }, ownerId: { S: member }, official: undefined });
   assert.equal((await call("POST", { action: "publicity-take-down", id: "abcdefgh1-00000001" })).statusCode, 404); assert.equal(stories().length, 2);
@@ -101,8 +103,10 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   assert.equal(seen.update.last.state, "down"); assert.deepEqual(stories().map(item => item.id.S), ["abcdefgh1-00000001"]); assert.equal(rows.has(`${official}|SIGNAL#${made.id}`), false);
   assert.deepEqual(logged.map(line => [line.action, line.by]), [["publicity_take_down", owner]]);
 
-  // Six days.
-  clock += 6 * DAY - 1000; assert.equal((await send()).refused, true); clock += 2000; assert.ok((await send()).id, "after six days the next one goes out");
+  // No waiting time: a whole issue goes out on its first day, one story after another.
+  clock += 1000; const next = await send({ headline: "Second story of the issue" }); assert.ok(next.id, "a second story right away");
+  clock += 1000; assert.ok((await send({ headline: "Third story of the issue" })).id, "and a third");
+  assert.equal(P.STORY_GAP_MS, 0); assert.equal(P.GAP_MS, 6 * DAY, "DanzStak News keeps its 6 days");
 
   // Only a direct invoke.
   for (const source of ["danzstak.signal-update", "danzstak.newsletter-send"]) {
