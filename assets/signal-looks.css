@@ -1,6 +1,6 @@
 /* The Signal's issue looks (owner 1 Jan 2027: "i think the signal needs to change it up each issue", "i like #6",
    then layout 3 with a band image). signal.js picks one look per issue number: Issue 1 keeps the house look, then
-   Issue 2 riot, Issue 3 cut and paste, and round again. Same stories, sections and links; only the paint changes.
+   Issue 2 cut and paste ("use that for the issue 2"), Issue 3 riot, and round again. Same stories, sections and links; only the paint changes.
    Designs: the canvas "The Signal layout ideas" (boards 3 and 6). Our own fonts only (font-src 'self'). */
 @font-face{font-family:"Signal Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
 @font-face{font-family:"Signal Type";src:url(fonts/special-elite.woff2) format("woff2");font-display:swap}

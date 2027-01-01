@@ -460,16 +460,16 @@ const contrastFailures = page => page.evaluate(() => {
     }
 
     // A new look each issue (owner 1 Jan 2027: "the signal needs to change it up each issue"): Issue 1 keeps the house
-    // look, Issue 2 is riot, Issue 3 cut and paste, Issue 4 riot again; ?look= previews one. Each look keeps everything
+    // look, Issue 2 is cut and paste (owner: "use that for the issue 2"), Issue 3 riot, Issue 4 cut and paste again; ?look= previews one. Each look keeps everything
     // inside the screen and every word at 4.5:1.
-    for (const [number, query, want] of [[1, "", undefined], [2, "", "riot"], [3, "", "cutpaste"], [4, "", "riot"], [1, "?look=cutpaste", "cutpaste"], [2, "?look=house", undefined]]) {
+    for (const [number, query, want] of [[1, "", undefined], [2, "", "cutpaste"], [3, "", "riot"], [4, "", "cutpaste"], [1, "?look=riot", "riot"], [2, "?look=house", undefined]]) {
       const { context, page } = await open(browser, 390, "en-US", "out", { full: true, number, query });
       assert.equal(await page.evaluate(() => document.documentElement.dataset.sgLook), want, `Issue ${number}${query}: look ${want || "house"}`);
       await context.close();
     }
     for (const look of ["riot", "cutpaste"]) {
       for (const width of [320, 390, 1280]) {
-        const { context, page, errors } = await open(browser, width, "en-US", "out", { full: true, number: look === "riot" ? 2 : 3 });
+        const { context, page, errors } = await open(browser, width, "en-US", "out", { full: true, number: look === "cutpaste" ? 2 : 3 });
         assert.equal(await page.evaluate(() => document.documentElement.dataset.sgLook), look);
         assert.deepEqual(errors, [], `${look} ${width}px: no script errors`);
         assert.equal(await sideways(page), false, `${look} ${width}px: nothing sideways`);

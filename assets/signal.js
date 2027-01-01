@@ -357,8 +357,9 @@
     byId("sgScene").hidden = !rows.length;
   }
   // A new look each issue (owner 1 Jan 2027: "the signal needs to change it up each issue"): Issue 1 keeps the house
-  // look, then the looks take turns from Issue 2 (signal-looks.css). ?look=riot or ?look=cutpaste previews one.
-  const LOOKS = ["riot", "cutpaste"];
+  // look, then the looks take turns from Issue 2: cut and paste first (owner 1 Jan: "use that for the issue 2"), then
+  // riot (signal-looks.css). ?look=riot or ?look=cutpaste previews one.
+  const LOOKS = ["cutpaste", "riot"];
   function lookFor(n) {
     const asked = new URLSearchParams(location.search).get("look");
     if (asked === "house") return "";
