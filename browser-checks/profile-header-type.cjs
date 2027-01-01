@@ -10,7 +10,7 @@
 const { chromium } = require("playwright");
 const base = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8135").replace(/\/$/, "");
 const me = "11111111-1111-4111-8111-111111111111", them = "22222222-2222-4222-8222-222222222222";
-const INK = "rgb(11, 11, 12)", SOFT = "rgb(58, 59, 63)";
+const DAY = { ink: "rgb(11, 11, 12)", soft: "rgb(58, 59, 63)" }, NIGHT = { ink: "rgb(237, 237, 234)", soft: "rgb(201, 204, 209)" };
 
 (async () => {
   const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
@@ -21,6 +21,8 @@ const INK = "rgb(11, 11, 12)", SOFT = "rgb(58, 59, 63)";
   runs.push({ owner: true, width: 390, scheme: "light", lang: "it", long: false });
   try {
     for (const { owner, width, scheme, lang, long } of runs) {
+      // The profile has moved to the magazine look (owner 1 Jan 2027): Night follows the phone with the kit's Night inks.
+      const { ink: INK, soft: SOFT } = scheme === "dark" ? NIGHT : DAY;
       const label = `${owner ? "owner" : "visitor"} ${width}px ${scheme} ${lang}${long ? " long name" : ""}`;
       const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme, locale: lang === "it" ? "it-IT" : "en-US", serviceWorkers: "block" });
       const page = await context.newPage(), errors = [];
@@ -68,7 +70,7 @@ const INK = "rgb(11, 11, 12)", SOFT = "rgb(58, 59, 63)";
         if (long && (r.size >= 28 || r.size < 15)) failures.push(`${label}: a long name did not scale into its column (${r.size}px)`);
         if (r.clipped || r.textRight > r.vw + 0.5) failures.push(`${label}: the name is cut off`);
         if (r.textLeft < r.avatarRight - 0.5) failures.push(`${label}: the name runs over the avatar`);
-        if (r.color !== INK) failures.push(`${label}: the name is ${r.color}, expected the kit's Day ink on the light card`);
+        if (r.color !== INK) failures.push(`${label}: the name is ${r.color}, expected the kit's ${scheme} ink`);
         if (r.bg !== "rgba(0, 0, 0, 0)" || r.bioBg !== "rgba(0, 0, 0, 0)") failures.push(`${label}: the header type paints a background (${r.bg}, ${r.bioBg})`);
         if (!/^Archivo\b/.test(r.bioFamily) || r.bioSize !== 15 || r.bioLine !== "22px") failures.push(`${label}: the bio is not 15/22 Archivo (${r.bioFamily} ${r.bioSize}px/${r.bioLine})`);
         if (r.bioColor !== SOFT) failures.push(`${label}: the bio is ${r.bioColor}, expected the kit's soft ink`);
