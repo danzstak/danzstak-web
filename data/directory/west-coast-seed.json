@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generatedAt": "2026-11-19",
- "scope": "US West Coast seed — Sacramento/Davis, SF Bay Area, Los Angeles, Portland, Seattle/Olympia, San Diego + national metal press",
+ "scope": "US West Coast seed — Sacramento/Davis, SF Bay Area, Los Angeles, Portland, Seattle/Olympia, San Diego, Phoenix + national metal press",
  "note": "Public organization info only (names, websites, public pages). No personal emails. 'status: seed' = found in public sources on checkedAt; 'unverified' = needs a check before use. Refreshed by the monthly directory job (docs/tasks/09).",
  "fields": {
   "ads": "yes | underwriting | no | unknown — college/community stations are usually non-commercial: use underwriting/announcement wording",
@@ -46,12 +46,13 @@
    "website": "https://phonoselect.com",
    "address": "2475 Fruitridge Rd, Sacramento, CA",
    "inStores": "sometimes",
-   "notes": "Specializes in punk, metal, industrial, darkwave; carries local bands' 45s; occasionally holds live music.",
+   "notes": "Specializes in punk, metal, industrial, darkwave; carries local bands' 45s; occasionally holds live music. 2027-01-01: own site confirms 2475 Fruitridge Rd and posted hours (Thu-Mon).",
    "sources": [
     "https://www.newsreview.com/sacramento/content/the-next-hunt/28334308",
-    "https://sactoday.6amcity.com/record-shops-sacramento-ca"
+    "https://sactoday.6amcity.com/record-shops-sacramento-ca",
+    "https://phonoselect.com"
    ],
-   "checkedAt": "2026-11-16",
+   "checkedAt": "2027-01-01",
    "status": "seed",
    "id": "record_store-002"
   },
@@ -168,11 +169,13 @@
    "sources": [
     "https://www.kalx.berkeley.edu/faq-page",
     "https://kalx.berkeley.edu/about/faqs",
-    "https://kalx.berkeley.edu/faq/how-can-my-business-sponsor-underwrite-kalx-programming"
+    "https://kalx.berkeley.edu/faq/how-can-my-business-sponsor-underwrite-kalx-programming",
+    "https://kalx.berkeley.edu"
    ],
-   "checkedAt": "2026-11-19",
+   "checkedAt": "2027-01-01",
    "status": "seed",
-   "id": "radio-008"
+   "id": "radio-008",
+   "notes": "2027-01-01: own site active (KALX Live shows scheduled Jan 2027); posts a fraud alert that KALX never sells airtime, so never offer or imply paid airplay."
   },
   {
    "type": "radio",
@@ -210,11 +213,13 @@
    "sources": [
     "https://wiki.riteme.site/wiki/List_of_radio_stations_in_the_San_Francisco_Bay_Area",
     "https://www.kfjc.org/about/history",
-    "https://foothill.edu/kfjc"
+    "https://foothill.edu/kfjc",
+    "https://kfjc.org"
    ],
-   "checkedAt": "2026-11-19",
+   "checkedAt": "2027-01-01",
    "status": "seed",
-   "id": "radio-010"
+   "id": "radio-010",
+   "notes": "2027-01-01: own site active (Winter 2027 training class, Jan/Feb 2027 events, recent music reviews)."
   },
   {
    "type": "radio",
@@ -270,13 +275,14 @@
    "website": "https://thrillhouserecords.com",
    "address": "3422 Mission St, San Francisco, CA",
    "inStores": "yes",
-   "notes": "Volunteer-run non-profit punk record store; community events and shows; stocks local bands. 2026-11-19: open daily noon–8pm per its own site.",
+   "notes": "Volunteer-run non-profit punk record store; community events and shows; stocks local bands. 2026-11-19: open daily noon–8pm per its own site. 2027-01-01: own site lists in-store shows for January 2027 (all ages).",
    "sources": [
     "https://www.insidehook.com/music/music-lovers-guide-san-francisco/amp",
     "https://www.axios.com/local/san-francisco/2025/08/12/record-stores-san-francisco-oakland",
-    "https://thrillhouserecords.com/pages/about-us"
+    "https://thrillhouserecords.com/pages/about-us",
+    "https://thrillhouserecords.com"
    ],
-   "checkedAt": "2026-11-19",
+   "checkedAt": "2027-01-01",
    "status": "seed",
    "id": "record_store-013"
   },
@@ -332,11 +338,12 @@
    ],
    "website": "https://strandedrecords.com",
    "inStores": "unknown",
-   "notes": "Retail arm of archival label Superior Viaduct.",
+   "notes": "Retail arm of archival label Superior Viaduct. 2027-01-01: own site live; retail arm of the Superior Viaduct label with stores in San Francisco, Oakland and New York.",
    "sources": [
-    "https://www.sfstation.com/music/business-directory/cd-vinyl-and-dvd-store"
+    "https://www.sfstation.com/music/business-directory/cd-vinyl-and-dvd-store",
+    "https://strandedrecords.com"
    ],
-   "checkedAt": "2026-11-16",
+   "checkedAt": "2027-01-01",
    "status": "seed",
    "id": "record_store-016"
   },
@@ -401,7 +408,7 @@
     "https://kxlu.com/about/",
     "https://easyreadernews.com/?p=34469"
    ],
-   "checkedAt": "2026-11-16",
+   "checkedAt": "2027-01-01",
    "status": "seed",
    "id": "radio-019"
   },
@@ -488,11 +495,12 @@
    "website": "https://www.permanentrecordsla.com",
    "address": "1906 Cypress Ave, Los Angeles, CA",
    "inStores": "yes",
-   "notes": "Record store that doubles as a bar/venue with live music.",
+   "notes": "Record store that doubles as a bar/venue with live music. 2027-01-01: own site says the Roadhouse is open (bar, record store and live music venue, 21+); show info on its Instagram.",
    "sources": [
-    "https://thelagirl.com/?p=10318"
+    "https://thelagirl.com/?p=10318",
+    "https://www.permanentrecordsla.com"
    ],
-   "checkedAt": "2026-11-16",
+   "checkedAt": "2027-01-01",
    "status": "seed",
    "id": "record_store-023"
   },
@@ -548,7 +556,7 @@
    "website": "https://razorcake.org",
    "format": "non-profit punk zine",
    "status": "unverified",
-   "notes": "Long-running LA non-profit punk zine with record reviews. Current submission rules not confirmed this run (2026-11-19); check razorcake.org before sending.",
+   "notes": "Long-running LA non-profit punk zine with record reviews. Current submission rules not confirmed this run (2026-11-19); check razorcake.org before sending. 2027-01-01: razorcake.org not checked (refused, HTTP 403).",
    "sources": [
     "https://pbssocal.org/shows/artbound/last-punks-in-print-razorcake-has-been-the-platform-for-punks-of-color-for-over-two-decades",
     "https://wikipedia.com/wiki/Razorcake"
@@ -568,12 +576,14 @@
    ],
    "website": "https://kboo.fm",
    "stationType": "community",
-   "ads": "no",
-   "notes": "Volunteer-powered, non-commercial, listener-sponsored community station.",
+   "ads": "underwriting",
+   "notes": "Volunteer-powered, non-commercial, listener-sponsored community station. 2027-01-01: takes business underwriting (on-air acknowledgments) and website/app advertising per its own site. Music submissions by mail only (no digital library), addressed by genre to the station (see submit page).",
    "sources": [
-    "https://helpdesk.kboo.fm/book/export/html/819"
+    "https://helpdesk.kboo.fm/book/export/html/819",
+    "https://kboo.fm/support-kboo-through-underwriting-and-partnership",
+    "https://kboo.fm/submit-your-music"
    ],
-   "checkedAt": "2026-11-16",
+   "checkedAt": "2027-01-01",
    "status": "seed",
    "id": "radio-027"
   },
@@ -695,13 +705,14 @@
    "website": "",
    "inStores": "unknown",
    "status": "unverified",
-   "notes": "Small electronic/metal specialist (older listing). Conflicting listings (2026-11-19): Yelp shows 2706 NE Sandy Blvd; Foursquare marks an older listing closed. Not named in Willamette Week's Nov 2026 store guide. Confirm before contacting.",
+   "notes": "Small electronic/metal specialist (older listing). Conflicting listings (2026-11-19): Yelp shows 2706 NE Sandy Blvd; Foursquare marks an older listing closed. Not named in Willamette Week's Nov 2026 store guide. Confirm before contacting. 2027-01-01: still not named in Willamette Week's 10 Nov 2026 store guide; no official site found. Keep unverified.",
    "sources": [
     "https://www.wweek.com/portland/article-24387-a-guide-to-portland-record-stores.html",
     "https://www.yelp.com/biz/anthem-records-portland-3",
-    "https://foursquare.com/v/anthem-records/4ad1110df964a5206fdc20e3"
+    "https://foursquare.com/v/anthem-records/4ad1110df964a5206fdc20e3",
+    "https://www.wweek.com/culture/2026/11/10/every-day-is-still-record-store-day-in-portland/"
    ],
-   "checkedAt": "2026-11-19",
+   "checkedAt": "2027-01-01",
    "id": "record_store-033",
    "address": "2706 NE Sandy Blvd, Portland, OR"
   },
@@ -735,12 +746,13 @@
    ],
    "website": "https://vrtxmag.com",
    "format": "print + web",
-   "notes": "Music-specific Portland publication covering local artists.",
+   "notes": "Music-specific Portland publication covering local artists. 2027-01-01: own site active (concert galleries through 16 Dec 2026).",
    "sources": [
     "https://vrtxmag.com/about/",
-    "https://issuu.com/dailyvanguard/docs/1.26.2021_final_v2/12"
+    "https://issuu.com/dailyvanguard/docs/1.26.2021_final_v2/12",
+    "https://vrtxmag.com"
    ],
-   "checkedAt": "2026-11-16",
+   "checkedAt": "2027-01-01",
    "status": "seed",
    "id": "press-035"
   },
@@ -796,12 +808,13 @@
    "stationType": "community (non-commercial)",
    "ads": "underwriting",
    "rotation": true,
-   "notes": "Large listener-powered station with a strong local-music focus; competitive.",
+   "notes": "Large listener-powered station with a strong local-music focus; competitive. 2027-01-01: own site active (Dec 2026 content, Jan/Feb 2027 events); has a Sponsor KEXP page.",
    "sources": [
     "https://Wikipedia.com/wiki/KEXP",
-    "https://www.historylink.org/file/20790"
+    "https://www.historylink.org/file/20790",
+    "https://www.kexp.org"
    ],
-   "checkedAt": "2026-11-16",
+   "checkedAt": "2027-01-01",
    "status": "seed",
    "id": "radio-038"
   },
@@ -953,15 +966,17 @@
    ],
    "website": "https://www.sonicboomrecords.com",
    "address": "2209 NW Market St, Seattle, WA",
-   "inStores": "unknown",
+   "inStores": "yes",
    "sources": [
     "https://dailyhive.com/seattle/best-seattle-record-stores",
     "https://www.sonicboomrecords.com/history",
-    "https://theticket.seattletimes.com/top-picks/where-to-buy-records-in-seattle-sonic-boom-records-ballard/"
+    "https://theticket.seattletimes.com/top-picks/where-to-buy-records-in-seattle-sonic-boom-records-ballard/",
+    "https://www.sonicboomrecords.com"
    ],
-   "checkedAt": "2026-11-19",
+   "checkedAt": "2027-01-01",
    "status": "seed",
-   "id": "record_store-045"
+   "id": "record_store-045",
+   "notes": "2027-01-01: own site lists in-store events in 2026 (listening parties, a live in-store set on 4 Jun 2026, Record Store Day)."
   },
   {
    "type": "press",
@@ -992,11 +1007,13 @@
    "format": "metal blog",
    "submissions": "Promos by email, streaming links preferred; not via social media.",
    "sources": [
-    "https://www.invisibleoranges.com/?p=45792"
+    "https://www.invisibleoranges.com/?p=45792",
+    "https://www.invisibleoranges.com"
    ],
-   "checkedAt": "2026-11-16",
+   "checkedAt": "2027-01-01",
    "status": "seed",
-   "id": "press-047"
+   "id": "press-047",
+   "notes": "2027-01-01: own site active (reviews and premieres through 29 Dec 2026)."
   },
   {
    "type": "press",
@@ -1014,9 +1031,9 @@
     "https://www.decibelmagazine.com",
     "https://decibelmagazine.com/category/news/"
    ],
-   "checkedAt": "2026-11-19",
+   "checkedAt": "2027-01-01",
    "id": "press-048",
-   "notes": "Active national metal magazine (print + web); runs track premieres and full-album streams."
+   "notes": "Active national metal magazine (print + web); runs track premieres and full-album streams. 2027-01-01: own site active (31 Dec 2026 feature; Feb 2027 issue #268); has an advertise page."
   },
   {
    "type": "press",
@@ -1063,7 +1080,7 @@
    ],
    "website": "",
    "inStores": "sometimes",
-   "notes": "New (2025) Lower Haight shop run as a community space for DIY punk. Website not confirmed.",
+   "notes": "New (2025) Lower Haight shop run as a community space for DIY punk. Website not confirmed. 2027-01-01: news source not checked (refused, HTTP 403); still no official website found.",
    "sources": [
     "https://localnewsmatters.org/2025/11/20/i-hate-records-in-sfs-lower-haight-a-new-community-space-for-diy-punk/",
     "https://www.cbsnews.com/sanfrancisco/news/haight-ashbury-i-hate-records"
@@ -1130,15 +1147,16 @@
    "website": "https://reanimatedrecords.com",
    "address": "8320 La Mesa Blvd, La Mesa, CA",
    "inStores": "unknown",
-   "notes": "East County shop; genre focus and in-stores not confirmed this run.",
+   "notes": "East County shop; genre focus and in-stores not confirmed this run. 2027-01-01: own site is live with posted shop hours in downtown La Mesa; sells used records plus horror films (VHS/DVD/Blu-ray/laserdisc) and posters; no in-store events listed.",
    "sources": [
     "https://keepthemspinning.com/blogs/record-stores/best-record-stores-san-diego",
-    "https://sandiegoreader.com/news/2023/oct/04/special-revivified-vinyl"
+    "https://sandiegoreader.com/news/2023/oct/04/special-revivified-vinyl",
+    "https://reanimatedrecords.com"
    ],
-   "status": "unverified",
+   "status": "seed",
    "id": "record_store-054",
    "region": "US-West",
-   "checkedAt": "2026-11-19"
+   "checkedAt": "2027-01-01"
   },
   {
    "type": "record_store",
@@ -1189,15 +1207,16 @@
    "stationType": "college (online)",
    "ads": "unknown",
    "rotation": true,
-   "notes": "San Diego State student-run internet station (online, TuneIn, local digital cable); plays up-and-coming bands and has a public music-submissions page.",
+   "notes": "San Diego State student-run internet station (online, TuneIn, local digital cable); plays up-and-coming bands and has a public music-submissions page. 2027-01-01: own site active (blog posts late Nov 2026).",
    "sources": [
     "https://kcr.sdsu.edu/about/",
-    "https://en.wikipedia.org/wiki/KCR_(San_Diego_State_University)"
+    "https://en.wikipedia.org/wiki/KCR_(San_Diego_State_University)",
+    "https://kcr.sdsu.edu"
    ],
    "status": "seed",
    "id": "radio-057",
    "region": "US-West",
-   "checkedAt": "2026-11-19"
+   "checkedAt": "2027-01-01"
   },
   {
    "type": "radio",
@@ -1243,6 +1262,177 @@
    "id": "press-059",
    "region": "US-West",
    "checkedAt": "2026-11-19"
+  },
+  {
+   "type": "record_store",
+   "name": "Stinkweeds",
+   "city": "Phoenix, AZ",
+   "region": "US-West",
+   "genres": [
+    "all",
+    "indie",
+    "metal",
+    "electronic"
+   ],
+   "website": "https://www.stinkweeds.com",
+   "address": "12 W Camelback Rd, Phoenix, AZ",
+   "inStores": "unknown",
+   "notes": "Independent shop open 7 days; vinyl, CD and cassette in all genres. Its events page lists listening parties (Nov/Dec 2026); in-store performances not confirmed.",
+   "sources": [
+    "https://www.stinkweeds.com",
+    "https://www.stinkweeds.com/events"
+   ],
+   "checkedAt": "2027-01-01",
+   "status": "seed",
+   "id": "record_store-060"
+  },
+  {
+   "type": "record_store",
+   "name": "Zia Records (Bethany Home)",
+   "city": "Phoenix, AZ",
+   "region": "US-West",
+   "genres": [
+    "punk",
+    "metal",
+    "electronic",
+    "industrial"
+   ],
+   "website": "https://www.ziarecords.com",
+   "inStores": "unknown",
+   "notes": "Arizona/Nevada chain (9 locations); Bethany Home store in Phoenix. Stocks punk, metal, electronic and industrial sections plus zines. Events page did not load on check; in-stores not confirmed.",
+   "sources": [
+    "https://www.ziarecords.com",
+    "https://www.ziarecords.com/events"
+   ],
+   "checkedAt": "2027-01-01",
+   "status": "seed",
+   "id": "record_store-061"
+  },
+  {
+   "type": "radio",
+   "name": "Blaze Radio (ASU)",
+   "city": "Phoenix / Tempe, AZ",
+   "region": "US-West",
+   "genres": [
+    "college",
+    "eclectic"
+   ],
+   "website": "https://www.blazeradioonline.com",
+   "stationType": "college (online)",
+   "ads": "unknown",
+   "rotation": true,
+   "notes": "Arizona State University student-run station streaming 24/7 from the Cronkite School studio; dozens of student specialty shows. Music-submission and underwriting terms not published; use the site's Contact Us page.",
+   "sources": [
+    "https://www.blazeradioonline.com",
+    "https://www.blazeradioonline.com/page/get-involved",
+    "https://cronkite.asu.edu/news/2022/princeton-review-names-asus-blaze-radio-number-one-college-radio-station-in-the-us"
+   ],
+   "checkedAt": "2027-01-01",
+   "status": "seed",
+   "id": "radio-062"
+  },
+  {
+   "type": "record_store",
+   "name": "Speck's Records & Tapes",
+   "city": "Portland (Kenton), OR",
+   "region": "US-West",
+   "genres": [
+    "all",
+    "ambient"
+   ],
+   "website": "https://specksrecords.com",
+   "address": "8216 N Denver Ave, Portland, OR",
+   "inStores": "yes",
+   "notes": "Kenton shop (opened 2017) selling vinyl, CDs, tapes and audio gear; Willamette Week (Nov 2026) says it hosts a live ambient music set every Sunday morning.",
+   "sources": [
+    "https://www.wweek.com/culture/2026/11/10/every-day-is-still-record-store-day-in-portland/",
+    "https://specksrecords.com"
+   ],
+   "checkedAt": "2027-01-01",
+   "status": "seed",
+   "id": "record_store-063"
+  },
+  {
+   "type": "radio",
+   "name": "BFF.fm",
+   "city": "San Francisco, CA",
+   "region": "US-West",
+   "genres": [
+    "community",
+    "underground",
+    "local"
+   ],
+   "website": "https://bff.fm",
+   "stationType": "community (online)",
+   "ads": "underwriting",
+   "rotation": true,
+   "notes": "Non-profit community station in San Francisco supporting emerging and underground artists; commercial-free, donation-funded, with business underwriters that each support a program for a year. Publishes a weekly chart.",
+   "sources": [
+    "https://bff.fm",
+    "https://bff.fm/underwriters"
+   ],
+   "checkedAt": "2027-01-01",
+   "status": "seed",
+   "id": "radio-064"
+  },
+  {
+   "type": "radio",
+   "name": "KSSU",
+   "city": "Sacramento, CA",
+   "region": "US-West",
+   "genres": [
+    "college",
+    "alternative"
+   ],
+   "website": "https://www.kssu.com",
+   "stationType": "college (online)",
+   "ads": "unknown",
+   "notes": "Sacramento State student-run station (Associated Students program) for alternative music formats; links a Sponsorships page. Latest date seen on its homepage was Feb 2024, so current activity needs a check.",
+   "sources": [
+    "https://www.kssu.com"
+   ],
+   "checkedAt": "2027-01-01",
+   "status": "unverified",
+   "id": "radio-065"
+  },
+  {
+   "type": "press",
+   "name": "Punknews.org",
+   "city": "national",
+   "region": "US-national",
+   "genres": [
+    "punk",
+    "hardcore"
+   ],
+   "website": "https://www.punknews.org",
+   "format": "punk news site",
+   "submissions": "Public tip/story form at punknews.org/submit.",
+   "sources": [
+    "https://www.punknews.org"
+   ],
+   "checkedAt": "2027-01-01",
+   "status": "seed",
+   "id": "press-066"
+  },
+  {
+   "type": "press",
+   "name": "No Clean Singing",
+   "city": "national",
+   "region": "US-national",
+   "genres": [
+    "metal"
+   ],
+   "website": "https://www.nocleansinging.com",
+   "format": "metal blog",
+   "submissions": "No public submission page; use the site's Contact Us page.",
+   "notes": "Active metal blog (posts through 31 Dec 2026).",
+   "sources": [
+    "https://www.nocleansinging.com",
+    "https://www.nocleansinging.com/contact-us/"
+   ],
+   "checkedAt": "2027-01-01",
+   "status": "seed",
+   "id": "press-067"
   }
  ]
 }
