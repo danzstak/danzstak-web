@@ -213,7 +213,34 @@
     return { ...state(), moved: false };
   }
   function show(list, index) { const field = (list === "filled" ? filled : yours)[index]?.field; if (!field?.isConnected || !shown(field)) return false; field.scrollIntoView({ block: "center" }); field.focus({ preventScroll: true }); return true; }
+  // Same as last time (owner 1 Jan 2027: "it should remember the last one it did and ask to use the same info", "use the same as
+  // last time"). What the form's text boxes and lists hold now, the member's own words too; never a private box.
+  const mine = field => match.yours(labelOf(field)) || match.yours(about(field)) || match.stops(about(field)) || field.type === "password" || /^(cc-|one-time-code|bday|sex|new-password|current-password|username)/.test(field.autocomplete || "");
+  const keepable = field => (usable(field) || kind(field) === "select" && !field.disabled) && !mine(field);
+  function answers() {
+    const out = [], had = new Set();
+    for (const field of every().filter(shown).filter(keepable)) {
+      const label = labelOf(field).slice(0, 120), key = match.plain(label); if (!key || had.has(key)) continue;
+      const value = kind(field) === "select" ? (field.selectedIndex > 0 ? field.options[field.selectedIndex].text.trim() : "") : String(field.value || "").trim();
+      if (!value || value.length > 1000) continue; had.add(key); out.push({ label, value }); if (out.length >= 60) break;
+    }
+    return out;
+  }
+  // Puts last time's answers into the empty boxes with the same question. What the member wrote since stays; all of it undoes.
+  async function again(list) {
+    unmark(); const last = new Map((Array.isArray(list) ? list : []).filter(item => typeof item?.label === "string" && typeof item?.value === "string").map(item => [match.plain(item.label), item.value]));
+    for (const field of every().filter(shown).filter(keepable)) {
+      const label = labelOf(field), value = last.get(match.plain(label)), item = { field, fields: [field], label: label.slice(0, 120), value, page: "again" };
+      if (!value || answered(item)) continue;
+      if (kind(field) === "select") { const at = [...field.options].findIndex(option => !option.disabled && option.value && option.text.trim() === value); if (at < 0) continue; await place(item, [at]); }
+      else { if (field.maxLength > 0 && value.length > field.maxLength || kind(field) !== "textarea" && value.includes("\n")) continue; put(field, value); }
+      filled.push(item); mark(field, "#15803d");
+    }
+    return state();
+  }
+  // A button that sends the form, for keep.js: it keeps the answers for next time when the member presses it.
+  const sends = node => Boolean(node) && SENDS.test(match.plain(node.tagName === "INPUT" ? node.value : words(node) || node.getAttribute("aria-label") || ""));
   // What works.js uses when the member gave Sigmund a job: the same boxes, the same guards. What he adds is undone with the rest.
   const add = item => { yours = yours.filter(other => other.field !== item.field); unmark(item.field); filled.push(item); mark(item.field, "#15803d"); };
-  root.sigmundForm = { fill, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, mark, add, next: nextButton } };
+  root.sigmundForm = { fill, again, answers, sends, undo, show, state, attach, next, parts: { every, shown, seen, kind, isChoice, labelOf, optionText, together, asked, about, usable, words, answered, place, mark, add, next: nextButton } };
 })(globalThis);
