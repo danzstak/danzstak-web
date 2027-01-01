@@ -256,6 +256,8 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
     if (op === "songs") return await changeSongs(userId, data);
     // The bell notice for a new release (release-watch.mjs): on unless the member switches it off.
     if (op === "release-alerts" && releases) { if (typeof data.on !== "boolean") return { status: 400, error: "Choose on or off." }; await releases.setAlerts(userId, data.on); return { releaseAlerts: data.on }; }
+    // A release's songs, filled from the store's catalogue, for the notice the member tapped (release-watch.mjs). Read only; nothing is kept.
+    if (op === "release" && releases?.tracks) { const found = await releases.tracks(data.ref).catch(() => null); return found ? { release: found } : { status: 404, error: "That release wasn't found in the store's catalogue." }; }
     if (op === "royalties") return await changeRoyalties(userId, data);
     if (op === "skip") {
       const gig = gigKeyOf(data.gig);

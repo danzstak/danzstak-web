@@ -1647,7 +1647,7 @@ function renderWorkspace(name) {
             : ORDER_NOTICE_TEMPLATES[kind] ? { href: orderNoticeHref(notice) }
             : kind === "gig_message" ? { href: "messages.html?section=orders" }
             : kind === "sales_jump" ? { href: "numbers.html" }
-            : kind === "release" ? { href: `royalties.html?sigmund=royalties&song=${encodeURIComponent(String(notice.title || ""))}` }
+            : kind === "release" ? { href: `royalties.html?sigmund=royalties&song=${encodeURIComponent(String(notice.title || ""))}${/^(deezer|apple):\d{1,15}$/.test(String(notice.ref || "")) ? `&release=${encodeURIComponent(notice.ref)}` : ""}` }
             : kind === "gig_pitch" ? { href: "post-gig.html" }
             : ["sigmund_todo", "sigmund_news"].includes(kind) ? { href: /^(?:ops\.html(?:#[a-z]+)?|(?:facebook-page|social-pages)\.html#week|sigmund-server\.html#jobs|https:\/\/chromewebstore\.google\.com\/detail\/[a-z\/-]+|https:\/\/github\.com\/danzstak\/danzstak-web\/actions\/runs\/\d+)$/.test(String(notice.place || "")) ? notice.place : "ops.html" }
             : kind === "set_list" ? { href: notice.gig ? `setlists.html?gig=${encodeURIComponent(notice.gig)}` : "setlists.html" }

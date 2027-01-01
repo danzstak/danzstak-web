@@ -2,12 +2,12 @@
 // "the notification should open the sigmund chat and and sigmund tells users how to use the ext" (owner 2026-12-26; spec 69).
 // Once a day each member with a published EPK is looked up in Deezer's and Apple Music's public catalogues (epk-streaming.mjs), where
 // distributors send the same release as to Spotify. Spotify itself isn't read: its terms bar automated reading. A release out in the last
-// 30 days gets one bell notice; its row in the member's bell is also pushed to their devices (notice-push.mjs). One notice a day at most.
+// 30 days gets one bell notice each; its row in the member's bell is also pushed to their devices (notice-push.mjs). Three a day at most.
 import { createHash } from "node:crypto";
 import { appleArtist, appleArtistsFrom, appleReleasesFrom, deezerArtist, deezerArtistsFrom, deezerReleasesFrom } from "./epk-streaming.mjs";
 
 export const RELEASE_PARTITION = "release-watch", RELEASE_PREFS = "SETLISTRELEASES", RELEASE_TYPE = "release";
-export const RELEASE_LIMITS = Object.freeze({ days: 30, members: 12, known: 400 });
+export const RELEASE_LIMITS = Object.freeze({ days: 30, members: 12, known: 400, perDay: 3 });
 const S = value => ({ S: String(value) }), DAY = 86400000;
 export const titleKey = title => String(title || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+[-–—]\s+(single|ep)$|\s*\((single|ep)\)$/i, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 const words = value => String(value ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
@@ -18,16 +18,43 @@ export function freshReleases(releases, today, known = new Set()) {
   const seen = new Set();
   return releases.filter(item => { const id = titleKey(item.title), ago = /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? daysAgo(item.date, today) : -1; if (!id || known.has(id) || seen.has(id) || ago < 0 || ago > RELEASE_LIMITS.days) return false; seen.add(id); return true; }).sort((a, b) => b.date.localeCompare(a.date));
 }
-export function releaseNotice({ tableName, email, title, at }) {
+export function releaseNotice({ tableName, email, title, at, url = "" }) {
   const address = String(email || "").trim().toLowerCase(), name = words(title);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || !titleKey(name)) return null;
   return {
     TableName: tableName,
-    Item: { userEmail: S(address), eventId: S(`${RELEASE_TYPE}#${createHash("sha256").update(titleKey(name)).digest("hex").slice(0, 24)}`), type: S(RELEASE_TYPE), title: S(name), createdAt: S(at), read: { BOOL: false }, expiresAt: { N: String(Math.floor(Date.parse(at) / 1000) + 90 * 86400) } },
+    Item: { userEmail: S(address), eventId: S(`${RELEASE_TYPE}#${createHash("sha256").update(titleKey(name)).digest("hex").slice(0, 24)}`), type: S(RELEASE_TYPE), title: S(name), ...(refOf(url) ? { ref: S(refOf(url)) } : {}), createdAt: S(at), read: { BOOL: false }, expiresAt: { N: String(Math.floor(Date.parse(at) / 1000) + 90 * 86400) } },
     ConditionExpression: "attribute_not_exists(eventId)"
   };
 }
-export const releaseNoticeFields = item => item?.type?.S === RELEASE_TYPE ? { title: item.title?.S || "", name: "DanzStak", memberId: "", picture: "" } : {};
+export const releaseNoticeFields = item => item?.type?.S === RELEASE_TYPE ? { title: item.title?.S || "", name: "DanzStak", memberId: "", picture: "", ...(refOf(item.ref?.S) ? { ref: item.ref.S } : {}) } : {};
+
+// Which record a notice is about, so tapping it opens that release's songs filled in (owner 31 Dec 2026: "these numbers should already be in
+// there because I clicked on the link for that track"; "yes the isrc should be there"). "deezer:<album id>" or "apple:<collection id>".
+export function refOf(value) {
+  const text = String(value ?? ""), ref = /^(deezer|apple):(\d{1,15})$/.exec(text); if (ref) return text;
+  const deezer = /^https:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}\/)?album\/(\d{1,15})(?:[/?#]|$)/.exec(text); if (deezer) return `deezer:${deezer[1]}`;
+  const apple = /^https:\/\/music\.apple\.com\/.*\/album\/(?:[^/]+\/)?(\d{1,15})(?:[/?#]|$)/.exec(text); if (apple) return `apple:${apple[1]}`;
+  return "";
+}
+
+// A release's songs from the store's own public catalogue, never a guess. Deezer's track record carries the ISRC (its site doesn't show it);
+// Apple's public lookup doesn't, so a release read there comes back without one and the page says so.
+export async function releaseTracks(fetchJson, value, limit = 30) {
+  const ref = refOf(value); if (!ref) return null;
+  const [site, id] = ref.split(":"), year = date => /^\d{4}/.test(String(date || "")) ? String(date).slice(0, 4) : "";
+  if (site === "deezer") {
+    const album = await fetchJson(`https://api.deezer.com/album/${id}`); if (!album || album.error || !album.title) return null;
+    const list = (Array.isArray(album.tracks?.data) ? album.tracks.data : []).filter(track => Number.isSafeInteger(track?.id)).slice(0, limit);
+    const full = await Promise.all(list.map(track => fetchJson(`https://api.deezer.com/track/${track.id}`).catch(() => null)));
+    return { site: "Deezer", release: words(album.title), year: year(album.release_date), date: /^\d{4}-\d{2}-\d{2}$/.test(album.release_date || "") ? album.release_date : "",
+      tracks: list.map((track, at) => { const one = full[at] && !full[at].error ? full[at] : {}; const isrc = String(one.isrc || track.isrc || "").toUpperCase(); return { title: words(one.title || track.title), artist: words(one.artist?.name || track.artist?.name || album.artist?.name), isrc: /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc) ? isrc : "" }; }).filter(track => track.title) };
+  }
+  const data = await fetchJson(`https://itunes.apple.com/lookup?id=${id}&entity=song&limit=${limit + 1}`), rows = Array.isArray(data?.results) ? data.results : [];
+  const album = rows.find(row => row?.wrapperType === "collection"); if (!album) return null;
+  return { site: "Apple Music", release: words(String(album.collectionName || "").replace(/\s+-\s+(Single|EP)$/i, "")), year: year(album.releaseDate), date: String(album.releaseDate || "").slice(0, 10),
+    tracks: rows.filter(row => row?.wrapperType === "track" && row?.kind === "song").slice(0, limit).map(row => ({ title: words(row.trackName), artist: words(row.artistName), isrc: "" })).filter(track => track.title) };
+}
 
 // The act's own records. An id in its links is the act. A name alone could be somebody else, so an artist found by name counts only
 // when it also has a record the EPK already names.
@@ -70,8 +97,13 @@ export function createReleaseWatch({ db, commands, toursTable, noticesTable, pub
       if (await alertsOn(userId) && !await paused(userId)) {
         const releases = (await Promise.all(kits.get(userId).slice(0, 5).map(kit => catalogueOf(fetchJson, kit)))).flat();
         // A song that is on their royalty sheet already is told too: the band fills the sheet before the release and wants to hear that it's out (owner, 30 Dec 2026).
-        const next = freshReleases(releases, today, known)[0], notice = next && releaseNotice({ tableName: noticesTable, email: await emailForUser(userId).catch(() => ""), title: next.title, at });
-        if (notice) { try { await db.send(new PutItemCommand(notice)); sent = true; } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } known.add(titleKey(next.title)); }
+        // Every release out that day gets its own notice, each opening its own song (owner 31 Dec 2026: "Yes build and resend", after two
+        // singles came out on one day and only one rang). A few a day at most; the rest come the next day, so a back catalogue never floods the bell.
+        const due = freshReleases(releases, today, known).slice(0, RELEASE_LIMITS.perDay), email = due.length ? await emailForUser(userId).catch(() => "") : "";
+        for (const next of due) {
+          const notice = releaseNotice({ tableName: noticesTable, email, title: next.title, url: next.url, at });
+          if (notice) { try { await db.send(new PutItemCommand(notice)); sent = true; } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } known.add(titleKey(next.title)); }
+        }
       }
       if (sent) counts.sent += 1;
       const keep = [...known].filter(Boolean).slice(-RELEASE_LIMITS.known);
@@ -79,5 +111,5 @@ export function createReleaseWatch({ db, commands, toursTable, noticesTable, pub
     }
     return counts;
   }
-  return { run, alertsOn, setAlerts };
+  return { run, alertsOn, setAlerts, tracks: ref => releaseTracks(fetchJson, ref) };
 }
