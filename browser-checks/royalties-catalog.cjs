@@ -63,7 +63,7 @@ const second = "Title,Participant Name,Share %\nRED ROOM,EROTICON,100\nSUN DIAL,
     assert.equal(kept.me.stage, "Eroticon, DJ Palma", "his artists in Your details, the main one first");
     // Your songs, split by artist: a chip each with counts, the main artist first; a chip shows one artist.
     const chips = await main.locator(".roy-acts .num-pill").allInnerTexts(); assert.deepEqual(chips, [t("All ({n})", { n: 8 }), "Eroticon (5)", "DJ Palma (3)"]);
-    assert.deepEqual(await main.locator("section h2").allInnerTexts().then(list => list.slice(0, 2)), ["Eroticon", "DJ Palma"]);
+    assert.deepEqual(await main.locator("section h2").allTextContents().then(list => list.slice(0, 2)), ["Eroticon", "DJ Palma"]);
     await tap(main.getByRole("button", { name: "DJ Palma (3)" })); assert.equal(await main.getByRole("button", { name: "DJ Palma (3)" }).getAttribute("aria-pressed"), "true"); assert.equal(await main.locator(".num-row--open").count(), 3); await fits("Your songs by artist");
     // A file it can't use says so in plain words, and nothing changes.
     await main.locator('input[type="file"]').last().setInputFiles([{ name: "x.csv", mimeType: "text/csv", buffer: Buffer.from("nothing,useful\n1,2\n") }]); await page.locator("#roySay").getByText(t("No songs found in there. Download your catalog from BMI (or your society) as CSV or PDF and try again."), { exact: false }).waitFor(); assert.equal(sent.length, 1);
