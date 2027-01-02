@@ -45,3 +45,7 @@ html[data-look-night] .sync-kicker{color:#C2410C}
 /* The unread count and the date chip. */
 :root.look-night .conversation-unread{background:#FF5A1F!important;color:#0B0B0C!important}
 :root.look-night :is(.message-date-chip span,.message-date,.message-list[data-wallpaper] .chat-note){background:#1C1C1F!important;color:#C9CCD1!important;box-shadow:none!important}
+/* Highlights and tabs (owner 1 Jan 2027: labels "should read through the highlight"). */
+:root.look-night .chat-contact:is(:hover,:focus-visible){background:#2A2A2E}
+:root.look-night .sync-sections button:not(.active){color:#B4B7BD!important}
+:root.look-night .sync-sigmund-pin{color:#FF7A45!important}

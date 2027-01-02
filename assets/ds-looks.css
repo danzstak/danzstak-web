@@ -100,7 +100,8 @@
 :root[data-look="afterhours"] .composer-media-button.composer-media-image svg{color:#5FE3A1}:root[data-look="afterhours"] .composer-media-button.composer-media-video svg{color:#FFB08A}
 
 /* Titles in the look's display type. */
-:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title),:root[data-look="backstage"][data-look-night] :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name){font-family:var(--look-display)}
+:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title),/* The Pipeline (booking-selections) keeps the kit's Archivo headline the owner approved on 31 Dec; it takes only Day/Night. */
+:root[data-look="backstage"][data-look-night]:not(:has(#bookingCreditBalance)) :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name){font-family:var(--look-display)}
 :root[data-look="zine"] :is(h1,h2,.profile-name){text-transform:uppercase;letter-spacing:.02em;font-weight:400}
 :root[data-look="afterhours"] :is(h1,.profile-name){background:linear-gradient(90deg,#FF3EA5,#29E6FF);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 
@@ -235,3 +236,54 @@
 :root[data-look="backstage"].look-night .shop-public-item{background:#151517;color:#EDEDEA}
 :root[data-look="backstage"].look-night .shop-public-item-close{background:#2A2A2E;color:#EDEDEA}
 :root[data-look="backstage"].look-night .shop-public-checkout{background:#2A2A2E;color:#C9CCD1}
+/* ---------- Batch 4: booking, gigs, support and the legal pages (owner 1 Jan 2027: "go"). Colours only. ---------- */
+/* The page root itself is black at Night on a moved page (no pale edge when the page is pulled past its end). */
+:root[data-look="backstage"].look-night{background:#000}
+/* Booking: the map panel and the "club not on the map" form. */
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue){background:#151517;border-color:#2A2A2E;box-shadow:none}
+:root[data-look="backstage"].look-night .booking-map-panel>p{color:#9A9DA4}
+/* Support: the request card. */
+:root[data-look="backstage"].look-night .support-card{background:#151517;border-color:#2A2A2E;box-shadow:none}
+:root[data-look="backstage"].look-night .support-card :is(.hint,.hint span){color:#9A9DA4}
+/* A venue's reply page: the small label in the header. */
+:root[data-look="backstage"].look-night main>header span{color:#C9CCD1}
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue,.support-card) .eyebrow{color:#FF7A45}
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue,.support-card) :is(summary,h2,h3,label){color:#EDEDEA}
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue,.support-card) p:not(.eyebrow){color:#C9CCD1}
+:root[data-look="backstage"].look-night :is(.booking-map-panel,.missing-venue) button.secondary{color:#FF7A45!important}
+:root[data-look="backstage"].look-night .support-card a{color:#8AB4FF}
+/* The Pipeline's hometown stripe stays at Night (tour-hometown.css paints it on the body; the Night ground must not wipe it). */
+:root[data-look="backstage"].look-night body[data-tour-hometown]:is(#ds-look,*){background-image:linear-gradient(var(--tour-accent),var(--tour-accent))!important;background-size:100% 6px!important;background-repeat:no-repeat!important}
+/* The side menu at Night (owner 1 Jan 2027: "If a highlight an item on the menu that labels should read through the
+   highlight"). Its hover/focus/open colours were Day's pale grey under the Night label; at Night the highlight is dark. */
+:root[data-look="backstage"].look-night .menu :is(a,button,.menu-action,.menu-group-toggle):is(:hover,:focus,:focus-visible,:active,.active,[aria-current],[aria-expanded="true"]){background:#2A2A2E!important;color:#EDEDEA!important}
+:root[data-look="backstage"].look-night .menu :is(a,button,.menu-action,.menu-group-toggle):is(:hover,:focus,:focus-visible,:active,.active,[aria-current],[aria-expanded="true"]) :is(span,strong,svg){color:inherit!important}
+:root[data-look="backstage"].look-night .menu-close:hover{background:#2A2A2E}
+:root[data-look="backstage"].look-night #mobileNavMenu{background:#151517}
+:root[data-look="backstage"].look-night .menu-profile-copy strong{color:#EDEDEA}
+/* Highlights at Night, everywhere (owner 1 Jan 2027: labels "should read through the highlight"). The site's one shared
+   button:hover (soft-ui.css) and a few components turn pale on hover, focus and press; under Night's light labels that hid
+   the words. :where() keeps the shared rule as weak as the one it replaces, so a button's own colour still wins. */
+:where(:root[data-look="backstage"].look-night) button:hover{background:#2A2A2E;color:#EDEDEA}
+:where(:root[data-look="backstage"].look-night) button:active{background:#34343A;color:#EDEDEA}
+:root[data-look="backstage"].look-night :is(.ds-icon-button,.activity-item,.profile-create-opener,.ringback-button):is(:hover,:focus-visible){background-color:#2A2A2E;border-color:#3A3A3F}
+:root[data-look="backstage"].look-night .post-actions button:is(:hover,:focus-visible){background:#2A2A2E!important}
+/* The green stays green under a finger, Day and Night. */
+:root[data-look-night] .profile-progress__go:is(:hover,:focus-visible,:active){background:#15803D;color:#FFF}
+/* Small words and letters Night had left dim: the avatar initial, "View profile", the shop link, skip links, the map credit. */
+:root[data-look="backstage"].look-night .ds-post-head__avatar{background:#2A2A2E}
+:root[data-look="backstage"].look-night .menu-profile-link small{color:#B4B7BD}
+:root[data-look="backstage"].look-night .profile-showcase-shop{color:#FF7A45}
+:root[data-look="backstage"].look-night .skip-link{background:#1C1C1F;color:#EDEDEA}
+:root[data-look="backstage"].look-night .leaflet-control-attribution a{color:#0B57A8}
+/* Trusted contacts: Add contact keeps black on bright orange at rest and under a finger, Day and Night. */
+:root[data-look="backstage"][data-look-night]:has(#contactForm) main button:is(button,:hover,:focus-visible,:active){background:#FF5A1F;color:#0B0B0C}
+/* The people search pill in the black bar is dark at Night, as it is on Mix. */
+:root[data-look="backstage"].look-night .ds-top-search-button,:root[data-look="backstage"].look-night .ds-top-search-button:hover{background:#1C1C1F;color:#EDEDEA}
+:root[data-look="backstage"].look-night .ds-top-search-placeholder{color:#B4B7BD}
+/* A venue's opt-out page: the support address reads on black. */
+:root[data-look="backstage"].look-night main a[href^="mailto:"]:not([class]){color:#8AB4FF}
+/* Day: the profile's small "Fill this space" label takes the darker orange, as small orange words do on every moved page. */
+:root[data-look="backstage"][data-look-night]:not(.look-night) .profile-shop-preview-label span{color:#C2410C}
+/* The masthead's orange rule stays at Night; the frame rule above had turned it into the grey hairline. */
+:root[data-look="backstage"][data-look-night][data-look].look-night :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.ds-page-bar){border-bottom-color:#FF5A1F!important}

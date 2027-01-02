@@ -77,7 +77,8 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
       // accents on the kit canvas; its motif no longer fills the page (stage-pipeline-look.css). The venue map's day sheet keeps it.
       assert.ok(look.bg.includes("linear-gradient") && !look.bg.includes("data:image/svg+xml"), `${width}px the hometown stripe stays, the motif no longer fills the Pipeline: ${look.bg.slice(0, 120)}`);
       // The top bar is the shared DanzStak frame (B1): it keeps its own colours, the hometown never paints it.
-      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("header.ds-app-bar")).backgroundColor), "rgb(18, 20, 24)", `${width}px the top bar stays DanzStak`);
+      // At Night the moved Pipeline wears the magazine's black masthead (owner 1 Jan 2027); either way it's DanzStak's, never the hometown's.
+      assert.ok(["rgb(18, 20, 24)", "rgb(0, 0, 0)"].includes(await page.evaluate(() => getComputedStyle(document.querySelector("header.ds-app-bar")).backgroundColor)), `${width}px the top bar stays DanzStak`);
       assert.ok(ratio(look.eyebrow, "rgb(255, 255, 255)") >= 4.5, `${width}px eyebrow accent contrast ${ratio(look.eyebrow, "rgb(255, 255, 255)").toFixed(2)}`);
       // Counts: one-line label, an accessible name saying what is counted, and a tap opens exactly those clubs.
       await page.waitForFunction(() => document.getElementById("tmReplies")?.closest("button")?.getAttribute("aria-label")?.includes("replied"));
