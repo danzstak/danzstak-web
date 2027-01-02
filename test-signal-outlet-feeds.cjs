@@ -8,10 +8,14 @@
 //   a general paper's politics stays out; a Russian or Polish feed stays out;
 // - rows keep only headline, outlet, site, language, link, time, picture; 14 days; 80 a language; one stored record;
 // - the hourly run moves on through the list (cursor), reads known feeds in turn, and stops at its deadline;
+// - it always ends by its deadline: a site that goes quiet, a name that never resolves or a broken feed never holds it up,
+//   and its place in the list is saved before the reading starts, what it found before it reads on;
 // - the issue route mixes them after the curated outlets, and the hourly run starts it (never on a reader's request).
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
+// A run that never ends leaves nothing for Node to wait for, and it would stop here as if all was well: failed until the end.
+process.exitCode = 1;
 (async () => {
   const O = await import("./infrastructure/auth-api/signal-outlet-feeds.mjs");
   const F = await import("./infrastructure/auth-api/signal-feeds.mjs");
@@ -100,11 +104,60 @@ const fs = require("node:fs");
   const slow = await O.createOutletFeeds({ hosts: async () => hosts, readFeed: slowFeed, store: slowStore, clock: () => clockNow }).tick({ deadline: now + 20000 });
   assert.ok(slow.tried < 80, "the run stops at its deadline");
 
+  // One site that answers and then goes quiet, or whose name never resolves, is left: the others are still read and saved.
+  const never = new Promise(() => {}), ms = () => Date.now();
+  const memoryStore = (log = [], start = {}) => { const kept = { state: start, rows: [], shards: [] }; return { kept, log, async loadAll() { return JSON.parse(JSON.stringify(kept)); }, async saveShard(i, map) { log.push("shard"); kept.shards[i] = JSON.parse(JSON.stringify(map)); }, async saveState(state) { log.push("state"); kept.state = { ...state }; }, async saveRows(rows) { log.push("rows"); kept.rows = rows; } }; };
+  const today = new Date(ms() - 3600000).toUTCString(), good = feed("Good", item("New album out today", "/music/new", today), "en").replace(/PAPER/g, "good.test");
+  const body = (text, quiet, type) => new Response(new ReadableStream({ start(stream) { stream.enqueue(new TextEncoder().encode(text)); if (!quiet) stream.close(); } }), { headers: { "content-type": type } });
+  const web = async url => { const at = new URL(url); if (at.pathname === "/robots.txt") return new Response("", { status: 404 }); if (at.hostname === "quiet.test") return body("<html><head>", true, "text/html"); return at.pathname === "/rss" ? body(good, false, "application/rss+xml") : body('<head><link rel="alternate" type="application/rss+xml" href="/rss"></head>', false, "text/html"); };
+  const resolver = name => name === "lost.test" ? never : Promise.resolve([{ address: "93.184.216.34" }]);
+  const box = memoryStore(); let begun = ms();
+  const mixed = await O.createOutletFeeds({ hosts: async () => ["quiet.test", "lost.test", "good.test"], readFeed: F.createFeedFetcher({ fetcher: web, resolver, timeoutMs: 80 }), store: box }).tick({ deadline: ms() + 15000 });
+  assert.ok(ms() - begun < 5000, "a quiet site doesn't hold the run up");
+  assert.deepEqual([mixed.tried, mixed.found], [3, 1], "the others are still read");
+  assert.deepEqual(box.kept.rows.map(row => row.headline), ["New album out today"], "and their headlines saved");
+  assert.ok(box.kept.shards[O.shardOf("quiet.test")]["quiet.test"].x, "the quiet site waits 30 days like one with no feed");
+  for (const part of ["feedsOnHome", "pictureOf"]) assert.equal((await F.createFeedFetcher({ fetcher: web, resolver, timeoutMs: 80 })[part]("https://quiet.test/")).length, 0, `${part}: a quiet page gives nothing`);
+  assert.deepEqual(await F.createFeedFetcher({ fetcher: async url => url.endsWith("robots.txt") ? new Response("", { status: 404 }) : body("<rss>", true, "text/xml"), resolver, timeoutMs: 80 })("https://quiet.test/feed"), { reason: "unreachable" }, "a feed that stops halfway is not read");
+
+  // Nothing answers at all: the run still ends on time, with its place saved first, and the next run starts where it stopped.
+  const stuck = async () => never; stuck.feedsOnHome = async () => never;
+  const order = [], held = memoryStore(order); begun = ms();
+  const silent = O.createOutletFeeds({ hosts: async () => hosts, readFeed: Object.assign(async () => never, { feedsOnHome: async () => { order.push("read"); return never; } }), store: held });
+  const ended = await silent.tick({ deadline: ms() + 6000 + 150 });
+  assert.ok(ms() - begun < 4000, "the run ends by its deadline whatever the sites do");
+  assert.equal(order[0], "state", "its place is saved before it reads");
+  assert.equal(held.kept.state.findCursor, ended.tried, "the next run starts with the first site this one had no time for");
+  assert.ok(ended.tried > 0 && ended.tried < 80 && !held.kept.shards.some(map => map && Object.keys(map).length), "a site cut off by the clock is not marked as having no feed");
+  const slowSites = memoryStore(); begun = ms();
+  const given = await O.createOutletFeeds({ hosts: async () => hosts.slice(0, 40), readFeed: stuck, store: slowSites, siteMs: 50 }).tick({ deadline: ms() + 15000 });
+  assert.ok(given.tried === 40 && ms() - begun < 5000, "each site gets its own short time, then the next one");
+  // Cut short while reading the feeds it knows: what it found, and the next place in both lists, are already kept.
+  const cut = memoryStore([], { readCursor: 0 }); cut.kept.shards[O.shardOf("known.test")] = { "known.test": { f: "https://known.test/feed", n: "Known", l: "en" } };
+  let reading; const reached = new Promise(resolve => { reading = resolve; });
+  const halfway = async url => { if (url.includes("known.test")) { reading(); return never; } return { xml: good }; }; halfway.feedsOnHome = async site => [`${site}/rss`];
+  const cutRun = O.createOutletFeeds({ hosts: async () => ["good.test", "known.test"], readFeed: halfway, store: cut, siteMs: 300 }).tick({ deadline: ms() + 15000 });
+  await reached;
+  assert.equal(cut.kept.shards[O.shardOf("good.test")]["good.test"].f, "https://good.test/rss", "the feed it found is kept before it reads on");
+  await cutRun;
+
+  // A feed as long and as broken as it can be is read in a moment.
+  const long = text => text.repeat(Math.ceil(600000 / text.length)).slice(0, 600000);
+  for (const broken of ["<item>", "<item><title>a</title> music ", "<title>", "<category>", "<link ", "<img ", "<![CDATA[", "<", "&amp;"]) {
+    begun = ms(); O.outletRows(`<rss><item>${long(broken)}</item>`, { site: "https://x.test", l: "en" });
+    assert.ok(ms() - begun < 6000, `${broken} over and over: read in a moment`);
+  }
+  assert.deepEqual(F.elements("<item a='1'>one</item><item>two<entry>three</entry></ITEM><item>four", "item|entry").map(part => part.body), ["one", "two<entry>three</entry>"], "each element up to its own closing tag; one never closed is passed over");
+  assert.equal(F.itemLink('<link rel="self" href="https://x.test/feed"/><link href="https://x.test/story" rel="alternate"/>'), "https://x.test/story", "the alternate link first");
+  assert.equal(F.itemLink('<guid isPermaLink="false">n-1</guid><guid isPermaLink="true">https://x.test/g</guid>'), "https://x.test/g", "else a permanent guid");
+  assert.equal(O.isArtsItem('<title>Tonight</title><category term="Music"/>', "https://x.test/a"), true, "an Atom category counts");
+
   // Wiring: the issue route gets both, and only the hourly run reads the outlets' feeds.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.ok(index.includes("scene: async () => [...await signalScene(), ...await signalOutletRows()]"), "the issue mixes the owner's outlets after the curated ones");
   assert.ok(index.includes('begins_with(tourId, :h)'), "hosts come from the Tours table");
   assert.ok(/signalOutletFeeds\(\)\.tick\(\{ deadline: start \+ 24000 \}\)/.test(index), "the hourly run reads them");
   assert.ok(index.includes('const outletsRun = paused ? Promise.resolve(paused)'), "not in a lockdown");
+  process.exitCode = 0;
   console.log("The Signal outlet feed checks passed.");
 })().catch(error => { console.error(error); process.exit(1); });
