@@ -15,4 +15,7 @@ assert.match(js, /filter\(c => !c\.disabled && !c\.closest\("\.buy-credits"\)\)/
 assert.match(billing, /balance\.dataset\.ready = "";/, "the count says when it is known");
 assert.match(css, /#bookingCreditBalance:not\(\[data-ready\]\)/, "grey bars until then");
 assert.match(js, /accountStatus\.toggleAttribute\("data-quiet"/, "all-good lines stay out of sight");
+// Owner 2 Jan 2027, "Fix the Pipeline jump": quiet from the first paint, and the list isn't called empty until it has come.
+assert.match(html, /<p id="bookingAccountStatus"[^>]* data-quiet>/, "the status line is quiet before the script runs");
+assert.match(css, /body\[data-pipeline-loading\][^{]*\.empty>\*\{visibility:hidden\}/, "no \"Your booking list is empty\" while it loads");
 console.log("Pipeline top: the backstage panel, grey bars while loading, Buy credits solid.");

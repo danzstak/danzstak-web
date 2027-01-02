@@ -103,8 +103,15 @@
   const accountStatus = document.getElementById("bookingAccountStatus");
   // "All good" lines stay out of sight (a screen reader still hears them); problems and questions still show.
   const quietStatus = new Set(["Private account workspace loaded.", "Published EPK and act details saved. Choose venues and review each pitch before sending.", "Booking workspace unchanged.", "Loading your private account workspace…"]);
-  new MutationObserver(() => { accountStatus.toggleAttribute("data-quiet", quietStatus.has(accountStatus.textContent.trim())); }).observe(accountStatus, { childList: true, characterData: true, subtree: true });
-  accountStatus.toggleAttribute("data-quiet", quietStatus.has(accountStatus.textContent.trim()));
+  // The page checks the EPK by itself as it opens. Its progress lines came and went and pushed everything below them 26 to 44px down and up
+  // again (owner 2 Jan 2027: "Fix the Pipeline jump"); they show only when the artist pressed the button. The lines are known by their words
+  // in the member's language too: the translator rewrites them, so in Italian, French and Spanish none of them was ever quiet.
+  const routineStatus = new Set(["Finding your published EPK…", "Published EPK and act details added. Saving your private booking workspace…"]);
+  let epkCheckedOnLoad = false;
+  const isOneOf = (lines, text) => lines.has(text) || [...lines].some(line => window.danzstakTranslate?.(line) === text);
+  const hushStatus = () => { const text = accountStatus.textContent.trim(); accountStatus.toggleAttribute("data-quiet", isOneOf(quietStatus, text) || (epkCheckedOnLoad && isOneOf(routineStatus, text))); };
+  new MutationObserver(hushStatus).observe(accountStatus, { childList: true, characterData: true, subtree: true });
+  hushStatus();
   const saveAccount = document.getElementById("saveBookingAccount");
   const loadAccount = document.getElementById("loadBookingAccount");
   const artistInputs = { name: "pitchArtist", genre: "pitchGenre", hometown: "pitchHometown", epk: "pitchEpk", pitch: "pitchSummary" };
@@ -158,6 +165,7 @@
     // Owner 21 Dec ("you can do better with this page"): the check on page load ran quietly before, but left
     // "Finding your published EPK…" or "Publish your EPK…" on screen while the header already showed View EPK.
     const statusBefore = accountStatus.textContent;
+    epkCheckedOnLoad = auto;
     accountStatus.textContent = "Finding your published EPK…";
     try {
       // Spec 47: an act can publish several EPKs. Use the one picked with "Use this EPK for booking", else the original when
@@ -221,6 +229,13 @@
   }
 
   // "Pitching as Erotica · techno · San Francisco · View EPK · Edit in the EPK builder"
+  // That line is one to three lines tall by act, town and language. Its room is kept from the last visit on this screen, so nothing below
+  // drops when it fills in. Only a width and a height are remembered.
+  const pitchingRoom = "danzstak_pitching_as_room", pitchingLine = document.getElementById("pitchingAs");
+  try { const [width, height] = JSON.parse(localStorage.getItem(pitchingRoom) || "[]"); if (pitchingLine && width === innerWidth && height > 0 && height < 200) pitchingLine.style.minHeight = `${height}px`; } catch { /* no room kept */ }
+  if (pitchingLine && window.ResizeObserver) new ResizeObserver(() => {
+    if (pitchingLine.querySelector("a") && !pitchingLine.style.minHeight) try { localStorage.setItem(pitchingRoom, JSON.stringify([innerWidth, Math.round(pitchingLine.getBoundingClientRect().height * 10) / 10])); } catch { /* storage is off */ }
+  }).observe(pitchingLine);
   function paintPitchingAs() {
     const line = document.getElementById("pitchingAs");
     if (!line) return;
@@ -237,6 +252,7 @@
     const edit = document.createElement("a"); edit.href = "epk.html"; edit.textContent = "Edit in the EPK builder";
     parts.push(document.createTextNode(" · "), edit);
     line.replaceChildren(...parts);
+    line.style.minHeight = "";
   }
 
   const link = (label, href) => {
