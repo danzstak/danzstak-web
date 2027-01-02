@@ -300,5 +300,8 @@ const fs = require("node:fs");
   assert.equal(S.linkedText('https://a.example/x"onmouseover="y'), '<a href="https://a.example/x" rel="nofollow ugc noopener" target="_blank">a.example/<wbr>x</a>&quot;onmouseover=&quot;y', "an address can't break out of its link");
   assert.ok(S.linkedText("https://en.wikipedia.org/wiki/Muse_(band)").includes('href="https://en.wikipedia.org/wiki/Muse_(band)"'), "a bracket that belongs to the address stays");
   assert.ok(S.linkedText("https://a.example/x", { own: true }).includes('rel="noopener"'), "DanzStak's own stories vouch for their links");
+  // The date on a story is San Francisco's (owner, "its always san francisco time"): 10:23 p.m. on 1 Jan is 1 January.
+  const evening = S.articlePage(S.publicStory({ ...videoItem, createdAt: { S: "2027-01-02T06:23:29.446Z" } })).body;
+  assert.ok(evening.includes('<time datetime="2027-01-02T06:23:29.446Z">1 January 2027</time>'), "the reader sees the San Francisco date");
   console.log("The Signal checks passed.");
 })().catch(error => { console.error(error); process.exit(1); });
