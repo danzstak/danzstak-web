@@ -76,7 +76,7 @@
   background: rgb(255 255 255 / 14%);
   outline: 2px solid #fff;
   outline-offset: -2px;
-}
+}:where(.look-night) .booking-page .tool-header nav a:hover,:where(.look-night) .booking-page .tool-header nav a:focus-visible{background:#151517}
 
 .booking-page .booking-main {
   width: min(calc(100% - 24px), 1120px);
@@ -149,7 +149,7 @@
   border-radius: 0;
   background: #fff;
   box-shadow: none;
-}
+}:where(.look-night) .booking-page .booking-brief{background:#151517;border-left-color:#2A2A2E}
 
 .booking-page .booking-brief textarea {
   min-height: 74px;
@@ -212,7 +212,7 @@
   margin: 0;
   padding: 8px 0;
   border-block: 1px solid #d8dee8;
-}
+}:where(.look-night) .booking-page .venue-quick-search > .venue-selection-bar{border-block-color:#2A2A2E}
 
 .booking-page .venue-quick-search > .venue-selection-bar[hidden] {
   display: none !important;
@@ -228,10 +228,10 @@
   border: 1px solid #d8dee8;
   border-radius: 12px;
   background: #fff;
-}
+}:where(.look-night) .booking-page .route-cost-summary{background:#151517;border-color:#2A2A2E}
 .booking-page .route-cost-summary h3,
 .booking-page .route-cost-summary p { margin: 0 0 8px; }
-.booking-page .route-cost-summary p { color: #566274; }
+.booking-page .route-cost-summary p { color: #566274; }:where(.look-night) .booking-page .route-cost-summary p{color:#B4B7BD}
 .booking-page .route-income-controls {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -244,7 +244,7 @@
   color: #566274;
   font-size: 12px;
   font-weight: 750;
-}
+}:where(.look-night) .booking-page .route-income-controls label{color:#B4B7BD}
 .booking-page .route-income-controls input {
   width: 100%;
   min-height: 44px;
@@ -254,7 +254,7 @@
   background: #fff;
   color: #172033;
   font: inherit;
-}
+}:where(.look-night) .booking-page .route-income-controls input{background:#151517;color:#EDEDEA;border-color:#2A2A2E}
 .booking-page .route-cost-summary dl {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
@@ -265,12 +265,12 @@
   padding: 9px;
   border-radius: 9px;
   background: #f4f7fb;
-}
-.booking-page .route-cost-summary dt { color: #667085; font-size: 12px; font-weight: 750; }
+}:where(.look-night) .booking-page .route-cost-summary dl div{background:#151517}
+.booking-page .route-cost-summary dt { color: #667085; font-size: 12px; font-weight: 750; }:where(.look-night) .booking-page .route-cost-summary dt{color:#B4B7BD}
 .booking-page .route-cost-summary dd { margin: 3px 0 0; font-weight: 850; }
-.booking-page .route-cost-summary .total { background: #fff0df; }
-.booking-page .route-cost-summary .route-net { background: #e9f8ef; }
-.booking-page .route-cost-summary.route-loss .route-net { background: #fff0ef; }
+.booking-page .route-cost-summary .total { background: #fff0df; }:where(.look-night) .booking-page .route-cost-summary .total{background:#2A1710}
+.booking-page .route-cost-summary .route-net { background: #e9f8ef; }:where(.look-night) .booking-page .route-cost-summary .route-net{background:#0F2A1B}
+.booking-page .route-cost-summary.route-loss .route-net { background: #fff0ef; }:where(.look-night) .booking-page .route-cost-summary.route-loss .route-net{background:#2B1412}
 .booking-page .tour-sheet-workspace {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(260px,340px);
@@ -284,7 +284,7 @@
   border: 1px solid #d8dee8;
   border-radius: 12px;
   background: #fff;
-}
+}:where(.look-night) .booking-page .route-research-workspace{background:#151517;border-color:#2A2A2E}
 .booking-page .route-research-workspace > summary {
   min-height: 48px;
   padding: 13px 16px;
@@ -303,15 +303,15 @@
 .booking-page .route-research-markets .route-market {
   margin: 0;
   background: #f8fafc;
-}
-.booking-page .tour-day-sheet { overflow-x: auto; margin-top: 10px; border: 1px solid #d8dee8; border-radius: 8px; background: #fff; }
+}:where(.look-night) .booking-page .route-research-markets .route-market{background:#151517}
+.booking-page .tour-day-sheet { overflow-x: auto; margin-top: 10px; border: 1px solid #d8dee8; border-radius: 8px; background: #fff; }:where(.look-night) .booking-page .tour-day-sheet{background:#151517;border-color:#2A2A2E}
 .booking-page table.tour-calendar { display: table; width: 100%; min-width: 680px; margin: 0; border-collapse: collapse; font-size: 13px; }
 .booking-page .tour-calendar th,
-.booking-page .tour-calendar td { padding: 9px 10px; border-bottom: 1px solid #e5e9ef; text-align: left; vertical-align: top; }
+.booking-page .tour-calendar td { padding: 9px 10px; border-bottom: 1px solid #e5e9ef; text-align: left; vertical-align: top; }:where(.look-night) .booking-page .tour-calendar th,:where(.look-night) .booking-page .tour-calendar td{border-bottom-color:#2A2A2E}
 .booking-page .tour-calendar thead th { background: #172033; color: #fff; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
-.booking-page .tour-calendar tbody th { color: #121418; font-variant-numeric: tabular-nums; }
+.booking-page .tour-calendar tbody th { color: #121418; font-variant-numeric: tabular-nums; }:where(.look-night) .booking-page .tour-calendar tbody th{color:#EDEDEA}
 .booking-page .tour-calendar tr.off td,
-.booking-page .tour-calendar tr.off th { background: #f4f6f8; color: #667085; }
+.booking-page .tour-calendar tr.off th { background: #f4f6f8; color: #667085; }:where(.look-night) .booking-page .tour-calendar tr.off td,:where(.look-night) .booking-page .tour-calendar tr.off th{background:#151517;color:#B4B7BD}
 .booking-page .tour-calendar td strong { display: block; }
 .booking-page .tour-lead-status {
   display: inline-block;
@@ -325,8 +325,8 @@
   letter-spacing: .03em;
   line-height: 1.35;
   text-transform: uppercase;
-}
-.booking-page .tour-calendar td.needs-research { color: #8a5a00; font-weight: 850; }
+}:where(.look-night) .booking-page .tour-lead-status{color:#B4B7BD}
+.booking-page .tour-calendar td.needs-research { color: #8a5a00; font-weight: 850; }:where(.look-night) .booking-page .tour-calendar td.needs-research{color:#FF7A45}
 .booking-page .route-select-venue,
 .booking-page .market-research { width: 100%; margin-top: 10px; }
 
@@ -364,7 +364,7 @@
     border: 1px solid #d8dee8;
     border-radius: 9px;
     background: #fff;
-  }
+  }:where(.look-night) .booking-page .tour-calendar tbody tr{background:#151517;border-color:#2A2A2E}
   .booking-page .tour-calendar tbody th {
     grid-column: 1;
     grid-row: 1 / span 4;
@@ -379,11 +379,11 @@
     border: 0;
     overflow-wrap: anywhere;
   }
-  .booking-page .tour-calendar tbody td:first-of-type { color: #667085; font-size: 12px; font-weight: 750; }
+  .booking-page .tour-calendar tbody td:first-of-type { color: #667085; font-size: 12px; font-weight: 750; }:where(.look-night) .booking-page .tour-calendar tbody td:first-of-type{color:#B4B7BD}
   .booking-page .tour-calendar tbody td:nth-of-type(2) { font-weight: 850; }
-  .booking-page .tour-calendar tbody td:nth-of-type(3) { color: #121418; font-weight: 750; }
-  .booking-page .tour-calendar tbody td:nth-of-type(4) { color: #344054; font-size: 12px; font-weight: 750; }
-  .booking-page .tour-calendar tbody td:last-child { color: #566274; font-size: 12px; }
+  .booking-page .tour-calendar tbody td:nth-of-type(3) { color: #121418; font-weight: 750; }:where(.look-night) .booking-page .tour-calendar tbody td:nth-of-type(3){color:#EDEDEA}
+  .booking-page .tour-calendar tbody td:nth-of-type(4) { color: #344054; font-size: 12px; font-weight: 750; }:where(.look-night) .booking-page .tour-calendar tbody td:nth-of-type(4){color:#EDEDEA}
+  .booking-page .tour-calendar tbody td:last-child { color: #566274; font-size: 12px; }:where(.look-night) .booking-page .tour-calendar tbody td:last-child{color:#B4B7BD}
   .booking-page .tool-header {
     min-height: 56px;
     padding: 6px 10px;

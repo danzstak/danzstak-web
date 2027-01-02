@@ -14,22 +14,22 @@
   --sync-outgoing:#d9efff;
   --sync-call:#08111f;
   --sync-call-panel:#101d30;
-}
+}:root:where(.look-night){--sync-ink:#EDEDEA;--sync-muted:#B4B7BD;--sync-line:#2A2A2E;--sync-surface:#151517;--sync-soft:#151517;--sync-canvas:#0B0B0C}
 .messages-page{background:var(--sync-soft);color:var(--sync-ink);font-family:var(--sync-font-body)}
 .sync-wordmark{margin-inline:auto;color:var(--sync-ink);font-size:22px;line-height:1.2;letter-spacing:.08em}
 .sync-kicker{display:block;margin-bottom:1px;color:var(--sync-orange);font-size:.68rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
 .chats-heading h1{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.03em}
-.sync-sections{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;padding:4px!important;border:1px solid var(--sync-line);border-radius:12px;background:#edf1f6}
+.sync-sections{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;padding:4px!important;border:1px solid var(--sync-line);border-radius:12px;background:#edf1f6}:where(.look-night) .sync-sections{background:#1C1C1F}
 .sync-sections button{min-width:0!important;min-height:44px!important;padding:7px 5px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--sync-muted)!important;font-size:.82rem!important;font-weight:800!important;box-shadow:none!important}
 .sync-sections button.active{background:var(--sync-surface)!important;color:var(--sync-blue)!important;box-shadow:0 1px 3px #10182818!important}
 .sync-section-note{min-height:18px;margin:8px 2px;color:var(--sync-muted);font-size:.76rem;line-height:1.35}
 .chat-sidebar{padding:12px 16px;background:var(--sync-surface)}
 .chat-list-panel,.message-list{position:relative;isolation:isolate;background-color:var(--sync-canvas);background-image:url("danzstak-score-pattern.svg");background-position:top center;background-size:min(720px,100%) auto;background-repeat:repeat-y}
-.chat-list-panel{min-height:clamp(190px,38vh,360px);border-radius:12px;overflow:hidden;background-color:#f8fafc}
+.chat-list-panel{min-height:clamp(190px,38vh,360px);border-radius:12px;overflow:hidden;background-color:#f8fafc}:where(.look-night) .chat-list-panel{background-color:#151517}
 .chat-list-panel::after,.message-list::after{content:"";position:absolute;z-index:0;top:50%;left:50%;width:min(36%,180px);aspect-ratio:1;transform:translate(-50%,-50%);background:url("danzstak-d-icon.png") center/contain no-repeat;opacity:.055;pointer-events:none}
 .chat-list-panel>*,.message-list>*{position:relative;z-index:1}
-.chat-list-panel #conversationUsers>.chat-note,.chat-list-panel .contact-load-error{width:min(100%,300px);margin:42px auto 0;padding:10px 12px;border-radius:12px;background:#fffffff0;text-align:center;box-shadow:0 4px 18px #1720330d}
-.conversation-row{height:72px;min-height:72px;border-bottom:1px solid #e9edef;background:#fffffff5}
+.chat-list-panel #conversationUsers>.chat-note,.chat-list-panel .contact-load-error{width:min(100%,300px);margin:42px auto 0;padding:10px 12px;border-radius:12px;background:#fffffff0;text-align:center;box-shadow:0 4px 18px #1720330d}:where(.look-night) .chat-list-panel #conversationUsers>.chat-note,:where(.look-night) .chat-list-panel .contact-load-error{background:#151517}
+.conversation-row{height:72px;min-height:72px;border-bottom:1px solid #e9edef;background:#fffffff5}:where(.look-night) .conversation-row{background:#151517;border-bottom-color:#2A2A2E}
 .conversation-user{height:72px;min-height:72px!important;grid-template-columns:48px minmax(0,1fr) auto!important;gap:12px!important;margin:0!important;padding:12px 0!important;border-radius:0!important}
 .conversation-avatar-wrap,.conversation-list-avatar{width:48px!important;height:48px!important}
 .conversation-copy{gap:4px}
@@ -49,10 +49,10 @@ body[data-sync-screen="calls"] .conversation-call-actions{display:flex}
 body[data-sync-screen="contacts"] .conversation-call-actions{display:none}
 .conversation-user,.conversation-call{border-radius:10px!important}
 .booking-message strong{display:block;margin-bottom:4px}.booking-message p{margin:0 0 5px}.booking-message time{display:block;color:var(--sync-muted);font-size:.7rem}.booking-date-offer{font-weight:800}
-.booking-read{margin:8px 0;padding:10px 12px;border-left:3px solid #ea580c;background:#fff7ed;color:#121418}.booking-read p{margin:0 0 5px;overflow-wrap:anywhere;white-space:pre-line}.booking-read p:last-child{margin-bottom:0}.booking-read .booking-read-busy{padding:6px 8px;border-radius:8px;background:#fee2e2}.booking-read strong{display:inline;margin:0 6px 0 0}.booking-read .booking-read-said strong,.booking-read .booking-read-title strong{display:block;margin:0 0 2px}.booking-taken{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.booking-taken .booking-use-date{margin:0;min-height:44px}.booking-read[hidden]{display:none}.booking-gig-day{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:5px 0 8px}.booking-gig-day input{min-height:44px;min-width:0;padding:0 10px;border:1px solid #121418;border-radius:10px;background:#fff;color:#121418;font:inherit}.booking-gig-day .booking-use-date{margin:0;padding:0 12px}
-.booking-use-date{min-height:44px;margin:5px 0 8px;border:1px solid #121418;border-radius:10px;background:#fff;color:#0c57bd;font-weight:800}
+.booking-read{margin:8px 0;padding:10px 12px;border-left:3px solid #ea580c;background:#fff7ed;color:#121418}:where(.look-night) .booking-read{background:#2A1710;color:#EDEDEA}.booking-read p{margin:0 0 5px;overflow-wrap:anywhere;white-space:pre-line}.booking-read p:last-child{margin-bottom:0}.booking-read .booking-read-busy{padding:6px 8px;border-radius:8px;background:#fee2e2}:where(.look-night) .booking-read .booking-read-busy{background:#2B1412}.booking-read strong{display:inline;margin:0 6px 0 0}.booking-read .booking-read-said strong,.booking-read .booking-read-title strong{display:block;margin:0 0 2px}.booking-taken{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.booking-taken .booking-use-date{margin:0;min-height:44px}.booking-read[hidden]{display:none}.booking-gig-day{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:5px 0 8px}.booking-gig-day input{min-height:44px;min-width:0;padding:0 10px;border:1px solid #121418;border-radius:10px;background:#fff;color:#121418;font:inherit}:where(.look-night) .booking-gig-day input{background:#151517;color:#EDEDEA}.booking-gig-day .booking-use-date{margin:0;padding:0 12px}
+.booking-use-date{min-height:44px;margin:5px 0 8px;border:1px solid #121418;border-radius:10px;background:#fff;color:#0c57bd;font-weight:800}:where(.look-night) .booking-use-date{background:#151517;color:#8AB4FF}
 .message-form[hidden]{display:none!important}
-.booking-reply-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--sync-line);background:#fff}.booking-reply-composer[hidden]{display:none!important}.booking-reply-composer textarea{min-height:48px;max-height:132px;resize:vertical;border:1px solid #cbd3df;border-radius:18px;padding:11px 13px;font:inherit}.booking-reply-composer .message-send{align-self:start;min-width:64px;min-height:48px;border-radius:18px!important}.booking-reply-status{grid-column:1/-1;margin:0;color:var(--sync-muted);font-size:.74rem;line-height:1.35}
+.booking-reply-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--sync-line);background:#fff}:where(.look-night) .booking-reply-composer{background:#151517}.booking-reply-composer[hidden]{display:none!important}.booking-reply-composer textarea{min-height:48px;max-height:132px;resize:vertical;border:1px solid #cbd3df;border-radius:18px;padding:11px 13px;font:inherit}:where(.look-night) .booking-reply-composer textarea{border-color:#2A2A2E}.booking-reply-composer .message-send{align-self:start;min-width:64px;min-height:48px;border-radius:18px!important}.booking-reply-status{grid-column:1/-1;margin:0;color:var(--sync-muted);font-size:.74rem;line-height:1.35}
 body[data-sync-screen="bookings"] .conversation-status,body[data-sync-screen="bookings"] #makePlans,body[data-sync-screen="bookings"] #headerPhone,body[data-sync-screen="bookings"] #headerVideo,body[data-sync-screen="bookings"] #conversationMore{display:none!important}
 body.is-booking-thread #callStatus,body.is-booking-thread .conversation-status,body.is-booking-thread #makePlans,body.is-booking-thread #headerPhone,body.is-booking-thread #headerVideo,body.is-booking-thread #conversationMore{display:none!important}
 .conversation-header-actions #headerPhone,
@@ -68,7 +68,7 @@ body.is-booking-thread #callStatus,body.is-booking-thread .conversation-status,b
 .message-meta{margin-top:3px;color:var(--sync-muted);text-align:right;font-size:11px;line-height:14px}
 .conversation-name{font-size:16px;line-height:20px;font-weight:600}
 .conversation-presence{font-size:12px}
-.message-form{min-height:52px;gap:8px;padding:8px 12px;border-top:1px solid var(--sync-line);background:#fff}
+.message-form{min-height:52px;gap:8px;padding:8px 12px;border-top:1px solid var(--sync-line);background:#fff}:where(.look-night) .message-form{background:#151517}
 .message-input-shell{min-height:44px;border-radius:24px}
 .message-input-shell #messageInput{padding:9px 12px!important;font-size:15px;line-height:20px}
 @media(max-width:700px){.message-input-shell #messageInput{font-size:16px}}
@@ -97,7 +97,7 @@ body.is-booking-thread #callStatus,body.is-booking-thread .conversation-status,b
   .chat-contact-strip{margin-bottom:6px!important}
   .chat-contact{flex-basis:72px;min-width:72px}
   .chat-contact-name{width:72px}
-  body.is-conversation-open:not([data-call-mode]) .conversation{background:#fff!important}
+  body.is-conversation-open:not([data-call-mode]) .conversation{background:#fff!important}:where(.look-night) body.is-conversation-open:not([data-call-mode]) .conversation{background:#151517!important}
   body.is-conversation-open:not([data-call-mode]) .conversation-header{min-height:58px!important}
   body.is-conversation-open:not([data-call-mode]) .message-list{padding:12px 16px 18px!important}
   body.is-conversation-open:not([data-call-mode]) .message-form{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
@@ -114,12 +114,12 @@ body.is-booking-thread #callStatus,body.is-booking-thread .conversation-status,b
 
 .conversation-menu #headerMakePlansMenu{color:var(--sync-ink)!important}
 .conversation-menu #headerMakePlansMenu:hover,
-.conversation-menu #headerMakePlansMenu:focus-visible{background:#edf6ff!important}
+.conversation-menu #headerMakePlansMenu:focus-visible{background:#edf6ff!important}:where(.look-night) .conversation-menu #headerMakePlansMenu:hover,:where(.look-night) .conversation-menu #headerMakePlansMenu:focus-visible{background:#151517!important}
 
 @media(min-width:761px){
   .chat-shell{grid-template-columns:minmax(310px,360px) minmax(0,1fr)!important;max-width:1280px!important;border:1px solid var(--sync-line);border-radius:16px;overflow:hidden;box-shadow:0 16px 44px #10182812}
   .chat-sidebar{border-right:1px solid var(--sync-line)}
-  .conversation{background:#fff}
+  .conversation{background:#fff}:where(.look-night) .conversation{background:#151517}
 }
 
 /* Tablet split view needs enough room for the contact name and header actions. */

@@ -49,3 +49,4 @@ html[data-look-night] .sync-kicker{color:#C2410C}
 :root.look-night .chat-contact:is(:hover,:focus-visible){background:#2A2A2E}
 :root.look-night .sync-sections button:not(.active){color:#B4B7BD!important}
 :root.look-night .sync-sigmund-pin{color:#FF7A45!important}
+:root.look-night .chat-brand span{color:#EDEDEA}

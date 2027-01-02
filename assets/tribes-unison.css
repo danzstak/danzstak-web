@@ -10,12 +10,12 @@
 .groups-workspace .group-card .group-meta{align-self:start}
 
 /* An open Tribe is one flat page like Mix: posts edge to edge with a hairline between them, no box inside a box. */
-.tribe-detail{border:0!important;border-radius:0!important;background:#fff!important}
+.tribe-detail{border:0!important;border-radius:0!important;background:#fff!important}:where(.look-night) .tribe-detail{background:#151517!important}
 .tribe-panels{padding:0!important}
 .tribe-feed{gap:0!important}
-.tribe-feed > .post{margin:0!important;padding:11px 12px 0!important;border:0!important;border-bottom:1px solid #ececE8!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
-.tribe-feed > .post .post-actions{display:flex;justify-content:space-between;gap:4px;margin:6px 0 0!important;padding:0!important;border-top:1px solid #ececE8}
-.tribe-feed > .post .post-actions > button{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-direction:row!important;min-width:44px;min-height:44px;padding:0 10px;border:0;background:transparent;color:#3a4250}
+.tribe-feed > .post{margin:0!important;padding:11px 12px 0!important;border:0!important;border-bottom:1px solid #ececE8!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}:where(.look-night) .tribe-feed > .post{background:#151517!important;border-bottom-color:#2A2A2E!important}
+.tribe-feed > .post .post-actions{display:flex;justify-content:space-between;gap:4px;margin:6px 0 0!important;padding:0!important;border-top:1px solid #ececE8}:where(.look-night) .tribe-feed > .post .post-actions{border-top-color:#2A2A2E}
+.tribe-feed > .post .post-actions > button{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-direction:row!important;min-width:44px;min-height:44px;padding:0 10px;border:0;background:transparent;color:#3a4250}:where(.look-night) .tribe-feed > .post .post-actions > button{color:#EDEDEA}
 .tribe-feed > .post .post-actions .reaction-icon{display:inline-grid;place-items:center}
 .tribe-feed > .post .post-actions .ds-icon{width:22px;height:22px}
 .tribe-feed > .post .post-actions + .comments[hidden] + *{margin-top:0}
@@ -23,11 +23,11 @@
 /* Composer: the field, then Photo and Video as drawn icons with their word, the original-content line, and a green Post. */
 .tribe-composer{padding:13px 12px!important;align-items:center}
 .tribe-composer-media-tools{gap:2px!important}
-.tribe-composer-shortcut{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:#3a4250;font:inherit;font-size:14px;font-weight:800}
+.tribe-composer-shortcut{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:#3a4250;font:inherit;font-size:14px;font-weight:800}:where(.look-night) .tribe-composer-shortcut{color:#EDEDEA}
 .tribe-composer-shortcut .ds-icon{width:22px;height:22px}
-.tribe-composer-shortcut:nth-of-type(1) .ds-icon{color:#15803d}
-.tribe-composer-shortcut:nth-of-type(2) .ds-icon{color:#e5541b}
-.tribe-composer-certify{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;color:#596579;font-size:13px!important}
+.tribe-composer-shortcut:nth-of-type(1) .ds-icon{color:#15803d}:where(.look-night) .tribe-composer-shortcut:nth-of-type(1) .ds-icon{color:#5FD08A}
+.tribe-composer-shortcut:nth-of-type(2) .ds-icon{color:#e5541b}:where(.look-night) .tribe-composer-shortcut:nth-of-type(2) .ds-icon{color:#FF7A45}
+.tribe-composer-certify{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;color:#596579;font-size:13px!important}:where(.look-night) .tribe-composer-certify{color:#B4B7BD}
 .tribe-composer-certify input{width:20px;height:20px;margin:0;accent-color:#15803d}
 .tribe-composer .tribe-composer-post{min-height:44px;padding:0 22px;border:0!important;border-radius:999px!important;background:var(--ds-btn-go,#15803d)!important;color:#fff!important;font-weight:800}
 .tribe-composer .muted:empty{display:none}

@@ -1,10 +1,10 @@
 /* Profile interaction contract: familiar social geometry with DanzStak branding.
    This file is profile-scoped so Mix keeps its own approved layout. */
-.profile-page .profile-tab-message{padding:0;color:#65676b}
+.profile-page .profile-tab-message{padding:0;color:#65676b}:where(.look-night) .profile-page .profile-tab-message{color:#B4B7BD}
 
 .profile-page .profile-wall-composer{
   width:min(100%,500px);margin:8px auto;padding:12px;border:0;border-radius:0;background:#fff!important;box-shadow:none
-}
+}:where(.look-night) .profile-page .profile-wall-composer{background:#151517!important}
 .profile-page .profile-create-row{display:flex;align-items:center;gap:10px;min-height:36px}
 .profile-page :is(.profile-create-avatar,.profile-comment-viewer-avatar){
   width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:50%;object-fit:cover;
@@ -13,48 +13,48 @@
 .profile-page .profile-create-opener{
   min-width:0;min-height:36px!important;height:36px;flex:1;padding:0 14px;border:0;border-radius:20px;background:#f0f2f5;color:#1c1e21;
   font:inherit;font-size:15px;text-align:left;cursor:pointer
-}
-.profile-page .profile-create-opener:hover{background:#e4e6eb}
+}:where(.look-night) .profile-page .profile-create-opener{background:#1C1C1F;color:#EDEDEA}
+.profile-page .profile-create-opener:hover{background:#e4e6eb}:where(.look-night) .profile-page .profile-create-opener:hover{background:#1C1C1F}
 .profile-page .profile-create-opener:focus-visible{outline:3px solid #ff9b32;outline-offset:2px}
 .profile-page .profile-create-shortcuts{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:40px;margin-top:12px;border-top:1px solid #ced0d4
-}
+}:where(.look-night) .profile-page .profile-create-shortcuts{border-top-color:#2A2A2E}
 .profile-page .profile-create-shortcut{
   display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;padding:0 5px;border:0;
   background:#fff;color:#344054;font:inherit;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer
-}
-.profile-page .profile-create-shortcut:hover{background:#f0f2f5}
+}:where(.look-night) .profile-page .profile-create-shortcut{background:#151517;color:#EDEDEA}
+.profile-page .profile-create-shortcut:hover{background:#f0f2f5}:where(.look-night) .profile-page .profile-create-shortcut:hover{background:#1C1C1F}
 .profile-page .profile-create-shortcut:focus-visible{outline:3px solid #ff9b32;outline-offset:-3px}
-.profile-page .profile-create-shortcut>span:first-child{color:#121418;font-size:17px}
+.profile-page .profile-create-shortcut>span:first-child{color:#121418;font-size:17px}:where(.look-night) .profile-page .profile-create-shortcut>span:first-child{color:#EDEDEA}
 .profile-page .profile-create-form{display:grid;gap:10px;margin-top:10px}
 .profile-page .profile-create-form textarea{
   width:100%;min-height:96px;margin:0;padding:11px 12px;border:1px solid #ced0d4;border-radius:12px;background:#fff;
   color:#050505;font:inherit;font-size:15px;line-height:1.4;resize:vertical
-}
-.profile-page .profile-create-form select{min-height:40px;padding:7px 10px;border:1px solid #ced0d4;border-radius:8px;background:#fff;font:inherit}
+}:where(.look-night) .profile-page .profile-create-form textarea{background:#151517;color:#EDEDEA;border-color:#2A2A2E}
+.profile-page .profile-create-form select{min-height:40px;padding:7px 10px;border:1px solid #ced0d4;border-radius:8px;background:#fff;font:inherit}:where(.look-night) .profile-page .profile-create-form select{background:#151517;border-color:#2A2A2E}
 .profile-page .profile-create-preview{display:grid;gap:8px}
 .profile-page .profile-create-preview :is(img,video){display:block;width:100%;max-height:420px;object-fit:contain;background:#0c111b}
 .profile-page .profile-create-form-actions{display:flex;justify-content:flex-end;gap:8px}
 .profile-page .profile-create-form-actions>*{min-height:44px}
 .profile-page .profile-create-status{min-height:18px;margin:0!important;font-size:13px}
 
-.profile-page .profile-post-engagement{margin-top:0;color:#65676b}
+.profile-page .profile-post-engagement{margin-top:0;color:#65676b}:where(.look-night) .profile-page .profile-post-engagement{color:#B4B7BD}
 .profile-page .profile-post-counters{
   display:flex;align-items:center;justify-content:space-between;height:32px;min-height:32px;box-sizing:border-box;border-bottom:1px solid #ced0d4;font-size:13px
-}
-.profile-page .profile-post-reaction-count{color:#121418;font-weight:700}
-.profile-page .profile-post-comment-count{min-height:32px;padding:0;border:0;background:transparent;color:#65676b;font:inherit;cursor:pointer}
+}:where(.look-night) .profile-page .profile-post-counters{border-bottom-color:#2A2A2E}
+.profile-page .profile-post-reaction-count{color:#121418;font-weight:700}:where(.look-night) .profile-page .profile-post-reaction-count{color:#EDEDEA}
+.profile-page .profile-post-comment-count{min-height:32px;padding:0;border:0;background:transparent;color:#65676b;font:inherit;cursor:pointer}:where(.look-night) .profile-page .profile-post-comment-count{color:#B4B7BD}
 .profile-page .profile-post-comment-count:hover{text-decoration:underline}
 .profile-page .profile-post-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:44px}
 .profile-page .profile-post-actions button{
   min-width:0;min-height:44px;padding:0 4px;border:0;background:#fff;color:#65676b;font:inherit;font-size:14px;font-weight:750;cursor:pointer
-}
-.profile-page .profile-post-actions button:hover{background:#f0f2f5}
+}:where(.look-night) .profile-page .profile-post-actions button{background:#151517;color:#B4B7BD}
+.profile-page .profile-post-actions button:hover{background:#f0f2f5}:where(.look-night) .profile-page .profile-post-actions button:hover{background:#1C1C1F}
 .profile-page .profile-post-actions button:focus-visible{outline:3px solid #ff9b32;outline-offset:-3px}
-.profile-page .profile-post-actions button.is-active{color:#121418}
+.profile-page .profile-post-actions button.is-active{color:#121418}:where(.look-night) .profile-page .profile-post-actions button.is-active{color:#EDEDEA}
 .profile-page .profile-post-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .profile-page .profile-post-actions .ds-icon{flex:none;width:20px;height:20px}
-.profile-page .profile-comments{padding-top:8px;border-top:1px solid #ced0d4}
+.profile-page .profile-comments{padding-top:8px;border-top:1px solid #ced0d4}:where(.look-night) .profile-page .profile-comments{border-top-color:#2A2A2E}
 .profile-page .profile-comment-list{display:grid;gap:6px}
 .profile-page .profile-comment{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;gap:8px;min-width:0}
 .profile-page .profile-comment-reply{grid-template-columns:24px minmax(0,1fr);margin-left:40px}
@@ -63,8 +63,8 @@
 .profile-page .profile-comment-avatar-reply{width:24px;height:24px}
 .profile-page .profile-comment-avatar img{width:100%;height:100%;object-fit:cover}
 .profile-page .profile-comment-content-wrap{min-width:0}
-.profile-page .profile-comment-bubble{display:inline-block;max-width:100%;padding:9px 12px;border-radius:18px;background:#f0f2f5;color:#050505;overflow-wrap:anywhere}
-.profile-page .profile-comment-author{display:block;color:#050505;font-size:13px;font-weight:750;text-decoration:none}
+.profile-page .profile-comment-bubble{display:inline-block;max-width:100%;padding:9px 12px;border-radius:18px;background:#f0f2f5;color:#050505;overflow-wrap:anywhere}:where(.look-night) .profile-page .profile-comment-bubble{background:#1C1C1F;color:#EDEDEA}
+.profile-page .profile-comment-author{display:block;color:#050505;font-size:13px;font-weight:750;text-decoration:none}:where(.look-night) .profile-page .profile-comment-author{color:#EDEDEA}
 .profile-page .profile-comment-bubble p{margin:2px 0 0!important;font-size:14px;line-height:1.35;white-space:pre-wrap}
 .profile-page .profile-comment-actions{display:flex;align-items:center;gap:10px;min-height:24px;padding:4px 4px 0;font-size:12px}
 /* Owner 6 Dec: "Make the space tighter between comments and replies scoot the dates up a bit". The 38px Reply and Delete
@@ -72,22 +72,22 @@
 .profile-page .profile-comment-actions{padding-top:2px;flex-wrap:nowrap}
 .profile-page .profile-comment-actions time{flex:none;white-space:nowrap}
 .profile-page .profile-comment-actions .ds-icon-button{margin-block:-7px}
-.profile-page .profile-comment-actions button{min-height:24px;padding:0;border:0;background:transparent;color:#65676b;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
-.profile-page .profile-comment-actions button:is(:hover,:focus-visible){color:#121418;text-decoration:underline}
-.profile-page .profile-comment-actions button.is-active{color:#121418}
+.profile-page .profile-comment-actions button{min-height:24px;padding:0;border:0;background:transparent;color:#65676b;font:inherit;font-size:12px;font-weight:750;cursor:pointer}:where(.look-night) .profile-page .profile-comment-actions button{color:#B4B7BD}
+.profile-page .profile-comment-actions button:is(:hover,:focus-visible){color:#121418;text-decoration:underline}:where(.look-night) .profile-page .profile-comment-actions button:is(:hover,:focus-visible){color:#EDEDEA}
+.profile-page .profile-comment-actions button.is-active{color:#121418}:where(.look-night) .profile-page .profile-comment-actions button.is-active{color:#EDEDEA}
 .profile-page .profile-comment-delete{margin-left:auto!important}
-.profile-page .profile-comment-reaction-count{margin-left:auto;color:#121418}
-.profile-page .profile-comment-replying{margin:8px 44px 2px!important;color:#65676b;font-size:12px}
+.profile-page .profile-comment-reaction-count{margin-left:auto;color:#121418}:where(.look-night) .profile-page .profile-comment-reaction-count{color:#EDEDEA}
+.profile-page .profile-comment-replying{margin:8px 44px 2px!important;color:#65676b;font-size:12px}:where(.look-night) .profile-page .profile-comment-replying{color:#B4B7BD}
 .profile-page .profile-comment-composer{display:flex;align-items:center;gap:8px;margin-top:8px}
-.profile-page .profile-comment-input{min-width:0;min-height:36px;flex:1;padding:7px 12px;border:0;border-radius:18px;background:#f0f2f5;color:#050505;font:inherit;font-size:14px}
+.profile-page .profile-comment-input{min-width:0;min-height:36px;flex:1;padding:7px 12px;border:0;border-radius:18px;background:#f0f2f5;color:#050505;font:inherit;font-size:14px}:where(.look-night) .profile-page .profile-comment-input{background:#1C1C1F;color:#EDEDEA}
 .profile-page .profile-comment-input:focus{outline:3px solid #12141830}
-.profile-page .profile-comment-send{min-width:44px;min-height:36px;padding:0 9px;border:0;border-radius:18px;background:#121418;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.profile-page .profile-comment-send{min-width:44px;min-height:36px;padding:0 9px;border:0;border-radius:18px;background:#121418;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}:where(.look-night) .profile-page .profile-comment-send{background:#EDEDEA;color:#0B0B0C}
 .profile-page .profile-comment-send:disabled{opacity:.55}
 
 .profile-page .profile-more-navigation{display:flex;gap:8px;max-width:500px;margin:8px auto;overflow-x:auto;scrollbar-width:none}
 .profile-page .profile-more-navigation::-webkit-scrollbar{display:none}
 .profile-page .profile-more-navigation button{flex:0 0 auto;min-height:44px}
-.profile-page .profile-more-navigation button.active{border-color:#121418;background:#f1f1ee;color:#121418}
+.profile-page .profile-more-navigation button.active{border-color:#121418;background:#f1f1ee;color:#121418}:where(.look-night) .profile-page .profile-more-navigation button.active{background:#1C1C1F;color:#EDEDEA}
 .profile-page .profile-more-note{max-width:500px;margin:8px auto!important}
 
 @media(max-width:560px){
@@ -96,7 +96,7 @@
   .profile-page .profile-post-counters{padding:0 16px}
   .profile-page .profile-comments{padding-right:16px;padding-left:16px}
   .profile-page .profile-more-navigation,.profile-page .profile-more-note{margin-right:calc(-16px - 6px)!important;margin-left:calc(-16px - 6px)!important;padding-right:16px;padding-left:16px}
-  .profile-page .profile-more-navigation{background:#fff}
+  .profile-page .profile-more-navigation{background:#fff}:where(.look-night) .profile-page .profile-more-navigation{background:#151517}
   .profile-page .profile-post-tools{margin-right:-16px;margin-left:-16px;padding-right:16px;padding-left:16px}
 }
 
@@ -110,19 +110,19 @@
 .profile-page .profile-post-actions{display:flex;justify-content:flex-start;gap:4px;height:44px;margin-left:-10px}
 .profile-page .profile-post-actions button{flex:0 0 auto;min-width:44px;padding:0 10px;gap:6px}
 .profile-page .profile-post-action-label{display:none}
-.profile-page .profile-post-action-count{font-size:15px;font-weight:600;color:#65676b;font-variant-numeric:tabular-nums}
+.profile-page .profile-post-action-count{font-size:15px;font-weight:600;color:#65676b;font-variant-numeric:tabular-nums}:where(.look-night) .profile-page .profile-post-action-count{color:#B4B7BD}
 .profile-page .profile-post-action-count[hidden]{display:none}
 .profile-page .profile-post-actions .ds-icon{width:22px;height:22px}
 .profile-page .profile-post-card{position:relative}
-.profile-page .profile-post-more{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin:-4px -10px -4px auto;padding:0;border:0;border-radius:50%;background:transparent;color:#65676b;cursor:pointer}
-.profile-page .profile-post-more:hover,.profile-page .profile-post-more[aria-expanded="true"]{background:#f0f2f5}
+.profile-page .profile-post-more{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin:-4px -10px -4px auto;padding:0;border:0;border-radius:50%;background:transparent;color:#65676b;cursor:pointer}:where(.look-night) .profile-page .profile-post-more{color:#B4B7BD}
+.profile-page .profile-post-more:hover,.profile-page .profile-post-more[aria-expanded="true"]{background:#f0f2f5}:where(.look-night) .profile-page .profile-post-more:hover,:where(.look-night) .profile-page .profile-post-more[aria-expanded="true"]{background:#1C1C1F}
 .profile-page .profile-post-more:focus-visible{outline:3px solid #ff9b32;outline-offset:-3px}
 .profile-page .profile-post-more .ds-icon{width:22px;height:22px}
-.profile-page .profile-post-header .profile-post-tools{position:absolute;top:50px;right:10px;z-index:20;display:grid;gap:0;min-width:200px;margin:0!important;padding:6px!important;border:0!important;border-radius:12px;background:#fff;box-shadow:0 8px 24px #0000002e,0 0 0 1px #0000000d;overflow:visible}
+.profile-page .profile-post-header .profile-post-tools{position:absolute;top:50px;right:10px;z-index:20;display:grid;gap:0;min-width:200px;margin:0!important;padding:6px!important;border:0!important;border-radius:12px;background:#fff;box-shadow:0 8px 24px #0000002e,0 0 0 1px #0000000d;overflow:visible}:where(.look-night) .profile-page .profile-post-header .profile-post-tools{background:#151517}
 .profile-page .profile-post-header .profile-post-tools[hidden]{display:none}
-.profile-page .profile-post-header .profile-post-tools>button{display:flex!important;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:44px;margin:0;padding:0 12px!important;border:0;border-radius:8px;background:transparent;color:#121418;font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;box-shadow:none}
-.profile-page .profile-post-header .profile-post-tools>button:hover{background:#f0f2f5}
-.profile-page .profile-post-header .profile-post-tools>.profile-post-delete,.profile-page .profile-post-header .profile-post-tools>.profile-wall-remove{color:#b42318}
+.profile-page .profile-post-header .profile-post-tools>button{display:flex!important;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:44px;margin:0;padding:0 12px!important;border:0;border-radius:8px;background:transparent;color:#121418;font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;box-shadow:none}:where(.look-night) .profile-page .profile-post-header .profile-post-tools>button{color:#EDEDEA}
+.profile-page .profile-post-header .profile-post-tools>button:hover{background:#f0f2f5}:where(.look-night) .profile-page .profile-post-header .profile-post-tools>button:hover{background:#1C1C1F}
+.profile-page .profile-post-header .profile-post-tools>.profile-post-delete,.profile-page .profile-post-header .profile-post-tools>.profile-wall-remove{color:#b42318}:where(.look-night) .profile-page .profile-post-header .profile-post-tools>.profile-post-delete,:where(.look-night) .profile-page .profile-post-header .profile-post-tools>.profile-wall-remove{color:#FF9A8C}
 .profile-page .profile-post-header .profile-post-tools .ds-icon{flex:none;width:20px;height:20px}
 .profile-page .profile-post-card{overflow:visible}
 .dark-mode .profile-page .profile-post-header .profile-post-tools{background:#1c1f26}

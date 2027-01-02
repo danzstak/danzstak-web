@@ -2,5 +2,5 @@
 .account-delete{display:grid;gap:12px}
 .account-delete__list{margin:0;padding-left:18px;font-size:14px;line-height:20px}
 .account-delete__list li+li{margin-top:6px}
-.settings-row .settings-delete-account,.profile-data-delete{color:#b42318}
+.settings-row .settings-delete-account,.profile-data-delete{color:#b42318}:where(.look-night) .settings-row .settings-delete-account,:where(.look-night) .profile-data-delete{color:#FF9A8C}
 .profile-data-delete{min-height:44px;margin-top:12px}

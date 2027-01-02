@@ -30,4 +30,4 @@
 .referral__card-title{margin:0;color:#fff;font-size:1.05rem;line-height:1.3}
 /* LAUNCH-KIT: the share card's buttons in the card's own zine colours (red, and paper with black ink). */
 .referral__card .referral__card-tall{background:#b3001b;border:2px solid #b3001b;color:#fff}
-.referral__card .referral__card-wide{background:#f1e9d8;border:2px solid #f1e9d8;color:#111}
+.referral__card .referral__card-wide{background:#f1e9d8;border:2px solid #f1e9d8;color:#111}:where(.look-night) .referral__card .referral__card-wide{background:#2A1710;color:#EDEDEA;border-color:#2A2A2E}

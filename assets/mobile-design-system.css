@@ -54,7 +54,7 @@
   --ui-ink:var(--ds-ink);
   --ui-border:var(--ds-border);
   --ui-muted:var(--ds-surface-subtle);
-}
+}:root:where(.look-night){--ds-brand-soft:#1C1C1F;--ds-accent-soft:#2A1710;--ds-ink:#EDEDEA;--ds-ink-soft:#EDEDEA;--ds-muted:#B4B7BD;--ds-canvas:#000;--ds-surface:#151517;--ds-surface-raised:#151517;--ds-surface-subtle:#151517;--ds-border:#2A2A2E;--ds-border-strong:#2A2A2E}
 html{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%}
 body{max-width:100%;overflow-x:hidden;overflow-x:clip;background-color:var(--ds-canvas);background-image:radial-gradient(circle at 10% 0,#12141812 0,transparent 28rem),radial-gradient(circle at 92% 24%,#ef6c200d 0,transparent 24rem);color:var(--ds-ink);font-family:var(--ds-font);line-height:var(--ds-leading-body)}
 img,video,iframe,canvas,svg{max-width:100%}
@@ -107,8 +107,8 @@ body:not(.public-mode) :where(.panel,.card){
 .booking-page main button:hover{background:#0e5fc4}
 .booking-page main button:focus-visible{outline:3px solid #ff9b32;outline-offset:2px}
 .booking-page main button:disabled{cursor:not-allowed;opacity:.55}
-.booking-page main button.secondary{border-color:#aeb8c7;background:#f5f7fa;color:#172033}
-.booking-page main button.secondary:hover{background:#e9edf3}
+.booking-page main button.secondary{border-color:#aeb8c7;background:#f5f7fa;color:#172033}:where(.look-night) .booking-page main button.secondary{background:#151517;color:#EDEDEA;border-color:#2A2A2E}
+.booking-page main button.secondary:hover{background:#e9edf3}:where(.look-night) .booking-page main button.secondary:hover{background:#1C1C1F}
 
 @media(max-width:700px){
   /* The bottom tab bar lives in app-tabs.css (one component, audit 36 B2). */
@@ -186,7 +186,7 @@ body:not(.public-mode) :where(.panel,.card){
     border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;
   }
   .topbar .topnav button{transform:translateY(-4px)}
-  .topbar .topnav button[aria-current=page]{background:#ffffff24!important;box-shadow:inset 0 -2px 0 #fff!important}
+  .topbar .topnav button[aria-current=page]{background:#ffffff24!important;box-shadow:inset 0 -2px 0 #fff!important}:where(.look-night) .topbar .topnav button[aria-current=page]{background:#151517!important}
   .topbar .nav-icon{width:21px;height:21px;flex-basis:21px}
   .topbar .nav-count{top:0;right:calc(50% - 20px)}
 
@@ -213,9 +213,9 @@ body:not(.public-mode) :where(.panel,.card){
     width:100%!important;min-width:0!important;max-width:none!important;min-height:44px!important;padding:4px 2px!important;
     border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;
     color:#53606f!important;font-size:16px!important;line-height:1!important;white-space:nowrap;
-  }
-  .post-actions button:hover,.post-actions button:focus-visible{background:#edf3fb!important}
-  .post-actions button[aria-pressed=true]{background:#e8f1ff!important;box-shadow:none!important}
+  }:where(.look-night) .post-actions button{color:#B4B7BD!important}
+  .post-actions button:hover,.post-actions button:focus-visible{background:#edf3fb!important}:where(.look-night) .post-actions button:hover,:where(.look-night) .post-actions button:focus-visible{background:#1C1C1F!important}
+  .post-actions button[aria-pressed=true]{background:#e8f1ff!important;box-shadow:none!important}:where(.look-night) .post-actions button[aria-pressed=true]{background:#1C1C1F!important}
   .reaction-icon{display:inline-flex!important;align-items:center;justify-content:center;width:22px;height:22px;font-size:20px;line-height:1}
   .reaction-icon .ds-action-icon{width:20px;height:20px;stroke-width:2}
   .reaction-count{display:inline-block!important;font-size:12px!important;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
@@ -282,7 +282,7 @@ body:not(.public-mode) :where(.panel,.card){
   body.profile-page{
     background:#f0f2f5!important;
     background-image:none!important;
-  }
+  }:where(.look-night) body.profile-page{background:#1C1C1F!important}
   .profile-page .card{
     overflow:visible!important;
   }
@@ -294,7 +294,7 @@ body:not(.public-mode) :where(.panel,.card){
     border-radius:0!important;
     background:#fff!important;
     box-shadow:none!important;
-  }
+  }:where(.look-night) .profile-page .profile-post-card{background:#151517!important}
   .profile-page .profile-post-card + .profile-post-card{
     margin-top:8px!important;
   }
@@ -324,7 +324,7 @@ body:not(.public-mode) :where(.panel,.card){
     border-top:1px solid #ced0d4;
     overflow-x:auto;
     scrollbar-width:none;
-  }
+  }:where(.look-night) .profile-page .profile-post-tools{border-top-color:#2A2A2E}
   .profile-page .profile-post-tools::-webkit-scrollbar{display:none}
   .profile-page .profile-post-tools>*{
     min-height:44px;

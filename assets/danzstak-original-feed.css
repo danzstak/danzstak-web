@@ -26,7 +26,7 @@ body.danzstak-original .topbar .search {
   background-color:#f8fafc;
   color:#172033;
   box-shadow:0 1px 0 rgba(255,255,255,.14),inset 0 1px 2px rgba(6,18,38,.06);
-}
+}:where(.look-night) body.danzstak-original .topbar .search{background-color:#151517;color:#EDEDEA}
 body.danzstak-original .topnav button {
   min-width:44px;
   min-height:44px;
@@ -100,7 +100,7 @@ body.danzstak-original .menu :is(a,.menu-action):hover {
 body.danzstak-original .composer-avatar {
   border:2px solid #fff;
   box-shadow:0 0 0 1px var(--ds-border-strong);
-}
+}:where(.look-night) body.danzstak-original .composer-avatar{border-color:#2A2A2E}
 body.danzstak-original .post-content {
   margin:12px 0;
   color:var(--ds-ink);
@@ -364,10 +364,10 @@ body.danzstak-original .right :is(h3,h2) {
     box-shadow:0 -8px 24px rgba(16,24,40,.08);
     backdrop-filter:blur(16px) saturate(1.2);
     -webkit-backdrop-filter:blur(16px) saturate(1.2);
-  }
-  body.danzstak-original .topbar .topnav button {color:#3f4b5d!important}
+  }:where(.look-night) body.danzstak-original .topbar .topnav{background:#151517;border-top-color:#2A2A2E}
+  body.danzstak-original .topbar .topnav button {color:#3f4b5d!important}:where(.look-night) body.danzstak-original .topbar .topnav button{color:#B4B7BD!important}
   body.danzstak-original .topbar .topnav button:hover,
-  body.danzstak-original .topbar .topnav button:focus-visible {background:#f5f7fa!important;color:#172033!important}
+  body.danzstak-original .topbar .topnav button:focus-visible {background:#f5f7fa!important;color:#172033!important}:where(.look-night) body.danzstak-original .topbar .topnav button:hover,:where(.look-night) body.danzstak-original .topbar .topnav button:focus-visible{background:#151517!important;color:#EDEDEA!important}
   body.danzstak-original .topbar .topnav button[aria-current=page] {
     background:var(--ds-accent-soft)!important;
     color:#b74708!important;

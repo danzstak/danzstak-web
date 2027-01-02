@@ -20,4 +20,4 @@
   background: #fff;
   color: #000000;
   font-weight: 800;
-}
+}:where(.look-night) .search-more button{background:#151517;color:#EDEDEA}

@@ -1,4 +1,4 @@
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:var(--ds-canvas,#f6f6f4);color:var(--ds-ink,#172033);font-family:var(--ds-font,Arial,sans-serif)}.event-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;min-height:64px;padding:8px max(16px,calc((100vw - 960px)/2));border-bottom:3px solid var(--ds-accent,#ef6c20);background:var(--ds-brand,#121418)}.event-header>a{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:900}.event-header img{width:44px;height:44px;object-fit:contain}.event-header nav{display:flex;gap:8px}.event-header nav a{min-height:44px;display:grid;place-items:center;padding:0 12px;border-radius:10px;background:#fff;color:#10213d;text-decoration:none;font-weight:800}.event-main{width:min(100% - 24px,760px);margin:32px auto 96px}.event-kicker{margin:0 0 6px;color:var(--ds-accent,#ef6c20);font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.event-main h1{margin:0;font-size:clamp(32px,8vw,54px);line-height:1.03}.event-when{font-weight:900}.event-main p{line-height:1.5}.ticket-tiers{display:grid;gap:12px}.ticket-tier{padding:16px 0;border-top:1px solid var(--ds-border,#d9e1eb)}.ticket-tier h3{margin:0}.ticket-tier strong{font-size:20px}.ticket-tier .ticket-note{color:var(--ds-muted,#667085);font-size:13px}.skip-link{position:fixed;top:-80px;left:12px;z-index:50;background:#fff;padding:10px}.skip-link:focus{top:12px}@media(max-width:700px){.event-header{min-height:58px;padding:6px 12px}.event-header>a span{display:none}.event-main{margin:20px auto 84px}.ds-mobile-nav{display:grid}}@media(min-width:701px){.ds-mobile-nav{display:none}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:var(--ds-canvas,#f6f6f4);color:var(--ds-ink,#172033);font-family:var(--ds-font,Arial,sans-serif)}:where(.look-night) body{background:#000;color:#EDEDEA}.event-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;min-height:64px;padding:8px max(16px,calc((100vw - 960px)/2));border-bottom:3px solid var(--ds-accent,#ef6c20);background:var(--ds-brand,#121418)}.event-header>a{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:900}.event-header img{width:44px;height:44px;object-fit:contain}.event-header nav{display:flex;gap:8px}.event-header nav a{min-height:44px;display:grid;place-items:center;padding:0 12px;border-radius:10px;background:#fff;color:#10213d;text-decoration:none;font-weight:800}:where(.look-night) .event-header nav a{background:#151517;color:#EDEDEA}.event-main{width:min(100% - 24px,760px);margin:32px auto 96px}.event-kicker{margin:0 0 6px;color:var(--ds-accent,#ef6c20);font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.event-main h1{margin:0;font-size:clamp(32px,8vw,54px);line-height:1.03}.event-when{font-weight:900}.event-main p{line-height:1.5}.ticket-tiers{display:grid;gap:12px}.ticket-tier{padding:16px 0;border-top:1px solid var(--ds-border,#d9e1eb)}:where(.look-night) .ticket-tier{border-top-color:#2A2A2E}.ticket-tier h3{margin:0}.ticket-tier strong{font-size:20px}.ticket-tier .ticket-note{color:var(--ds-muted,#667085);font-size:13px}:where(.look-night) .ticket-tier .ticket-note{color:#B4B7BD}.skip-link{position:fixed;top:-80px;left:12px;z-index:50;background:#fff;padding:10px}:where(.look-night) .skip-link{background:#151517}.skip-link:focus{top:12px}@media(max-width:700px){.event-header{min-height:58px;padding:6px 12px}.event-header>a span{display:none}.event-main{margin:20px auto 84px}.ds-mobile-nav{display:grid}}@media(min-width:701px){.ds-mobile-nav{display:none}}
 .event-media img,.event-media video{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:#0b0b0c;margin:0 0 12px}
 .event-outside-tickets{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--ds-btn-go,#15803d);color:#fff;font-weight:700;text-decoration:none}.event-outside-note{font-size:.85rem;opacity:.8}
 .event-named-note{font-size:.88rem;padding:8px 10px;border-left:3px solid #ff5a1f}
@@ -6,33 +6,33 @@
 /* Ticket checkout, your tickets, door list */
 .ticket-buy{display:grid;gap:8px;margin-top:8px}
 .ticket-qty{display:flex;align-items:center;gap:8px;font-weight:600}
-.ticket-qty select,.ticket-names input,.door-list input[type=search]{min-height:44px;padding:0 10px;border:1px solid #d0d5dd;border-radius:8px;font:inherit}
+.ticket-qty select,.ticket-names input,.door-list input[type=search]{min-height:44px;padding:0 10px;border:1px solid #d0d5dd;border-radius:8px;font:inherit}:where(.look-night) .ticket-qty select,:where(.look-night) .ticket-names input,:where(.look-night) .door-list input[type=search]{border-color:#2A2A2E}
 .ticket-names{display:grid;gap:6px}
 .ticket-news{display:flex;align-items:center;gap:12px;min-height:44px}.ticket-news input{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:#15803d}.ticket-news>span{min-width:0;font-size:15px;overflow-wrap:anywhere}.ticket-news strong{font-size:inherit}
 .ticket-names label{display:grid;gap:4px;font-size:13px;font-weight:600}
 .ticket-total{margin:0;font-weight:700}
-.ticket-buy-button,.door-print{min-height:44px;border:0;border-radius:999px;background:#121418;color:#fff;font-weight:800;font-size:15px}
-.ticket-order{margin:12px 0;padding:12px 16px;border-left:3px solid #ff5a1f;background:#fff}
+.ticket-buy-button,.door-print{min-height:44px;border:0;border-radius:999px;background:#121418;color:#fff;font-weight:800;font-size:15px}:where(.look-night) .ticket-buy-button,:where(.look-night) .door-print{background:#EDEDEA;color:#0B0B0C}
+.ticket-order{margin:12px 0;padding:12px 16px;border-left:3px solid #ff5a1f;background:#fff}:where(.look-night) .ticket-order{background:#151517}
 .ticket-stub{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px dashed #999}
 /* Owner 2026-12-22: paid and ready to show at the door: QR and code big, nothing to look for. */
-.ticket-order.is-ready{padding:16px;border:2px solid #15803d;border-radius:12px;color:#121418;text-align:center}.ticket-order.is-ready h2{margin:0;font-size:1.3rem}.ticket-order.is-ready>p{margin:6px 0 10px}
-.is-ready .ticket-stub{display:grid;justify-content:center;justify-items:center;gap:8px;padding:14px 0}.is-ready .ticket-stub img{display:block;width:min(220px,70vw);height:auto;background:#fff;image-rendering:pixelated}.is-ready .ticket-stub strong{font-size:32px}.is-ready .ticket-stub-name{font-size:1.15rem;font-weight:700;overflow-wrap:anywhere}.is-ready .ticket-stub em{color:#15803d;font-style:normal;font-weight:700}
+.ticket-order.is-ready{padding:16px;border:2px solid #15803d;border-radius:12px;color:#121418;text-align:center}:where(.look-night) .ticket-order.is-ready{color:#EDEDEA}.ticket-order.is-ready h2{margin:0;font-size:1.3rem}.ticket-order.is-ready>p{margin:6px 0 10px}
+.is-ready .ticket-stub{display:grid;justify-content:center;justify-items:center;gap:8px;padding:14px 0}.is-ready .ticket-stub img{display:block;width:min(220px,70vw);height:auto;background:#fff;image-rendering:pixelated}.is-ready .ticket-stub strong{font-size:32px}.is-ready .ticket-stub-name{font-size:1.15rem;font-weight:700;overflow-wrap:anywhere}.is-ready .ticket-stub em{color:#15803d;font-style:normal;font-weight:700}:where(.look-night) .is-ready .ticket-stub em{color:#5FD08A}
 .ticket-stub strong{font:700 20px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em}
 .door-list{margin-top:16px}
 .door-rows{list-style:none;margin:8px 0;padding:0}
-.door-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ececE8}
+.door-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ececE8}:where(.look-night) .door-row{border-bottom-color:#2A2A2E}
 .door-code{font:700 15px "JetBrains Mono",ui-monospace,monospace}
-.door-row button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #121418;background:#fff;font-weight:700}
+.door-row button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #121418;background:#fff;font-weight:700}:where(.look-night) .door-row button{background:#151517}
 .door-row.is-checked_in{opacity:.6}
-.payouts-card{margin:0 0 16px;padding:14px 16px;border-left:3px solid #ff5a1f;background:#fff}
+.payouts-card{margin:0 0 16px;padding:14px 16px;border-left:3px solid #ff5a1f;background:#fff}:where(.look-night) .payouts-card{background:#151517}
 .payouts-card h2{margin:0 0 4px;font-size:17px}
 .payouts-card[data-status=active]{border-left-color:#1f9d55}
-.payouts-note{margin:0 0 8px;color:#344054;font-size:14px;line-height:1.4}
-.payouts-testing{margin:0 0 8px;font:600 11px/1.3 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#d9480f}
+.payouts-note{margin:0 0 8px;color:#344054;font-size:14px;line-height:1.4}:where(.look-night) .payouts-note{color:#EDEDEA}
+.payouts-testing{margin:0 0 8px;font:600 11px/1.3 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#d9480f}:where(.look-night) .payouts-testing{color:#FF7A45}
 .payouts-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .payouts-row label{display:grid;gap:4px;font-size:13px;font-weight:600}
 .payouts-row select{min-height:44px}
-.payouts-start{min-height:44px;padding:0 16px;border-radius:999px;background:#121418;color:#fff;font-weight:800;border:0}
+.payouts-start{min-height:44px;padding:0 16px;border-radius:999px;background:#121418;color:#fff;font-weight:800;border:0}:where(.look-night) .payouts-start{background:#EDEDEA;color:#0B0B0C}
 @media print{header,nav,.ticket-tier,.door-print,.door-list input,.event-payouts,#eventMedia{display:none!important}.door-row button{display:none}}
 
 /* Task 14-D (owner 2026-11-17): the public event page is the poster and the ticket stub. Event's own look, not the builder skin. */
@@ -42,25 +42,25 @@
 .event-poster .event-media img,.event-poster .event-media video{margin:0;border-radius:0;max-height:78vh}
 .event-poster-copy{padding:14px 0 12px;border-bottom:3px solid #ff5a1f}
 .event-poster-copy h1{margin:2px 0 8px;font-size:clamp(1.9rem,9vw,3rem);line-height:.98;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:anywhere}
-.event-poster-copy .event-kicker{margin:0;font:600 .72rem/1.2 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#c2410c}
+.event-poster-copy .event-kicker{margin:0;font:600 .72rem/1.2 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#c2410c}:where(.look-night) .event-poster-copy .event-kicker{color:#FF7A45}
 .event-poster-copy .event-when{margin:0 0 4px;font-weight:800}
-.event-doors{font:600 .72rem/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#c2410c}
+.event-doors{font:600 .72rem/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#c2410c}:where(.look-night) .event-doors{color:#FF7A45}
 .event-venue-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0}
 .event-map{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid currentColor;border-radius:999px;color:inherit;font-weight:700;text-decoration:none}
 .event-map::after{content:" ↗"}
 .event-tickets h2,.event-lineup h2{margin:18px 0 10px;font:600 .78rem/1.2 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}
 .ticket-tiers{display:grid;gap:12px}
-.ticket-tier{display:grid;grid-template-columns:minmax(0,1fr) 40px;border:1.5px solid #121418;border-radius:6px;background:#fff;overflow:hidden}
+.ticket-tier{display:grid;grid-template-columns:minmax(0,1fr) 40px;border:1.5px solid #121418;border-radius:6px;background:#fff;overflow:hidden}:where(.look-night) .ticket-tier{background:#151517}
 .ticket-tier-main{display:grid;gap:4px;padding:14px;min-width:0}
 .ticket-tier-main h3{margin:0;font-size:1.15rem}
 .ticket-tier-main .ticket-price{margin:0;font-size:1.2rem}
-.ticket-available{margin:0;color:#475467;font-size:.88rem}
-.ticket-tier-tear{display:flex;align-items:center;justify-content:center;border-left:2px dashed #121418;background:#fff7f2}.ticket-tier-tear span{writing-mode:vertical-rl;transform:rotate(180deg);font:600 .66rem/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#c2410c}
+.ticket-available{margin:0;color:#475467;font-size:.88rem}:where(.look-night) .ticket-available{color:#B4B7BD}
+.ticket-tier-tear{display:flex;align-items:center;justify-content:center;border-left:2px dashed #121418;background:#fff7f2}:where(.look-night) .ticket-tier-tear{background:#2A1710}.ticket-tier-tear span{writing-mode:vertical-rl;transform:rotate(180deg);font:600 .66rem/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#c2410c}:where(.look-night) .ticket-tier-tear span{color:#FF7A45}
 .ticket-tier .ticket-buy-button{background:#ff5a1f;color:#0b0b0c}
 .event-lineup ul{margin:0;padding:0;list-style:none}
-.event-lineup li{padding:10px 0;border-bottom:1px solid #e4e4e0;font-size:1.05rem;font-weight:800}
+.event-lineup li{padding:10px 0;border-bottom:1px solid #e4e4e0;font-size:1.05rem;font-weight:800}:where(.look-night) .event-lineup li{border-bottom-color:#2A2A2E}
 .event-lineup li:first-child{font-size:1.3rem}
 @media (min-width:768px){.event-poster{grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:0 28px;align-items:start}.event-poster .event-media{grid-row:1/4;margin:0}.event-poster-copy,.event-tickets,.event-lineup{grid-column:2}}
 
 /* Task 12: one-time fee-change banner for sellers and promoters. */
-.fee-change-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px;padding:10px 12px;border-left:3px solid #ff5a1f;background:#fff7f2;color:#172033}.fee-change-banner p{margin:0;flex:1 1 220px;font-size:.92rem;line-height:1.4}.fee-change-close{min-height:44px;padding:0 14px}
+.fee-change-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px;padding:10px 12px;border-left:3px solid #ff5a1f;background:#fff7f2;color:#172033}:where(.look-night) .fee-change-banner{background:#2A1710;color:#EDEDEA}.fee-change-banner p{margin:0;flex:1 1 220px;font-size:.92rem;line-height:1.4}.fee-change-close{min-height:44px;padding:0 14px}
