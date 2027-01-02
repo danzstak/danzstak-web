@@ -42,7 +42,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
       mail: { async send(mail) { w.clock += 5; w.outbox.push(mail); if (w.onSend) await w.onSend(w.outbox.length); } }
     });
     w.publicity = P.createPublicity({
-      officialAccount: async () => official, signal: { officialState: async () => null }, newsletter: w.letter,
+      officialAccount: async () => official, signal: { officialState: async () => null, waiting: async () => [] }, newsletter: w.letter,
       store: { readAttempt: async kind => w.attempts.get(kind) || null, saveAttempt: async (kind, value) => { w.attempts.set(kind, value); }, clearAttempt: async kind => { w.attempts.delete(kind); }, log: async line => { w.logged.push(line); } },
       authenticate: async () => w.session, isOwner: async id => id === official, corsHeaders: () => ({}), allowedOrigins: new Set([origin]), clock: () => w.clock
     });
