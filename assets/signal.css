@@ -378,6 +378,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-photo figcaption{padding:6px 16px;color:var(--grey);font:13px/1.3 var(--sans)}
 .signal-body{margin-top:20px;font:19px/1.6 var(--serif)}
 .signal-body p{margin:0 0 1em}
+.signal-body a{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
 .signal-body p:first-child::first-letter{float:left;padding:6px 8px 0 0;font:400 86px/.78 var(--poster);color:var(--red)}
 .signal-dateline{font:700 15px var(--label);letter-spacing:.1em;text-transform:uppercase}
 .signal-links{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 0}

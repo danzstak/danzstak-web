@@ -289,5 +289,16 @@ const fs = require("node:fs");
   assert.ok(videoPage.includes("https://wa.me/?text=") && videoPage.includes("https://x.com/intent/post?url=") && videoPage.includes("mailto:?subject="), "WhatsApp, X and email");
   assert.ok(!/<script(?! type="application\/ld\+json")/.test(videoPage), "the article page still carries no script");
   assert.ok(S.articlePage({ ...videoStory, language: "it" }).body.includes("Condividi questa notizia"), "share words in the story's language");
+  // Web addresses in a story's words are links a reader can tap (Eroticon's two songs, 1 Jan 2027).
+  const words = "Hear them:\nhttps://soundcloud.com/eroticon/dog-of-hades\n(https://soundcloud.com/eroticon/crossing-the-rubicon). Book at https://danzstak.com/e/eroticon-epk1, not http://old.example or <b>.";
+  const linked = S.articlePage(S.publicStory({ ...videoItem, kind: { S: "release" }, link: { S: "" }, body: { S: words } })).body;
+  const shown = url => url.replace("https://", "").replace(/\//g, "/<wbr>");
+  const song = url => `<a href="${url}" rel="nofollow ugc noopener" target="_blank">${shown(url)}</a>`;
+  assert.ok(linked.includes(`Hear them:<br>${song("https://soundcloud.com/eroticon/dog-of-hades")}<br>(${song("https://soundcloud.com/eroticon/crossing-the-rubicon")}).`), "each address is a link, the brackets and stop stay outside");
+  assert.ok(linked.includes('<a href="https://danzstak.com/e/eroticon-epk1">danzstak.com/<wbr>e/<wbr>eroticon-epk1</a>,'), "DanzStak's own opens here, the comma outside");
+  assert.ok(linked.includes("not http://old.example or &lt;b&gt;."), "only https, and everything else stays escaped");
+  assert.equal(S.linkedText('https://a.example/x"onmouseover="y'), '<a href="https://a.example/x" rel="nofollow ugc noopener" target="_blank">a.example/<wbr>x</a>&quot;onmouseover=&quot;y', "an address can't break out of its link");
+  assert.ok(S.linkedText("https://en.wikipedia.org/wiki/Muse_(band)").includes('href="https://en.wikipedia.org/wiki/Muse_(band)"'), "a bracket that belongs to the address stays");
+  assert.ok(S.linkedText("https://a.example/x", { own: true }).includes('rel="noopener"'), "DanzStak's own stories vouch for their links");
   console.log("The Signal checks passed.");
 })().catch(error => { console.error(error); process.exit(1); });
