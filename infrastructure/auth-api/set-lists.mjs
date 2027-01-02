@@ -12,6 +12,7 @@
 // key refuses a second), never for a hold or an offer, never once a list exists.
 import { createHash } from "node:crypto";
 import { ROYALTY_KEY, SHEET_LIMITS, cleanSheet } from "./royalty-sheet.mjs";
+import { hasRoyaltyDesk } from "./account-plan.mjs";
 
 const S = value => ({ S: String(value) }), N = value => ({ N: String(value) });
 const MEMBER = /^[A-Za-z0-9-]{8,128}$/, LIST_ID = /^sl_[a-f0-9]{16}$/, DAY = /^\d{4}-\d{2}-\d{2}$/, HOUR = 3600000;
@@ -170,7 +171,7 @@ export function setListNoticeFields(item) {
   return { title: item.title?.S || "", gig: gigKeyOf(item.gigKey?.S || ""), name: "DanzStak", memberId: "", picture: "" };
 }
 
-export function createSetLists({ db, commands, authenticate, corsHeaders, toursTable, noticesTable, emailForUser, newId, clock = Date.now, releases = null }) {
+export function createSetLists({ db, commands, authenticate, corsHeaders, toursTable, noticesTable, emailForUser, newId, clock = Date.now, releases = null, royaltyDesk = hasRoyaltyDesk }) {
   const { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand } = commands;
   const iso = () => new Date(clock()).toISOString(), today = () => iso().slice(0, 10);
   const key = (userId, sk) => ({ userId: S(userId), tourId: S(sk) });
@@ -256,6 +257,8 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
     if (op === "songs") return await changeSongs(userId, data);
     // The bell notice for a new release (release-watch.mjs): on unless the member switches it off.
     if (op === "release-alerts" && releases) { if (typeof data.on !== "boolean") return { status: 400, error: "Choose on or off." }; await releases.setAlerts(userId, data.on); return { releaseAlerts: data.on }; }
+    // The royalty desk isn't on every account (account-plan.mjs). A member can always delete what they saved there.
+    if ((op === "release" || op === "royalties" && data.clear !== true) && !royaltyDesk(userId)) return { status: 403, error: "Royalties isn't open on your account.", code: "ROYALTY_DESK" };
     // A release's songs, filled from the store's catalogue, for the notice the member tapped (release-watch.mjs). Read only; nothing is kept.
     if (op === "release" && releases?.tracks) { const found = await releases.tracks(data.ref).catch(() => null); return found ? { release: found } : { status: 404, error: "That release wasn't found in the store's catalogue." }; }
     if (op === "royalties") return await changeRoyalties(userId, data);
@@ -303,7 +306,11 @@ export function createSetLists({ db, commands, authenticate, corsHeaders, toursT
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
     const userId = await authenticate(event);
     if (!userId || !MEMBER.test(userId)) return reply(401, { error: "Authentication required." });
-    if (method === "GET") return reply(200, { ...await overview(userId), songs: songsIn(await get(userId, SONGS_KEY)), royalties: royaltiesIn(await get(userId, ROYALTY_KEY)), ...(releases ? { releaseAlerts: await releases.alertsOn(userId) } : {}) });
+    if (method === "GET") {
+      // Without the desk the page and the browser extension get no sheet; Download my data still does (savedSheet).
+      const open = royaltyDesk(userId), kept = royaltiesIn(await get(userId, ROYALTY_KEY));
+      return reply(200, { ...await overview(userId), songs: songsIn(await get(userId, SONGS_KEY)), royaltyDesk: open, royalties: open ? kept : null, ...(open ? {} : { savedSheet: kept }), ...(open && releases ? { releaseAlerts: await releases.alertsOn(userId) } : {}) });
+    }
     if (method !== "POST") return reply(405, { error: "Method not allowed" });
     let data; try { data = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || ""); } catch { return reply(400, { error: "That track list couldn't be read." }); }
     const { status, error, ...result } = await change(userId, data);

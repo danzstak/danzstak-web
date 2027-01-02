@@ -45,7 +45,7 @@ Build on these. Don't make a second sheet or a second page.
 | My Numbers | `my-numbers.mjs` | Units, shows, streams. Keeps no money |
 | Sigmund's facts | `royaltyFacts` in `sigmund-band.mjs` | He knows which society, how many songs, which are still open. Never a name, share or number |
 
-The Royalties page is free today (KNOWLEDGE-BASE, line 59). This plan keeps it free.
+Since 1 Jan 2027 the Royalties page is for Manager and Server accounts only (KNOWLEDGE-BASE, Accounts); what this plan adds goes behind the same gate (`account-plan.mjs`).
 
 **Known fault to fix first:** the Royalty check can show registered songs as missing, because of how it compares titles. The new "Not on the list" would inherit that. See step 5.
 

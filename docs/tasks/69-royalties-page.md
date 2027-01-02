@@ -1,5 +1,7 @@
 # 69 · Royalties: which sign-ups, one sheet, the forms, and a notice for every new release
 
+**Since 1 Jan 2027 this page is for Manager and Server accounts only** (KNOWLEDGE-BASE, Accounts; `account-plan.mjs`). The release notice goes only to those accounts.
+
 **Owner, 26 Dec 2026:** "to get royalties sigmund needs tro fill out these forms for artist, harryfox hfa, performance rights ascap or bmi, sound exchange, song trust, mlc," Asked whether to build the page with splits and writer numbers saved privately for each artist: "do your thing". Then: "everytime a user uploads a song to spotify or somewhere sigmund should send the usera notification to fillout the royalties forms", "give the links to the forms and fill them out", "the notification should open the sigmund chat and and sigmund tells users how to use the ext".
 
 Everything below that isn't quoted is Claude's design.

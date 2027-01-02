@@ -44,12 +44,12 @@
         "Listes de titres → Mes titres → Vérifier mes droits compare la liste de tes œuvres auprès de ta société avec Mes titres. Tu télécharges ou copies cette liste toi-même ; elle est lue sur ton appareil et n'est pas gardée. Tu vois ce qui n'y est pas, les titres presque pareils et ceux que tu peux ajouter. Seuls les titres sont comparés, et rien ne change auprès de ta société."
       ] },
       { id: "royalties", q: "Comment m'inscrire pour mes royalties ?", a: [
-        { price: "Gratuit" },
         "Music HQ → Royalties (dans le Menu). Quelques questions montrent les inscriptions qu'il te faut : ASCAP ou BMI, SoundExchange, The MLC, Songtrust ou la Harry Fox Agency, ou la société de ton pays.",
         "Écris une fois tes infos et tes chansons, avec chaque auteur et sa part. La page de chaque organisme te donne le lien du formulaire, tes réponses à copier et ce que toi seul peux faire.",
         "Avec l'extension de Sigmund, il met noms, titres et codes dans les formulaires de SoundExchange et de The MLC avec toi. Les règles des autres sites ne l'autorisent pas, ou il n'a pas pu les lire : là, tu copies.",
         "Pièce d'identité, impôts, banque, signature et Envoyer restent toujours à toi. DanzStak ne demande jamais de numéro de sécurité sociale, de compte ou de mot de passe. Les royalties ne sont jamais promises : l'inscription te permet de toucher ce qui t'est dû.",
-        "Une fois par jour, Sigmund cherche tes nouvelles sorties sur Deezer et Apple Music, d'après ton EPK publié. Quand il en trouve une, une notification ouvre sa conversation et il te montre comment remplir les formulaires. Tu peux la couper sur la page Royalties." ] },
+        "Une fois par jour, Sigmund cherche tes nouvelles sorties sur Deezer et Apple Music, d'après ton EPK publié. Quand il en trouve une, une notification ouvre sa conversation et il te montre comment remplir les formulaires. Tu peux la couper sur la page Royalties.",
+        "Royalties n'est pas ouvert sur tous les comptes." ] },
       { id: "postGig", q: "Comment publier une date ?", a: [
         { price: "Gratuit" },
         "Écris « publier une date » à Sigmund, ou va dans La Scène → Appels ouverts → Publier une date. Toute personne avec un compte gratuit peut le faire : un bar, un festival, un promoteur, un mariage.",

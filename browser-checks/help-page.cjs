@@ -69,6 +69,8 @@ async function centreTap(page, selector) {
           }));
           assert.equal(rows.length, 25, "every product is listed (Post a gig and The Signal since 26 Dec)");
           for (const row of rows) {
+            // Royalties has none: it isn't on every account, and public words never say which (owner 1 Jan 2027).
+            if (row.id === "products-royalties") { assert.equal(row.price, "", `${row.id} names no price`); continue; }
             assert.ok(row.price, `${row.id} shows its price`);
             assert.ok(row.inside && row.apart, `${row.id}: the price sits inside the row, beside the question`);
           }
