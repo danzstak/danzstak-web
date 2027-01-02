@@ -1,6 +1,11 @@
 /* danzstak.com/advertise.html (spec 59): a zine page. Paper by day, backstage at night. */
 :root{--paper:#fafaf8;--ink:#0b0b0c;--grey:#55575c;--rule:#d9d7d0;--card:#ffffff;--accent:#c2410c;--go-bg:#0b0b0c;--go-ink:#ffffff}
 @media (prefers-color-scheme:dark){:root{--paper:#0b0b0c;--ink:#ededea;--grey:#a5a7ab;--rule:#2a2a2e;--card:#151517;--accent:#ff7a45;--go-bg:#ededea;--go-ink:#0b0b0c}}
+/* The magazine look (batch 5, owner 1 Jan 2027). advertise.html has moved (data-look-night): Night is .look-night (ds-looks.js, which
+   follows the phone), and each other look brings its own colours. signal-bot.html keeps the two sets above until it moves. */
+:root[data-look-night]{--paper:#fff;--ink:#0b0b0c;--grey:#52525b;--rule:#d4d4d8;--card:#f4f4f2;--accent:#ff5a1f;--go-bg:#0b0b0c;--go-ink:#fff}
+:root[data-look-night].look-night{--paper:#000;--ink:#ededea;--grey:#a5a7ab;--rule:#2a2a2e;--card:#151517;--go-bg:#ededea;--go-ink:#0b0b0c}
+:root[data-look-night]:is([data-look="afterhours"],[data-look="zine"],[data-look="studio"]){--paper:var(--ds-canvas);--ink:var(--ds-ink);--grey:var(--ds-ink-soft);--rule:var(--ds-hairline);--card:var(--ds-surface);--accent:var(--ds-accent);--go-bg:var(--ds-ink);--go-ink:var(--ds-canvas)}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Source Serif 4",Georgia,serif}
@@ -31,3 +36,11 @@ a{color:inherit}
 .adv-end{text-align:left}
 .adv-links{margin:16px 0 0}
 .adv-links a{display:inline-flex;align-items:center;min-height:44px}
+/* Moved page: the site's magazine lettering on the headlines, and Day reads in the same plain type as Night. */
+:root[data-look-night] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-look-night] .adv{padding-top:0}
+:root[data-look-night] .adv-stamp{color:var(--bar-word)}
+:root[data-look-night] .adv-home img{width:56px;height:auto}
+:root[data-look-night] .adv-hero h1{line-height:1.08;letter-spacing:0}
+:root[data-look-night] .adv-sec h2{line-height:1.15}
+:root[data-look-night] .adv-space h3{font-family:var(--look-display);font-weight:400;font-size:20px;font-synthesis:none}

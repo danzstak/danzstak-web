@@ -102,7 +102,7 @@
 /* Titles in the look's display type. */
 :root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title),/* The Pipeline (booking-selections) keeps the kit's Archivo headline the owner approved on 31 Dec; it takes only Day/Night. */
 /* The EPK preview beside the builder wears the artist's own look, never the site's. */
-:root[data-look="backstage"][data-look-night]:not(:has(#bookingCreditBalance)) :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name):not(:where(.epk-preview *)){font-family:var(--look-display)}
+:root[data-look="backstage"][data-look-night]:not(:has(#bookingCreditBalance)) :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name):not(:where(.epk-preview *)){font-family:var(--look-display);font-synthesis:none}
 :root[data-look="zine"] :is(h1,h2,.profile-name){text-transform:uppercase;letter-spacing:.02em;font-weight:400}
 :root[data-look="afterhours"] :is(h1,.profile-name){background:linear-gradient(90deg,#FF3EA5,#29E6FF);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 
@@ -300,3 +300,12 @@
 :root[data-look="backstage"].look-night .leaflet-control-attribution a{color:#8AB4FF}
 :root[data-look="backstage"].look-night #removeProduct{color:#FF9A8C}
 :root[data-look="backstage"].look-night .booking-follow-up button.secondary{border-color:#8A5A3C}
+/* ---------- Batch 5: the guide pages, UK, Europe and Advertise (owner 1 Jan 2027: "Start guide pages"). ---------- */
+/* Their logo sits in the magazine's black bar with the orange rule, edge to edge. The bar is painted past the column by a border
+   image, which takes no room, so the page never scrolls sideways. */
+:root[data-look-night]{--bar:#000;--bar-line:#FF5A1F;--bar-word:#FF8A5C}
+:root[data-look-night][data-look="afterhours"]{--bar:#2F2168;--bar-line:#FF3EA5;--bar-word:#FF8AC8}
+:root[data-look-night][data-look="zine"]{--bar:#121110;--bar-line:#E5452E;--bar-word:#EFE8DA}
+:root[data-look-night][data-look="studio"]{--bar:#1D1D1F;--bar-line:#FF5A1F;--bar-word:#F5F5F7}
+:root[data-look-night] :is(.howto-top,.uk-top,.adv-top){display:flex;align-items:center;min-height:60px;padding:6px 0 9px;border:0;background:var(--bar);border-image:linear-gradient(var(--bar) calc(100% - 3px),var(--bar-line) 0) fill 0/0/0 100vw}
+:root[data-look-night] :is(.howto-top,.adv-top)>a{display:inline-flex;align-items:center;min-height:44px}
