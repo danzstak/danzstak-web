@@ -16,7 +16,7 @@ const base = "https://review.danzstak.test";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
 const output = path.resolve("docs/screenshots/ops-publicity");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
-const STORY = "mjx1a2b3c-0000000a", NEWS = "mjx1a2b3d-0000000b";
+const STORY = "mjx1a2b3c-0000000a", NEWS = "mjx1a2b3d-0000000b", LOADED = "mzl00e800-0000000c";
 
 async function open(browser, { width, lang, owner = true, address = "/ops.html#sigmund", story = null }) {
   const touch = width < 900;
@@ -24,7 +24,7 @@ async function open(browser, { width, lang, owner = true, address = "/ops.html#s
   await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
   const page = await context.newPage(), errors = [], posts = [];
   const publicity = {
-    update: { last: { id: STORY, title: "What's new on DanzStak: Sigmund reads press kits and tells you what to fix", at: "2026-12-24T20:00:00Z", url: `https://danzstak.com/signal/${STORY}`, state: "published" }, attempt: { state: "refused", title: "A second one", why: "DanzStak's last update is less than 6 days old. The next one can go out Wednesday.", at: "2026-12-25T20:00:00Z" }, nextAt: "2026-12-30T20:00:00Z" },
+    update: { last: { id: STORY, title: "What's new on DanzStak: Sigmund reads press kits and tells you what to fix", at: "2026-12-24T20:00:00Z", url: `https://danzstak.com/signal/${STORY}`, state: "published" }, attempt: { state: "refused", title: "A second one", why: "DanzStak's last update is less than 6 days old. The next one can go out Wednesday.", at: "2026-12-25T20:00:00Z" }, nextAt: "2026-12-30T20:00:00Z", waiting: [{ id: LOADED, title: "February's cover story, loaded ahead of the issue", at: "2027-02-01T08:00:00.000Z" }] },
     newsletter: { last: { id: NEWS, title: "New on DanzStak", at: "2026-12-24T21:00:00Z", url: "https://danzstak.com/news.html?a=x&n=y", state: "sending", sent: 40, total: 200, stoppedFor: "", canStop: true }, attempt: { state: "waiting", title: "Next week's DanzStak News", why: "The owner hasn't said yes", at: "2026-12-26T20:00:00Z" }, nextAt: "2026-12-30T21:00:00Z" }
   };
   page.on("pageerror", error => errors.push(error.message));
@@ -37,7 +37,8 @@ async function open(browser, { width, lang, owner = true, address = "/ops.html#s
       if (url.pathname === "/ops/me") return reply({ owner });
       if (url.pathname === "/ops/sigmund" && request.method() === "POST") {
         const body = JSON.parse(request.postData() || "{}"); posts.push(body);
-        if (body.action === "publicity-take-down") publicity.update.last.state = "down";
+        if (body.action === "publicity-take-down" && body.id === LOADED) publicity.update.waiting = [];
+        else if (body.action === "publicity-take-down") publicity.update.last.state = "down";
         if (body.action === "publicity-stop") Object.assign(publicity.newsletter.last, { state: "stopped", stoppedFor: "owner", canStop: false });
         return reply(publicity);
       }
@@ -77,14 +78,19 @@ async function one(browser, width, lang, page0) {
   await has(news, ["DanzStak News", say("Waiting for you", "Aspetta te"), "Next week's DanzStak News", say("Going out", "In invio"), say("40 of 200 sent", "40 di 200 inviate")]);
   assert.equal(await update.locator("a").getAttribute("href"), `https://danzstak.com/signal/${STORY}`);
   assert.ok(await update.locator("a").evaluate(node => node.getBoundingClientRect().height >= 44)); await wide(page, "Publicity");
+  // A story loaded ahead: its headline, when it goes out in San Francisco time, and Take down.
+  await has(update, [say("Loaded, not out yet", "Caricati, non ancora usciti"), "February's cover story", say("Goes out Mon, Feb 1, 12:00 AM PST.", "Esce")]);
   if ([320, 390, 1280].includes(width)) await page.locator("#opsSigPub").screenshot({ path: path.join(output, `card-${width}-${lang}.png`) });
-  await centreTap(page, update.locator("button"), touch); await centreTap(page, news.locator("button"), touch); await page.waitForTimeout(80);
+  const published = update.locator(":scope > .ops-sig__out-actions").first().locator("button");
+  await centreTap(page, published, touch); await centreTap(page, news.locator("button"), touch); await page.waitForTimeout(80);
   assert.equal(posts.length, 0, `${label}: one tap does nothing`); assert.equal(await news.locator("button").textContent(), say("Tap again to stop", "Tocca di nuovo per fermare")); await wide(page, "the second-tap words");
   await centreTap(page, news.locator("button"), touch);
   assert.ok(await settle(page, async () => (await news.textContent()).includes(say("Stopped by you", "Fermata da te")))); assert.equal(await news.locator("button").count(), 0);
+  await centreTap(page, published, touch); await centreTap(page, published, touch);
+  assert.ok(await settle(page, async () => (await update.textContent()).includes(say("Taken down", "Rimosso")))); assert.equal(await update.locator("a, button").count(), 1, `${label}: only the loaded story's Take down is left`);
   await centreTap(page, update.locator("button"), touch); await centreTap(page, update.locator("button"), touch);
-  assert.ok(await settle(page, async () => (await update.textContent()).includes(say("Taken down", "Rimosso")))); assert.equal(await update.locator("a, button").count(), 0);
-  assert.deepEqual(posts, [{ action: "publicity-stop", id: NEWS }, { action: "publicity-take-down", id: STORY }]);
+  assert.ok(await settle(page, async () => !(await update.textContent()).includes("February's cover story"))); assert.equal(await update.locator("a, button").count(), 0);
+  assert.deepEqual(posts, [{ action: "publicity-stop", id: NEWS }, { action: "publicity-take-down", id: STORY }, { action: "publicity-take-down", id: LOADED }]);
   // Admin → Newsletters (Campaign results): Stop beside the one going out only.
   posts.length = 0;
   await page.evaluate(() => { const host = document.createElement("div"); host.id = "campHost"; document.querySelector("#opsSigmund").prepend(host); host.append(window.danzstakOpsCampaigns.section()); });

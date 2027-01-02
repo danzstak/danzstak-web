@@ -427,9 +427,20 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     return out.slice();
   }
 
-  async function getStory(id) {
+  // A story loaded ahead carries a later createdAt, and until that moment it is on nobody's screen. That is how an issue
+  // is filled before its month and appears by itself at midnight San Francisco time on the 1st, with nothing running then
+  // (owner 1 Jan 2027: "the zine should have went out at midnight", "when the month changes over so does the signal").
+  const isOut = item => !(Date.parse(item?.createdAt?.S || "") > clock());
+  const keyUpTo = ms => `${Math.floor(ms).toString(36).padStart(9, "0")}-ffffffff`;
+  // The record whether it is out or not: for its author, and for an owner taking it down before it goes.
+  async function anyStory(id) {
     if (!validStoryId(id)) return null;
     return (await db.send(new GetItemCommand({ TableName: tableName, Key: { userId: { S: SIGNAL_PARTITION }, tourId: { S: id } } }))).Item || null;
+  }
+  // What a reader gets: a story that is out.
+  async function getStory(id) {
+    const item = await anyStory(id);
+    return item && isOut(item) ? item : null;
   }
   // The owner accounts among these stories' authors: their stories under "The Signal" or "DanzStak" are official.
   async function officialsOf(items) {
@@ -444,8 +455,25 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     return items.map(item => publicStory(item, { withBody, officials })).filter(Boolean);
   }
   async function latest(limit = LIST_MAX) {
-    const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: SIGNAL_PARTITION } }, ScanIndexForward: false, Limit: limit }));
-    return stored(page.Items || []);
+    // Ids sort by time, so the ones still waiting are left out of the read and never use up the limit.
+    const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p AND tourId <= :now", ExpressionAttributeValues: { ":p": { S: SIGNAL_PARTITION }, ":now": { S: keyUpTo(clock()) } }, ScanIndexForward: false, Limit: limit }));
+    return stored((page.Items || []).filter(isOut));
+  }
+  // DanzStak's own stories loaded ahead, next one first, for Admin.
+  async function waiting() {
+    const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p AND tourId > :now", ExpressionAttributeValues: { ":p": { S: SIGNAL_PARTITION }, ":now": { S: keyUpTo(clock()) } }, Limit: 100 }));
+    return (page.Items || []).filter(item => item.official?.S === "danzstak" && !isOut(item))
+      .map(item => ({ id: item.id.S, headline: item.headline?.S || "", at: item.createdAt.S, url: storyLink(item.id.S) }))
+      .sort((a, b) => a.at.localeCompare(b.at));
+  }
+  // The address of an official story with this headline, out or waiting, from the last 30 days on: the same headline
+  // again is the same story twice (a reminder firing for a story that already went out).
+  const plainHeadline = value => String(value || "").toLowerCase().replace(/\s+/g, " ").trim();
+  async function officialNamed(headline) {
+    const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: SIGNAL_PARTITION } }, ScanIndexForward: false, Limit: 100 }));
+    const since = clock() - 30 * 86400000, wanted = plainHeadline(headline);
+    const found = (page.Items || []).find(item => item.official?.S === "danzstak" && plainHeadline(item.headline?.S) === wanted && Date.parse(item.createdAt?.S || "") > since);
+    return found ? storyLink(found.id.S) : "";
   }
   async function mine(userId) {
     const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :u AND begins_with(tourId, :s)", ExpressionAttributeValues: { ":u": { S: userId }, ":s": { S: "SIGNAL#" } }, ScanIndexForward: false, Limit: 50 }));
@@ -471,7 +499,7 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
       if (!start) break;
     }
     // The key range is the month; the stored time decides (a mock or a hand-made id never lands in the wrong issue).
-    return items.filter(item => storyMonth(item.createdAt?.S || "") === month || (month === "2026-12" && pacificMonth(item.createdAt?.S || "") < month));
+    return items.filter(item => isOut(item) && (storyMonth(item.createdAt?.S || "") === month || (month === "2026-12" && pacificMonth(item.createdAt?.S || "") < month)));
   }
   async function issueRecord(month) {
     const key = { userId: { S: ISSUE_PARTITION }, tourId: { S: month } };
@@ -572,7 +600,7 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     const byline = epk?.act || await nameOf(session.userId).catch(() => "");
     if (!byline) return json(event, 409, { error: "Choose your name in Edit profile first: The Signal credits every story by name.", needsName: true });
     const now = clock(), since = now - 86400000;
-    const recent = (await mine(session.userId)).filter(entry => Date.parse(entry.createdAt) > since);
+    const recent = (await mine(session.userId)).filter(entry => Date.parse(entry.createdAt) > since && Date.parse(entry.createdAt) <= now);
     if (recent.length >= PER_DAY) return json(event, 429, { error: `That's ${PER_DAY} stories in 24 hours. The next one can go out tomorrow.` });
     const pictureKey = String(body?.pictureKey || "");
     if (pictureKey && !(await ownPicture(session.userId, pictureKey))) return json(event, 400, { error: "That picture didn't upload. Add it again." });
@@ -597,8 +625,9 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   // the story, the account's pointer and the admin-log line are one write. → { id, url } | { nextAt }
   const GATE_KEY = { userId: { S: "signal-official" }, tourId: { S: "gate" } };
   const readGate = async () => (await db.send(new GetItemCommand({ TableName: tableName, Key: GATE_KEY, ConsistentRead: true }))).Item || null;
-  async function publishOfficial(ownerId, story, { byline, gapMs }) {
-    const now = clock(), at = new Date(now).toISOString(), id = newStoryId(now, random), gate = await readGate();
+  async function publishOfficial(ownerId, story, { byline, gapMs, atMs = 0, cover = false }) {
+    // atMs loads the story ahead: it is stored as published at that time, and read by nobody before it.
+    const now = clock(), goes = atMs > now ? atMs : now, at = new Date(goes).toISOString(), id = newStoryId(goes, random), gate = await readGate();
     const until = Number(gate?.untilMs?.N || 0);
     if (until > now) return { nextAt: new Date(until).toISOString() };
     const item = {
@@ -613,7 +642,7 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
         put({ ...GATE_KEY, untilMs: { N: String(now + gapMs) }, id: { S: id }, headline: { S: story.headline }, createdAt: { S: at } }, "attribute_not_exists(tourId) OR untilMs <= :now", { ":now": { N: String(now) } }),
         put(item),
         put({ userId: { S: ownerId }, tourId: { S: SIGNAL_POINTER(id) }, id: { S: id }, createdAt: { S: at } }),
-        put({ userId: { S: "ops-log" }, tourId: { S: `publicity#${id}` }, action: { S: "publicity_update" }, accountId: { S: "" }, reason: { S: "" }, note: { S: story.headline.slice(0, 200) }, by: { S: "sigmund" }, createdAt: { S: at } })
+        put({ userId: { S: "ops-log" }, tourId: { S: `publicity#${id}` }, action: { S: "publicity_update" }, accountId: { S: "" }, reason: { S: "" }, note: { S: `${story.headline.slice(0, 200)}${goes > now ? ` (goes out ${at})` : ""}` }, by: { S: "sigmund" }, createdAt: { S: new Date(now).toISOString() } })
       ] }));
     } catch (error) {
       // Two at once: the other one went out first.
@@ -621,19 +650,28 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
       if (until > now) return { nextAt: new Date(until).toISOString() };
       throw error;
     }
-    try { await issueRecord(storyMonth(now)); } catch (problem) { log("Signal issue record not written", problem?.name || "Error"); }
+    let onCover = false;
+    try {
+      const record = await issueRecord(storyMonth(goes));
+      if (cover) { await db.send(new PutItemCommand({ TableName: tableName, Item: { ...record, coverStoryId: { S: id }, updatedAt: { S: new Date(now).toISOString() } } })); onCover = true; }
+    } catch (problem) { log("Signal issue record not written", problem?.name || "Error"); }
     shelf = null;
-    return { id, url: storyLink(id) };
+    return { id, url: storyLink(id), ...(goes > now ? { goesOut: at } : {}), ...(cover ? { cover: onCover } : {}) };
   }
   // The last official update, for Admin: whether it is still up. Null before the first.
   async function officialState() {
     const gate = await readGate();
     if (!gate?.id?.S) return null;
+    // The gate holds the story published or loaded last. One still waiting isn't the last update yet.
+    if (Date.parse(gate.createdAt?.S || "") > clock()) {
+      const out = (await latest(50)).find(story => story.byline === "danzstak");
+      return out ? { id: out.id, headline: out.headline, at: out.createdAt, url: storyLink(out.id), down: false } : null;
+    }
     return { id: gate.id.S, headline: gate.headline?.S || "", at: gate.createdAt?.S || "", url: storyLink(gate.id.S), down: !await getStory(gate.id.S) };
   }
   // An owner takes an official update down from Admin or its page, whichever owner account they use.
   async function removeOfficial(id) {
-    const item = await getStory(id);
+    const item = await anyStory(id);
     if (item?.official?.S !== "danzstak") return null;
     await remove(item.ownerId.S, id);
     return { headline: item.headline?.S || "" };
@@ -645,7 +683,7 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   }
 
   async function takeDown(event, session, id) {
-    const item = await getStory(id);
+    const item = await anyStory(id);
     if (!item || item.ownerId?.S !== session.userId) return json(event, 404, { error: "That story isn't yours or isn't there." });
     await remove(session.userId, id);
     return json(event, 200, { removed: id });
@@ -653,7 +691,7 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
 
   // POST /signal/stories/{id} { pictureKey }: the author changes the story's picture; "" goes back to the EPK's photo.
   async function changePicture(event, session, id, body) {
-    const item = await getStory(id);
+    const item = await anyStory(id);
     if (!item || item.ownerId?.S !== session.userId) return json(event, 404, { error: "That story isn't yours or isn't there." });
     const pictureKey = String(body?.pictureKey || "");
     if (pictureKey && !(await ownPicture(session.userId, pictureKey))) return json(event, 400, { error: "That picture didn't upload. Add it again." });
@@ -757,5 +795,5 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   // A member's story that Sigmund wrote with them in his chat, after their Yes there (sigmund-bench.mjs). The same rules as the page's own Publish.
   const publishFor = (userId, body) => publish({ headers: {} }, { userId }, body);
 
-  return { handle, publishFor, publishOfficial, officialState, removeOfficial, latest };
+  return { handle, publishFor, publishOfficial, officialState, removeOfficial, latest, waiting, officialNamed };
 }

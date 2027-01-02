@@ -3,6 +3,9 @@
 // publicity"). Sigmund publishes DanzStak's own update on The Signal through a direct invoke. Checks:
 // - it publishes as the official account, tagged official, with the DanzStak logo and "Sigmund for DanzStak";
 // - no waiting time between stories (owner 1 Jan 2027: "get rid of that rule"): a second, a third right after all go out;
+// - a story loaded ahead ("at") is read by nobody before its time, then stands in that month's issue with its cover,
+//   so an issue appears by itself at midnight on the 1st (owner 1 Jan 2027: "when the month changes over so does the
+//   signal"); a headline already on The Signal is refused, so a reminder can't publish a story twice;
 // - a story's words may link whole https:// pages (credits, organisers); any other outside link, a missing or too long field and a number of members or places are refused with a plain reason;
 // - one admin-log line, written with the story; a draft publishes nothing;
 // - a web request can never start it, whatever its "source" says; Admin's view and Take down are owner only;
@@ -10,6 +13,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+const read_admin = () => read("assets/ops-publicity.js");
 
 (async () => {
   const P = await import("./infrastructure/auth-api/official-publicity.mjs");
@@ -107,6 +111,52 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   clock += 1000; const next = await send({ headline: "Second story of the issue" }); assert.ok(next.id, "a second story right away");
   clock += 1000; assert.ok((await send({ headline: "Third story of the issue" })).id, "and a third");
   assert.equal(P.STORY_GAP_MS, 0); assert.equal(P.GAP_MS, 6 * DAY, "DanzStak News keeps its 6 days");
+
+  // Loaded ahead: on nobody's screen until its time, then in that month's issue by itself.
+  const MIDNIGHT = "2027-02-01T00:00:00-08:00", at = Date.parse(MIDNIGHT);
+  clock = Date.parse("2027-01-27T20:00:00Z"); session = { userId: owner };
+  assert.deepEqual(P.checkAt(undefined, clock), { atMs: 0 }); assert.deepEqual(P.checkAt(MIDNIGHT, clock), { atMs: Date.parse("2027-02-01T08:00:00Z") });
+  for (const bad of ["2027-02-01", "2027-02-01T00:00:00", "Feb 1 2027", 1801468800000]) assert.match(P.checkAt(bad, clock).why, /its zone/, String(bad));
+  assert.match(P.checkAt("2027-01-01T00:00:00-08:00", clock).why, /has passed/); assert.match(P.checkAt("2027-05-01T00:00:00-07:00", clock).why, /two months ahead/);
+  assert.match((await send({ headline: "A story with a bad time" }, { at: "2027-02-01" })).why, /its zone/);
+  assert.match((await publicity.invoke({ source: "danzstak.newsletter-send", newsletter: { design: "zine", subject: "February", preview: "What's new", message: "Hello there, this month on DanzStak.", button: { text: "Open", url: "https://danzstak.com/" } }, approvedBy: "owner", at: MIDNIGHT })).why || "", /design has to be one of|can't be loaded ahead/);
+  assert.ok((await send({ headline: "A story that is out in January" })).id);
+  assert.match((await send({ headline: "  a story THAT is out in january " })).why, /already on The Signal: https:\/\/danzstak\.com\/signal\//, "the same headline twice is the same story twice");
+  assert.ok((await send({ headline: "Second story of the issue" })).id, "a headline from over 30 days ago can be used again");
+  assert.deepEqual(await send({ headline: "February's cover story for the zine" }, { at: MIDNIGHT, draft: true }), { drafted: true });
+  const count = stories().length;
+  const loaded = await send({ headline: "February's cover story for the zine" }, { at: MIDNIGHT, cover: true });
+  assert.equal(loaded.goesOut, "2027-02-01T08:00:00.000Z"); assert.equal(loaded.cover, true); assert.ok(loaded.id);
+  clock += 1000; const also = await send({ headline: "February's second story for the zine" }, { at: MIDNIGHT }); assert.ok(also.id);
+  assert.equal(stories().length, count + 2, "stored");
+  assert.match(logs().map(line => line.note.S).join("\n"), /goes out 2027-02-01T08:00:00\.000Z/);
+  assert.equal(rows.get("signal-issue|2027-02").coverStoryId.S, loaded.id, "its cover is set ahead");
+  assert.match((await send({ headline: "February's cover story for the zine" }, { at: MIDNIGHT })).why, /already on The Signal/, "waiting stories count too");
+  const visit = async path => signal.handle({ requestContext: { http: { method: "GET" } }, headers: { origin }, queryStringParameters: {} }, "GET", path);
+  const seenNowhere = async () => {
+    assert.equal((await visit(`/signal/story/${loaded.id}`)).statusCode, 404);
+    assert.equal((await visit(`/share/signal/${loaded.id}`)).body.includes("February's cover story"), false, "no article page, no link preview");
+    for (const path of ["/signal/stories", "/signal/issue/current", "/signal/rss", "/share/signal/sitemap.xml"]) { const answer = await visit(path); assert.equal(answer.statusCode, 200, path); assert.equal(answer.body.includes("February"), false, path); }
+    assert.equal((await signal.latest(50)).some(story => /February/.test(story.headline)), false, "Sigmund's list");
+    assert.equal((await visit("/signal/issue/3")).statusCode, 404, "next month's issue isn't out");
+  };
+  await seenNowhere();
+  let admin = JSON.parse((await view()).body);
+  assert.deepEqual(admin.update.waiting.map(entry => [entry.id, entry.at]).sort(), [[loaded.id, "2027-02-01T08:00:00.000Z"], [also.id, "2027-02-01T08:00:00.000Z"]].sort(), "Admin lists what is loaded");
+  assert.equal(admin.update.last.state, "published"); assert.equal(/February/.test(admin.update.last.title), false, "the last update is still one that is out");
+  clock = at - 1000; await seenNowhere();
+  // Midnight in San Francisco on the 1st: the issue is there, with nothing run.
+  clock = at;
+  const issue = JSON.parse((await visit("/signal/issue/current")).body);
+  assert.equal(issue.issue.month, "2027-02"); assert.equal(issue.issue.number, 3); assert.equal(issue.cover.id, loaded.id); assert.equal(issue.contents[0].id, loaded.id, "the cover first"); assert.deepEqual(issue.contents.map(story => story.id).sort(), [loaded.id, also.id].sort());
+  assert.equal((await visit(`/signal/story/${loaded.id}`)).statusCode, 200); assert.equal((await signal.latest(50)).some(story => /^February/.test(story.headline)), true);
+  admin = JSON.parse((await view()).body);
+  assert.deepEqual(admin.update.waiting, []); assert.equal(/February/.test(admin.update.last.title), true);
+  // An owner can pull a loaded story before it goes out.
+  clock += DAY; const march = await send({ headline: "March story loaded ahead of time" }, { at: "2027-03-01T00:00:00-08:00" });
+  admin = JSON.parse((await call("POST", { action: "publicity-take-down", id: march.id })).body);
+  assert.deepEqual(admin.update.waiting, []); assert.equal(rows.has(`signal|${march.id}`), false); assert.equal(rows.has(`${official}|SIGNAL#${march.id}`), false);
+  assert.match(read_admin(), /Loaded, not out yet[\s\S]*publicity-take-down", ahead\.id/, "the Admin card shows them with Take down");
 
   // Only a direct invoke.
   for (const source of ["danzstak.signal-update", "danzstak.newsletter-send"]) {
