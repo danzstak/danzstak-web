@@ -1,6 +1,6 @@
 "use strict";
 // Task 16-C sweep, EPK builder (owner 2026-11-17): the builder's buttons were square, uppercase, mono outlined boxes.
-// They now follow the system on the dark page; the public EPK keeps its genre look. Real browser: AREA=epk buttons-site-audit.
+// They now follow the system, in the builder's Day and Night colours (epk-skin.css); the public EPK keeps its genre look. Real browser: AREA=epk buttons-site-audit.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const css = fs.readFileSync("assets/buttons.css", "utf8");

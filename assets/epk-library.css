@@ -38,17 +38,17 @@ a.epk-lib-badge.is-todo{min-height:44px;background:#15803d;color:#fff}
 .epk-lib-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .epk-lib-actions button{min-height:44px}
 .epk-lib-empty{margin:0}
-/* The builder's dark skin (epk-skin.css). */
+/* The builder's own colours (epk-skin.css). */
 body.epk-skin:not(.public-mode) .epk-switch{border-color:var(--sk-rule);color:var(--sk-ink);font-family:var(--sk-mono);font-weight:400;letter-spacing:.04em}
-body.epk-skin:not(.public-mode) .epk-switch__caret{color:var(--sk-accent)}
+body.epk-skin:not(.public-mode) .epk-switch__caret{color:inherit}
 body.epk-skin:not(.public-mode) .epk-lib-row,body.epk-skin:not(.public-mode) .epk-lib-form{border-color:var(--sk-rule)}
-body.epk-skin:not(.public-mode) .epk-lib-badge{background:#ffffff14;color:var(--sk-ink)}
-body.epk-skin:not(.public-mode) .epk-lib-badge.is-verified{background:#7ddc9a26;color:var(--sk-ok)}
+body.epk-skin:not(.public-mode) .epk-lib-badge{background:var(--sk-tint);color:var(--sk-ink)}
+body.epk-skin:not(.public-mode) .epk-lib-badge.is-verified{background:var(--sk-ok-tint);color:var(--sk-ok)}
 body.epk-skin:not(.public-mode) a.epk-lib-badge.is-todo{background:#15803d;color:#fff}
 body.epk-skin:not(.public-mode) #epkLibraryDialog .epk-lib-icon{background:transparent;border:0;box-shadow:none;color:var(--sk-ink)}
-body.epk-skin:not(.public-mode) #epkLibraryDialog .epk-lib-icon.is-danger{color:#ff8a80}
+body.epk-skin:not(.public-mode) #epkLibraryDialog .epk-lib-icon.is-danger{color:var(--sk-danger)}
 body.epk-skin:not(.public-mode) .epk-lib-group__head h3{font-family:var(--sk-display);font-weight:900;text-transform:uppercase}
-/* The builder is dark: its fields were white with the dark skin's light ink (owner 2026-11-30, a typed artist name nobody could read: "Color for name is off"). */
+/* Its fields take the builder's colours: they were once white with light ink (owner 2026-11-30, a typed artist name nobody could read: "Color for name is off"). */
 body.epk-skin:not(.public-mode) #epkLibraryDialog input:not([type=radio]){background:var(--sk-field);color:var(--sk-ink);border:1px solid var(--sk-rule);border-radius:10px;padding:0 12px;caret-color:var(--sk-accent)}
 body.epk-skin:not(.public-mode) #epkLibraryDialog input:not([type=radio])::placeholder{color:var(--sk-muted);opacity:1}
 body.epk-skin:not(.public-mode) #epkLibraryDialog input:not([type=radio]):focus-visible{outline:2px solid var(--sk-accent);outline-offset:2px}

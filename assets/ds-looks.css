@@ -101,7 +101,8 @@
 
 /* Titles in the look's display type. */
 :root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title),/* The Pipeline (booking-selections) keeps the kit's Archivo headline the owner approved on 31 Dec; it takes only Day/Night. */
-:root[data-look="backstage"][data-look-night]:not(:has(#bookingCreditBalance)) :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name){font-family:var(--look-display)}
+/* The EPK preview beside the builder wears the artist's own look, never the site's. */
+:root[data-look="backstage"][data-look-night]:not(:has(#bookingCreditBalance)) :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name):not(:where(.epk-preview *)){font-family:var(--look-display)}
 :root[data-look="zine"] :is(h1,h2,.profile-name){text-transform:uppercase;letter-spacing:.02em;font-weight:400}
 :root[data-look="afterhours"] :is(h1,.profile-name){background:linear-gradient(90deg,#FF3EA5,#29E6FF);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 
@@ -264,8 +265,8 @@
 /* Highlights at Night, everywhere (owner 1 Jan 2027: labels "should read through the highlight"). The site's one shared
    button:hover (soft-ui.css) and a few components turn pale on hover, focus and press; under Night's light labels that hid
    the words. :where() keeps the shared rule as weak as the one it replaces, so a button's own colour still wins. */
-:where(:root[data-look="backstage"].look-night) button:hover{background:#2A2A2E;color:#EDEDEA}
-:where(:root[data-look="backstage"].look-night) button:active{background:#34343A;color:#EDEDEA}
+:where(:root[data-look="backstage"].look-night) button:hover:not(:where(.epk-preview *)){background:#2A2A2E;color:#FFF}
+:where(:root[data-look="backstage"].look-night) button:active:not(:where(.epk-preview *)){background:#34343A;color:#FFF}
 :root[data-look="backstage"].look-night :is(.ds-icon-button,.activity-item,.profile-create-opener,.ringback-button):is(:hover,:focus-visible){background-color:#2A2A2E;border-color:#3A3A3F}
 :root[data-look="backstage"].look-night .post-actions button:is(:hover,:focus-visible){background:#2A2A2E!important}
 /* The green stays green under a finger, Day and Night. */

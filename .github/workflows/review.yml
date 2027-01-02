@@ -469,6 +469,7 @@ jobs:
           NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
         run: |
           .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\epk-builder-look.cjs'
             '.\browser-checks\epk-photo-fit.cjs'
             '.\browser-checks\epk-facebook.cjs'
             '.\browser-checks\epk-best-photo.cjs'
