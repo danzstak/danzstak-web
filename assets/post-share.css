@@ -14,7 +14,7 @@
 .profile-share-actions button{min-width:0;padding-inline:8px}
 .profile-share-actions button.ds-icon-button{flex:0 0 48px;width:48px;height:48px;min-height:48px;padding:0}
 .profile-share-actions button.ds-icon-button:last-child{position:absolute;top:12px;right:12px}
-.post-share__app{flex:none;display:grid;justify-items:center;gap:6px;width:68px;min-height:76px;padding:0;border:0;background:none;color:var(--ds-ink,#0b0b0c);font:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.post-share__app{flex:none;display:grid;justify-items:center;gap:6px;width:68px;min-height:76px;padding:0;border:0;background:none;color:var(--ds-ink,#0b0b0c);font:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}:where(.look-night) .post-share__app{color:#EDEDEA}
 .post-share__app:active .post-share__badge{transform:scale(.94)}
 .post-share__badge{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#fff;font:800 22px/1 var(--ds-font-body,Archivo,sans-serif);transition:transform .15s}
 /* The SFS token button: the token on its own dark ground, a coral ring and glow; the gear turns a notch when pressed. */
@@ -22,17 +22,17 @@
 .post-share__sfs-logo{display:block;width:40px;height:40px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .post-share__app--sfs:is(:hover,:focus-visible) .post-share__sfs-logo{transform:rotate(45deg)}
 .post-share__app--sfs:active .post-share__sfs-logo{transform:rotate(90deg) scale(.96)}
-.post-share__app--sfs .post-share__app-name{color:var(--ds-ink,#0b0b0c);font-weight:700}
+.post-share__app--sfs .post-share__app-name{color:var(--ds-ink,#0b0b0c);font-weight:700}:where(.look-night) .post-share__app--sfs .post-share__app-name{color:#EDEDEA}
 @media(prefers-reduced-motion:reduce){.post-share__sfs-logo{transition:none}.post-share__app--sfs:is(:hover,:focus-visible,:active) .post-share__sfs-logo{transform:none}}
-.post-share__badge--plain{background:var(--ds-surface-subtle,#f4f4f2);color:var(--ds-ink,#0b0b0c)}
-.post-share__app-name{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-ink-soft,#3a3b3f)}
-.post-share__link{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 4px 0 14px;border:1px solid var(--ds-hairline,#c9ccd1);border-radius:12px;background:var(--ds-surface-subtle,#f4f4f2)}
-.post-share__url{flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;background:none;color:var(--ds-ink,#0b0b0c);font:500 14px/1 var(--ds-font-mono,"JetBrains Mono",ui-monospace,monospace);text-overflow:ellipsis;outline:none;box-shadow:none}
+.post-share__badge--plain{background:var(--ds-surface-subtle,#f4f4f2);color:var(--ds-ink,#0b0b0c)}:where(.look-night) .post-share__badge--plain{background:#151517;color:#EDEDEA}
+.post-share__app-name{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-ink-soft,#3a3b3f)}:where(.look-night) .post-share__app-name{color:#EDEDEA}
+.post-share__link{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 4px 0 14px;border:1px solid var(--ds-hairline,#c9ccd1);border-radius:12px;background:var(--ds-surface-subtle,#f4f4f2)}:where(.look-night) .post-share__link{background:#151517;border-color:#2A2A2E}
+.post-share__url{flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;background:none;color:var(--ds-ink,#0b0b0c);font:500 14px/1 var(--ds-font-mono,"JetBrains Mono",ui-monospace,monospace);text-overflow:ellipsis;outline:none;box-shadow:none}:where(.look-night) .post-share__url{color:#EDEDEA}
 .ds .post-share__url:focus,.ds .post-share__url:focus-visible{outline:none;box-shadow:none}
 .post-share__link:focus-within{border-color:var(--ds-ink,#0b0b0c)}
-.post-share__copy.is-done{color:var(--ds-btn-go,#15803d)}
-.post-share__inside{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--ds-hairline,#c9ccd1)}
-.post-share__comment{display:block;width:100%;min-height:56px;margin:0;padding:12px 14px;border:1px solid var(--ds-hairline,#c9ccd1);border-radius:12px;background:var(--ds-surface,#fff);color:var(--ds-ink,#0b0b0c);font:inherit;font-size:15px;line-height:22px;resize:vertical}
+.post-share__copy.is-done{color:var(--ds-btn-go,#15803d)}:where(.look-night) .post-share__copy.is-done{color:#5FD08A}
+.post-share__inside{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--ds-hairline,#c9ccd1)}:where(.look-night) .post-share__inside{border-top-color:#2A2A2E}
+.post-share__comment{display:block;width:100%;min-height:56px;margin:0;padding:12px 14px;border:1px solid var(--ds-hairline,#c9ccd1);border-radius:12px;background:var(--ds-surface,#fff);color:var(--ds-ink,#0b0b0c);font:inherit;font-size:15px;line-height:22px;resize:vertical}:where(.look-night) .post-share__comment{background:#151517;color:#EDEDEA;border-color:#2A2A2E}
 .post-share__comment:focus{border-color:var(--ds-ink,#0b0b0c);outline:none;box-shadow:0 0 0 1px var(--ds-ink,#0b0b0c)}
 .ds .post-share__pills{flex-wrap:wrap;margin:0;padding:0;overflow:visible}
 .post-share__pills .ds-pill{display:inline-flex;align-items:center;gap:6px}

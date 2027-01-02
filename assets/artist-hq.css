@@ -1,4 +1,4 @@
-.artist-hq-workspace{display:grid;gap:6px}.artist-hq-intro{padding:14px 16px;border:0;border-radius:0;background:#101722;color:#f7f7f4}.artist-hq-kicker{margin:0 0 5px;color:#ff8a45;font:800 .74rem/1.2 ui-monospace,monospace;letter-spacing:.12em}.artist-hq-intro h2{margin:0;font-size:clamp(1.5rem,5vw,2.2rem)}.artist-hq-intro p:last-child{margin:8px 0 0;color:#d7dde7}.artist-hq-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.artist-hq-card{display:flex;min-width:0;min-height:210px;flex-direction:column;padding:12px 16px;border:0;border-radius:0;background:transparent}.artist-hq-card h3{margin:0;color:#4a5568;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase}.artist-hq-metric{display:block;margin:12px 0 6px;color:#111827;font-size:clamp(1.55rem,4vw,2.2rem);overflow-wrap:anywhere}.artist-hq-card p{margin:0 0 16px;color:#596579;line-height:1.45}.artist-hq-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}.artist-hq-action{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #b9c4d2;border-radius:9px;color:#174f9c;font-weight:800;text-decoration:none}.artist-hq-action.primary{border-color:#121418;background:#121418;color:#fff}.artist-hq-action:focus-visible{outline:3px solid #ef6c20;outline-offset:2px}@media(max-width:900px){.artist-hq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.artist-hq-grid{grid-template-columns:1fr}.artist-hq-card{min-height:0}.artist-hq-intro{padding:13px 14px}}@media(max-width:360px){.artist-hq-actions{display:grid}.artist-hq-action{width:100%}}
+.artist-hq-workspace{display:grid;gap:6px}.artist-hq-intro{padding:14px 16px;border:0;border-radius:0;background:#101722;color:#f7f7f4}.artist-hq-kicker{margin:0 0 5px;color:#ff8a45;font:800 .74rem/1.2 ui-monospace,monospace;letter-spacing:.12em}.artist-hq-intro h2{margin:0;font-size:clamp(1.5rem,5vw,2.2rem)}.artist-hq-intro p:last-child{margin:8px 0 0;color:#d7dde7}.artist-hq-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.artist-hq-card{display:flex;min-width:0;min-height:210px;flex-direction:column;padding:12px 16px;border:0;border-radius:0;background:transparent}.artist-hq-card h3{margin:0;color:#4a5568;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase}:where(.look-night) .artist-hq-card h3{color:#B4B7BD}.artist-hq-metric{display:block;margin:12px 0 6px;color:#111827;font-size:clamp(1.55rem,4vw,2.2rem);overflow-wrap:anywhere}:where(.look-night) .artist-hq-metric{color:#EDEDEA}.artist-hq-card p{margin:0 0 16px;color:#596579;line-height:1.45}:where(.look-night) .artist-hq-card p{color:#B4B7BD}.artist-hq-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}.artist-hq-action{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #b9c4d2;border-radius:9px;color:#174f9c;font-weight:800;text-decoration:none}:where(.look-night) .artist-hq-action{color:#8AB4FF;border-color:#2A2A2E}.artist-hq-action.primary{border-color:#121418;background:#121418;color:#fff}:where(.look-night) .artist-hq-action.primary{background:#EDEDEA;color:#0B0B0C}.artist-hq-action:focus-visible{outline:3px solid #ef6c20;outline-offset:2px}@media(max-width:900px){.artist-hq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.artist-hq-grid{grid-template-columns:1fr}.artist-hq-card{min-height:0}.artist-hq-intro{padding:13px 14px}}@media(max-width:360px){.artist-hq-actions{display:grid}.artist-hq-action{width:100%}}
 
 /* Music HQ dashboard (fix-it 18, owner 2026-11-17): one primary action, a 2-column grid of small tappable tiles, Pivot. */
 .artist-hq-primary{display:flex;padding:4px 0 2px}
@@ -6,13 +6,13 @@
 .artist-hq-primary .artist-hq-action:active{background:#9a3412;transform:scale(.98)}
 .artist-hq-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(min-width:761px){.artist-hq-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.artist-hq-tile{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:88px;padding:12px 14px;border-radius:14px;background:#f4f5f7;color:#16191f;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:background-color .12s ease,transform .08s ease}
-.artist-hq-tile:active{background:#e8eaee;transform:scale(.98)}
+.artist-hq-tile{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:88px;padding:12px 14px;border-radius:14px;background:#f4f5f7;color:#16191f;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:background-color .12s ease,transform .08s ease}:where(.look-night) .artist-hq-tile{background:#151517;color:#EDEDEA}
+.artist-hq-tile:active{background:#e8eaee;transform:scale(.98)}:where(.look-night) .artist-hq-tile:active{background:#1C1C1F}
 .artist-hq-tile:focus-visible{outline:2px solid #ef6c20;outline-offset:2px}
 .artist-hq-tile .artist-hq-metric{font-size:1.9rem;line-height:1;font-weight:900}
-.artist-hq-tile .artist-hq-label{font-size:.9rem;font-weight:700;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist-hq-tile .artist-hq-label{font-size:.9rem;font-weight:700;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}:where(.look-night) .artist-hq-tile .artist-hq-label{color:#B4B7BD}
 .artist-hq-tile.is-hot{background:rgba(239,108,32,.14)}
-.artist-hq-tile.is-hot .artist-hq-metric{color:#9a3412}
+.artist-hq-tile.is-hot .artist-hq-metric{color:#9a3412}:where(.look-night) .artist-hq-tile.is-hot .artist-hq-metric{color:#FF7A45}
 .artist-hq-pivot{display:flex;align-items:center;gap:12px;margin-top:4px;padding:14px;border-radius:14px;background:#121418;color:#f5f5f2}
 .artist-hq-pivot-copy{display:grid;gap:2px;flex:1 1 auto;min-width:0}
 .artist-hq-pivot-copy span{color:#c8ced8;font-size:.9rem;line-height:1.35}
@@ -24,37 +24,37 @@
    word needs it. The pill draws 36px high; the see-through border keeps the 44px to tap. */
 .artist-hq-tools{display:flex;flex-wrap:wrap;gap:0 6px}
 .artist-hq-tools .artist-hq-tool{flex:1 1 26%;min-width:max-content;justify-content:center;box-sizing:border-box;padding:0 6px;border:solid transparent;border-width:4px 0;background-clip:padding-box;font-size:.875rem;line-height:1.2}
-.artist-hq-tool{display:inline-flex;align-items:center;flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(239,108,32,.12);color:#9a3412;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.artist-hq-tool{display:inline-flex;align-items:center;flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(239,108,32,.12);color:#9a3412;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}:where(.look-night) .artist-hq-tool{color:#FF7A45}
 .artist-hq-numbers{justify-content:center}
 @media(max-width:340px){.artist-hq-tools{gap:0 4px}.artist-hq-tools .artist-hq-tool{font-size:.78rem;padding:0 5px}}
 .artist-hq-tool:active{background:rgba(239,108,32,.22);transform:scale(.97)}
 .artist-hq-pivot .artist-hq-action,.artist-hq-tools .artist-hq-tool{width:auto!important}
 /* Gig calendar in Music HQ (OWN-SHOWS; owner 21 Dec 2026: "this should go in the hq"). Gigs and the band's own dates. */
-.gig-calendar{display:grid;gap:8px;margin-top:6px;padding:12px 14px;border-radius:14px;background:#f4f5f7}
-.gig-calendar-title{margin:0;font-size:1.05rem;font-weight:900;color:#16191f}
+.gig-calendar{display:grid;gap:8px;margin-top:6px;padding:12px 14px;border-radius:14px;background:#f4f5f7}:where(.look-night) .gig-calendar{background:#151517}
+.gig-calendar-title{margin:0;font-size:1.05rem;font-weight:900;color:#16191f}:where(.look-night) .gig-calendar-title{color:#EDEDEA}
 .gig-calendar-tools{display:flex;flex-wrap:wrap;gap:8px}
 .gig-calendar-add,.gig-calendar-ics,.gig-calendar-save,.gig-calendar-cancel,.gig-calendar-edit,.gig-calendar-delete{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:64px;padding:0 16px;box-sizing:border-box;border:0;border-radius:999px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gig-calendar-add,.gig-calendar-save{background:#c2410c;color:#fff}
-.gig-calendar-ics,.gig-calendar-cancel,.gig-calendar-edit{background:rgba(239,108,32,.12);color:#9a3412}
-.gig-calendar-delete{background:#fff;color:#b42318;border:1px solid #f1c3bd}
+.gig-calendar-ics,.gig-calendar-cancel,.gig-calendar-edit{background:rgba(239,108,32,.12);color:#9a3412}:where(.look-night) .gig-calendar-ics,:where(.look-night) .gig-calendar-cancel,:where(.look-night) .gig-calendar-edit{color:#FF7A45}
+.gig-calendar-delete{background:#fff;color:#b42318;border:1px solid #f1c3bd}:where(.look-night) .gig-calendar-delete{background:#151517;color:#FF9A8C;border-color:#2A2A2E}
 .gig-calendar-add:focus-visible,.gig-calendar-ics:focus-visible,.gig-calendar button:focus-visible,.gig-calendar-venue:focus-visible{outline:2px solid #ef6c20;outline-offset:2px}
 .gig-calendar [hidden]{display:none!important}
 .gig-calendar-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.gig-calendar-row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 12px;border-left:4px solid #9ca3af;border-radius:10px;background:#fff}
+.gig-calendar-row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 12px;border-left:4px solid #9ca3af;border-radius:10px;background:#fff}:where(.look-night) .gig-calendar-row{background:#151517}
 .gig-calendar-row.is-confirmed{border-left-color:#15803d}.gig-calendar-row.is-hold{border-left-color:#b45309}.gig-calendar-row.is-offer{border-left-color:#1d4ed8}
-.gig-calendar-date{font-size:.85rem;font-weight:800;color:#4b5563}
-.gig-calendar-venue{font-weight:800;color:#16191f;overflow-wrap:anywhere}
-a.gig-calendar-venue{display:inline-flex;align-items:center;min-height:44px;color:#174f9c;text-decoration:none}
-.gig-calendar-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.85rem;color:#4b5563}
+.gig-calendar-date{font-size:.85rem;font-weight:800;color:#4b5563}:where(.look-night) .gig-calendar-date{color:#B4B7BD}
+.gig-calendar-venue{font-weight:800;color:#16191f;overflow-wrap:anywhere}:where(.look-night) .gig-calendar-venue{color:#EDEDEA}
+a.gig-calendar-venue{display:inline-flex;align-items:center;min-height:44px;color:#174f9c;text-decoration:none}:where(.look-night) a.gig-calendar-venue{color:#8AB4FF}
+.gig-calendar-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.85rem;color:#4b5563}:where(.look-night) .gig-calendar-meta{color:#B4B7BD}
 .gig-calendar-state{font-weight:800}
-.gig-calendar-row.is-confirmed .gig-calendar-state{color:#15803d}.gig-calendar-row.is-hold .gig-calendar-state{color:#b45309}.gig-calendar-row.is-offer .gig-calendar-state{color:#1d4ed8}
+.gig-calendar-row.is-confirmed .gig-calendar-state{color:#15803d}:where(.look-night) .gig-calendar-row.is-confirmed .gig-calendar-state{color:#5FD08A}.gig-calendar-row.is-hold .gig-calendar-state{color:#b45309}:where(.look-night) .gig-calendar-row.is-hold .gig-calendar-state{color:#FF7A45}.gig-calendar-row.is-offer .gig-calendar-state{color:#1d4ed8}:where(.look-night) .gig-calendar-row.is-offer .gig-calendar-state{color:#8AB4FF}
 .gig-calendar-outside{font-style:italic}
-.gig-calendar-clash{color:#b42318;font-weight:800}
+.gig-calendar-clash{color:#b42318;font-weight:800}:where(.look-night) .gig-calendar-clash{color:#FF9A8C}
 .gig-calendar-row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.gig-calendar-empty{padding:6px 0;color:#4b5563}
-.gig-calendar-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:10px;background:#fff}
-.gig-calendar-field{display:grid;gap:4px;min-width:0;font-size:.85rem;font-weight:700;color:#374151}
-.gig-calendar-field input,.gig-calendar-field select,.gig-calendar-field textarea{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border:1px solid #b9c4d2;border-radius:9px;font:inherit;font-size:16px;background:#fff;color:#16191f}
+.gig-calendar-empty{padding:6px 0;color:#4b5563}:where(.look-night) .gig-calendar-empty{color:#B4B7BD}
+.gig-calendar-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:10px;background:#fff}:where(.look-night) .gig-calendar-form{background:#151517}
+.gig-calendar-field{display:grid;gap:4px;min-width:0;font-size:.85rem;font-weight:700;color:#374151}:where(.look-night) .gig-calendar-field{color:#EDEDEA}
+.gig-calendar-field input,.gig-calendar-field select,.gig-calendar-field textarea{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border:1px solid #b9c4d2;border-radius:9px;font:inherit;font-size:16px;background:#fff;color:#16191f}:where(.look-night) .gig-calendar-field input,:where(.look-night) .gig-calendar-field select,:where(.look-night) .gig-calendar-field textarea{background:#151517;color:#EDEDEA;border-color:#2A2A2E}
 .gig-calendar-field:has(textarea),.gig-calendar-field:nth-child(2),.gig-calendar-field:nth-child(5),.gig-calendar-form-actions{grid-column:1/-1}
 .gig-calendar-form-actions{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:360px){.gig-calendar-form{grid-template-columns:1fr}.gig-calendar-form-actions button{flex:1 1 100%}}

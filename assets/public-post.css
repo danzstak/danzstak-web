@@ -1,15 +1,15 @@
 /* GROWTH part 1: a shared Public post for a visitor who isn't signed in. */
 *{box-sizing:border-box}
-html,body{margin:0;background:#f4f4f2;color:#0b0b0c}
+html,body{margin:0;background:#f4f4f2;color:#0b0b0c}html:where(.look-night),:where(.look-night) body{background:#000;color:#EDEDEA}
 body{min-height:100vh;font:15px/22px Archivo,Arial,sans-serif}
-.pp-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:rgba(255,255,255,.92);border-bottom:1px solid #c9ccd1}
+.pp-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:rgba(255,255,255,.92);border-bottom:1px solid #c9ccd1}:where(.look-night) .pp-top{background:#151517;border-bottom-color:#2A2A2E}
 .pp-home{display:inline-flex;min-width:44px;min-height:44px;align-items:center}
 .pp-home img{width:40px;height:40px}
-.pp-signin{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:#0b0b0c;font-weight:700;text-decoration:none}
+.pp-signin{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:#0b0b0c;font-weight:700;text-decoration:none}:where(.look-night) .pp-signin{color:#EDEDEA}
 .pp-main{max-width:640px;margin:0 auto;padding:16px 0 24px}
-.pp-status{margin:24px 16px;color:#4b4f56;text-align:center}
-.pp-card{background:#fff;border-block:1px solid #e3e4e6}
-@media (min-width:660px){.pp-card{border:1px solid #e3e4e6;border-radius:16px;overflow:hidden}}
+.pp-status{margin:24px 16px;color:#4b4f56;text-align:center}:where(.look-night) .pp-status{color:#B4B7BD}
+.pp-card{background:#fff;border-block:1px solid #e3e4e6}:where(.look-night) .pp-card{background:#151517;border-block-color:#2A2A2E}
+@media (min-width:660px){.pp-card{border:1px solid #e3e4e6;border-radius:16px;overflow:hidden}:where(.look-night) .pp-card{border-color:#2A2A2E}}
 .pp-author{display:flex;align-items:center;gap:10px;padding:12px 16px}
 .pp-avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#0b0b0c;color:#ff5a1f;font-weight:800}
 .pp-text{margin:0;padding:0 16px 12px;white-space:pre-wrap;overflow-wrap:anywhere}

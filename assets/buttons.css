@@ -27,7 +27,7 @@
   --ds-btn-radius:999px;
   --ds-btn-size:44px;
   --ds-btn-glyph:24px;
-}
+}:root:where(.look-night){--ds-btn-tonal-ink:#FF7A45;--ds-btn-ink:#EDEDEA;--ds-btn-muted:#B4B7BD;--ds-btn-disabled:#2A2A2E}
 
 /* ---- the four kinds ---- */
 .ds-btn-icon,.ds-btn-primary,.ds-btn-tonal,.ds-btn-text{
@@ -116,7 +116,7 @@ body.messages-page .message-send:active:not(:disabled){background:var(--ds-btn-p
 /* Nothing typed and nothing attached: calm grey (still tappable for keyboards that submit). Accent as soon as there is something to send. */
 body.messages-page .message-form:has(#messageInput:placeholder-shown):not(:has(#messageMediaPreview:not([hidden]))) .message-send{background:var(--ds-btn-disabled)!important;color:var(--ds-btn-disabled-ink)!important}
 body.messages-page .message-send:disabled{background:var(--ds-btn-disabled)!important;color:var(--ds-btn-disabled-ink)!important;opacity:1!important;transform:none}
-body.messages-page .message-input-shell{border:0!important;background:#fff!important;box-shadow:0 0 0 1px rgba(22,25,31,.08)!important}
+body.messages-page .message-input-shell{border:0!important;background:#fff!important;box-shadow:0 0 0 1px rgba(22,25,31,.08)!important}:where(.look-night) body.messages-page .message-input-shell{background:#151517!important}
 
 /* Floating new chat: round primary, white glyph, one soft shadow. */
 body.messages-page .sync-new-chat{border-radius:50%!important;background:var(--ds-btn-primary)!important;color:var(--ds-btn-on-primary)!important;box-shadow:0 4px 12px rgba(22,25,31,.22)!important;transition:transform .08s ease,background-color .12s ease;-webkit-tap-highlight-color:transparent}
@@ -212,7 +212,7 @@ body.epk-skin:not(.public-mode) main button:not(.ds-icon-button):disabled{backgr
 body.epk-skin:not(.public-mode) main button:not(.ds-icon-button):focus-visible{outline:2px solid #ff5a1f!important;outline-offset:2px}
 body.epk-skin:not(.public-mode) main button.ds-icon-button{width:var(--ds-btn-size)!important;min-width:var(--ds-btn-size)!important;height:var(--ds-btn-size)!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#f2efe6!important;-webkit-tap-highlight-color:transparent}
 body.epk-skin:not(.public-mode) main button.ds-icon-button:active{background:rgba(255,255,255,.1)!important;transform:scale(.94)}
-body.epk-skin:not(.public-mode) main button.ds-icon-button:disabled{color:#5f5f66!important;background:transparent!important}
+body.epk-skin:not(.public-mode) main button.ds-icon-button:disabled{color:#5f5f66!important;background:transparent!important}:where(.look-night) body.epk-skin:not(.public-mode) main button.ds-icon-button:disabled{color:#B4B7BD!important}
 
 /* ---- Booking agent — 16-C sweep ---- */
 /* Example sits on the Booking Agent's dark panel (owner 2026-12-01: "this page also has no vibe"): an orange outline. */

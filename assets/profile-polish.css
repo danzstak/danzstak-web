@@ -5,17 +5,17 @@
 /* Composer shortcuts (owner 12 Dec, "UNISON throughout"): as in Mix's composer, beside the field, a green picture and an
    orange calendar, each with its word under it, 44px. */
 .profile-page .profile-create-row .profile-create-shortcuts{display:flex!important;flex:none;gap:2px;height:auto;margin:0;border:0}
-.profile-page .profile-create-shortcut{display:grid!important;justify-items:center;align-content:center;gap:2px;min-width:44px;min-height:44px;padding:0 4px!important;border:0;border-radius:10px;background:transparent;color:#3a4250;text-decoration:none}
+.profile-page .profile-create-shortcut{display:grid!important;justify-items:center;align-content:center;gap:2px;min-width:44px;min-height:44px;padding:0 4px!important;border:0;border-radius:10px;background:transparent;color:#3a4250;text-decoration:none}:where(.look-night) .profile-page .profile-create-shortcut{color:#EDEDEA}
 .profile-page .profile-create-shortcut .ds-icon{width:22px;height:22px}
-.profile-page .profile-create-shortcut:nth-child(1) .ds-icon{color:#15803d}
-.profile-page .profile-create-shortcut:nth-child(2) .ds-icon{color:#e5541b}
+.profile-page .profile-create-shortcut:nth-child(1) .ds-icon{color:#15803d}:where(.look-night) .profile-page .profile-create-shortcut:nth-child(1) .ds-icon{color:#5FD08A}
+.profile-page .profile-create-shortcut:nth-child(2) .ds-icon{color:#e5541b}:where(.look-night) .profile-page .profile-create-shortcut:nth-child(2) .ds-icon{color:#FF7A45}
 .profile-page .profile-create-word{font-size:11px;font-weight:800;line-height:1.1;white-space:nowrap}
 
 
 /* Profile wall (owner 2026-11-16): one continuous surface like Mix — no grey gaps between boxed posts;
    tight rhythm so members' own posts and media carry the page. */
-body.profile-page{background:#fff!important}
-.profile-page .profile-post-card{padding:10px 16px 4px!important;margin-bottom:0!important;border-bottom:1px solid #e7e9ee!important}
+body.profile-page{background:#fff!important}:where(.look-night) body.profile-page{background:#151517!important}
+.profile-page .profile-post-card{padding:10px 16px 4px!important;margin-bottom:0!important;border-bottom:1px solid #e7e9ee!important}:where(.look-night) .profile-page .profile-post-card{border-bottom-color:#2A2A2E!important}
 .profile-page .profile-post-card + .profile-post-card{margin-top:0!important}
 .profile-page .profile-post-header{gap:8px!important;min-height:36px!important;margin-bottom:6px!important}
 .profile-page .profile-post-avatar,.profile-page .profile-post-avatar img{width:36px!important;height:36px!important}
@@ -37,14 +37,14 @@ body.profile-page{background:#fff!important}
   .profile-page main{margin:0!important;width:100%!important;max-width:none!important}
   .profile-page .card,.profile-page .cover{border-radius:0!important}
   .profile-page .profile-post-card{margin-left:-16px!important;margin-right:-16px!important}
-  .profile-page .profile-wall-composer{margin:0 -16px!important;border-bottom:1px solid #e7e9ee}
+  .profile-page .profile-wall-composer{margin:0 -16px!important;border-bottom:1px solid #e7e9ee}:where(.look-night) .profile-page .profile-wall-composer{border-bottom-color:#2A2A2E}
   .profile-page .profile-more-navigation,.profile-page .profile-more-note{margin-left:-16px!important;margin-right:-16px!important}
 }
 
 /* Dailies strip: edge to edge, directly above the posts. Tall 9:16 tiles, 2px seams, swipe sideways. */
 .profile-daily-media{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .profile-daily-play{position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55)}
-.profile-daily-play::after{content:"";position:absolute;left:9px;top:7px;border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent #fff}
+.profile-daily-play::after{content:"";position:absolute;left:9px;top:7px;border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent #fff}:where(.look-night) .profile-daily-play::after{border-color:#2A2A2E}
 .profile-daily:active .profile-daily-media{opacity:.85}
 .profile-daily:focus-visible{outline:3px solid #ff5a1f;outline-offset:-3px}
 
@@ -90,15 +90,15 @@ body.profile-page{background:#fff!important}
 .profile-post-card .profile-post-media:focus-visible{outline:3px solid #ff5a1f;outline-offset:-3px}
 
 /* Fix-it 18 (owner 2026-11-17): one-line empty wall. */
-.profile-empty-wall{margin:0;padding:24px 16px;color:#5b6472;text-align:center;font-size:15px}
+.profile-empty-wall{margin:0;padding:24px 16px;color:#5b6472;text-align:center;font-size:15px}:where(.look-night) .profile-empty-wall{color:#B4B7BD}
 /* About = vanity wall (owner 2026-11-18): the long-form story first, big; details as plain lines, no grey boxes. */
 .details:not([hidden]){display:block!important;gap:0!important}
 .details[hidden]{display:none!important} /* T0-A10b: the About details show on the About tab only */
-.profile-story{position:relative;margin:0 0 8px;padding:8px 0 20px;border-bottom:1px solid #e5e7eb}
-.profile-story-text{margin:0;padding:0 44px 0 0;color:#121418;font-size:clamp(20px,5.4vw,26px);font-weight:700;line-height:1.38;letter-spacing:-.01em;white-space:pre-line;overflow-wrap:anywhere}
+.profile-story{position:relative;margin:0 0 8px;padding:8px 0 20px;border-bottom:1px solid #e5e7eb}:where(.look-night) .profile-story{border-bottom-color:#2A2A2E}
+.profile-story-text{margin:0;padding:0 44px 0 0;color:#121418;font-size:clamp(20px,5.4vw,26px);font-weight:700;line-height:1.38;letter-spacing:-.01em;white-space:pre-line;overflow-wrap:anywhere}:where(.look-night) .profile-story-text{color:#EDEDEA}
 .profile-story-text::before{content:"\201C";display:block;height:.55em;color:#ff5a1f;font-size:2.4em;line-height:1}
-.profile-story-edit{position:absolute;top:4px;right:0;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#4b5563}
-.profile-story-add{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px dashed #ff5a1f;border-radius:22px;background:#fff7f2;color:#c2410c;font:inherit;font-weight:700}
+.profile-story-edit{position:absolute;top:4px;right:0;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#4b5563}:where(.look-night) .profile-story-edit{color:#B4B7BD}
+.profile-story-add{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px dashed #ff5a1f;border-radius:22px;background:#fff7f2;color:#c2410c;font:inherit;font-weight:700}:where(.look-night) .profile-story-add{background:#2A1710;color:#FF7A45}
 
 /* Owner 2026-11-19 (A12): no @username line under the profile name. */
 #profileHandle[hidden]{display:none!important}
@@ -119,18 +119,18 @@ body.profile-page{background:#fff!important}
 .avatar.profile-avatar-editable{cursor:pointer}
 .avatar.profile-avatar-editable::after{content:"";position:absolute;right:2%;bottom:2%;width:34px;height:34px;border:2px solid #fff;border-radius:50%;background:#e9ebee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316191f' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M14.5 4 16 7h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4l1.5-3Z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:0 1px 3px #0003;pointer-events:none}
 .avatar.profile-avatar-editable:focus-visible{outline:3px solid #ff5a1f;outline-offset:3px}
-.profile-photo-sheet{position:fixed;inset:auto 0 0 0;width:100%;max-width:520px;max-height:85dvh;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto;border:0;border-radius:18px 18px 0 0;background:#fff;color:#16191f;box-shadow:0 -12px 40px #0004}
+.profile-photo-sheet{position:fixed;inset:auto 0 0 0;width:100%;max-width:520px;max-height:85dvh;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto;border:0;border-radius:18px 18px 0 0;background:#fff;color:#16191f;box-shadow:0 -12px 40px #0004}:where(.look-night) .profile-photo-sheet{background:#151517;color:#EDEDEA}
 .profile-photo-sheet::backdrop{background:rgba(11,11,12,.5)}
 .profile-photo-sheet h2{margin:0 0 10px;font-size:1.05rem;text-align:center}
 .profile-photo-choices{display:grid;gap:6px}
 .profile-photo-choices[hidden],.profile-photo-grid[hidden],.profile-photo-choices button[hidden]{display:none!important}
-.profile-photo-sheet button{min-height:48px;width:100%;margin:0;padding:0 16px;border:0;border-radius:12px;background:#f2f3f5;color:#16191f;font:inherit;font-weight:700;text-align:left;cursor:pointer;box-shadow:none}
-.profile-photo-sheet button.is-danger{color:#b42318}
+.profile-photo-sheet button{min-height:48px;width:100%;margin:0;padding:0 16px;border:0;border-radius:12px;background:#f2f3f5;color:#16191f;font:inherit;font-weight:700;text-align:left;cursor:pointer;box-shadow:none}:where(.look-night) .profile-photo-sheet button{background:#1C1C1F;color:#EDEDEA}
+.profile-photo-sheet button.is-danger{color:#b42318}:where(.look-night) .profile-photo-sheet button.is-danger{color:#FF9A8C}
 .profile-photo-sheet .profile-photo-cancel{margin-top:10px;background:transparent;text-align:center}
-.profile-photo-status{margin:8px 2px;color:#4b5563;font-size:.92rem}
+.profile-photo-status{margin:8px 2px;color:#4b5563;font-size:.92rem}:where(.look-night) .profile-photo-status{color:#B4B7BD}
 .profile-photo-status:empty{display:none}
 .profile-photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
-.profile-photo-sheet .profile-photo-tile{position:relative;min-height:0;aspect-ratio:1;padding:0;overflow:hidden;border-radius:4px;background:#e9ebee}
+.profile-photo-sheet .profile-photo-tile{position:relative;min-height:0;aspect-ratio:1;padding:0;overflow:hidden;border-radius:4px;background:#e9ebee}:where(.look-night) .profile-photo-sheet .profile-photo-tile{background:#1C1C1F}
 .profile-photo-tile img{width:100%;height:100%;object-fit:cover;display:block}
 /* Past profile pictures (F4c): Delete sits in the tile's corner, a 44px target. */
 .profile-past-delete{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgb(11 11 12/.72);color:#fff;cursor:pointer}

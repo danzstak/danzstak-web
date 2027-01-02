@@ -8,11 +8,11 @@
 .call-invite-row button{flex:1 1 auto;min-height:46px;padding:0 18px;border-radius:10px;border:1px solid #2e2f34;background:transparent;color:#ededea;font:inherit;font-weight:800;cursor:pointer}
 .call-invite-row .call-invite-go{background:#1fae5b;border-color:#1fae5b;color:#fff}
 .call-invite-row button:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
-.invite-call{display:grid;gap:8px;padding-top:12px;border-top:1px solid #e2e8f0}
+.invite-call{display:grid;gap:8px;padding-top:12px;border-top:1px solid #e2e8f0}:where(.look-night) .invite-call{border-top-color:#2A2A2E}
 .invite-call h3{margin:0;font-size:14px;font-weight:850}
-.invite-call p{margin:0;color:#526176;font-size:13px;line-height:1.4}
+.invite-call p{margin:0;color:#526176;font-size:13px;line-height:1.4}:where(.look-night) .invite-call p{color:#B4B7BD}
 .invite-call-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .invite-call-kinds[hidden],.invite-call-live[hidden],.invite-call .invite-actions[hidden],.invite-call-cancel[hidden]{display:none}
 .invite-call-live{display:grid;gap:8px}
-.invite-call-wait{min-height:20px;color:#145fc6!important;font-weight:700}
+.invite-call-wait{min-height:20px;color:#145fc6!important;font-weight:700}:where(.look-night) .invite-call-wait{color:#8AB4FF!important}
 .invite-call-after:empty{display:none}

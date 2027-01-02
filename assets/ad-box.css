@@ -2,12 +2,12 @@
    moves the page. The Signal's box is light paper with a hairline; the Bazaar's is its dark backstage look. */
 .ad-box{position:relative;box-sizing:border-box;overflow:hidden;contain:layout paint}
 .ad-box *,.ad-box *::before,.ad-box *::after{box-sizing:border-box}
-.ad-box__label{position:absolute;top:8px;left:10px;margin:0;font:600 10px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:#5f6064}
+.ad-box__label{position:absolute;top:8px;left:10px;margin:0;font:600 10px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:#5f6064}:where(.look-night) .ad-box__label{color:#B4B7BD}
 
 /* The band: a 300×250 block on a phone, a full-width band (150px+) on a computer. */
-.ad-band{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 44px;gap:12px;width:min(300px,100%);height:250px;margin:22px auto;padding:30px 18px 18px;border:1px solid #d9d7d0;background:#fafaf8;color:#0b0b0c}
+.ad-band{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 44px;gap:12px;width:min(300px,100%);height:250px;margin:22px auto;padding:30px 18px 18px;border:1px solid #d9d7d0;background:#fafaf8;color:#0b0b0c}:where(.look-night) .ad-band{background:#151517;color:#EDEDEA;border-color:#2A2A2E}
 .ad-band.ad-box--pic{grid-template-columns:84px minmax(0,1fr)}
-.ad-band .ad-box__pic{display:block;width:84px;height:84px;overflow:hidden;background:#e9e7e1}
+.ad-band .ad-box__pic{display:block;width:84px;height:84px;overflow:hidden;background:#e9e7e1}:where(.look-night) .ad-band .ad-box__pic{background:#1C1C1F}
 .ad-band .ad-box__pic img{display:block;width:100%;height:100%;object-fit:cover}
 .ad-band .ad-box__words{min-width:0;overflow:hidden}
 .ad-band .ad-box__head{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;font:900 26px/1 Archivo,"Arial Narrow",Arial,sans-serif;font-stretch:115%;letter-spacing:-.01em;text-transform:uppercase}
@@ -30,7 +30,7 @@
 .ad-box--bazaar.ad-band{border-color:#2a2a2e;background:#151517;color:#ededea}
 .ad-box--bazaar .ad-box__label{color:#a5a7ab}
 .ad-box--bazaar.ad-band .ad-box__pic{background:#0b0b0c}
-.ad-box--bazaar.ad-band .ad-box__go{background:#ededea;color:#0b0b0c}
+.ad-box--bazaar.ad-band .ad-box__go{background:#ededea;color:#0b0b0c}:where(.look-night) .ad-box--bazaar.ad-band .ad-box__go{background:#1C1C1F;color:#EDEDEA}
 
 /* A Sponsored tile in the Bazaar grid: the same square picture and the same three lines as an item tile. */
 .ad-tile{min-width:0;background:#151517;color:#ededea}

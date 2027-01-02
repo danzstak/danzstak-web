@@ -198,7 +198,7 @@
 :root[data-look="backstage"].look-night body:has(>:is(.pp-top,.nv-top)){background:#000;color:#F4F4F2}
 :root[data-look="backstage"].look-night .pp-card{background:#151517;border-color:#2A2A2E}
 :root[data-look="backstage"].look-night :is(.pp-status,.nv-status){color:#A1A1AA}
-:root[data-look="backstage"].look-night .pp-avatar{background:#F4F4F2}
+:root[data-look="backstage"].look-night .pp-avatar{background:#F4F4F2;color:#C2410C}
 /* ---------- Batch 2: trusted contacts (owner 1 Jan 2027). Its own sheet is dark; Day is white paper, Night stays black. ---------- */
 :root[data-look="backstage"][data-look-night]:not(.look-night):has(#contactForm){color-scheme:light;--ground:#FFF;--ink:#0B0B0C;--muted:#52525B;--rule:#D4D4D8;--accent:#C2410C}
 :root[data-look="backstage"][data-look-night]:has(#contactForm) body>h1{max-width:640px;margin:20px auto 0;padding:0 16px;line-height:1.1}
@@ -287,3 +287,15 @@
 :root[data-look="backstage"][data-look-night]:not(.look-night) .profile-shop-preview-label span{color:#C2410C}
 /* The masthead's orange rule stays at Night; the frame rule above had turned it into the grey hairline. */
 :root[data-look="backstage"][data-look-night][data-look].look-night :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.ds-page-bar){border-bottom-color:#FF5A1F!important}
+/* Night with a full account (2 Jan 2027). Batches 1 to 4 were checked on accounts with no clubs, shows or tour costs in them, so what appears only
+   with real data kept its Day colours and could not be read on a dark phone. Each page's own stylesheet now carries the Night value of every fixed
+   Day colour right behind it, under :where(.look-night) (no added strength, Day untouched); test-night-colours.cjs keeps it so. These few are
+   shared pieces whose Day colour comes from a file that other pages use. */
+:root[data-look="backstage"].look-night :is(.ds-top-search-button,.ds-top-search-submit){color:#C9CCD1}
+:root[data-look="backstage"].look-night :is(.ds-top-search-button,.ds-top-search-submit) svg{color:#C9CCD1}
+:root[data-look="backstage"].look-night .settings-ownership{color:#B4B7BD}
+:root[data-look="backstage"].look-night .account-delete .ds-btn--danger{color:#FF9A8C}
+:root[data-look="backstage"].look-night #productShop{color:#8AB4FF}
+:root[data-look="backstage"].look-night .leaflet-control-attribution a{color:#8AB4FF}
+:root[data-look="backstage"].look-night #removeProduct{color:#FF9A8C}
+:root[data-look="backstage"].look-night .booking-follow-up button.secondary{border-color:#8A5A3C}

@@ -1,22 +1,22 @@
 /* Every fifth post in Mix (owner 2026-12-01): one card for a Bazaar item, a new EPK or a newly verified artist. One card,
    edge to edge like a post: a picture on the left, a mono kicker, the name large, one short line, and a go word. */
-.mix-slot-row{padding:12px 16px;border-top:1px solid var(--ds-line,#e5e7eb)}
+.mix-slot-row{padding:12px 16px;border-top:1px solid var(--ds-line,#e5e7eb)}:where(.look-night) .mix-slot-row{border-top-color:#2A2A2E}
 .mix-slot-wrap{position:relative}
 .mix-slot{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;min-height:96px;color:inherit;text-decoration:none}
 .mix-slot__picture{width:96px;height:96px;overflow:hidden;border-radius:12px;background:linear-gradient(135deg,#ff5a1f33,#0b0b0c22)}
-.mix-slot--bazaar .mix-slot__picture{background:#f4f4f2}
+.mix-slot--bazaar .mix-slot__picture{background:#f4f4f2}:where(.look-night) .mix-slot--bazaar .mix-slot__picture{background:#151517}
 .mix-slot__picture img{display:block;width:100%;height:100%;object-fit:cover}
 .mix-slot__body{display:grid;gap:3px;min-width:0}
-.mix-slot__kicker{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#c2410c}
-.mix-slot--verified .mix-slot__kicker{color:#15803d}
+.mix-slot__kicker{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#c2410c}:where(.look-night) .mix-slot__kicker{color:#FF7A45}
+.mix-slot--verified .mix-slot__kicker{color:#15803d}:where(.look-night) .mix-slot--verified .mix-slot__kicker{color:#5FD08A}
 .mix-slot__title{overflow:hidden;font-size:17px;font-weight:850;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
-.mix-slot__meta,.mix-slot__proof{overflow:hidden;font-size:13px;color:#667085;text-overflow:ellipsis;white-space:nowrap}
-.mix-slot__proof{font-weight:700;color:#344054}
+.mix-slot__meta,.mix-slot__proof{overflow:hidden;font-size:13px;color:#667085;text-overflow:ellipsis;white-space:nowrap}:where(.look-night) .mix-slot__meta,:where(.look-night) .mix-slot__proof{color:#B4B7BD}
+.mix-slot__proof{font-weight:700;color:#344054}:where(.look-night) .mix-slot__proof{color:#EDEDEA}
 .mix-slot__pitch{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.35}
 .mix-slot__price{font-size:15px;font-weight:850}
-.mix-slot__go{margin-top:2px;font-size:13px;font-weight:800;color:#c2410c}
+.mix-slot__go{margin-top:2px;font-size:13px;font-weight:800;color:#c2410c}:where(.look-night) .mix-slot__go{color:#FF7A45}
 .mix-slot__go::after{content:" ›"}
-.mix-slot__source{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:13px;font-weight:800;color:#15803d;text-decoration:underline;text-underline-offset:3px}
+.mix-slot__source{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:13px;font-weight:800;color:#15803d;text-decoration:underline;text-underline-offset:3px}:where(.look-night) .mix-slot__source{color:#5FD08A}
 .mix-slot:focus-visible,.mix-slot__source:focus-visible{outline:3px solid #ff5a1f;outline-offset:3px;border-radius:12px}
 @media (min-width:701px){.mix-slot{grid-template-columns:120px minmax(0,1fr)}.mix-slot__picture{width:120px;height:120px}}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .mix-slot__meta{color:#a3a3a3}html:not([data-theme="light"]) .mix-slot__proof{color:#d4d4d4}}
@@ -40,7 +40,7 @@
 .mix-epk__poster.is-logo .mix-epk__logo{max-height:46%}
 .mix-epk__meta{display:block;overflow:hidden;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-overflow:ellipsis;white-space:nowrap;color:#ffd5c2}
 .mix-epk__foot{display:grid;gap:10px;justify-items:start;padding:14px 2px 2px}
-.mix-epk__foot .mix-epk__meta{color:#c2410c}
+.mix-epk__foot .mix-epk__meta{color:#c2410c}:where(.look-night) .mix-epk__foot .mix-epk__meta{color:#FF7A45}
 .mix-epk__pitch{margin:0;font-size:16px;line-height:1.4;-webkit-line-clamp:3}
 .mix-epk__go{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 20px;border-radius:999px;background:var(--ds-btn-go,#15803d);color:#fff;font-size:15px;font-weight:800}
 .mix-epk__go::after{content:"›";font-size:20px;line-height:1}
@@ -48,7 +48,7 @@
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .mix-epk__foot .mix-epk__meta{color:#ff8a5c}}
 /* Verified artist (owner 2026-12-09): the EPK poster with a green sticker, and the page it verified with on its own row. */
 .mix-epk--verified .mix-epk__sticker{background:#15803d;color:#fff}
-.mix-verified__proof{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-top:4px;font-size:13px;color:#344054}
+.mix-verified__proof{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-top:4px;font-size:13px;color:#344054}:where(.look-night) .mix-verified__proof{color:#EDEDEA}
 .mix-verified__label{font-weight:700}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .mix-verified__proof{color:#d4d4d4}}
 /* Music news video (news-videos.mjs; owner 9 and 11 Dec 2026): the video full width at 16:9, YouTube's own player only
@@ -57,7 +57,7 @@
 .mix-video__tile{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:12px;overflow:hidden;background:#0b0b0c;cursor:pointer}
 .mix-video__pic{display:block;width:100%;height:100%;object-fit:cover}
 .mix-video__play{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#e10600;box-shadow:0 6px 18px #0006;display:grid;place-items:center}
-.mix-video__play::after{content:"";margin-left:5px;border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent}
+.mix-video__play::after{content:"";margin-left:5px;border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent}:where(.look-night) .mix-video__play::after{border-left-color:#2A2A2E}
 .mix-video__frame{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
 .mix-slot--video .mix-slot__body{margin-top:10px}
 .mix-slot--video .mix-slot__title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -66,11 +66,11 @@
 /* Owner 12 Dec ("Match the top of the container to the bottom"): the 44px buttons leave 9px under their 26px icons, so the
    row ends 4px later: icon to card edge is 13px, the same as the top (1px line + 12px). */
 .mix-slot-row:has(> .mix-slot--video){padding-bottom:4px}
-.mix-video__actions{display:flex;align-items:center;gap:28px;margin-top:12px;padding-top:4px;border-top:1px solid #e7e7e3}
-.mix-video__act{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:none;color:#3a3d44;font:700 17px/1 Archivo,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mix-video__actions{display:flex;align-items:center;gap:28px;margin-top:12px;padding-top:4px;border-top:1px solid #e7e7e3}:where(.look-night) .mix-video__actions{border-top-color:#2A2A2E}
+.mix-video__act{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:none;color:#3a3d44;font:700 17px/1 Archivo,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}:where(.look-night) .mix-video__act{color:#EDEDEA}
 .mix-video__act svg{width:26px;height:26px}
-.mix-video__act:active{background:var(--ds-btn-press,#efefeb)}
-.mix-video__act[data-copied]{color:#15803d}
+.mix-video__act:active{background:var(--ds-btn-press,#efefeb)}:where(.look-night) .mix-video__act:active{background:#1C1C1F}
+.mix-video__act[data-copied]{color:#15803d}:where(.look-night) .mix-video__act[data-copied]{color:#5FD08A}
 .mix-video__act:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}
 .mix-video-layer{position:fixed;inset:0;z-index:2147483000;background:#000}
 .mix-video-layer__stage{display:flex;align-items:center;justify-content:center;height:40vh;height:40dvh;padding-top:env(safe-area-inset-top)}

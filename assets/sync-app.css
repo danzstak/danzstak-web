@@ -1,20 +1,20 @@
 /* Task 34: "Get SYNC as its own app" sheet. Builds on the shared .call-setup-dialog sheet (call-setup.css). */
 .sync-install-dialog .sync-install-body{display:grid;justify-items:center;gap:10px;margin:0;padding:18px 20px 22px;text-align:center}
 .sync-install-dialog .sync-install-icon{width:72px;height:72px;border-radius:18px;box-shadow:0 6px 18px rgba(11,11,12,.18)}
-.sync-install-dialog .sync-install-text{max-width:34ch;margin:0;color:#3d4350;font-size:.95rem;line-height:1.45}
-.sync-install-dialog[data-state="waiting"] .sync-install-text{color:#6b7280}
-.sync-install-dialog .sync-install-steps{display:grid;gap:8px;width:100%;margin:2px 0 0;padding:12px 14px 12px 34px;border-radius:14px;background:#f5f6f8;color:#16191f;font-size:.95rem;line-height:1.4;text-align:left}
+.sync-install-dialog .sync-install-text{max-width:34ch;margin:0;color:#3d4350;font-size:.95rem;line-height:1.45}:where(.look-night) .sync-install-dialog .sync-install-text{color:#EDEDEA}
+.sync-install-dialog[data-state="waiting"] .sync-install-text{color:#6b7280}:where(.look-night) .sync-install-dialog[data-state="waiting"] .sync-install-text{color:#B4B7BD}
+.sync-install-dialog .sync-install-steps{display:grid;gap:8px;width:100%;margin:2px 0 0;padding:12px 14px 12px 34px;border-radius:14px;background:#f5f6f8;color:#16191f;font-size:.95rem;line-height:1.4;text-align:left}:where(.look-night) .sync-install-dialog .sync-install-steps{background:#151517;color:#EDEDEA}
 .sync-install-dialog .sync-install-steps[hidden],.sync-install-dialog .sync-install-primary[hidden]{display:none!important}
 .sync-install-dialog .sync-install-primary{display:grid;place-items:center;width:100%;min-height:48px;margin-top:4px;padding:0 20px;border:0;border-radius:999px;background:#ff5a1f;color:#0b0b0c;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;box-shadow:none}
-.sync-install-dialog .sync-install-primary[data-action="close"]{background:rgba(239,108,32,.12);color:#9a3412}
+.sync-install-dialog .sync-install-primary[data-action="close"]{background:rgba(239,108,32,.12);color:#9a3412}:where(.look-night) .sync-install-dialog .sync-install-primary[data-action="close"]{color:#FF7A45}
 .sync-install-dialog .sync-install-primary[data-next]{background:var(--ds-btn-go,#15803d);color:#fff}
 .sync-install-dialog .sync-install-primary:focus-visible{outline:3px solid #ff5a1f;outline-offset:3px}
 /* Owner 2026-11-24: DuckDuckGo and apps' own browsers can't install SYNC; Open in Chrome is the go button, Copy link sits under it. */
 .sync-install-dialog .sync-install-primary[data-action="chrome"],.sync-install-dialog .sync-install-primary[data-action="copy"]{background:var(--ds-btn-go,#15803d);color:#fff}
-.sync-install-dialog .sync-install-secondary{display:grid;place-items:center;width:100%;min-height:48px;padding:0 20px;border:1px solid #c9ccd1;border-radius:999px;background:#fff;color:#0b0b0c;font:inherit;font-weight:700;cursor:pointer}
+.sync-install-dialog .sync-install-secondary{display:grid;place-items:center;width:100%;min-height:48px;padding:0 20px;border:1px solid #c9ccd1;border-radius:999px;background:#fff;color:#0b0b0c;font:inherit;font-weight:700;cursor:pointer}:where(.look-night) .sync-install-dialog .sync-install-secondary{background:#151517;color:#EDEDEA;border-color:#2A2A2E}
 .sync-install-dialog .sync-install-secondary[hidden]{display:none}
 .sync-install-dialog .sync-install-secondary:focus-visible{outline:3px solid #ff5a1f;outline-offset:3px}
-.sync-install-dialog .sync-install-note{max-width:34ch;margin:0;color:#16191f;font-size:.9rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.sync-install-dialog .sync-install-note{max-width:34ch;margin:0;color:#16191f;font-size:.9rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}:where(.look-night) .sync-install-dialog .sync-install-note{color:#EDEDEA}
 .sync-install-dialog .sync-install-note:empty{display:none}
 /* F16: "Add SYNC to home screen" directly under the verified text in "Calls on this device". */
 .sync-verified-install{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:auto;min-height:48px;margin-top:8px;margin-bottom:4px;padding:0 20px;border:0;border-radius:999px;background:#ff5a1f;color:#0b0b0c;font:inherit;font-weight:800;cursor:pointer;box-shadow:none}

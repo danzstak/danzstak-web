@@ -3,4 +3,4 @@
 body:not(.signed-out) footer.site-ownership{display:none!important}
 /* Workspace titles carry no explanatory sub-line; the line only shows for real status or error messages. */
 #featureDescription:empty{display:none!important}
-.settings-ownership{display:block;margin-top:6px;color:#5b6472;font-size:12px}
+.settings-ownership{display:block;margin-top:6px;color:#5b6472;font-size:12px}:where(.look-night) .settings-ownership{color:#B4B7BD}

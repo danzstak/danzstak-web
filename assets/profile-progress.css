@@ -1,26 +1,26 @@
 /* Profile first (assets/profile-progress.js): how far your profile is, on your own profile under 75%. */
-.profile-progress{margin:10px 16px;padding:12px 14px;border-radius:16px;background:#fff4ec;border:1px solid #ffd2b8;color:#0b0b0c}
+.profile-progress{margin:10px 16px;padding:12px 14px;border-radius:16px;background:#fff4ec;border:1px solid #ffd2b8;color:#0b0b0c}:where(.look-night) .profile-progress{background:#2A1710;color:#EDEDEA;border-color:#5A3420}
 /* Edge to edge on a phone, like the posts (owner 2026-12-23). */
 @media (max-width:700px){.profile-progress{margin:10px calc(50% - 50vw);border-width:1px 0;border-radius:0}}
 .profile-progress h2{margin:0 0 8px;font-size:16px;line-height:1.25;font-weight:800}
-.profile-progress__bar{height:10px;border-radius:999px;background:#ffe1cf;overflow:hidden}
+.profile-progress__bar{height:10px;border-radius:999px;background:#ffe1cf;overflow:hidden}:where(.look-night) .profile-progress__bar{background:#2A1710}
 .profile-progress__bar span{display:block;height:100%;border-radius:999px;background:#ff5a1f}
 .profile-progress__note{margin:8px 0 6px;font-size:13px;line-height:1.4}
 .profile-progress__missing{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
-.profile-progress__missing li{padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #ffd2b8;font-size:13px;font-weight:700}
+.profile-progress__missing li{padding:6px 10px;border-radius:999px;background:#fff;border:1px solid #ffd2b8;font-size:13px;font-weight:700}:where(.look-night) .profile-progress__missing li{background:#151517;border-color:#5A3420}
 .profile-progress__go{display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;border:0;border-radius:999px;background:#15803d;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .profile-progress__go:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 @media (prefers-color-scheme: dark){.profile-progress{background:#2a1a12;border-color:#5a2f1a;color:#f4f4f2}.profile-progress__bar{background:#4a2a1a}.profile-progress__missing li{background:#1c1c1e;border-color:#5a2f1a;color:#f4f4f2}}
 @font-face{font-family:Anton;src:url(fonts/anton.woff2) format("woff2");font-display:swap}
 /* LAUNCH-KIT: the one-time invite step past 75% (profile-progress.js). One look in light and dark. */
-.profile-invite{margin:8px 16px;padding:8px 10px;border-radius:14px;background:#f6efe2;border:2px solid #111;color:#111}
-.profile-invite h2{margin:0 0 6px;font:400 15px/1.2 Anton,Impact,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:#111}
+.profile-invite{margin:8px 16px;padding:8px 10px;border-radius:14px;background:#f6efe2;border:2px solid #111;color:#111}:where(.look-night) .profile-invite{background:#2A1710;color:#EDEDEA}
+.profile-invite h2{margin:0 0 6px;font:400 15px/1.2 Anton,Impact,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:#111}:where(.look-night) .profile-invite h2{color:#EDEDEA}
 /* Owner 2026-12-23: "make the invite on the profile smaller". One line and two buttons side by side; the second sentence is read out only. */
 .profile-invite__note{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .profile-invite__actions{display:flex;gap:8px}
 .profile-invite__share,.profile-invite__later{box-sizing:border-box;flex:0 1 auto;min-height:44px;padding:4px 12px;border:2px solid #111;border-radius:999px;font:inherit;font-size:14px;line-height:1.15;font-weight:800;cursor:pointer}
 .profile-invite__share{flex:1 1 auto;background:#b3001b;border-color:#b3001b;color:#fff}
-.profile-invite__later{background:#fff;color:#111}
+.profile-invite__later{background:#fff;color:#111}:where(.look-night) .profile-invite__later{background:#151517;color:#EDEDEA}
 .profile-invite__share:focus-visible,.profile-invite__later:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
-.profile-invite__status{margin:0;font-size:13px;color:#222;overflow-wrap:anywhere}
+.profile-invite__status{margin:0;font-size:13px;color:#222;overflow-wrap:anywhere}:where(.look-night) .profile-invite__status{color:#EDEDEA}
 .profile-invite__status:not(:empty){margin-top:6px}
