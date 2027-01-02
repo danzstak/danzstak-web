@@ -7,7 +7,9 @@
 //   - a shared EPK (?id, ?share, ?outreach, ?version) and the preview inside the builder look the same on a dark phone as on
 //     a light one: the look never reaches what the artist chose;
 //   - the town's pattern behind the builder is drawn again when the phone goes dark or light;
-//   - Afterhours, Zine and Studio keep the builder they had.
+//   - Afterhours, Zine and Studio keep the builder they had;
+//   - every Press files row is whole at 320, 390, 768 and 1280px: the file's name, its kind and "Choose File" are not cut
+//     off, each tick sits beside its words, nothing overlaps, and moving, ticking and removing a file still work.
 // Run: DANZSTAK_BASE_URL=http://127.0.0.1:8017 node browser-checks/epk-builder-look.cjs
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -25,7 +27,7 @@ const kit = {
   pressQuotes: [{ quote: "A direct, carefully built live set.", source: "Test Press", url: "https://press.example/review" }], heroImage: "https://media.example/press.svg",
   production: { plotItems: [{ id: "p1", label: "Lead vocal", kind: "mic", position: "front-center" }, { id: "p2", label: "Drums", kind: "instrument", position: "back-center" }], inputs: [{ id: "i1", channel: 1, source: "Kick", connection: "mic", stand: "short" }] },
   stageRequirements: "Clear floor and safe power.", techRequirements: "House PA and an engineer.", bookingName: "Ari Vale", bookingEmail: "booking@artist.example", bookingPhone: "", website: "https://artist.example/",
-  publicDetails: { bookingEmail: true, technical: true }, media: [{ id: "m1", name: "Press photo.jpg", role: "press-photo", kind: "image", contentType: "image/jpeg", url: "https://media.example/press.svg", size: 120000, publicDownload: true }, { id: "m2", name: "Rider.pdf", role: "technical-rider", kind: "pdf", contentType: "application/pdf", url: "https://media.example/rider.pdf", size: 90000, publicDownload: false }]
+  publicDetails: { bookingEmail: true, technical: true }, media: [{ id: "m1", name: "Press photo.jpg", role: "press-photo", kind: "image", contentType: "image/jpeg", url: "https://media.example/press.svg", size: 120000, publicDownload: true }, { id: "m2", name: "Technical rider 2027.pdf", role: "technical-rider", kind: "pdf", contentType: "application/pdf", url: "https://media.example/rider.pdf", size: 90000, publicDownload: false }, { id: "m3", name: "Tacoma Weekly review.pdf", role: "press-clipping", kind: "pdf", contentType: "application/pdf", url: "https://media.example/review.pdf", size: 80000, publicDownload: false }]
 };
 const draft = { kit, epkId: "main", label: "Club set", publicId: "night-circuit", published: true, publishedAt: "2026-12-20T18:30:00.000Z", draftChanged: true, privateShared: true, updatedAt: "2026-12-24T10:00:00.000Z", shareCardOff: true };
 const answer = (at, query) => {
@@ -147,6 +149,36 @@ const painted = (page, scope) => page.evaluate(scope => [...document.querySelect
     }
     assert.deepEqual(errors, [], `${where}: page errors`); await context.close();
   };
+  // Press files: the rows are whole at every width (owner 1 Jan 2027: "Fix Press files first"), and still do their work.
+  const files = async width => {
+    const where = `Press files ${width}px`, { context, page, errors } = await open(browser, { url: "", width }), rows = page.locator("#epkMediaList .epk-media-item");
+    if ((await page.locator("#showAllFields").textContent()).trim() === "Show all fields") await page.locator("#showAllFields").click();
+    assert.equal(await rows.count(), 3, `${where}: three files`);
+    const wrong = await rows.evaluateAll(items => items.flatMap(row => {
+      const out = [], name = row.querySelector('input[aria-label="File name"]'), called = name.value, box = el => el.getBoundingClientRect(), edge = box(row), pen = document.createElement("canvas").getContext("2d");
+      const wide = (el, words) => { const css = getComputedStyle(el); pen.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`; return pen.measureText(words).width + parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + 2; };
+      if (name.scrollWidth > name.clientWidth) out.push(`${called}: the name is cut off`);
+      const kind = row.querySelector("select"); if (box(kind).width < wide(kind, kind.selectedOptions[0].textContent) + 16) out.push(`${called}: "${kind.selectedOptions[0].textContent}" is cut off`);
+      const choose = row.querySelector("input[type=file]"); if (box(choose).width < 190) out.push(`${called}: "Choose File" has ${Math.round(box(choose).width)}px`);
+      for (const label of row.querySelectorAll("label")) {
+        const tick = box(label.querySelector("input")), words = document.createRange(); words.selectNodeContents(label.lastChild); const text = words.getBoundingClientRect();
+        if (box(label).height < 44 || box(label).width < 44) out.push(`${called}:${label.textContent} is a small target`);
+        if (words.getClientRects().length > 1 || text.left < tick.right || text.left - tick.right > 16 || Math.abs((text.top + text.bottom) - (tick.top + tick.bottom)) > 8) out.push(`${called}: the tick is away from${label.textContent}`);
+      }
+      for (const button of row.querySelectorAll("button")) if (box(button).height < 44 || box(button).width < 44 || box(button).width > 72) out.push(`${called}: ${button.textContent.trim() || "remove"} is ${Math.round(box(button).width)} x ${Math.round(box(button).height)}`);
+      const parts = [...row.querySelectorAll("img,input:not([type=checkbox]),select,label,button")];
+      parts.forEach((a, at) => { const one = box(a); if (one.left < edge.left || one.right > edge.right + .5 || one.bottom > edge.bottom + .5) out.push(`${called}: ${a.tagName} leaves the row`); for (const b of parts.slice(at + 1)) { const two = box(b); if (Math.min(one.right, two.right) - Math.max(one.left, two.left) > 1 && Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top) > 1) out.push(`${called}: ${a.tagName} and ${b.tagName} overlap`); } });
+      return out;
+    }));
+    assert.deepEqual(wrong, [], `${where}: every row is whole`);
+    if (captureDir) await page.locator("#epkMediaList").evaluate(list => { const shot = list.closest("section"); shot.scrollIntoView(); });
+    if (captureDir) await page.screenshot({ path: path.join(captureDir, `files-${width}.png`) });
+    const names = () => page.locator('#epkMediaList input[aria-label="File name"]').evaluateAll(all => all.map(one => one.value));
+    await rows.first().getByText("Featured").click(); assert.equal(await rows.first().getByLabel("Featured").isChecked(), true, `${where}: a tap on the word ticks it`);
+    await rows.first().getByRole("button", { name: "↓" }).click(); assert.deepEqual(await names(), ["Technical rider 2027.pdf", "Press photo.jpg", "Tacoma Weekly review.pdf"], `${where}: ↓ moves a file down`);
+    await page.getByRole("button", { name: "Remove Technical rider 2027.pdf from this EPK" }).click(); assert.deepEqual(await names(), ["Press photo.jpg", "Tacoma Weekly review.pdf"], `${where}: the bin removes that file`);
+    assert.deepEqual(errors, [], `${where}: page errors`); await context.close();
+  };
   // The three other looks a member can pick: the builder's own dark page, as before.
   const other = async look => {
     const { context, page, errors } = await open(browser, { url: "", look });
@@ -161,6 +193,7 @@ const painted = (page, scope) => page.evaluate(scope => [...document.querySelect
     assert.deepEqual(errors, [], `${kind}: page errors`); await context.close();
   };
   const jobs = ["afterhours", "zine", "studio"].map(look => () => other(look));
+  for (const width of [320, 390, 768, 1280]) jobs.push(() => files(width));
   for (const scheme of ["light", "dark"]) {
     for (const width of [1280, 390, 320]) jobs.push(() => builder(scheme, width));
     for (const [kind, url] of [["public", "?id=night-circuit"], ["private", `?share=night-circuit#token=${"a".repeat(64)}`], ["pitch", `?outreach=pitch-1#token=${"b".repeat(64)}`], ["version", "?version=v1"]]) jobs.push(() => guest(kind, url, scheme));
@@ -170,5 +203,5 @@ const painted = (page, scope) => page.evaluate(scope => [...document.querySelect
   for (const [kind, { light, dark }] of Object.entries(shared)) { assert.ok(light.length > 40, `${kind}: the EPK was drawn`); assert.deepEqual(dark.filter((line, at) => line !== light[at]).slice(0, 5), [], `${kind}: a shared EPK looks the same on a dark phone`); }
   for (const width of [390, 1280]) assert.deepEqual(preview[`dark${width}`].filter((line, at) => line !== preview[`light${width}`][at]).slice(0, 5), [], `the preview keeps the artist's look at ${width}px`);
   assert.deepEqual([...new Set(bad)], [], "every word in the builder reads, in Day and at Night");
-  console.log(`EPK builder look checks passed: white in Day and black at Night at 320, 390 and 1280px, ${words} words and fields read at 4.5:1 with buttons through hover, focus and press; shared EPKs (4 kinds) and the preview are the same on a dark phone; the town's pattern follows the phone; the other three looks keep their dark builder.`);
+  console.log(`EPK builder look checks passed: white in Day and black at Night at 320, 390 and 1280px, ${words} words and fields read at 4.5:1 with buttons through hover, focus and press; shared EPKs (4 kinds) and the preview are the same on a dark phone; the town's pattern follows the phone; the other three looks keep their dark builder; Press files rows are whole at 320, 390, 768 and 1280px.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
