@@ -9,7 +9,7 @@ const text = page.split("<body>")[1].replace(/<script[\s\S]*?<\/script>/g, "").r
 
 assert.match(page, /<link rel="canonical" href="https:\/\/danzstak\.com\/how-to-make-an-epk\.html">/);
 assert.match(page, /<h1>How to make an EPK<\/h1>/);
-assert.match(page, /<img class="howto-logo" src="\/assets\/danzstak-logo\.png"[^>]*alt="DanzStak">/, "the logo is on the page");
+assert.match(page, /<img class="howto-logo" src="\/assets\/danzstak-logo-192\.png"[^>]*alt="DanzStak">/, "the logo is on the page");
 assert.equal((page.match(/<h1/g) || []).length, 1, "one heading");
 // No numbers in print (owner 15 Dec): no prices, no counts.
 assert.doesNotMatch(text, /\$|€|£|\d/, "no prices or numbers in the words");

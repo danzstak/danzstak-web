@@ -3,7 +3,8 @@
 // how far they fall short of 4.5:1 (3:1 for large type) against what is painted behind them. Words over a picture or a
 // fade are left to the eye; a faint pattern on the page itself counts as plain ground. Shared by browser-checks/night-highlights.cjs and browser-checks/epk-builder-look.cjs.
 const reader = () => {
-  const num = c => (c.match(/[\d.]+/g) || []).map(Number);
+  // color-mix() comes back as color(srgb 0.97 0.95 0.91 / 0.85), each part 0 to 1, not rgb(247, 242, 231).
+  const num = c => { const v = (c.match(/[\d.]+/g) || []).map(Number); return c.startsWith("color(srgb") ? v.map((x, i) => i < 3 ? x * 255 : x) : v; };
   const lum = v => { const a = v.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; };
   const over = (front, back) => { const a = front.length > 3 ? front[3] : 1; return [0, 1, 2].map(i => front[i] * a + back[i] * (1 - a)); };
   window.__worstLabel = el => {
