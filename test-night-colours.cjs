@@ -48,6 +48,14 @@ for (const file of files) {
     for (const property of wanted) if (!new RegExp(`(?<![-\\w])${property}(?:-color|-image)?\\s*:`).test(night)) missing.push(`${file}: ${rule.selector.replace(/\s+/g, " ").slice(0, 90)} sets a Day ${property} and has no Night ${property} right behind it`);
   });
 }
+// Main buttons and chosen tabs turn light at Night. A light ground names its dark words too, or the shared button:hover (light words) hides the label.
+const wordless = [];
+for (const file of files) for (const { selector, body } of rules(fs.readFileSync(`assets/${file}`, "utf8"))) {
+  if (!selector.includes(MARK) || !/button|primary|submit|tab|chip|:hover/.test(selector)) continue;
+  const ground = body.match(/(?<![-\w])background(?:-color)?\s*:\s*(#[0-9a-f]{3,8})\b/i)?.[1];
+  if (ground && light(ground) > .55 && !/(?<![-\w])color\s*:/.test(body)) wordless.push(`${file}: ${selector.replace(/\s+/g, " ").slice(0, 110)}`);
+}
+assert.deepEqual(wordless, [], "a light ground at Night needs its dark words in the same rule");
 assert.ok(counted > 700, `Day colours were found (${counted})`);
 assert.deepEqual(missing, [], `Add the Night value right behind the rule, like  .card{background:#fff}${MARK} .card{background:#151517}`);
 console.log(`Night colours: ${counted} rules with a fixed Day colour in ${files.length} stylesheets each carry their Night value.`);
