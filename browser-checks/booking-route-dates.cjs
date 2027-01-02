@@ -139,17 +139,20 @@ function installApi(page, state) {
       assert.equal(await sendFollowUp.isDisabled(), true);
       await chase.getByRole("checkbox").check();
       await sendFollowUp.click();
-      await page.waitForFunction(() => /Follow-up sent/.test(document.querySelector('.venue-card[data-venue-key="eeeeeeeeeeeeeeeeeeee"] .confirm-chase')?.textContent || ""));
+      // The card is drawn again when the follow-up goes, and once more when the save comes back. Save is off until then: look after both.
+      await page.waitForFunction(() => /Follow-up sent/.test(document.querySelector('.venue-card[data-venue-key="eeeeeeeeeeeeeeeeeeee"] .confirm-chase')?.textContent || "") && !document.getElementById("saveBookingAccount").disabled);
       assert.equal(state.replies.at(-1).outreachId, "waitthread0000000001");
       assert.ok(state.saves.at(-1).venues.find(item => item.venueKey === "eeeeeeeeeeeeeeeeeeee").booking.confirmFollowUpAt, `${width}px the follow-up is saved so it's sent once`);
       const chased = page.locator('.venue-card[data-venue-key="eeeeeeeeeeeeeeeeeeee"] .confirm-chase');
       assert.equal(await chased.getByRole("button", { name:"Send follow-up" }).count(), 0, `${width}px only one follow-up`);
-      for (const control of await chased.locator("a, button, input:not([type=checkbox])").all()) assert.ok((await control.boundingBox()).height >= 43.5, `${width}px chase target below 44px`);
+      const chaseTargets = await chased.locator("a, button, input:not([type=checkbox])").evaluateAll(nodes => nodes.map(node => [node.getAttribute("aria-label") || node.textContent, node.getBoundingClientRect().height]));
+      assert.equal(chaseTargets.length, 4, `${width}px the call, who, when and the button: ${JSON.stringify(chaseTargets)}`);
+      assert.deepEqual(chaseTargets.filter(([, height]) => height < 43.5), [], `${width}px chase target below 44px`);
       await chased.scrollIntoViewIfNeeded();
       if ([320, 390, 1366].includes(width)) await page.screenshot({ path:path.join(output, `chase-${width}.png`), fullPage:false, animations:"disabled", caret:"hide" });
       await chased.getByRole("textbox", { name:"Who confirmed by phone" }).fill("Mo, booker");
       await chased.getByRole("button", { name:"They confirmed by phone" }).click();
-      await page.waitForFunction(() => !document.querySelector('.venue-card[data-venue-key="eeeeeeeeeeeeeeeeeeee"] .confirm-chase'));
+      await page.waitForFunction(() => !document.querySelector('.venue-card[data-venue-key="eeeeeeeeeeeeeeeeeeee"] .confirm-chase') && !document.getElementById("saveBookingAccount").disabled);
       const phoned = state.saves.at(-1).venues.find(item => item.venueKey === "eeeeeeeeeeeeeeeeeeee").booking;
       assert.equal(phoned.status, "Confirmed");
       assert.match(phoned.confirmationEvidence, /^Confirmed by phone with Mo, booker on \d{4}-\d{2}-\d{2} for 2027-03-08 \(recorded by the artist\)\.$/);

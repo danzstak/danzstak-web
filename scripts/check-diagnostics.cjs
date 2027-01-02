@@ -9,7 +9,7 @@ try { playwright = require("playwright"); } catch { return; }
 
 // Failures of the local site's own files are kept in full (a missing script is the usual reason a page never fills in);
 // everything else keeps only the latest 20 events.
-const local = [], other = [];
+const local = [], other = [], stuck = [];
 const started = Date.now();
 const stamp = () => `+${((Date.now() - started) / 1000).toFixed(1)}s`;
 const isLocal = url => /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(url);
@@ -26,8 +26,15 @@ const short = url => { try { const u = new URL(url); return u.origin + u.pathnam
 function watch(context) {
   if (!context || context.__danzstakDiagnostics) return context;
   context.__danzstakDiagnostics = true;
+  // A page that never finishes loading reports no error at all (signal-chart.cjs, 1 Jan 2027). What its site files were still waiting for when
+  // the check gave up and closed the browser is the only clue, so it is kept here and printed if the check failed.
+  const waiting = new Map(), ours = url => isLocal(url) || /^https:\/\/[\w.-]+\.test\//.test(url), done = request => waiting.delete(request);
+  context.on("request", request => { if (ours(request.url())) waiting.set(request, Date.now()); });
+  context.on("requestfinished", done);
+  context.on("close", () => { for (const [request, since] of waiting) if (Date.now() - since > 3000 && stuck.length < 20) stuck.push(`${stamp()} no answer after ${((Date.now() - since) / 1000).toFixed(1)}s: ${request.method()} ${short(request.url())} (${request.resourceType()})`); });
   context.on("requestfailed", request => {
-    const error = request.failure()?.errorText || "unknown";
+    const error = request.failure()?.errorText || "unknown", since = waiting.get(request); done(request);
+    if (since && Date.now() - since > 3000 && stuck.length < 20) stuck.push(`${stamp()} given up after ${((Date.now() - since) / 1000).toFixed(1)}s: ${request.method()} ${short(request.url())} (${request.resourceType()}, ${error})`);
     note(request.url(), `request failed: ${request.method()} ${short(request.url())} (${error})`);
     // CI-FLAKE (2026-11-26): events-page.cjs failed with "targets under 44px" because its stylesheet never arrived
     // (net::ERR_NO_BUFFER_SPACE on the Windows runner). A local page file that fails for a network reason no check ever
@@ -59,7 +66,7 @@ for (const browserType of [playwright.chromium, playwright.firefox, playwright.w
 process.on("exit", code => {
   if (!(code || process.exitCode)) return;
   const section = (title, lines) => lines.length ? `${title}\n${lines.map(line => `  ${line}`).join("\n")}\n` : "";
-  process.stderr.write("\nBrowser diagnostics for this failed check:\n" + (infrastructure.length ? `FIRST CAUSE: ${infrastructure[0]}\n` : "") + (local.length || other.length
-    ? section("Local site files that failed:", local) + section(`Latest other events (${other.length}):`, other)
+  process.stderr.write("\nBrowser diagnostics for this failed check:\n" + (infrastructure.length ? `FIRST CAUSE: ${infrastructure[0]}\n` : "") + (local.length || other.length || stuck.length
+    ? section("Site files that never arrived:", stuck) + section("Local site files that failed:", local) + section(`Latest other events (${other.length}):`, other)
     : "  no failed requests, HTTP errors, page errors or console errors were seen.\n"));
 });
