@@ -27,7 +27,7 @@ assert.match(html, /<html[^>]* data-look-night data-look-artist="id share outrea
 const looks = read("assets/ds-looks.js");
 assert.ok(looks.indexOf('removeAttribute("data-look-night")') > 0 && looks.indexOf('removeAttribute("data-look-night")') < looks.indexOf('const moved ='), "a shared EPK stops being a moved page first");
 assert.match(epk, /publicId = query\.get\("id"\), privateId = query\.get\("share"\), outreachId = query\.get\("outreach"\), versionId = query\.get\("version"\)/, "the names in data-look-artist are the ones that open a shared EPK");
-assert.match(read("assets/ds-looks.css"), /:not\(:where\(\.epk-preview \*\)\)\{font-family:var\(--look-display\)\}/, "the preview keeps the artist's lettering");
+assert.match(read("assets/ds-looks.css"), /:not\(:where\(\.epk-preview \*\)\)\{font-family:var\(--look-display\);font-synthesis:none\}/, "the preview keeps the artist's lettering");
 assert.doesNotMatch(css, /#1268d8/, "no stock social-network blue");
 assert.match(css, /prefers-reduced-motion/);
 assert.match(epk, /item\.classList\.toggle\("is-current", current\)/);

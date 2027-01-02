@@ -1,5 +1,13 @@
 /* How to make an EPK, how-to-make-an-epk.html (owner approved 20 Dec 2026). The UK page's look: black, bone, hazard orange. */
-:root{--ground:#0b0b0c;--panel:#151517;--ink:#ededea;--dim:#a6a6a0;--accent:#ff5a1f;--go:#15803d;--line:#2a2a2d}
+:root{--ground:#0b0b0c;--panel:#151517;--ink:#ededea;--dim:#a6a6a0;--accent:#ff5a1f;--go:#15803d;--line:#2a2a2d;--head:#ff5a1f;--word:#ff8a5c;--foot:#8a8a84}
+/* The magazine look (batch 5, owner 1 Jan 2027: "Start guide pages"): white paper in Day, black at Night, and each other look's own
+   colours. Only on a page that has moved (data-look-night); sigmund.html and sigmund-connector.html keep the set above until they move.
+   --accent is the bright orange for bars; --word is the orange words can use. */
+:root[data-look-night]{--ground:#fff;--panel:#f4f4f2;--ink:#0b0b0c;--dim:#52525b;--line:#e4e4e7;--head:#0b0b0c;--word:#c2410c;--foot:#52525b}
+:root[data-look-night].look-night{--ground:#000;--panel:#151517;--ink:#ededea;--dim:#a6a6a0;--line:#2a2a2e;--head:#ededea;--word:#ff8a5c;--foot:#a6a6a0}
+:root[data-look-night]:is([data-look="afterhours"],[data-look="zine"],[data-look="studio"]){--ground:var(--ds-canvas);--panel:var(--ds-surface);--ink:var(--ds-ink);--dim:var(--ds-ink-soft);--line:var(--ds-hairline);--accent:var(--ds-accent);--head:var(--ds-ink);--foot:var(--ds-ink-soft)}
+:root[data-look-night][data-look="afterhours"]{--word:#ff8ac8}
+:root[data-look-night][data-look="zine"]{--word:#a8210f}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--ground);color:var(--ink)}
 body{min-height:100vh;font-family:Arial,Helvetica,sans-serif;line-height:1.6;font-size:17px}
@@ -8,17 +16,17 @@ body{min-height:100vh;font-family:Arial,Helvetica,sans-serif;line-height:1.6;fon
 .howto h1{margin:28px 0 0;font:900 clamp(34px,10vw,60px)/1.02 Arial,Helvetica,sans-serif;letter-spacing:-0.02em;text-transform:uppercase;overflow-wrap:anywhere}
 .howto h1::after{content:"";display:block;width:72px;height:6px;margin-top:18px;background:var(--accent)}
 .howto-lede{margin:18px 0 0;font-size:clamp(17px,4.6vw,20px)}
-.howto h2{margin:40px 0 8px;padding-top:24px;border-top:1px solid var(--line);color:var(--accent);font-size:22px;line-height:1.25}
+.howto h2{margin:40px 0 8px;padding-top:24px;border-top:1px solid var(--line);color:var(--head);font-size:22px;line-height:1.25}
 .howto h3{margin:22px 0 4px;font-size:18px;line-height:1.3}
 .howto p,.howto li{color:var(--ink)}
 .howto ol,.howto ul{padding-left:1.3em}
 .howto li{margin:8px 0}
-.howto a{color:#ff8a5c}
+.howto a{color:var(--word)}
 .howto-go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin-top:20px;padding:12px 30px;border-radius:999px;background:var(--go);color:#fff!important;font-size:17px;font-weight:bold;text-decoration:none}
 .howto-go:focus-visible,.howto a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .howto-note{margin:16px 0;padding:6px 14px;border-left:3px solid var(--accent);color:var(--dim)}
-.howto-foot{margin:36px 0 0;color:#8a8a84;font-size:13px;text-align:center}
-.howto-foot a{color:#8a8a84}
+.howto-foot{margin:36px 0 0;color:var(--foot);font-size:13px;text-align:center}
+.howto-foot a{color:var(--foot)}
 /* The search guides (25 Dec 2026): tables, copyable wording, pictures and related links, same look. */
 .howto-small{color:var(--dim)!important;font-size:15px}
 .howto-table{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -48,3 +56,12 @@ body{min-height:100vh;font-family:Arial,Helvetica,sans-serif;line-height:1.6;fon
   .howto td[data-label]:not(:empty)::before{content:attr(data-label) ": ";color:var(--dim)}
   .howto td:empty{display:none}
 }
+/* Moved pages: the headline is the site's magazine lettering (ds-looks.css), which sits taller than Arial, and Day reads in the same
+   plain type as Night. */
+:root[data-look-night] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-look-night] .howto{padding-top:0}
+:root[data-look-night] .howto h1{font-size:clamp(32px,10vw,60px);line-height:1.1;letter-spacing:0}
+:root[data-look-night] .howto h2{font-size:26px;line-height:1.2}
+/* Afterhours' lettering is the widest: smaller, so a long word stays whole on a small phone. */
+:root[data-look-night][data-look="afterhours"] .howto h1{font-size:clamp(23px,7.4vw,56px)}
+:root[data-look-night][data-look="afterhours"] .howto h2{font-size:20px}

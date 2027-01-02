@@ -10,7 +10,7 @@ const { chromium } = require("playwright");
 
 const base = "https://review.danzstak.test";
 const GUIDES = ["epk-builder", "how-to-make-an-epk", "music-business-network", "dj-gigs", "how-to-get-booked", "find-venues-for-bands", "plan-a-band-tour", "sell-band-merch"];
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2" };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 
 (async () => {
@@ -33,7 +33,8 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
         await page.goto(`${base}/${name}.html`, { waitUntil: "networkidle" });
         const where = `${name} ${width}px`;
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${where}: nothing sideways`);
-        assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(11, 11, 12)", `${where}: the page's stylesheet loads`);
+        // White paper in Day (owner 1 Jan 2027); Night and the other looks are read in guide-pages-look.cjs.
+        assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(255, 255, 255)", `${where}: the page's stylesheet loads`);
         for (const image of await page.locator("main img").all()) { await image.scrollIntoViewIfNeeded(); await image.evaluate(node => node.decode()); }
         const tables = await page.$$eval(".howto-table", boxes => boxes.map(box => box.scrollWidth - box.clientWidth));
         assert.ok(tables.every(extra => extra <= 1), `${where}: tables fit (${tables})`);
