@@ -49,7 +49,7 @@
 #feed > .post .post-menu-toggle{width:36px;height:36px;border-radius:50%}
 /* F15c: Mix flows. The marker is where the next posts appear (a skeleton you only glimpse on a fast fling); the feed ends
    with one quiet line. */
-.feed-more-marker{height:96px;margin:0 var(--mix-pad,12px) 12px;border-radius:12px;background:linear-gradient(90deg,#ececea 25%,#f6f6f4 50%,#ececea 75%) 0 0/200% 100%;animation:feed-skeleton 1.2s linear infinite}
+.feed-more-marker{height:96px;margin:0 var(--mix-pad,12px) 12px;border-radius:12px;background:linear-gradient(90deg,#ececea 25%,#f6f6f4 50%,#ececea 75%) 0 0/200% 100%;animation:feed-skeleton 1.2s linear infinite}:where(.look-night) .feed-more-marker{background-image:linear-gradient(90deg,#1C1C1F 25%,#2A2A2E 50%,#1C1C1F 75%)}
 @keyframes feed-skeleton{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.feed-more-marker{animation:none}}
 .feed-caught-up{margin:0;padding:20px 16px 28px;color:var(--mix-muted,#667085);font:600 12px/1.4 var(--ds-mono,"JetBrains Mono",ui-monospace,monospace);letter-spacing:.06em;text-align:center;text-transform:uppercase}:where(.look-night) .feed-caught-up{color:#B4B7BD}

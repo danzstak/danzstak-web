@@ -8,6 +8,8 @@ const assert = require("node:assert/strict"), fs = require("node:fs");
 const MARK = ":where(.look-night)";
 // A QR code has to stay dark on white to be read at the door.
 const staysLight = [".is-ready .ticket-stub img"];
+// Drawings that are pale in both looks: the film strip behind an empty Daily, a switch's knob, the route map's paper.
+const paleDrawing = /story-placeholder|profile-share-toggle input|\.route-map svg/;
 const files = fs.readdirSync("assets").filter(name => name.endsWith(".css") && !/^(ds-looks|sync-night)\.css$/.test(name) && fs.readFileSync(`assets/${name}`, "utf8").includes(MARK));
 assert.ok(files.length >= 60, `the page stylesheets carry their Night values (${files.length})`);
 
@@ -28,10 +30,14 @@ function needs({ selector, body, around }) {
   if (/look-night|dark-mode|data-look|::backdrop|::-webkit|%|^from$|^to$|^@/.test(selector) || /keyframes|print|prefers-color-scheme/.test(around)) return [];
   const ground = body.match(/(?<![-\w])background(?:-color)?\s*:\s*([^;]*)/)?.[1] || "", pale = ground.match(/#[0-9a-f]{3,8}\b|\bwhite\b/i)?.[0], words = body.match(/(?<![-\w])color\s*:\s*(#[0-9a-f]{3,8})\s*(?:!important)?\s*(?:;|$)/i)?.[1];
   const art = /gradient|url\(/.test(ground), isPale = pale && !art && (pale.toLowerCase() === "white" || light(pale) > .55), out = [];
-  if (isPale) out.push("background");
+  // A fade between pale colours is a pale ground too. Stops with their own see-through amount (#fff8) are only a tint.
+  const stops = /gradient/.test(ground) && !paleDrawing.test(selector) ? ground.match(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi) || [] : [];
+  if (isPale || (stops.length && stops.every(stop => light(stop) > .55))) out.push("background");
   if (words && light(words) < .2 && !art && (isPale || !ground || /^(transparent|none|inherit|0)\b/.test(ground.trim()))) out.push("color");
   return out;
 }
+assert.deepEqual(needs({ selector: ".bar", body: "background:linear-gradient(transparent,#fff 30%)", around: "" }), ["background"], "a white fade needs a Night one");
+assert.deepEqual(needs({ selector: ".bar", body: "background:linear-gradient(135deg,#fff8,#171717)", around: "" }), [], "a tint or a dark fade does not");
 const missing = []; let counted = 0;
 for (const file of files) {
   const all = rules(fs.readFileSync(`assets/${file}`, "utf8"));
@@ -39,7 +45,7 @@ for (const file of files) {
     const wanted = needs(rule); if (!wanted.length || staysLight.includes(rule.selector)) return;
     counted++;
     const next = all[index + 1], night = next && next.selector.includes(MARK) ? next.body : "";
-    for (const property of wanted) if (!new RegExp(`(?<![-\\w])${property}(?:-color)?\\s*:`).test(night)) missing.push(`${file}: ${rule.selector.replace(/\s+/g, " ").slice(0, 90)} sets a Day ${property} and has no Night ${property} right behind it`);
+    for (const property of wanted) if (!new RegExp(`(?<![-\\w])${property}(?:-color|-image)?\\s*:`).test(night)) missing.push(`${file}: ${rule.selector.replace(/\s+/g, " ").slice(0, 90)} sets a Day ${property} and has no Night ${property} right behind it`);
   });
 }
 assert.ok(counted > 700, `Day colours were found (${counted})`);

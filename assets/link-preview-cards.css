@@ -9,7 +9,7 @@
 .link-preview-url{display:block;padding:0;font:600 12px/1.35 "JetBrains Mono",ui-monospace,monospace;color:#d9480f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}:where(.look-night) .link-preview-url{color:#FF7A45}
 .post-content.link-only{display:none!important}
 /* Fix-it 18 (owner 2026-11-17): the card holds its place while the source preview loads, so the post never jumps. */
-.link-preview-skeleton{background:linear-gradient(100deg,#eef0f3 30%,#f7f8fa 50%,#eef0f3 70%) 0 0/200% 100%;animation:link-preview-shimmer 1.2s linear infinite}
+.link-preview-skeleton{background:linear-gradient(100deg,#eef0f3 30%,#f7f8fa 50%,#eef0f3 70%) 0 0/200% 100%;animation:link-preview-shimmer 1.2s linear infinite}:where(.look-night) .link-preview-skeleton{background-image:linear-gradient(100deg,#1C1C1F 30%,#2A2A2E 50%,#1C1C1F 70%)}
 @keyframes link-preview-shimmer{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.link-preview-skeleton{animation:none}}
 /* One-line title so the card keeps the placeholder's size when the preview lands. */
