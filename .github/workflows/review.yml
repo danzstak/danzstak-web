@@ -314,7 +314,6 @@ jobs:
           NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
         run: |
           .\scripts\run-checks.ps1 -Checks @(
-            '.\browser-checks\night-highlights.cjs'
             '.\browser-checks\landing-signup.cjs'
             '.\browser-checks\flyer.cjs'
             '.\browser-checks\show-pack.cjs'
@@ -413,6 +412,7 @@ jobs:
             '.\browser-checks\sigmund-story.cjs'
             '.\browser-checks\sigmund-outreach.cjs'
             '.\browser-checks\guide-pages-look.cjs'
+            '.\browser-checks\night-highlights.cjs'
           )
       - name: Report the runner's network
         if: always()
@@ -471,6 +471,7 @@ jobs:
         run: |
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\epk-builder-look.cjs'
+            '.\browser-checks\looks-words.cjs'
             '.\browser-checks\epk-photo-fit.cjs'
             '.\browser-checks\epk-facebook.cjs'
             '.\browser-checks\epk-best-photo.cjs'

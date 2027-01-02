@@ -7,7 +7,7 @@
 .sync-sigmund-face{width:52px;height:52px;border-radius:999px;object-fit:cover;flex:0 0 auto}
 .sync-sigmund-copy{display:grid;gap:2px;min-width:0;flex:1 1 auto}
 .sync-sigmund-copy strong{font-size:17px;font-weight:600;line-height:22px}
-.sync-sigmund-copy span{font-size:15px;line-height:20px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}:where(.look-night) .sync-sigmund-copy span{color:#B4B7BD}
+.sync-sigmund-copy span{font-size:15px;line-height:20px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}:where(.look-night) .sync-sigmund-copy span{color:#B4B7BD}:root:not(.look-night) .sync-sigmund-row:is(:hover,:focus-visible,:active) .sync-sigmund-copy span{color:#454e5e}
 .sync-sigmund-pin{flex:0 0 auto;font:700 11px/1 system-ui,sans-serif;letter-spacing:.04em;color:#c2410c;background:#fff1e6;border-radius:999px;padding:5px 8px}:where(.look-night) .sync-sigmund-pin{background:#2A1710;color:#FF7A45}
 @media (max-width:760px){
   /* The phone list used to stop at 360px (chat.css) and the page could not scroll, so chats past the first five or six were

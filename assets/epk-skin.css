@@ -2,8 +2,8 @@
    DanzStak Techno identity: black ground, silver ink, one hazard-orange accent, Archivo wide display,
    JetBrains Mono labels, square edges and 1px rules. Builder only: the public EPK keeps the artist's chosen look.
    Owner 1 Jan 2027: the site's magazine look, white paper in Day and black at Night. Every colour here has a name; the
-   dark set is Night (and the Afterhours, Zine and Studio looks), the Day set follows it. --sk-accent is for bars and
-   fills, --sk-accent-ink for orange words. */
+   dark set is Night, the Day set follows it, then Afterhours, Zine and Studio, which bring their own ground and ink.
+   --sk-accent is for bars and fills, --sk-accent-ink for orange words. */
 body.epk-skin:not(.public-mode){
   --sk-ground:#0b0b0c;--sk-panel:#121214;--sk-field:#18181b;--sk-ink:#ededea;--sk-muted:#a9a9a3;--sk-rule:#2c2c30;--sk-accent:#ff5a1f;--sk-ok:#7ddc9a;
   --sk-accent-ink:#ff5a1f;--sk-example:#92928c;--sk-edge:#5a5a5f;--sk-tint:#ffffff14;--sk-drop:#24150f;--sk-file:#0f1d14;--sk-file-edge:#3f9a5c;--sk-ok-tint:#7ddc9a26;
@@ -19,8 +19,23 @@ body.epk-skin:not(.public-mode){
   --sk-btn:var(--ds-btn-tonal);--sk-btn-press:var(--ds-btn-tonal-press);--sk-btn-ink:var(--ds-btn-tonal-ink);--sk-btn-danger:var(--ds-btn-danger-tonal);--sk-btn-danger-ink:var(--ds-btn-danger);--sk-btn-off:var(--ds-btn-disabled);--sk-btn-off-ink:#64646c;--sk-icon:#0b0b0c;--sk-icon-press:var(--ds-btn-press);--sk-icon-off:#8a8a90;
   color-scheme:light
 }
+/* Afterhours, Zine and Studio: the look's own paper, fields, ink and rules (owner 1 Jan 2027: "Fix EPK builder"). The page took the
+   look's ground while the words kept the dark page's pale ink, so they could not be read. Zine and Studio are light: they share Day's
+   green, red and button colours. Afterhours is dark and keeps Night's. */
+:root:is([data-look="afterhours"],[data-look="zine"],[data-look="studio"]) body.epk-skin:not(.public-mode){
+  --sk-ground:var(--ds-canvas);--sk-panel:var(--ds-surface);--sk-field:var(--ds-surface-subtle);--sk-ink:var(--ds-ink);--sk-muted:var(--ds-ink-soft);--sk-example:var(--ds-ink-soft);--sk-rule:var(--ds-hairline);
+  --sk-edge:var(--ds-hairline);--sk-nav:var(--ds-surface);--sk-icon:var(--ds-ink);--sk-drop:var(--ds-accent-soft)
+}
+:root:is([data-look="zine"],[data-look="studio"]) body.epk-skin:not(.public-mode){
+  --sk-ok:#166534;--sk-tint:#0b0b0c0f;--sk-file:#edf8f0;--sk-file-edge:#15803d;--sk-ok-tint:#15803d1f;--sk-danger:#b42318;--sk-danger-edge:#e3a59e;--sk-lift:#0b0b0c2e;
+  --sk-btn:var(--ds-btn-tonal);--sk-btn-press:var(--ds-btn-tonal-press);--sk-btn-ink:var(--ds-btn-tonal-ink);--sk-btn-danger:var(--ds-btn-danger-tonal);--sk-btn-danger-ink:var(--ds-btn-danger);--sk-btn-off:var(--ds-btn-disabled);--sk-btn-off-ink:#5c5c63;--sk-icon-press:var(--ds-btn-press);--sk-icon-off:#8a8a90;
+  color-scheme:light
+}
+:root[data-look="afterhours"] body.epk-skin:not(.public-mode){--sk-accent:#ff3ea5;--sk-accent-ink:#ff8ac8;--sk-edge:#7a68c8;--sk-btn:rgba(255,62,165,.16);--sk-btn-press:rgba(255,62,165,.28);--sk-btn-ink:#ffb3da;--sk-btn-off-ink:#a99fd6;--sk-icon-off:#8f83c4}
+:root[data-look="zine"] body.epk-skin:not(.public-mode){--sk-accent:#e5452e;--sk-accent-ink:#a8210f}
+:root[data-look="studio"] body.epk-skin:not(.public-mode){--sk-accent-ink:#b93c0a}
 /* The magazine lettering. Anton is one weight: asking for a heavier one smears it. */
-:root[data-look="backstage"][data-look-night] body.epk-skin:not(.public-mode) :is(h1,h2,.epk-lib-group__head h3):not(.epk-preview *){font-family:var(--look-display);font-weight:400;font-stretch:normal;letter-spacing:.01em}
+:root:is([data-look="backstage"],[data-look="zine"])[data-look-night] body.epk-skin:not(.public-mode) :is(h1,h2,.epk-lib-group__head h3):not(.epk-preview *){font-family:var(--look-display);font-weight:400;font-stretch:normal;letter-spacing:.01em}
 body.epk-skin:not(.public-mode)>header{background:var(--sk-ground);border-bottom:1px solid var(--sk-rule);box-shadow:inset 0 -2px 0 var(--sk-accent)}
 body.epk-skin:not(.public-mode)>header nav a{color:var(--sk-ink);font-family:var(--sk-mono);font-size:.78rem;font-weight:400;letter-spacing:.08em;text-transform:uppercase}
 body.epk-skin:not(.public-mode)>header nav a:hover,body.epk-skin:not(.public-mode)>header nav a:focus-visible{color:var(--sk-accent-ink)}

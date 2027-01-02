@@ -14,24 +14,28 @@
   const ids = LOOKS.map(look => look.id);
   let current = "backstage";
   try { const saved = localStorage.getItem(KEY); if (ids.includes(saved)) current = saved; } catch { /* the default look */ }
-  document.documentElement.dataset.look = current;
   // Backstage is white paper in Day and black at Night, following the phone (owner 1 Jan 2027). .look-night lets an
   // older page take the Night colours once it has moved to the magazine look (data-look-night on its <html>); a page
   // that hasn't moved stays Day, so it never goes half dark. Kit pages follow the phone in their own tokens.
   // epk.html is the builder and every shared EPK. Opened with one of the names in data-look-artist, it is an artist's own
-  // EPK and keeps the look they chose (owner 1 Jan 2027), so the page stops being a moved one before anything is painted.
+  // EPK and keeps the look they chose (owner 1 Jan 2027): the page stops being a moved one before anything is painted, and is
+  // drawn as Backstage for every visitor. A visitor's own Afterhours, Zine or Studio had replaced the artist's page colour,
+  // town pattern and headline lettering (2 Jan 2027). Their choice stays saved for the rest of the site.
   const artist = (document.documentElement.dataset.lookArtist || "").split(" ").filter(Boolean), query = new URLSearchParams(location.search);
-  if (artist.some(name => query.get(name))) document.documentElement.removeAttribute("data-look-night");
+  const shared = artist.some(name => query.get(name));
+  if (shared) document.documentElement.removeAttribute("data-look-night");
   const dark = window.matchMedia?.("(prefers-color-scheme: dark)");
   const moved = document.documentElement.hasAttribute("data-look-night");
-  // Day or Night picked in Settings (html[data-theme]) wins over the phone, as on the kit pages.
-  const night = () => { const theme = document.documentElement.dataset.theme; document.documentElement.classList.toggle("look-night", moved && current === "backstage" && (theme === "dark" || (theme !== "light" && Boolean(dark?.matches)))); };
-  night(); dark?.addEventListener?.("change", night);
+  // Afterhours is a dark look whatever the phone says, so a moved page wears its dark-page colours there all day: without them
+  // SYNC, Support and the Pipeline had white words on white (2 Jan 2027). html[data-theme], where it is set, wins over the phone.
+  const night = () => { const theme = document.documentElement.dataset.theme; document.documentElement.classList.toggle("look-night", moved && (current === "afterhours" || (current === "backstage" && (theme === "dark" || (theme !== "light" && Boolean(dark?.matches)))))); };
+  const wear = () => { document.documentElement.dataset.look = shared ? "backstage" : current; night(); };
+  wear(); dark?.addEventListener?.("change", night);
   const say = value => window.danzstakTranslate?.(value) || value;
 
   function set(id) {
     if (!ids.includes(id)) return;
-    current = id; document.documentElement.dataset.look = id; night();
+    current = id; wear();
     try { localStorage.setItem(KEY, id); } catch { /* this visit only */ }
     window.dispatchEvent(new CustomEvent("danzstak:look", { detail: { look: id } }));
   }
