@@ -203,6 +203,38 @@
 :root[data-look="backstage"][data-look-night]:has(#contactForm) body>h1{max-width:640px;margin:20px auto 0;padding:0 16px;line-height:1.1}
 /* The social import window on a moved profile at Night: quiet buttons take the Night surface, not the page's pale grey. */
 :root[data-look="backstage"].look-night .facebook-import-dialog :is(button,.ds-icon-button):not(.primary){background:#1C1C1F;color:#EDEDEA;border-color:#2A2A2E}
+/* ---------- Batch 3: shop and events (owner 1 Jan 2027: "go"). Day white paper, Night black; colours only. ---------- */
+/* Day: small orange labels use the darker orange, 4.5:1 on the page's light grey. */
+:root[data-look="backstage"][data-look-night]:not(.look-night) :is(.store-eyebrow,.example-section-title,.moving-drop-icon){color:#C2410C}
+/* Shared bars on moved pages at Night: the app tabs and the top search field. */
+:root[data-look="backstage"].look-night .ds-app-tabs{background:#0B0B0C;border-color:#2A2A2E}
+:root[data-look="backstage"].look-night .ds-app-tabs a{color:#9A9DA4}
+:root[data-look="backstage"].look-night .ds-app-tabs a:is([aria-current],.active,.is-active){color:#EDEDEA}
+:root[data-look="backstage"].look-night .ds-top-search-field{background:#1C1C1F;border-color:#2A2A2E}
+/* "Not found" pages: the way back reads on black. */
+:root[data-look="backstage"].look-night .page-missing-back{color:#FF7A45}
+/* The Bazaar wordmark is navy art: it sits on a paper label at Night. */
+:root[data-look="backstage"].look-night .bazaar-logo{background:#F4F4F2;border-radius:12px}
+/* Moving Day: the guide panel and the platform buttons. */
+:root[data-look="backstage"].look-night :is(.pivot-guide,.moving-guide){background:#151517;border-color:#2A2A2E;color:#EDEDEA}
+:root[data-look="backstage"].look-night .pivot-platform{background:#1C1C1F!important;color:#EDEDEA!important;border-color:#2A2A2E!important}
+:root[data-look="backstage"].look-night .pivot-platform[aria-selected=true]{background:#3A1A0D!important;border-color:#FF5A1F!important;color:#FFF4EC!important}
+/* Example shops: badges and the links in the intro. */
+:root[data-look="backstage"].look-night .example-badge{background:#2A2A2E;color:#EDEDEA}
+:root[data-look="backstage"].look-night .example-actions a:not(.ds-btn-go):not([class*="btn"]){color:#EDEDEA}
+/* Record stores: the eyebrows, the outreach form's summary and labels. */
+:root[data-look="backstage"].look-night .record-store-main .eyebrow{color:#FF7A45}
+:root[data-look="backstage"].look-night .record-store-main :is(summary,label){color:#C9CCD1}
+/* The public shop (shop.html, fans signed out): the black masthead with the orange rule, as on a shared post. */
+:root[data-look="backstage"][data-look-night] .shop-public-bar{background:#000;border-bottom:0;box-shadow:inset 0 -3px 0 #FF5A1F;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-look="backstage"][data-look-night] :is(.shop-public-exit,.shop-public-mark){color:#F4F4F2}
+:root[data-look="backstage"].look-night .shop-public{background:#000;color:#EDEDEA}
+:root[data-look="backstage"].look-night .shop-public-about{color:#C9CCD1}
+:root[data-look="backstage"].look-night :is(.shop-public-detail,.shop-public-status){color:#9A9DA4}
+:root[data-look="backstage"].look-night .shop-public-kicker{color:#FF7A45}
+:root[data-look="backstage"].look-night .shop-public-item{background:#151517;color:#EDEDEA}
+:root[data-look="backstage"].look-night .shop-public-item-close{background:#2A2A2E;color:#EDEDEA}
+:root[data-look="backstage"].look-night .shop-public-checkout{background:#2A2A2E;color:#C9CCD1}
 /* The side menu at Night (owner 1 Jan 2027: "If a highlight an item on the menu that labels should read through the
    highlight"). Its hover/focus/open colours were Day's pale grey under the Night label; at Night the highlight is dark. */
 :root[data-look="backstage"].look-night .menu :is(a,button,.menu-action,.menu-group-toggle):is(:hover,:focus,:focus-visible,:active,.active,[aria-current],[aria-expanded="true"]){background:#2A2A2E!important;color:#EDEDEA!important}
