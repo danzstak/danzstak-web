@@ -79,9 +79,9 @@ assert.ok(fs.existsSync(path.join(root, "test-run-checks.ps1")), "test-run-check
 const text = workflow.join("\n");
 assert.doesNotMatch(text, /Start-Process python|'http\.server'/, "review.yml must serve the site with scripts/static-server.cjs, not python -m http.server");
 const servers = text.match(/Start-Process node -ArgumentList '\.\\scripts\\static-server\.cjs','\d+'/g) || [];
-assert.equal(servers.length, 5, "every browser job starts scripts/static-server.cjs");
+assert.equal(servers.length, 8, "every browser job starts scripts/static-server.cjs");
 const diagnostics = text.match(/NODE_OPTIONS: --require \.\/scripts\/check-diagnostics\.cjs/g) || [];
-assert.equal(diagnostics.length, 5, "every browser-check step loads scripts/check-diagnostics.cjs");
+assert.equal(diagnostics.length, 8, "every browser-check step loads scripts/check-diagnostics.cjs");
 for (const file of ["scripts/static-server.cjs", "scripts/check-diagnostics.cjs"]) assert.ok(fs.existsSync(path.join(root, file)), `${file} is missing`);
 
 // L1 (2026-11-23): browser checks never reach the live API. A page served from 127.0.0.1 that a check didn't fully mock
@@ -89,7 +89,7 @@ for (const file of ["scripts/static-server.cjs", "scripts/check-diagnostics.cjs"
 // catch. Every job that starts a browser blocks the API host before its server and checks start.
 const jobs = text.split(/\n(?=  [\w-]+:\n)/).filter(job => /^  [\w-]+:\n/.test(job));
 const browserJobs = jobs.filter(job => /npm install[^\n]*\bplaywright@/.test(job));
-assert.equal(browserJobs.length, 5, "five review jobs start a browser (browser-admin since 23 Dec 2026)");
+assert.equal(browserJobs.length, 8, "eight review jobs start a browser (five until 2 Jan 2027)");
 for (const job of browserJobs) {
   const name = job.match(/^  ([\w-]+):/)[1];
   const block = job.indexOf(".\\scripts\\block-live-api.ps1");
@@ -110,25 +110,30 @@ for (const job of browserJobs) {
 }
 // CI-TIMEOUT (2026-12-13): the second browser-call-media half grew to 63 checks and 28-30 minutes, and timed out at 30 on
 // four branches in one day while the first half took 16. scripts/browser-check-seconds.json holds what each check took on
-// main; the two halves add up to under 25 minutes each (a check not measured yet counts as 60 seconds), so a new check
-// goes in the half with room and a slow one can't tip a job over its limit unnoticed.
+// main and every job's total is held below its limit (a check not measured yet counts as 60 seconds), so a new check
+// goes in a job with room and a slow one can't tip a job over unnoticed.
 const measured = JSON.parse(fs.readFileSync(path.join(root, "scripts", "browser-check-seconds.json"), "utf8"));
 assert.match(measured.measured, /^\d{4}-\d{2}-\d{2}$/, "browser-check-seconds.json says when it was measured");
 // browser-admin joined on 26 Dec 2026: it filled its 15 minutes one new check at a time and was cancelled in its last check, with nothing to warn of it.
-for (const half of browserJobs.filter(job => /^  (?:browser-call-media(-2)?|browser-admin):/.test(job))) {
-  const name = half.match(/^  ([\w-]+):/)[1];
-  const checks = [...half.matchAll(/'\.\\browser-checks\\([^' ]+)[^']*'/g)].map(match => match[1]); // a line can hold two
-  assert.ok(checks.length >= 20, `${name}: its checks were read (${checks.length})`);
-  // These jobs give the site's address as DANZSTAK_LOCAL_URL only. A check that reads only the other jobs' DANZSTAK_BASE_URL opens a port nobody serves
-  // (facebook-import-looks.cjs, 23 Dec 2026).
-  for (const check of checks) { const source = fs.readFileSync(path.join(root, "browser-checks", check), "utf8"); assert.ok(!source.includes("DANZSTAK_BASE_URL") || /DANZSTAK_LOCAL_URL|127\.0\.0\.1:8017/.test(source), `${name}: ${check} doesn't read DANZSTAK_LOCAL_URL, so it can't find the site there`); }
+// CI-SPLIT (2 Jan 2027, owner: "Split the test jobs"): all five browser jobs had grown to 20-29 of their 30 minutes, and the two signed-in ones
+// weren't counted here at all. Eight jobs now, every one counted, each planned under 20 minutes so a slow runner still finishes in time.
+const homes = new Map();
+for (const job of browserJobs) {
+  const name = job.match(/^  ([\w-]+):/)[1];
+  const checks = [...job.matchAll(/'\.\\browser-checks\\([^' ]+)[^']*'/g)].map(match => match[1]); // a line can hold two
+  assert.ok(checks.length >= 10 && checks.length <= 60, `${name}: its checks were read, and it runs a fair share of them (${checks.length})`);
+  // A job gives its site's address as DANZSTAK_LOCAL_URL (port 8017) or as DANZSTAK_BASE_URL (port 8132, the signed-in checks). A check that reads
+  // only the other one opens a port nobody serves (facebook-import-looks.cjs, 23 Dec 2026).
+  const [own, other, port] = /^ +DANZSTAK_BASE_URL:/m.test(job) ? ["DANZSTAK_BASE_URL", "DANZSTAK_LOCAL_URL", "8132"] : ["DANZSTAK_LOCAL_URL", "DANZSTAK_BASE_URL", "8017"];
+  for (const check of checks) {
+    const source = fs.readFileSync(path.join(root, "browser-checks", check), "utf8");
+    assert.ok(!source.includes(other) || source.includes(own) || source.includes(`127.0.0.1:${port}`), `${name}: ${check} doesn't read ${own}, so it can't find the site there`);
+    assert.ok(!homes.has(check), `${check} runs in two jobs: ${homes.get(check)} and ${name}`);
+    homes.set(check, name);
+  }
   const seconds = checks.reduce((sum, check) => sum + (measured.seconds[check] ?? 60), 0);
-  assert.ok(seconds <= 25 * 60, `${name}: its checks add up to ${Math.round(seconds / 60)} minutes; keep each job under 25 of its 30 (move checks to a job with room)`);
+  assert.ok(seconds <= 20 * 60, `${name}: its checks add up to ${(seconds / 60).toFixed(1)} minutes; keep each job under 20 of its 30 (move checks to a job with room, or split it)`);
 }
-const accountJobs = browserJobs.filter(job => /^  browser-account-security(-2)?:/.test(job));
-assert.equal(accountJobs.length, 2, "the signed-in checks run on two runners");
-const accountChecks = accountJobs.map(job => (job.match(/^\s*'\.\\browser-checks\\[^']+'\s*$/gm) || []).length);
-assert.ok(accountChecks.every(count => count >= 20 && count <= 60), `each signed-in job runs a fair share of the checks: ${accountChecks.join(" + ")}`);
 const network = fs.readFileSync(path.join(root, "scripts", "ci-network.ps1"), "utf8");
 assert.match(network, /netsh int ipv4 set dynamicport tcp start=10000 num=55536/, "ci-network.ps1 widens the IPv4 ephemeral range");
 assert.match(network, /netsh int ipv6 set dynamicport tcp start=10000 num=55536/, "ci-network.ps1 widens the IPv6 ephemeral range");
