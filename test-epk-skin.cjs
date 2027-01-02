@@ -15,17 +15,23 @@ assert.match(html, /id="epkGuideChecklist"/, "the setlist is still there");
 // Builder only: the public EPK keeps the artist's chosen genre look.
 for (const rule of css.split("}").filter(rule => rule.includes("{") && /\.epk-skin/.test(rule))) assert.match(rule, /\.epk-skin:not\(\.public-mode\)/, `skin rule must skip public EPKs: ${rule.slice(0, 80)}`);
 assert.match(css, /--sk-ground:#0b0b0c/); assert.match(css, /--sk-accent:#ff5a1f/);
-// Day is its own set of the same names; Night, Afterhours, Zine and Studio keep the dark one.
+// Day is its own set of the same names, and so is the one Afterhours, Zine and Studio share (owner 1 Jan 2027: "Fix EPK builder"):
+// their light paper under the dark set's pale ink left 430 words, fields and buttons that could not be read.
 const names = block => [...block.matchAll(/(--sk-[\w-]+):/g)].map(found => found[1]), sets = [...css.matchAll(/([^{}]*)\{([^{}]*--sk-ground:[^{}]*)\}/g)];
-assert.equal(sets.length, 2, "one dark set and one Day set");
+assert.equal(sets.length, 3, "one dark set, one Day set and one for the three other looks");
 const [, dayFor, day] = sets[1];
 assert.match(dayFor, /:root\[data-look="backstage"\]\[data-look-night\]:not\(\.look-night\) body\.epk-skin:not\(\.public-mode\)$/, "Day is white only in the site's own look, never at Night");
 assert.match(day, /--sk-ground:#ffffff;/); assert.match(day, /color-scheme:light/);
 assert.deepEqual(names(sets[0][2]).filter(name => !/accent$|font|mono|display|body|paper|tape/.test(name) && !names(day).includes(name)), [], "every dark colour has its Day one");
+const [, looksFor, own] = sets[2], light = css.match(/\n:root:is\(\[data-look="zine"\],\[data-look="studio"\]\) body\.epk-skin:not\(\.public-mode\)\{([^}]*)\}/);
+assert.match(looksFor, /:root:is\(\[data-look="afterhours"\],\[data-look="zine"\],\[data-look="studio"\]\) body\.epk-skin:not\(\.public-mode\)$/, "the three other looks bring their own paper and ink");
+assert.match(own, /--sk-ground:var\(--ds-canvas\);/); assert.match(own, /--sk-ink:var\(--ds-ink\);/);
+assert.deepEqual(names(day).filter(name => !/accent/.test(name) && ![...names(own), ...names(light[1])].includes(name)), [], "on light paper no colour is left from the dark set");
 // The same address serves shared EPKs: the look steps aside for them before anything is painted.
 assert.match(html, /<html[^>]* data-look-night data-look-artist="id share outreach version">/);
 const looks = read("assets/ds-looks.js");
 assert.ok(looks.indexOf('removeAttribute("data-look-night")') > 0 && looks.indexOf('removeAttribute("data-look-night")') < looks.indexOf('const moved ='), "a shared EPK stops being a moved page first");
+assert.match(looks, /dataset\.look = shared \? "backstage" : current/, "a visitor's own look never redraws an artist's EPK");
 assert.match(epk, /publicId = query\.get\("id"\), privateId = query\.get\("share"\), outreachId = query\.get\("outreach"\), versionId = query\.get\("version"\)/, "the names in data-look-artist are the ones that open a shared EPK");
 assert.match(read("assets/ds-looks.css"), /:not\(:where\(\.epk-preview \*\)\)\{font-family:var\(--look-display\);font-synthesis:none\}/, "the preview keeps the artist's lettering");
 assert.doesNotMatch(css, /#1268d8/, "no stock social-network blue");

@@ -131,7 +131,7 @@ body.messages-page .sync-sections button{
   transition:background-color .12s ease,color .12s ease;
 }
 body.messages-page .sync-sections button.active,body.messages-page .sync-sections button[aria-selected="true"]{background:var(--ds-btn-tonal)!important;color:var(--ds-btn-tonal-ink)!important}
-body.messages-page .sync-sections button:active{background:var(--ds-btn-tonal-press)!important}
+body.messages-page .sync-sections button:active{background:var(--ds-btn-tonal-press)!important;color:var(--ds-btn-tonal-ink)!important}
 
 /* Primary and secondary buttons in SYNC sheets and the new-chat panel. */
 body.messages-page button.primary,body.messages-page .plans-save{

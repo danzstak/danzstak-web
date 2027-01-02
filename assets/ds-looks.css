@@ -57,7 +57,7 @@
 /* ---------- Studio: light and frosted, Mac-like ---------- */
 :root[data-look="studio"]{color-scheme:light}
 :root[data-look="studio"],:root[data-look="studio"] .ds{
-  --ds-canvas:#F5F5F7;--ds-surface:#FFFFFF;--ds-surface-subtle:#EDEDF0;--ds-ink:#1D1D1F;--ds-ink-soft:#424245;--ds-muted:#86868B;
+  --ds-canvas:#F5F5F7;--ds-surface:#FFFFFF;--ds-surface-subtle:#EDEDF0;--ds-ink:#1D1D1F;--ds-ink-soft:#424245;--ds-muted:#69696E;
   --ds-hairline:rgb(0 0 0/.08);--ds-border:rgb(0 0 0/.08);--ds-accent:#FF5A1F;--ds-accent-soft:#FFF0E8;--ds-focus:#FF5A1F;
   --ds-font:"DM Sans",-apple-system,system-ui,sans-serif;--ds-radius-card:20px;--ds-shadow-float:0 8px 30px rgb(0 0 0/.12);
   --look-bar:rgb(245 245 247/.78);--look-bar-ink:#1D1D1F;--look-display:"DM Sans",-apple-system,system-ui,sans-serif;
@@ -100,11 +100,11 @@
 :root[data-look="afterhours"] .composer-media-button.composer-media-image svg{color:#5FE3A1}:root[data-look="afterhours"] .composer-media-button.composer-media-video svg{color:#FFB08A}
 
 /* Titles in the look's display type. */
-:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title),/* The Pipeline (booking-selections) keeps the kit's Archivo headline the owner approved on 31 Dec; it takes only Day/Night. */
+:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title):not(:where(.epk-preview *)),/* The Pipeline (booking-selections) keeps the kit's Archivo headline the owner approved on 31 Dec; it takes only Day/Night. */
 /* The EPK preview beside the builder wears the artist's own look, never the site's. */
 :root[data-look="backstage"][data-look-night]:not(:has(#bookingCreditBalance)) :is(h1,h2,.profile-name,.ds-title):not(.ds-profile-name):not(:where(.epk-preview *)){font-family:var(--look-display);font-synthesis:none}
-:root[data-look="zine"] :is(h1,h2,.profile-name){text-transform:uppercase;letter-spacing:.02em;font-weight:400}
-:root[data-look="afterhours"] :is(h1,.profile-name){background:linear-gradient(90deg,#FF3EA5,#29E6FF);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+:root[data-look="zine"] :is(h1,h2,.profile-name):not(:where(.epk-preview *)){text-transform:uppercase;letter-spacing:.02em;font-weight:400}
+:root[data-look="afterhours"] :is(h1,.profile-name):not(:where(.epk-preview *)){background:linear-gradient(90deg,#FF3EA5,#29E6FF);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 
 /* Text boxes take the look's surface. */
 :root[data-look]:not([data-look="backstage"]:not(.look-night)) :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){background-color:var(--ds-surface-subtle);color:var(--ds-ink);border-color:var(--ds-hairline)}
@@ -133,8 +133,9 @@
 :root[data-look]:not([data-look="backstage"]:not(.look-night)) .ds-pill:not(.active):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-current]):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink)!important}
 
 /* Afterhours turns the page's ink white, but forms and pop-ups are white paper in every look: white words on them could
-   not be read (owner's Edit profile, 2026-12-23). Inside them the ink, lines and fields stay Backstage's. */
-:root[data-look="afterhours"] :is(.edit-profile-panel,dialog):not(.ds,.sigmund-panel):not(#ds-look){
+   not be read (owner's Edit profile, 2026-12-23). Inside them the ink, lines and fields stay Backstage's. That holds on
+   pages without Night colours; a moved page wears them in Afterhours (.look-night), pop-ups included. */
+:root[data-look="afterhours"]:not(.look-night) :is(.edit-profile-panel,dialog):not(.ds,.sigmund-panel):not(#ds-look){
   color-scheme:light;--ds-canvas:#F4F4F2;--ds-surface:#FFFFFF;--ds-surface-subtle:#F6F8FB;--ds-ink:#172033;--ds-ink-soft:#344054;--ds-muted:#5B6472;
   --ds-hairline:#D9E1EB;--ds-border:#D9E1EB;--ds-accent-soft:#FFF0E7;color:var(--ds-ink);
   /* These copies were worked out on the page, so they are white too until said again here (his Facebook import, same day:
@@ -309,3 +310,40 @@
 :root[data-look-night][data-look="studio"]{--bar:#1D1D1F;--bar-line:#FF5A1F;--bar-word:#F5F5F7}
 :root[data-look-night] :is(.howto-top,.uk-top,.adv-top){display:flex;align-items:center;min-height:60px;padding:6px 0 9px;border:0;background:var(--bar);border-image:linear-gradient(var(--bar) calc(100% - 3px),var(--bar-line) 0) fill 0/0/0 100vw}
 :root[data-look-night] :is(.howto-top,.adv-top)>a{display:inline-flex;align-items:center;min-height:44px}
+/* ---------- Afterhours, Zine and Studio: words you can read (owner 1 Jan 2027: "Fix EPK builder", with the faint words on other pages). ---------- */
+/* Small orange words take an orange that reads on the look's paper; the bright one stays for bars and fills. */
+:root[data-look="zine"]{--look-word:#A8210F}:root[data-look="studio"]{--look-word:#B93C0A}:root[data-look="afterhours"]{--look-word:#FF8AC8}
+:root[data-look-night]:not([data-look="backstage"]) :is(.store-eyebrow,.example-section-title,.moving-drop-icon,.profile-shop-preview-label span,.sync-kicker,main>.eyebrow,.answer-brand span,.shop-public-kicker):not(#ds-look){color:var(--look-word)}
+/* Small grey words written for white paper: Zine's cream and Studio's grey need a darker one. */
+:root[data-look-night]:is([data-look="zine"],[data-look="studio"]) :is(.feed-caught-up,.menu-profile-link small,.venue-note,.chat-note,.answer-brand,.market-status):not(#ds-look){color:var(--ds-ink-soft)}
+:root[data-look-night]:is([data-look="zine"],[data-look="studio"]) body.messages-page .sync-sections button:not(#ds-look){color:var(--ds-ink-soft)!important}
+:root[data-look="zine"][data-look-night] :is(.tour-manager-dashboard,.pitch-history,.planner-drawer,.dashboard-heading,.venue-quick-search) .eyebrow:not(#ds-look),:root[data-look="zine"][data-look-night] .estimate-warning{color:var(--ds-ink-soft)}
+/* The Bazaar's Sell link sat in pale ink on pale paper. */
+:root[data-look-night]:is([data-look="zine"],[data-look="studio"]) .bazaar-pills a:not([aria-current=page]){color:var(--ds-ink);border-color:var(--ds-hairline)}
+/* Afterhours wears the dark-page colours all day (.look-night, ds-looks.js). Its big panels, pop-ups, bars and menus take the look's
+   purple, not Night's black; the quiet lines follow. */
+:root[data-look="afterhours"].look-night :is(.support-card,.left,#mobileNavMenu,.ds-join-bar,.nv-top,.pp-top,.example-switch,.booking-home,.booking-map-panel,.missing-venue,#manualVenueReview,#manualVenueCertification,.driver-guide,.tour-cal-grid,.pipeline-chip:not([aria-pressed="true"],[aria-selected="true"],.active,.is-active),button.secondary,.profile-progress,.edit-profile-panel,.profile-edit-section,.edit-actions,.pivot-guide,.moving-guide,dialog:not(.ds,.sigmund-panel,.epk-qr-dialog),dialog:not(.ds,.sigmund-panel,.epk-qr-dialog)>:is(header,footer)):is(#ds-look,*){background-color:var(--ds-surface)!important;border-color:var(--ds-hairline)!important}
+:root[data-look="afterhours"].look-night .menu :is(a,button,.menu-action,.menu-group-toggle):is(:hover,:focus,:focus-visible,:active,.active,[aria-current],[aria-expanded="true"]):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink)!important}
+:root[data-look="afterhours"].look-night .menu :is(a,button,.menu-action,.menu-group-toggle):is(:hover,:focus,:focus-visible,:active,.active,[aria-current],[aria-expanded="true"]) :is(span,strong,svg):not(#ds-look){color:inherit!important}
+:root[data-look="afterhours"].look-night .ds-post-head__avatar{background:var(--ds-surface-subtle);color:#FF8AC8}
+:root[data-look="afterhours"].look-night .skip-link,:root[data-look="afterhours"] a.ds-sr-only{background:var(--ds-surface);color:var(--ds-ink)}
+:root[data-look="afterhours"].look-night #installHelp h2{color:var(--ds-ink)}
+:root[data-look="afterhours"].look-night .record-store-main .eyebrow{color:var(--look-word)}
+/* The top bar: Studio's is pale and its icons were drawn for a black one; Zine's is black and a few of its buttons kept a pale ground. */
+:root[data-look="studio"] header.ds-app-bar :is(.ds-app-bar-actions>*,.ds-app-bar-icon,.ds-app-bar-brand,.ds-app-bar-back,.ds-app-bar-title):not(#ds-look){color:var(--look-bar-ink)!important}
+:root[data-look="studio"] :is(.ds-app-bar-pivot,.ds-app-bar-pivot svg):not(#ds-look){color:#C2410C!important}
+:root[data-look="zine"] :is(header.topbar,.profile-app-header,.chat-header) :is(a,button).button:not(#ds-look){background:transparent}
+/* On a computer the bar spells out DANZSTAK and SYNC; those words kept the colour made for the old bars. */
+:root[data-look]:not([data-look="backstage"]) :is(header.topbar .logo span,.profile-app-header .brand span,.chat-header .chat-brand span,.chat-header .sync-wordmark):not(#ds-look){color:var(--look-bar-ink)!important}
+/* The Stage's panel stays black in Zine and Studio, so its help lines keep their pale ink. */
+:root:is([data-look="zine"],[data-look="studio"]) .booking-start .hint:is(#ds-look,*):not(#ds-look){color:#a5a7ab!important}
+/* A field's example text came from the browser: a grey made for white paper. It takes the look's quiet ink; a search field in the
+   top bar keeps its white box and dark words. */
+:root[data-look]:not([data-look="backstage"]) :is(input,textarea):not(:where(.sigmund-panel *,.epk-preview *))::placeholder{color:var(--ds-muted);opacity:1}
+:root[data-look]:not([data-look="backstage"]) .ds-top-search-field .ds-top-search-input:not(#ds-look){background:transparent!important;color:#121418!important}
+:root[data-look]:not([data-look="backstage"]) .ds-top-search-field .ds-top-search-input:not(#ds-look)::placeholder{color:#667085}
+/* Newsletters: the red line under the form. */
+:root[data-look="afterhours"] .news__status:not(#ds-look){color:#FF9A9A}:root[data-look="zine"] .news__status:not(#ds-look){color:#B42318}
+/* A link's press colour came from the browser: pure red on white. */
+:root[data-look-night]:not(.look-night) .leaflet-control-attribution a:active{color:#0B57A8}
+
