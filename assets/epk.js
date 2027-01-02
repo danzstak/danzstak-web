@@ -114,11 +114,20 @@
     for (const [name, value] of Object.entries(vars)) preview.style.setProperty(name, value);
     preview.dataset.hometown = home.id; preview.dataset.hometownName = home.name; preview.dataset.hometownAccent = composed.accent;
     const coords = coordText(home); if (coords) preview.dataset.hometownCoords = coords;
-    // The skin wraps the whole page: the public EPK takes the composed ground; the dark builder takes the motif only.
+    // The skin wraps the whole page: the public EPK takes the composed ground; the builder takes the motif only.
     document.body.dataset.epkHometown = home.id;
     if (isPublic) { document.body.style.setProperty("--epk-page-ground", composed.ground); document.body.style.setProperty("--home-motif", composed.motif); }
-    else document.body.style.setProperty("--home-motif", L.compose("techno", home).motif);
+    else drawTown(home);
   }
+  // The town's pattern behind the builder, drawn for the page it sits on: black at Night, white paper in Day.
+  let town = null;
+  function drawTown(home) {
+    const L = homeLooks(); town = home; if (!L || !home) return;
+    const ground = getComputedStyle(document.body).getPropertyValue("--sk-ground").trim();
+    document.body.style.setProperty("--home-motif", (ground === "#ffffff" ? L.accentOn(home, ground) : L.compose("techno", home)).motif);
+  }
+  // The phone went dark or light while the builder was open.
+  new MutationObserver(() => { if (town && document.body.dataset.epkHometown && !document.body.classList.contains("public-mode")) drawTown(town); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   function updateHometownControls() {
     const auto = byId("hometownAutoCity"), vibe = byId("hometownVibe"), pick = byId("hometownCityPick");
     if (!auto || !vibe) return;

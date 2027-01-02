@@ -131,15 +131,15 @@
 .epk-version__view{border:1px solid #aeb8c7;color:#0b56b3;text-decoration:none}
 .epk-version__back{border-color:#15803d;background:#15803d;color:#fff}
 .epk-version__back:disabled{opacity:.6}
-/* The builder's dark skin (epk-skin.css): the list sits on the same panel as the rest of the builder; Bring back is the
+/* The builder's own colours (epk-skin.css): the list sits on the same panel as the rest of the builder; Bring back is the
    page's green primary button (buttons.css). */
 body.epk-skin:not(.public-mode) .epk-publish-state{color:var(--sk-ok)}
-body.epk-skin:not(.public-mode) .epk-versions-dialog{background:var(--sk-panel);color:var(--sk-ink);border-color:var(--sk-rule);box-shadow:0 20px 60px #000c}
+body.epk-skin:not(.public-mode) .epk-versions-dialog{background:var(--sk-panel);color:var(--sk-ink);border-color:var(--sk-rule);box-shadow:0 20px 60px var(--sk-lift)}
 body.epk-skin:not(.public-mode) .epk-versions-dialog h2{font-family:var(--sk-display);font-weight:900;font-stretch:112%;text-transform:uppercase}
 body.epk-skin:not(.public-mode) .epk-versions-dialog .hint{color:var(--sk-muted)}
 body.epk-skin:not(.public-mode) .epk-version{border-top-color:var(--sk-rule)}
 body.epk-skin:not(.public-mode) .epk-version__view{border-color:var(--sk-rule);color:var(--sk-ink)}
-body.epk-skin:not(.public-mode) .epk-version__latest{background:#7ddc9a26;color:var(--sk-ok)}
+body.epk-skin:not(.public-mode) .epk-version__latest{background:var(--sk-ok-tint);color:var(--sk-ok)}
 @media(max-width:380px){
   .epk-version{grid-template-columns:1fr 1fr;row-gap:6px}
   .epk-version__when{grid-column:1/-1}

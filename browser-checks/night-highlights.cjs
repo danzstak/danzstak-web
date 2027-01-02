@@ -9,6 +9,7 @@
 // Run: DANZSTAK_BASE_URL=http://127.0.0.1:8017 node browser-checks/night-highlights.cjs
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const { reader } = require("../scripts/read-labels.cjs");
 
 const base = process.env.DANZSTAK_BASE_URL || process.env.DANZSTAK_LOCAL_URL || "http://127.0.0.1:8017";
 const channel = process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", me = "11111111-1111-4111-8111-111111111111";
@@ -22,28 +23,6 @@ const day = ahead => new Date(Date.now() + ahead * 864e5).toISOString().slice(0,
 const club = (key, name, booking, extra = {}) => ({ venueKey: key.repeat(20), name, address: `${name} St, Oakland, CA`, categories: ["live music", "punk"], websites: ["https://club.example/"], phones: ["(916) 555-0100"], emails: ["booking@club.example"], position: [-122, 38], booking: { feeCurrency: "USD", ...booking }, ...extra });
 const tour = { venues: [club("a", "Found Room", { status: "Not contacted" }), club("b", "Pitched Hall", { status: "Email sent", pipeline: { stage: "pitched", pitchedAt: `${day(-14)}T10:00:00.000Z` } }), club("c", "Waiting Room", { status: "Date proposed", showDate: day(9), dateOptions: [day(9), day(12)], pipeline: { stage: "offer" } }), club("d", "Booked Basement", { status: "Confirmed", showDate: day(5), fee: "400", evidence: "Written OK by email", pipeline: { stage: "booked" } })],
   artist: { name: "Night Shift", genre: "Punk", hometown: "Sacramento, CA", epk: "https://danzstak.com/epk.html?id=night" }, tour: { currency: "USD", people: 3, departOn: day(2), returnBy: day(20) }, revision: "r1", estimate: {}, epk: { ready: true, published: true }, stats: { sent: 6, delivered: 6, bounced: 0, opened: 3, replied: 2, booked: 1, replyRate: 33, bookedRate: 16 }, ownShows: [] };
-
-const reader = () => {
-  const num = c => (c.match(/[\d.]+/g) || []).map(Number);
-  const lum = v => { const a = v.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; };
-  const over = (front, back) => { const a = front.length > 3 ? front[3] : 1; return [0, 1, 2].map(i => front[i] * a + back[i] * (1 - a)); };
-  window.__worstLabel = el => {
-    let worst = null;
-    for (const node of [el, ...el.querySelectorAll("*")]) {
-      if (![...node.childNodes].some(child => child.nodeType === 3 && child.textContent.trim())) continue;
-      const box = node.getBoundingClientRect(), style = getComputedStyle(node);
-      if (!box.width || !box.height || style.visibility === "hidden" || Number(style.opacity) < .1) continue;
-      const layers = []; let art = false;
-      for (let up = node; up; up = up.parentElement) { const s = getComputedStyle(up); if (s.backgroundImage !== "none") { art = true; break; } const c = num(s.backgroundColor); layers.push(c); if (c.length < 4 || c[3] === 1) break; }
-      if (art) continue;
-      let ground = [255, 255, 255]; for (const layer of layers.reverse()) ground = over(layer, ground);
-      const [x, y] = [lum(over(num(style.color), ground)), lum(ground)], ratio = (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
-      const size = parseFloat(style.fontSize), large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700), short = (large ? 3 : 4.5) - ratio;
-      if (!worst || short > worst.short) worst = { short, ratio, text: node.textContent.trim().slice(0, 28), ink: style.color, ground: ground.map(Math.round).join(",") };
-    }
-    return worst;
-  };
-};
 
 (async () => {
   const browser = await chromium.launch(channel === "bundled" ? { headless: true } : { channel, headless: true }), bad = [], counts = [];

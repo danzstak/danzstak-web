@@ -18,6 +18,10 @@
   // Backstage is white paper in Day and black at Night, following the phone (owner 1 Jan 2027). .look-night lets an
   // older page take the Night colours once it has moved to the magazine look (data-look-night on its <html>); a page
   // that hasn't moved stays Day, so it never goes half dark. Kit pages follow the phone in their own tokens.
+  // epk.html is the builder and every shared EPK. Opened with one of the names in data-look-artist, it is an artist's own
+  // EPK and keeps the look they chose (owner 1 Jan 2027), so the page stops being a moved one before anything is painted.
+  const artist = (document.documentElement.dataset.lookArtist || "").split(" ").filter(Boolean), query = new URLSearchParams(location.search);
+  if (artist.some(name => query.get(name))) document.documentElement.removeAttribute("data-look-night");
   const dark = window.matchMedia?.("(prefers-color-scheme: dark)");
   const moved = document.documentElement.hasAttribute("data-look-night");
   // Day or Night picked in Settings (html[data-theme]) wins over the phone, as on the kit pages.

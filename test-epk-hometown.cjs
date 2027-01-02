@@ -35,7 +35,7 @@ const read = file => fs.readFileSync(file, "utf8");
   assert.doesNotMatch(html, /hometownCities/, "no pre-made city list");
   assert.match(fieldset, /id="hometownVibe" aria-live="polite"/);
   assert.ok(html.indexOf("assets/hometown-looks.js") < html.indexOf("assets/epk.js?v="), "hometown data loads before the builder");
-  assert.match(html, /assets\/epk-hometown\.css\?v=3/);
+  assert.match(html, /assets\/epk-hometown\.css\?v=4/);
 
   // Builder logic.
   const js = read("assets/epk.js");
