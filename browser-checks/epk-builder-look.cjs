@@ -52,11 +52,13 @@ async function open(browser, { url, width = 390, scheme = "light", look = "backs
     return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(answer(at.pathname, at.searchParams)) });
   });
   await page.addInitScript(look => { try { localStorage.setItem("danzstak_device_prompt_seen", "1"); localStorage.setItem("danzstak_look", look); } catch {} }, look);
+  // The builder asks for the town's own colours a moment after it opens, and the pattern steps away until the answer is in.
+  const town = url ? null : page.waitForResponse(response => response.url().endsWith("/hometown-look") && response.request().method() === "POST", { timeout: 30000 });
   await page.goto(`${base}/epk.html${url}`, { waitUntil: "load" });
   await page.locator("#epkPreview .epk-hero").waitFor({ state: "attached", timeout: 20000 });
   await page.waitForFunction(() => document.getElementById("epkPreview").textContent.includes("Night Circuit"), null, { timeout: 20000 });
-  await page.waitForFunction(() => document.body.dataset.epkHometown, null, { timeout: 20000 }); // the town's colours come a moment later
-  await page.waitForTimeout(500);
+  await town; await page.waitForTimeout(500);
+  await page.waitForFunction(() => document.body.dataset.epkHometown, null, { timeout: 20000 });
   await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
   return { context, page, errors };
 }

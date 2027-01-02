@@ -36,7 +36,7 @@ assert.doesNotMatch(js.replace(/https:\/\/api\.danzstak\.com/, ""), /https?:\/\/
 // Wiring on both Tour Manager pages and the offline shell.
 for (const page of ["booking.html", "booking-selections.html"]) {
   const html = read(page);
-  assert.match(html, /assets\/tour-hometown\.css\?v=2/, page);
+  assert.match(html, /assets\/tour-hometown\.css\?v=3/, page);
   assert.ok(html.indexOf("assets/hometown-looks.js") < html.indexOf("assets/tour-hometown.js"), `${page} loads the data first`);
 }
 const worker = read("service-worker.js");
