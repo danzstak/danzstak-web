@@ -69,6 +69,55 @@ async function centreTap(page, locator, label) {
       assert.equal(errors.length, 0, `${width}px browser errors: ${errors.join(" | ")}`);
       await context.close();
     }
+    // Owner 2 Jan 2027, "Fix the Pipeline jump": with slow answers nothing above the list moves as the page opens, the page's own routine lines stay
+    // out of sight in the member's language too, and the list isn't called empty while it is still on its way. A save that fails still shows.
+    await Promise.all([["en", true], ["it", true], ["en", false]].map(async ([language, saves]) => {
+      const label = `${language}, ${saves ? "saving works" : "saving fails"}`, context = await browser.newContext({ viewport:{ width:390, height:844 }, serviceWorkers:"block" }), page = await context.newPage();
+      await context.addInitScript(value => {
+        localStorage.setItem("danzstak_language", value);
+        const seen = window.__opening = { tops:[], lines:[], empty:0, saidEmpty:"" };
+        const look = () => {
+          const panel = document.querySelector(".credit-panel"), status = document.getElementById("bookingAccountStatus"), empty = document.querySelector("#selectedVenueCards .empty strong");
+          if (panel?.getClientRects().length && document.body.hasAttribute("data-pipeline-loading")) seen.started = true;
+          if (seen.started) seen.tops.push(Math.round(panel.getBoundingClientRect().top + scrollY));
+          if (status && status.getBoundingClientRect().height > 2 && seen.lines.at(-1) !== status.textContent.trim()) seen.lines.push(status.textContent.trim());
+          if (empty?.checkVisibility({ visibilityProperty:true })) { seen.empty++; seen.saidEmpty = empty.textContent; }
+          requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }, language);
+      let posts = 0;
+      await page.route("https://api.danzstak.com/**", async route => {
+        const url = new URL(route.request().url()), post = route.request().method() === "POST" && url.pathname === "/booking-pipeline"; let body = {}, status = 200;
+        await new Promise(done => setTimeout(done, { "/epk":500, "/tour-manager/credits":700 }[url.pathname] ?? 250));
+        if (url.pathname === "/auth/session") body = { authenticated:true, user:{ sub:"11111111-1111-4111-8111-111111111111" } };
+        else if (post) { posts++; if (!saves) status = 503; body = saves ? { revision:"rev-2", estimate:{} } : { message:"Could not save just now. Try again." }; }
+        else if (url.pathname === "/booking-pipeline") body = { ...workspace, artist:{}, epks:[{ epkId:"aaaaaaaaaa", artistName:"Look Test", label:"EPK1", ready:true }] };
+        else if (url.pathname === "/tour-manager/credits") body = { bookingEmailCredits:8, purchasedCredits:6, sentEmails:6, reservedCredits:0, activity:[] };
+        else if (url.pathname === "/tour-manager/outreach") body = { messages:[], replies:[] };
+        else if (url.pathname === "/epk") body = { kit:{ artistName:"Look Test", genres:["Rock"], hometown:"Sacramento, CA" }, published:true, publicId:"look-test" };
+        else if (url.pathname === "/tour-manager/contact-unlocks") body = { venueKeys:[] };
+        await route.fulfill({ status, contentType:"application/json", headers:{ "access-control-allow-origin":baseUrl, "access-control-allow-credentials":"true" }, body:JSON.stringify(body) }).catch(() => {});
+      });
+      // The second visit is the one measured: the "Pitching as" line keeps the room it had last time (its height goes by act, town and language).
+      for (const visit of ["first", "second"]) {
+        posts = 0;
+        await page.goto(`${baseUrl}/booking-selections.html`, { waitUntil:"load" });
+        await page.locator(".venue-card").first().waitFor({ state:"visible", timeout:15000 });
+        for (let tries = 0; !posts && tries < 100; tries++) await page.waitForTimeout(100);
+        assert.ok(posts, `${label}: the page never saved the act details on the ${visit} visit, so this proves nothing`);
+        await page.waitForTimeout(900);
+      }
+      const seen = await page.evaluate(() => window.__opening);
+      assert.ok(seen.tops.length > 20, `${label}: too few looks at the page while it opened (${seen.tops.length})`);
+      assert.equal(seen.empty, 0, `${label}: the page said "${seen.saidEmpty}" before the list had come`);
+      if (saves) {
+        assert.deepEqual(seen.lines, [], `${label}: routine lines showed while the page opened`);
+        // The headline's own typeface may move it a few pixels as it arrives; a line coming or going moves it 18 or more.
+        assert.ok(Math.max(...seen.tops) - Math.min(...seen.tops) <= 10, `${label}: booking emails moved while the page opened: ${[...new Set(seen.tops)].join(", ")}`);
+      } else assert.ok(seen.lines.length === 1 && /still available/.test(seen.lines[0]), `${label}: a save that fails must show, and only that: ${JSON.stringify(seen.lines)}`);
+      await context.close();
+    }));
     console.log(`Stage Pipeline look browser checks passed at ${widths.length} widths.`);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

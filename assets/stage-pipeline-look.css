@@ -43,7 +43,7 @@ body:has(main .credit-panel) #bookingCreditStatus:empty{display:none}
 @keyframes stage-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 body:has(main .credit-panel) :is(#bookingCreditBalance:not([data-ready]),.credit-panel:has(#bookingCreditBalance:not([data-ready])) #bookingCreditSummary){color:transparent;border-radius:6px;background:linear-gradient(90deg,#e6e6e3 25%,#f0f0ee 50%,#e6e6e3 75%) 0 0/200% 100%;animation:stage-shimmer 1.4s linear infinite;user-select:none}
 body:has(main .credit-panel) #bookingCreditBalance:not([data-ready]){display:inline-block;min-width:1.4em}
-body:has(main .credit-panel) .credit-panel:has(#bookingCreditBalance:not([data-ready])) #bookingCreditSummary{display:block;max-width:220px;height:16px;margin-top:6px;overflow:hidden}
+body:has(main .credit-panel) .credit-panel:has(#bookingCreditBalance:not([data-ready])) #bookingCreditSummary{display:block;max-width:220px;height:20px;margin-top:6px;overflow:hidden}
 body:has(main .credit-panel) #bookingAccountStatus[data-quiet]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 body:has(main .credit-panel) .booking-workspace-actions{display:flex;flex-wrap:nowrap;gap:8px}
 body:has(main .credit-panel) .booking-workspace-actions #chooseVenuesNext{flex:1 1 auto;min-width:0}
@@ -75,3 +75,12 @@ body:has(main .credit-panel) main>.pipeline-start+*{border-top:0}
 @media(prefers-reduced-motion:reduce){body:has(main .credit-panel) .pipeline-start>.eyebrow{rotate:none}}
 /* Small phones: Buy credits goes under the count, so "Booking emails" and "N ready to send" stay on one line each. */
 @media(max-width:400px){body:has(main .credit-panel) .credit-panel>.buy-credits{grid-column:1;grid-row:2;justify-self:start;margin:8px 0 4px}}
+/* 4. While the list is on its way it isn't known to be empty (owner 2 Jan 2027: "Fix the Pipeline jump"). "Your booking list is empty" showed to
+   acts with clubs, then the tour pushed it a screen down. Grey bars stand there until the list has come; only then may it say it's empty. */
+body[data-pipeline-loading]:has(main .credit-panel) #selectedVenueCards .empty>*{visibility:hidden}
+body[data-pipeline-loading]:has(main .credit-panel) #selectedVenueCards .empty{position:relative}
+body[data-pipeline-loading]:has(main .credit-panel) #selectedVenueCards .empty::before{content:"";position:absolute;inset:28px 4px auto;height:72px;border-radius:8px;background:linear-gradient(90deg,rgb(128 128 132 / .16) 25%,rgb(128 128 132 / .28) 50%,rgb(128 128 132 / .16) 75%) 0 0/200% 100%;animation:stage-shimmer 1.4s linear infinite}
+@media (prefers-reduced-motion:reduce){body[data-pipeline-loading]:has(main .credit-panel) #selectedVenueCards .empty::before{animation:none}}
+/* The line that says who is pitching keeps the room it will need: on a phone the act, the town and the two links take two lines. */
+body:has(main .credit-panel) .pitching-as:not(:has(a)){min-height:26.4px}
+@media (max-width:560px){body:has(main .credit-panel) .pitching-as:not(:has(a)){min-height:50.4px}}
