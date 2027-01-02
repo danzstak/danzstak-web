@@ -77,7 +77,7 @@ jobs:
 
   browser-call-media:
     runs-on: windows-latest
-    timeout-minutes: 30 # the first half, about 22 minutes; one job of 70 checks hit 30 minutes and was cancelled on 3 Dec (#921). Each half stays under 25 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
+    timeout-minutes: 30 # calls, SYNC, languages and Mix media. Planned under 20 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -121,15 +121,10 @@ jobs:
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\ops-sigmund-page.cjs'
             '.\browser-checks\looks-same-layout.cjs'
-            '.\browser-checks\sigmund-same-as-last.cjs'
-            '.\browser-checks\sigmund-sheet-job.cjs'
-            '.\browser-checks\sigmund-open.cjs'
-            '.\browser-checks\sigmund-readable.cjs'
             '.\browser-checks\call-video-two-party.cjs'
             '.\browser-checks\call-note.cjs'
             '.\browser-checks\call-translate.cjs'
             '.\browser-checks\sync-call-screen-ui.cjs'
-            '.\browser-checks\epk-photo-fit.cjs'
             '.\browser-checks\danzstak-news.cjs'
             '.\browser-checks\call-audio-output.cjs'
             '.\browser-checks\foreground-call-ringtone.cjs'
@@ -152,22 +147,19 @@ jobs:
             '.\browser-checks\post-photos.cjs'
             '.\browser-checks\screenshot-trim.cjs'
             '.\browser-checks\comment-replies.cjs'
-            '.\browser-checks\epk-facebook.cjs'
             '.\browser-checks\facebook-import-big.cjs'
-            '.\browser-checks\epk-best-photo.cjs'
-            '.\browser-checks\epk-live-video.cjs'
             '.\browser-checks\danzstak-looks.cjs'
             '.\browser-checks\video-crop.cjs'
             '.\browser-checks\data-download.cjs'
             '.\browser-checks\roll-spacing.cjs'
             '.\browser-checks\roll-names.cjs'
-            '.\browser-checks\language-sweep.cjs'
             '.\browser-checks\share-target.cjs'
             '.\browser-checks\post-menu-fit.cjs'
             '.\browser-checks\mix-post-header.cjs'
             '.\browser-checks\post-share-link.cjs'
             '.\browser-checks\post-video-poster.cjs'
             '.\browser-checks\guide-player.cjs'
+            '.\browser-checks\search-guides.cjs'
           )
       - name: Report the runner's network
         if: always()
@@ -183,7 +175,7 @@ jobs:
 
   browser-call-media-2:
     runs-on: windows-latest
-    timeout-minutes: 30 # the second half, about 22 minutes, on its own runner (it reached 28-30 minutes and timed out on 13 Dec)
+    timeout-minutes: 30 # Mix, the Bazaar, friends and the rest of the public pages. Planned under 20 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -229,27 +221,6 @@ jobs:
             '.\browser-checks\mix-load-gently.cjs'
             '.\browser-checks\booking-buy-credits.cjs'
             '.\browser-checks\booking-unlock-group.cjs'
-            '.\browser-checks\epk-hero-name.cjs'
-            '.\browser-checks\epk-public-look.cjs'
-            '.\browser-checks\epk-hero-picture.cjs'
-            '.\browser-checks\epk-release-player.cjs'
-            '.\browser-checks\epk-listen.cjs'
-            '.\browser-checks\epk-seasons.cjs'
-            '.\browser-checks\epk-print.cjs'
-            '.\browser-checks\epk-search.cjs'
-            '.\browser-checks\epk-sent-clean.cjs'
-            '.\browser-checks\epk-covers.cjs'
-            '.\browser-checks\epk-mixes.cjs'
-            '.\browser-checks\epk-ai-pictures.cjs'
-            '.\browser-checks\epk-ai-refill.cjs'
-            '.\browser-checks\epk-top-actions.cjs'
-            '.\browser-checks\epk-ai-facebook.cjs'
-            '.\browser-checks\epk-booker.cjs'
-            '.\browser-checks\epk-lean.cjs'
-            '.\browser-checks\epk-chapters.cjs', '.\browser-checks\epk-stock-picture.cjs'
-            '.\browser-checks\epk-8x10.cjs', '.\browser-checks\epk-display-upload.cjs'
-            '.\browser-checks\epk-stinger.cjs'
-            '.\browser-checks\epk-import.cjs'
             '.\browser-checks\friends-everyone-shuffle.cjs'
             '.\browser-checks\friends-columns.cjs'
             '.\browser-checks\profile-first.cjs'
@@ -257,20 +228,12 @@ jobs:
             '.\browser-checks\redeem-code.cjs'
             '.\browser-checks\claim-credit.cjs'
             '.\browser-checks\uk-page.cjs'
-            '.\browser-checks\search-guides.cjs'
-            '.\browser-checks\signal-magazine.cjs',
-            '.\browser-checks\signal-headline.cjs'
-            '.\browser-checks\signal-pdf.cjs'
-            '.\browser-checks\signal-advent.cjs'
             '.\browser-checks\eu-page.cjs'
             '.\browser-checks\gig-list.cjs'
             '.\browser-checks\post-gig.cjs'
             '.\browser-checks\ad-places.cjs'
-            '.\browser-checks\epk-google-switch.cjs'
             '.\browser-checks\shared-links-signed-out.cjs'
-            '.\browser-checks\epk-made-with.cjs'
             '.\browser-checks\signup-open.cjs'
-            '.\browser-checks\sigmund.cjs'
             '.\browser-checks\fan-join.cjs'
             '.\browser-checks\newsletters-page.cjs'
             '.\browser-checks\member-dashboard.cjs'
@@ -291,9 +254,9 @@ jobs:
             '.\browser-checks\facebook-import-looks.cjs'
             '.\browser-checks\my-numbers.cjs'
             '.\browser-checks\ai-label.cjs'
-            '.\browser-checks\epk-languages.cjs'
             '.\browser-checks\my-streams.cjs'
             '.\browser-checks\dailies-feed-ux.cjs'
+            '.\browser-checks\profile-check.cjs'
           )
       - name: Report the runner's network
         if: always()
@@ -309,7 +272,7 @@ jobs:
 
   browser-admin:
     runs-on: windows-latest
-    timeout-minutes: 30 # Admin's own checks (23 Dec 2026) and Sigmund's, about 15 minutes; it was cut off at 15 on 26 Dec. Kept under 25 minutes by scripts/browser-check-seconds.json, like the two halves above
+    timeout-minutes: 30 # Admin's own, and the member tools beside it. Planned under 20 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -356,41 +319,194 @@ jobs:
             '.\browser-checks\flyer.cjs'
             '.\browser-checks\show-pack.cjs'
             '.\browser-checks\trademark.cjs'
-            '.\browser-checks\sigmund-fixes-epk.cjs'
-            '.\browser-checks\sigmund-fixes-profile.cjs'
-            '.\browser-checks\profile-check.cjs'
             '.\browser-checks\open-calls.cjs'
             '.\browser-checks\my-watch.cjs'
-            '.\browser-checks\epk-bandcamp.cjs'
             '.\browser-checks\saved-gigs.cjs'
-            '.\browser-checks\epk-from-page.cjs'
             '.\browser-checks\royalties.cjs'
             '.\browser-checks\social-messages.cjs'
             '.\browser-checks\stage-sigmund.cjs'
             '.\browser-checks\facebook-page.cjs'
             '.\browser-checks\post-week.cjs'
-            '.\browser-checks\sigmund-first-job.cjs'
-            '.\browser-checks\sigmund-store.cjs'
-            '.\browser-checks\epk-press-saved.cjs'
             '.\browser-checks\royalty-check.cjs'
-            '.\browser-checks\signal-chart.cjs'
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\mix-removed-post.cjs'
-            '.\browser-checks\sigmund-fills-forms.cjs'
             '.\browser-checks\ops-publicity.cjs'
             '.\browser-checks\ops-sigmund-profile.cjs'
             '.\browser-checks\ops-sigmund-acts.cjs'
             '.\browser-checks\ops-security-days.cjs'
             '.\browser-checks\server-tab.cjs'
-            '.\browser-checks\sigmund-server.cjs',
-            '.\browser-checks\sigmund-server-setup.cjs',
-            '.\browser-checks\sigmund-window.cjs'
-            '.\browser-checks\sigmund-phone.cjs'
-            '.\browser-checks\sigmund-story.cjs'
             '.\browser-checks\ops-safety.cjs'
             '.\browser-checks\ops-sigmund.cjs'
             '.\browser-checks\ops-lockdown.cjs'
+            '.\browser-checks\language-sweep.cjs'
+          )
+      - name: Report the runner's network
+        if: always()
+        shell: pwsh
+        run: .\scripts\ci-network.ps1 -Report
+      - name: Stop local review server
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:DANZSTAK_SERVER_PID) {
+            Stop-Process -Id ([int]$env:DANZSTAK_SERVER_PID) -Force -ErrorAction SilentlyContinue
+          }
+
+  browser-sigmund:
+    runs-on: windows-latest
+    timeout-minutes: 30 # Sigmund's. Planned under 20 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install browser test dependency
+        shell: pwsh
+        run: npm install --no-save --ignore-scripts playwright@1.55.0
+      - name: Give the runner enough network ports
+        shell: pwsh
+        # Browsers leave closed connections in TIME_WAIT; the default 16,384 ports ran out mid-job (scripts/ci-network.ps1).
+        run: .\scripts\ci-network.ps1 -Prepare
+      - name: Keep browser checks off the live API
+        shell: pwsh
+        # Unmocked calls fail on the runner instead of reaching api.danzstak.com (scripts/block-live-api.ps1).
+        run: .\scripts\block-live-api.ps1
+      - name: Start local review server
+        shell: pwsh
+        run: |
+          # Node static server (HTTP/1.1 keep-alive, backlog 511, fixed content types), not python -m http.server (directive F0).
+          $process = Start-Process node -ArgumentList '.\scripts\static-server.cjs','8017' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
+          "DANZSTAK_SERVER_PID=$($process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            try {
+              Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8017/messages.html' | Out-Null
+              exit 0
+            } catch {
+              Start-Sleep -Milliseconds 250
+            }
+          }
+          throw 'Local review server did not become ready.'
+      - name: Check Sigmund in a real browser
+        shell: pwsh
+        env:
+          DANZSTAK_LOCAL_URL: http://127.0.0.1:8017
+          DANZSTAK_FEED_ORIGIN: http://127.0.0.1:8017
+          DANZSTAK_PROFILE_ORIGIN: http://127.0.0.1:8017
+          # A failing check prints the browser's failed requests and errors (scripts/check-diagnostics.cjs).
+          NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
+        run: |
+          .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\sigmund-same-as-last.cjs'
+            '.\browser-checks\sigmund-sheet-job.cjs'
+            '.\browser-checks\sigmund-open.cjs'
+            '.\browser-checks\sigmund-readable.cjs'
+            '.\browser-checks\sigmund.cjs'
+            '.\browser-checks\sigmund-fixes-epk.cjs'
+            '.\browser-checks\sigmund-fixes-profile.cjs'
+            '.\browser-checks\sigmund-first-job.cjs'
+            '.\browser-checks\sigmund-store.cjs'
+            '.\browser-checks\sigmund-fills-forms.cjs'
+            '.\browser-checks\sigmund-server.cjs'
+            '.\browser-checks\sigmund-server-setup.cjs'
+            '.\browser-checks\sigmund-window.cjs'
+            '.\browser-checks\sigmund-phone.cjs'
+            '.\browser-checks\sigmund-story.cjs'
             '.\browser-checks\sigmund-outreach.cjs'
+          )
+      - name: Report the runner's network
+        if: always()
+        shell: pwsh
+        run: .\scripts\ci-network.ps1 -Report
+      - name: Stop local review server
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:DANZSTAK_SERVER_PID) {
+            Stop-Process -Id ([int]$env:DANZSTAK_SERVER_PID) -Force -ErrorAction SilentlyContinue
+          }
+
+  browser-epk-signal:
+    runs-on: windows-latest
+    timeout-minutes: 30 # EPKs and The Signal. Planned under 20 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install browser test dependency
+        shell: pwsh
+        run: npm install --no-save --ignore-scripts playwright@1.55.0
+      - name: Give the runner enough network ports
+        shell: pwsh
+        # Browsers leave closed connections in TIME_WAIT; the default 16,384 ports ran out mid-job (scripts/ci-network.ps1).
+        run: .\scripts\ci-network.ps1 -Prepare
+      - name: Keep browser checks off the live API
+        shell: pwsh
+        # Unmocked calls fail on the runner instead of reaching api.danzstak.com (scripts/block-live-api.ps1).
+        run: .\scripts\block-live-api.ps1
+      - name: Start local review server
+        shell: pwsh
+        run: |
+          # Node static server (HTTP/1.1 keep-alive, backlog 511, fixed content types), not python -m http.server (directive F0).
+          $process = Start-Process node -ArgumentList '.\scripts\static-server.cjs','8017' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
+          "DANZSTAK_SERVER_PID=$($process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            try {
+              Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8017/messages.html' | Out-Null
+              exit 0
+            } catch {
+              Start-Sleep -Milliseconds 250
+            }
+          }
+          throw 'Local review server did not become ready.'
+      - name: Check EPKs and The Signal in a real browser
+        shell: pwsh
+        env:
+          DANZSTAK_LOCAL_URL: http://127.0.0.1:8017
+          DANZSTAK_FEED_ORIGIN: http://127.0.0.1:8017
+          DANZSTAK_PROFILE_ORIGIN: http://127.0.0.1:8017
+          # A failing check prints the browser's failed requests and errors (scripts/check-diagnostics.cjs).
+          NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
+        run: |
+          .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\epk-photo-fit.cjs'
+            '.\browser-checks\epk-facebook.cjs'
+            '.\browser-checks\epk-best-photo.cjs'
+            '.\browser-checks\epk-live-video.cjs'
+            '.\browser-checks\epk-hero-name.cjs'
+            '.\browser-checks\epk-public-look.cjs'
+            '.\browser-checks\epk-hero-picture.cjs'
+            '.\browser-checks\epk-release-player.cjs'
+            '.\browser-checks\epk-listen.cjs'
+            '.\browser-checks\epk-seasons.cjs'
+            '.\browser-checks\epk-print.cjs'
+            '.\browser-checks\epk-search.cjs'
+            '.\browser-checks\epk-sent-clean.cjs'
+            '.\browser-checks\epk-covers.cjs'
+            '.\browser-checks\epk-mixes.cjs'
+            '.\browser-checks\epk-ai-pictures.cjs'
+            '.\browser-checks\epk-ai-refill.cjs'
+            '.\browser-checks\epk-top-actions.cjs'
+            '.\browser-checks\epk-ai-facebook.cjs'
+            '.\browser-checks\epk-booker.cjs'
+            '.\browser-checks\epk-lean.cjs'
+            '.\browser-checks\epk-chapters.cjs'
+            '.\browser-checks\epk-stock-picture.cjs'
+            '.\browser-checks\epk-8x10.cjs'
+            '.\browser-checks\epk-display-upload.cjs'
+            '.\browser-checks\epk-stinger.cjs'
+            '.\browser-checks\epk-import.cjs'
+            '.\browser-checks\signal-magazine.cjs'
+            '.\browser-checks\signal-headline.cjs'
+            '.\browser-checks\signal-pdf.cjs'
+            '.\browser-checks\signal-advent.cjs'
+            '.\browser-checks\epk-google-switch.cjs'
+            '.\browser-checks\epk-made-with.cjs'
+            '.\browser-checks\epk-languages.cjs'
+            '.\browser-checks\epk-bandcamp.cjs'
+            '.\browser-checks\epk-from-page.cjs'
+            '.\browser-checks\epk-press-saved.cjs'
+            '.\browser-checks\signal-chart.cjs'
           )
       - name: Report the runner's network
         if: always()
@@ -433,7 +549,7 @@ jobs:
 
   browser-account-security:
     runs-on: windows-latest
-    timeout-minutes: 30 # the first half of the signed-in checks, about 17 minutes (CI-FLAKE 2026-11-26: one job of 92 checks ran 35 minutes and ran the runner out of ports)
+    timeout-minutes: 30 # signed-in: account, calls, booking and the shop. Planned under 20 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -478,7 +594,6 @@ jobs:
             '.\browser-checks\sync-network-number.cjs'
             '.\browser-checks\login-failure-ui.cjs'
             '.\browser-checks\pwa-install-entry.cjs'
-            '.\browser-checks\profile-onboarding-identity.cjs'
             '.\browser-checks\push-alert-prompt.cjs'
             '.\browser-checks\call-alerts-blocked.cjs'
             '.\browser-checks\call-push-closed.cjs'
@@ -501,35 +616,24 @@ jobs:
             '.\browser-checks\gig-calendar.cjs http://127.0.0.1:8132'
             '.\browser-checks\comment-icon-tap.cjs'
             '.\browser-checks\shop-photos.cjs'
-            '.\browser-checks\profile-friends-menu.cjs'
-            '.\browser-checks\profile-one-edit.cjs'
             '.\browser-checks\tribes-elder-joined.cjs'
             '.\browser-checks\dailies-tile-no-picker.cjs'
             '.\browser-checks\load-crashes.cjs'
             '.\browser-checks\friendly-errors.cjs'
             '.\browser-checks\session-guard.cjs'
-            '.\browser-checks\menu-own-media.cjs'
-            '.\browser-checks\profile-tab-panels.cjs'
             '.\browser-checks\dailies-set-call-fit.cjs'
             '.\browser-checks\dailies-tile-opens-dailies.cjs'
-            '.\browser-checks\profile-albums.cjs'
-            '.\browser-checks\profile-saved-videos.cjs'
             '.\browser-checks\epk-ai.cjs'
-            '.\browser-checks\profile-ai.cjs'
             '.\browser-checks\shop-ai.cjs'
             '.\browser-checks\sigmund-builds.cjs'
             '.\browser-checks\shop-manager.cjs'
             '.\browser-checks\shop-examples.cjs'
             '.\browser-checks\dailies-rotate.cjs'
-            '.\browser-checks\app-tabs.cjs'
-            '.\browser-checks\app-bar.cjs'
-            '.\browser-checks\own-photo.cjs'
             '.\browser-checks\bazaar-tiles.cjs'
             '.\browser-checks\events-page.cjs'
             '.\browser-checks\bazaar-mix.cjs'
             '.\browser-checks\mix-flows.cjs'
             '.\browser-checks\mix-slots.cjs'
-            '.\browser-checks\profile-unison.cjs'
             '.\browser-checks\tribes-unison.cjs'
             '.\browser-checks\news-view.cjs'
             '.\browser-checks\newsletter-dashboard.cjs'
@@ -548,7 +652,7 @@ jobs:
 
   browser-account-security-2:
     runs-on: windows-latest
-    timeout-minutes: 30 # the second half, about 17 minutes, on its own runner
+    timeout-minutes: 30 # signed-in: SYNC, notifications, tours and tickets. Planned under 20 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -592,9 +696,7 @@ jobs:
             '.\browser-checks\pinned-welcome.cjs'
             '.\browser-checks\media-viewer-all.cjs'
             '.\browser-checks\photo-viewer-fit.cjs'
-            '.\browser-checks\pivot-header.cjs'
             '.\browser-checks\video-rail-comments.cjs'
-            '.\browser-checks\profile-pictures.cjs'
             '.\browser-checks\tour-manager-no-paywall.cjs'
             '.\browser-checks\not-found-pages.cjs'
             '.\browser-checks\epk-actions.cjs'
@@ -604,15 +706,7 @@ jobs:
             '.\browser-checks\epk-hometown.cjs'
             '.\browser-checks\tour-hometown.cjs'
             '.\browser-checks\roll-empty.cjs'
-            '.\browser-checks\profile-picture-links.cjs'
-            '.\browser-checks\profile-showcase-fit.cjs'
-            '.\browser-checks\profile-kit.cjs'
-            '.\browser-checks\profile-tabs-fit.cjs'
-            '.\browser-checks\profile-actions-kit.cjs'
             '.\browser-checks\follow.cjs'
-            '.\browser-checks\post-link-landing.cjs'
-            '.\browser-checks\profile-header-type.cjs'
-            '.\browser-checks\image-position.cjs'
             '.\browser-checks\tribe-page.cjs'
             '.\browser-checks\sync-own-app.cjs'
             '.\browser-checks\install-elsewhere.cjs'
@@ -621,9 +715,7 @@ jobs:
             '.\browser-checks\device-reminder.cjs'
             '.\browser-checks\notifications-screen.cjs'
             '.\browser-checks\incoming-call-everywhere.cjs'
-            '.\browser-checks\profile-facepile.cjs'
             '.\browser-checks\friends-screen.cjs'
-            '.\browser-checks\profile-bell.cjs'
             '.\browser-checks\notifications-bell.cjs'
             '.\browser-checks\notifications-gift.cjs'
             '.\browser-checks\sync-orders.cjs'
@@ -631,10 +723,6 @@ jobs:
             '.\browser-checks\my-shows.cjs'
             '.\browser-checks\set-lists.cjs'
             '.\browser-checks\founding-card.cjs'
-            '.\browser-checks\profile-name-once.cjs'
-            '.\browser-checks\profile-save-status.cjs'
-            '.\browser-checks\profile-edit-screen.cjs'
-            '.\browser-checks\app-update.cjs'
             '.\browser-checks\call-chrome-hide.cjs'
             '.\browser-checks\call-ends-text-works.cjs'
             '.\browser-checks\call-reconnect.cjs'
@@ -644,10 +732,93 @@ jobs:
             '.\browser-checks\epk-library.cjs'
             '.\browser-checks\back-to-hq.cjs'
             '.\browser-checks\booking-send-with.cjs'
-            '.\browser-checks\profile-share-card.cjs'
             '.\browser-checks\public-shop.cjs'
-            '.\browser-checks\app-shortcuts.cjs'
             '.\browser-checks\media-scale.cjs'
+          )
+      - name: Report the runner's network
+        if: always()
+        shell: pwsh
+        run: .\scripts\ci-network.ps1 -Report
+      - name: Stop static review server
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:DANZSTAK_SERVER_PID) {
+            Stop-Process -Id $env:DANZSTAK_SERVER_PID -Force -ErrorAction SilentlyContinue
+          }
+
+  browser-profile:
+    runs-on: windows-latest
+    timeout-minutes: 30 # signed-in: profiles, photos and the app's bars. Planned under 20 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install browser-check dependency
+        shell: pwsh
+        run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - name: Give the runner enough network ports
+        shell: pwsh
+        # Browsers leave closed connections in TIME_WAIT; the default 16,384 ports ran out mid-job (scripts/ci-network.ps1).
+        run: .\scripts\ci-network.ps1 -Prepare
+      - name: Keep browser checks off the live API
+        shell: pwsh
+        # Unmocked calls fail on the runner instead of reaching api.danzstak.com (scripts/block-live-api.ps1).
+        run: .\scripts\block-live-api.ps1
+      - name: Start static review server
+        shell: pwsh
+        run: |
+          # Node static server (HTTP/1.1 keep-alive, backlog 511, fixed content types), not python -m http.server (directive F0).
+          $process = Start-Process node -ArgumentList '.\scripts\static-server.cjs','8132' -WorkingDirectory $PWD -WindowStyle Hidden -PassThru
+          "DANZSTAK_SERVER_PID=$($process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            try {
+              Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8132/feed.html | Out-Null
+              exit 0
+            } catch {
+              Start-Sleep -Milliseconds 250
+            }
+          }
+          throw 'Static review server did not start.'
+      - name: Check profiles, photos and the app's bars in a real browser
+        shell: pwsh
+        env:
+          DANZSTAK_BASE_URL: http://127.0.0.1:8132
+          # A failing check prints the browser's failed requests and errors (scripts/check-diagnostics.cjs).
+          NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
+        run: |
+          .\scripts\run-checks.ps1 -Checks @(
+            '.\browser-checks\profile-onboarding-identity.cjs'
+            '.\browser-checks\profile-friends-menu.cjs'
+            '.\browser-checks\profile-one-edit.cjs'
+            '.\browser-checks\menu-own-media.cjs'
+            '.\browser-checks\profile-tab-panels.cjs'
+            '.\browser-checks\profile-albums.cjs'
+            '.\browser-checks\profile-saved-videos.cjs'
+            '.\browser-checks\profile-ai.cjs'
+            '.\browser-checks\app-tabs.cjs'
+            '.\browser-checks\app-bar.cjs'
+            '.\browser-checks\own-photo.cjs'
+            '.\browser-checks\profile-unison.cjs'
+            '.\browser-checks\pivot-header.cjs'
+            '.\browser-checks\profile-pictures.cjs'
+            '.\browser-checks\profile-picture-links.cjs'
+            '.\browser-checks\profile-showcase-fit.cjs'
+            '.\browser-checks\profile-kit.cjs'
+            '.\browser-checks\profile-tabs-fit.cjs'
+            '.\browser-checks\profile-actions-kit.cjs'
+            '.\browser-checks\post-link-landing.cjs'
+            '.\browser-checks\profile-header-type.cjs'
+            '.\browser-checks\image-position.cjs'
+            '.\browser-checks\profile-facepile.cjs'
+            '.\browser-checks\profile-bell.cjs'
+            '.\browser-checks\profile-name-once.cjs'
+            '.\browser-checks\profile-save-status.cjs'
+            '.\browser-checks\profile-edit-screen.cjs'
+            '.\browser-checks\app-update.cjs'
+            '.\browser-checks\profile-share-card.cjs'
+            '.\browser-checks\app-shortcuts.cjs'
           )
       - name: Report the runner's network
         if: always()
