@@ -580,7 +580,15 @@
     story.body.split(/\n{2,}/).forEach((part, index) => {
       const p = el("p");
       if (index === 0 && story.city) { p.append(el("span", "signal-dateline", story.city.toUpperCase()), " — "); }
-      p.append(part); body.append(p);
+      // As on the article page: each web address is a link.
+      part.split(/(https:\/\/[^\s<>"']+)/).forEach((piece, at) => {
+        if (at % 2 === 0) { p.append(piece); return; }
+        const tail = (piece.match(piece.includes("(") ? /[.,;:!?\]]+$/ : /[.,;:!?)\]]+$/) || [""])[0], url = piece.slice(0, piece.length - tail.length), a = el("a");
+        a.href = url; a.target = "_blank"; a.rel = "noopener";
+        url.replace(/^https:\/\//i, "").split("/").forEach((part, n) => { if (n) a.append("/", el("wbr")); a.append(part); });
+        p.append(a, tail);
+      });
+      body.append(p);
     });
     article.append(body);
     if (story.link) { const links = el("p", "signal-links"); const a = el("a", "signal-button signal-button--quiet", story.link.replace(/^https:\/\//, "").slice(0, 60)); a.href = story.link; a.target = "_blank"; a.rel = "noopener"; links.append(a); article.append(links); }

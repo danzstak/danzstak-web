@@ -48,6 +48,19 @@ const oneLine = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007
 const bodyText = value => String(value ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 const httpsLink = value => { const link = String(value ?? "").trim(); return /^https:\/\/[^\s"'<>]{4,600}$/i.test(link) ? link : ""; };
 
+// A story's words with each web address made a link a reader can tap. Punctuation after an address stays outside it.
+// A member's link out of DanzStak carries nofollow ugc, so The Signal vouches for nothing a member pasted in.
+export function linkedText(text, { own = false } = {}) {
+  return String(text ?? "").split(/(https:\/\/[^\s<>"']+)/).map((piece, index) => {
+    if (index % 2 === 0) return escapeHtml(piece);
+    const tail = (piece.match(piece.includes("(") ? /[.,;:!?\]]+$/ : /[.,;:!?)\]]+$/) || [""])[0], url = piece.slice(0, piece.length - tail.length);
+    if (!httpsLink(url)) return escapeHtml(piece);
+    const away = url.startsWith(`${SIGNAL_SITE}/`) ? "" : ` rel="${own ? "noopener" : "nofollow ugc noopener"}" target="_blank"`;
+    // Shown without "https://", with a place to wrap after each slash, so a phone doesn't cut a name in half.
+    return `<a href="${escapeHtml(url)}"${away}>${escapeHtml(url.replace(/^https:\/\//i, "")).replace(/\//g, "/<wbr>")}</a>${escapeHtml(tail)}`;
+  }).join("");
+}
+
 // What the member typed, checked. Returns { story } or { error }.
 // bodyMax: DanzStak's own weekly update runs longer than a member's story (official-publicity.mjs).
 export function cleanStory(input, { bodyMax = BODY_MAX } = {}) {
@@ -144,7 +157,7 @@ export const pageWords = language => PAGE_WORDS[language] || PAGE_WORDS.en;
 // a translated story is always from another language).
 export const languageName = (code, reader) => { try { return new Intl.DisplayNames([reader || "en"], { type: "language" }).of(code) || code; } catch { return code; } };
 const DATE_LOCALE = { en: "en-GB", it: "it-IT", fr: "fr-FR", es: "es-ES", de: "de-DE", pt: "pt-BR" };
-const longDate = (iso, language) => { try { return new Date(iso).toLocaleDateString(DATE_LOCALE[language] || "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); } catch { return ""; } };
+const longDate = (iso, language) => { try { return new Date(iso).toLocaleDateString(DATE_LOCALE[language] || "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Los_Angeles" }); } catch { return ""; } };
 const monthName = (month, language) => { try { const [y, m] = month.split("-").map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(DATE_LOCALE[language] || "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); } catch { return month; } };
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
 const two = n => String(n).padStart(2, "0");
@@ -154,7 +167,7 @@ export const coverLine = headline => { const head = String(headline || "").split
 // SVG, so it scales with the wordmark; the same drawing is in signal.html.
 export const MAST_SVG = '<svg class="sg-mastI" viewBox="-30 -8 180 208" aria-hidden="true" focusable="false"><path d="M44 200 L50 70 H70 L76 200 Z" fill="currentColor"/><circle cx="60" cy="48" r="17" fill="#e10600"/><path d="M31 20a40 40 0 0 0 0 56M89 20a40 40 0 0 1 0 56" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M10 2a66 66 0 0 0 0 92M110 2a66 66 0 0 1 0 92" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round" opacity=".55"/></svg>';
 const WORDMARK = `<span class="sg-wm" translate="no">The S${MAST_SVG}<span class="sg-sr">i</span>gnal<span class="sg-dot">.</span></span>`;
-export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=20`;
+export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=25`;
 
 // The NewsArticle structured data; every value is also on the visible page (Google's rule for structured data).
 export function articleJsonLd(story) {
@@ -263,7 +276,7 @@ export function articlePage(story, context = {}) {
   const description = story.deck || summary(story.body, 160);
   const paragraphs = story.body.split(/\n{2,}/).map(part => part.trim()).filter(Boolean);
   const dateline = story.city && !startsWithDateline(paragraphs[0]) ? `<span class="signal-dateline">${escapeHtml(story.city.toUpperCase())}</span> — ` : "";
-  const bodyHtml = paragraphs.map((part, index) => `<p>${index === 0 ? dateline : ""}${escapeHtml(part).replace(/\n/g, "<br>")}</p>`).join("");
+  const bodyHtml = paragraphs.map((part, index) => `<p>${index === 0 ? dateline : ""}${linkedText(part, { own: Boolean(story.byline) }).replace(/\n/g, "<br>")}</p>`).join("");
   const headHtml = head({
     title: `${story.headline} | The Signal by DanzStak`, description, url: story.url, image: story.picture, type: "article", imageAlt: `${story.act}: ${story.headline}`,
     extra: `<meta property="article:published_time" content="${escapeHtml(story.createdAt)}"><meta property="article:modified_time" content="${escapeHtml(story.updatedAt || story.createdAt)}"><script type="application/ld+json">${articleJsonLd(story)}</script>`
