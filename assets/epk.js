@@ -714,7 +714,9 @@
       replace.type = "file"; replace.dataset.noScale = ""; /* the original, for the print */ replace.accept = "image/jpeg,image/png,image/webp,application/pdf"; replace.setAttribute("aria-label", `Replace ${item.name}`); replace.addEventListener("change", async () => { const file = replace.files?.[0]; if (!file) return; const replacement = await uploadEpkFile(file, item.role); if (replacement) { replacement.name = item.name; replacement.public = item.public; replacement.featured = item.featured; releasePreview(item); epkMedia.splice(index,1,replacement); renderMediaManager(); render(kitFromForm(true)); } });
       remove.addEventListener("click", () => { releasePreview(item); epkMedia.splice(index,1); renderMediaManager(); render(kitFromForm(true)); byId("epkUploadStatus").textContent = "File removed from this draft. Save the EPK to delete it from private storage."; });
       const previewSource = item.displayUrl || item.url || item.previewUrl; if (previewSource && item.contentType?.startsWith("image/")) { const image = document.createElement("img"); image.src = previewSource; image.alt = ""; row.append(image); }
-      row.append(name, role, publicLabel, featuredLabel, up, down, replace, remove); listNode.append(row);
+      // The name and its kind, then the two ticks, then the arrows and the bin, then the file to put in its place.
+      const part = (called, ...inside) => { const box = document.createElement("div"); box.className = `epk-media-item__${called}`; box.append(...inside); return box; };
+      row.append(part("name", name, role), part("ticks", publicLabel, featuredLabel), part("tools", up, down, remove), replace); listNode.append(row);
     });
     updateGuide();
   }

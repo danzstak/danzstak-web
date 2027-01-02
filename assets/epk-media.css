@@ -14,9 +14,20 @@
 .epk-drop-zone input { max-width: 100%; }
 #epkUploadProgress { width: 100%; margin-top: 10px; }
 .epk-media-list { display: grid; gap: 10px; margin-top: 12px; }
-.epk-media-item { display: grid; grid-template-columns: 72px minmax(130px,1fr) minmax(130px,180px); gap: 8px; align-items: center; padding: 10px; border: 1px solid #d7dee8; border-radius: 10px; }
-.epk-media-item img { width: 72px; height: 72px; grid-row: span 2; object-fit: cover; border-radius: 8px; }
-.epk-media-item button { min-height: 38px; }
+/* One file: its picture, its name and kind, the two ticks, the arrows and the bin, and the file to put in its place. Each
+   part takes the line it needs and wraps whole, so a name is never cut to fit a picture's column. */
+.epk-media-item { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px; border: 1px solid #d7dee8; border-radius: 10px; }
+.epk-media-item img { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.epk-media-item__name { display: flex; flex: 1 1 calc(100% - 84px); flex-wrap: wrap; gap: 8px; min-width: 0; }
+.epk-media-item__name input { flex: 3 1 210px; min-width: 0; }
+.epk-media-item__name select { flex: 1 1 170px; min-width: 0; }
+.epk-media-item__ticks { display: flex; flex-wrap: wrap; gap: 0 20px; margin-right: 8px; }
+.epk-media-item__ticks label { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; cursor: pointer; }
+.epk-media-item__ticks input { flex: none; width: 22px; height: 22px; min-height: 22px; margin: 0; padding: 0; }
+.epk-media-item__tools { display: flex; flex: 1 1 auto; gap: 8px; align-items: center; }
+.epk-media-item__tools button { flex: none; min-width: 44px; }
+.epk-media-item__tools .epk-media-delete { margin-left: auto; }
+.epk-media-item > input[type=file] { flex: 1 1 100%; min-width: 0; }
 .epk-media-delete,
 .epk-delete { min-width: 42px; font-size: 1.05rem; line-height: 1; }
 .epk-media-delete { border-color: #d92d20; background: #fff; color: #b42318; }
@@ -71,8 +82,8 @@
 #publicLinkRow, #privateLinkRow { overflow-wrap: anywhere; }
 
 @media (max-width: 680px) {
-  .epk-media-item { grid-template-columns: 56px minmax(0,1fr); }
   .epk-media-item img { width: 56px; height: 56px; }
+  .epk-media-item__name { flex-basis: calc(100% - 68px); }
   .epk-public-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .epk-public-actions button { min-height: 44px; padding: 8px; font-size: .86rem; line-height: 1.2; }
 }
