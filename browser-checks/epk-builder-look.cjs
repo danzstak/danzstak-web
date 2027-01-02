@@ -37,7 +37,7 @@ const answer = (at, query) => {
   if (/^\/epk\/(public|shared|outreach)\//.test(at)) return draft;
   if (at === "/epk/covers") return { covers: [{ title: "Open Circuit", url: "https://media.example/cover.jpg" }] };
   if (at === "/epk/mixes") return { mixes: [], releases: [{ title: "Night Signal", url: "https://open.spotify.com/album/1", site: "Spotify", kind: "album" }, { title: "Long Way Down", url: "https://open.spotify.com/album/2", site: "Spotify", kind: "album" }] };
-  if (at === "/epk/ai" || at === "/epk/ai/offer") return { available: true, totalCents: 1799, credits: 0, owned: false, job: null, draft: null };
+  if (at === "/epk/ai" || at === "/epk/ai/offer") return { available: true, totalCents: 1799, priceCents: 1499, feeCents: 300, rewritesIncluded: 5, credits: 0, owned: false, job: null, draft: null };
   return {};
 };
 
@@ -79,6 +79,9 @@ async function readAll(page, cdp, where, scope, bad, fewest) {
     }
     return out;
   }, scope);
+  // Anton has one weight: a headline that asks for a heavier one is smeared.
+  const smeared = await page.evaluate(scope => [...document.querySelectorAll(`${scope} *`)].filter(el => !el.closest("#epkPreview") && el.getClientRects().length && /^"?Anton/.test(getComputedStyle(el).fontFamily) && Number(getComputedStyle(el).fontWeight) > 400).map(el => el.textContent.trim().slice(0, 30)), scope);
+  assert.deepEqual(smeared, [], `${where}: headlines in the magazine lettering's own weight`);
   assert.ok(words.length >= fewest, `${where}: too few words read (${words.length})`);
   for (const { short, ratio, text, ink, ground, at } of words) if (short > 0.005) bad.push(`${where}: "${text}" (${at}) ${ratio.toFixed(2)}:1, ${ink} on rgb(${ground})`);
   await cdp.send("DOM.enable"); await cdp.send("CSS.enable");

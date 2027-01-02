@@ -20,7 +20,7 @@ body.epk-skin:not(.public-mode){
   color-scheme:light
 }
 /* The magazine lettering. Anton is one weight: asking for a heavier one smears it. */
-:root[data-look="backstage"][data-look-night] body.epk-skin:not(.public-mode) :is(.intro h1,.epk-guide-heading h2,.epk-form h2,.epk-booking-handoff h2,.epk-versions-dialog h2,.epk-lib-group__head h3){font-family:var(--look-display);font-weight:400;font-stretch:normal;letter-spacing:.01em}
+:root[data-look="backstage"][data-look-night] body.epk-skin:not(.public-mode) :is(h1,h2,.epk-lib-group__head h3):not(.epk-preview *){font-family:var(--look-display);font-weight:400;font-stretch:normal;letter-spacing:.01em}
 body.epk-skin:not(.public-mode)>header{background:var(--sk-ground);border-bottom:1px solid var(--sk-rule);box-shadow:inset 0 -2px 0 var(--sk-accent)}
 body.epk-skin:not(.public-mode)>header nav a{color:var(--sk-ink);font-family:var(--sk-mono);font-size:.78rem;font-weight:400;letter-spacing:.08em;text-transform:uppercase}
 body.epk-skin:not(.public-mode)>header nav a:hover,body.epk-skin:not(.public-mode)>header nav a:focus-visible{color:var(--sk-accent-ink)}
