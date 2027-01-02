@@ -3,7 +3,9 @@
 // Once a day each member with a published EPK is looked up in Deezer's and Apple Music's public catalogues (epk-streaming.mjs), where
 // distributors send the same release as to Spotify. Spotify itself isn't read: its terms bar automated reading. A release out in the last
 // 30 days gets one bell notice each; its row in the member's bell is also pushed to their devices (notice-push.mjs). Three a day at most.
+// The notice opens the royalty desk, so only accounts that have the desk get it (account-plan.mjs).
 import { createHash } from "node:crypto";
+import { hasRoyaltyDesk } from "./account-plan.mjs";
 import { appleArtist, appleArtistsFrom, appleReleasesFrom, deezerArtist, deezerArtistsFrom, deezerReleasesFrom } from "./epk-streaming.mjs";
 
 export const RELEASE_PARTITION = "release-watch", RELEASE_PREFS = "SETLISTRELEASES", RELEASE_TYPE = "release";
@@ -74,7 +76,7 @@ export async function catalogueOf(fetchJson, kit) {
   return lists.flat();
 }
 
-export function createReleaseWatch({ db, commands, toursTable, noticesTable, publicPartition, emailForUser, fetchJson, paused = async () => false, clock = Date.now }) {
+export function createReleaseWatch({ db, commands, toursTable, noticesTable, publicPartition, emailForUser, fetchJson, paused = async () => false, clock = Date.now, desk = hasRoyaltyDesk }) {
   const { GetItemCommand, PutItemCommand, QueryCommand } = commands, key = (userId, sk) => ({ userId: S(userId), tourId: S(sk) });
   const get = async (userId, sk) => (await db.send(new GetItemCommand({ TableName: toursTable, Key: key(userId, sk), ConsistentRead: true }))).Item;
   async function rows(partition, extra) {
@@ -94,7 +96,7 @@ export function createReleaseWatch({ db, commands, toursTable, noticesTable, pub
       if (clock() >= deadline) break;
       counts.looked += 1;
       const known = new Set(seen.get(userId)?.known?.SS || []); let sent = false;
-      if (await alertsOn(userId) && !await paused(userId)) {
+      if (desk(userId) && await alertsOn(userId) && !await paused(userId)) {
         const releases = (await Promise.all(kits.get(userId).slice(0, 5).map(kit => catalogueOf(fetchJson, kit)))).flat();
         // A song that is on their royalty sheet already is told too: the band fills the sheet before the release and wants to hear that it's out (owner, 30 Dec 2026).
         // Every release out that day gets its own notice, each opening its own song (owner 31 Dec 2026: "Yes build and resend", after two

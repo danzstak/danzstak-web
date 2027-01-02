@@ -44,6 +44,6 @@ assert.match(css, /\.reel-import-form\[hidden\],\.roll-close\[hidden\],\.roll-op
 assert.match(html, /assets\/feed-enhancements\.css\?v=543/);
 assert.match(html, /assets\/feed-enhancements\.js\?v=639/);
 assert.match(html, /assets\/danzstak-original-feed\.css\?v=40/);
-assert.match(worker, /danzstak-shell-v1610/);
+assert.match(worker, /danzstak-shell-v1611/);
 
 console.log("Feed density checks passed: Dailies-first order, compact recovery, collapsed Roll authoring, and PWA refresh.");

@@ -42,5 +42,25 @@ const heads = ["Primary Title*", "Writer Last Name*", "Writer First Name", "Writ
     await tap(panel.locator("button.sigmund-join")); await main.locator(".roy-writer").first().waitFor(); assert.equal(await main.locator("input").first().inputValue(), "Docks <img src=x onerror=window.hit=1>"); assert.equal(await page.locator("dialog[open]").count(), 0);
     await tap(page.locator("#royBack")); await tap(page.locator("#royBack")); await tap(button("Delete my royalty sheet")); await tap(button("Delete it")); await says(t("Deleted.")); assert.equal(kept, null); assert.deepEqual(errors, []); await context.close();
   };
-  try { for (const pair of [[[320, "fr", "light", false], [390, "en", "dark", true]], [[360, "it", "dark", false], [430, "es", "light", true], [1280, "en", "light", false]]]) await Promise.all(pair.map(run)); console.log("PASS royalties: questions, sheet, forms, The MLC's rows and Sigmund's chat, 320 to 1280px, four languages"); } finally { await browser.close(); }
+  // An account without the royalty desk (owner 1 Jan 2027): one line that names no account, Ask Sigmund, and their saved sheet still theirs to delete.
+  const shut = async ([width, lang, scheme]) => {
+    const t = text => { if (lang !== "en") assert.ok(WORDS[lang][text], `${lang}: ${text}`); return WORDS[lang]?.[text] || text; };
+    const context = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: scheme }), page = await context.newPage(), errors = [], sent = []; let saved = { answers: {}, me: { last: "Rossi" }, songs: [], revision: "r1" };
+    page.on("pageerror", error => errors.push(error.message)); page.setDefaultTimeout(15000); await context.addInitScript(code => localStorage.setItem("danzstak_language", code), lang);
+    await page.route(url => !url.href.startsWith(base), route => { const request = route.request(), url = new URL(request.url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" };
+      if (url.host !== "api.danzstak.com") return route.abort(); if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+      if (url.pathname === "/sigmund") return route.fulfill({ status: 200, headers, json: { enabled: true, available: true, memory: true, history: [], asksLeftToday: 12 } });
+      if (url.pathname !== "/set-lists") return route.fulfill({ status: 404, headers, json: {} });
+      const body = request.method() === "POST" ? request.postDataJSON() : null; if (!body) return route.fulfill({ status: 200, headers, json: { lists: [], gigs: [], songs: [], royaltyDesk: false, royalties: null, savedSheet: saved } });
+      sent.push(body); if (body.clear) saved = null; return route.fulfill({ status: 200, headers, json: { royalties: null } }); });
+    const main = page.locator("#royMain"), tap = async name => { const target = main.getByRole("button", { name, exact: true }); await target.evaluate(node => node.scrollIntoView({ block: "center" })); const box = await target.boundingBox(); assert.ok(box.height >= 44, `${width} ${lang}: ${name}`); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); };
+    await page.goto(`${base}/royalties.html?sigmund=royalties`); await main.getByText(t("Royalties isn't open on your account.")).waitFor();
+    assert.equal(await main.locator("input, select, [data-org], [role=switch]").count(), 0, "no sheet, no sign-ups"); assert.doesNotMatch(await main.innerText(), /Manager|Server|\$\d/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/royalties-locked-${width}-${lang}.png`, fullPage: true });
+    await tap(t("Ask Sigmund")); await page.locator("dialog[open]").waitFor(); await page.keyboard.press("Escape"); await page.locator("dialog[open]").waitFor({ state: "detached" }).catch(() => page.waitForFunction(() => !document.querySelector("dialog[open]")));
+    await tap(t("Delete my royalty sheet")); await tap(t("Delete it")); await page.waitForFunction(() => !document.querySelector("#royMain").innerText.includes("Rossi")); await main.getByRole("button", { name: t("Delete my royalty sheet") }).waitFor({ state: "detached" });
+    assert.deepEqual(sent, [{ op: "royalties", clear: true }]); assert.deepEqual(errors, []); await context.close();
+  };
+  try { for (const pair of [[[320, "fr", "light", false], [390, "en", "dark", true]], [[360, "it", "dark", false], [430, "es", "light", true], [1280, "en", "light", false]]]) await Promise.all(pair.map(run)); await Promise.all([[320, "it", "dark"], [390, "en", "light"], [1280, "fr", "light"]].map(shut)); console.log("PASS royalties: questions, sheet, forms, The MLC's rows and Sigmund's chat, 320 to 1280px, four languages"); } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

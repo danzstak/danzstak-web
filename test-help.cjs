@@ -110,14 +110,16 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
     "Shop Manager AI": "shopManager", "Single booking email": "email", "Starter Pack": "packs", "Club Pack": "packs", "Tour Pack": "packs",
     "Tour Itinerary (alone)": "tour", "Venue contact unlock": "unlock", "DS number": "ds", "SYNC Translation, 30 min": "translate",
     "SYNC Translation, 90 min": "translate", "SYNC Translation, 240 min": "translate", "SYNC calls": "sync",
-    "Newsletters": "newsletter", "AI newsletter": "newsletter", "Track lists for royalties": "trackLists", "My Numbers": "numbers", "Royalties": "royalties", "Social messages": "social", "Your Facebook Page": "facebookPage"
+    "Newsletters": "newsletter", "AI newsletter": "newsletter", "Track lists for royalties": "trackLists", "My Numbers": "numbers", "Social messages": "social", "Your Facebook Page": "facebookPage"
   };
   const FREE = { en: "Free", it: "Gratis", fr: "Gratuit", es: "Gratis" };
   const local = (code, dollars) => code === "fr" ? `${dollars.replace("$", "").replace(".", ",")} $` : dollars;
   for (const code of ["en", "it", "fr", "es"]) {
     const products = help[code].sections[0];
     assert.equal(products.id, "products", `${code}: How DanzStak works is the first topic`);
-    for (const item of products.articles) assert.equal(item.a[0].price !== undefined, true, `${code} products-${item.id} leads with its price`);
+    // Royalties is the one without: it isn't on every account, and public words never say which (owner 1 Jan 2027; knowledge base, Accounts).
+    for (const item of products.articles) assert.equal(item.a[0].price !== undefined, item.id !== "royalties", `${code} products-${item.id} leads with its price`);
+    assert.doesNotMatch(JSON.stringify(products.articles.find(item => item.id === "royalties")), /Manager|Server|\$|"price"/, `${code}: Royalties names no account and no price`);
     for (const row of rows) {
       const id = PRODUCT_ARTICLE[row.product];
       assert.ok(id, `the knowledge base product "${row.product}" has an answer in How DanzStak works (add it to PRODUCT_ARTICLE)`);
