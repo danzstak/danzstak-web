@@ -4,49 +4,52 @@
    or Night picked in Settings). Every screen is contrast-checked: text at least 4.5:1 on its ground. */
 :root.look-night{
   color-scheme:dark;
-  --sync-blue:#EDEDEA;--sync-orange:#FF5A1F;--sync-ink:#EDEDEA;--sync-muted:#9A9DA4;--sync-line:#2A2A2E;
-  --sync-surface:#111113;--sync-soft:#000;--sync-canvas:#0B0B0C;--sync-incoming:#1C1C1F;--sync-outgoing:#3A1A0D;
+  /* The grounds: page, list, panel, pop-up, field, line, quiet words. Afterhours, a dark look all day, brings its own purples. */
+  --sn-ground:#000;--sn-list:#0B0B0C;--sn-panel:#111113;--sn-sheet:#151517;--sn-field:#1C1C1F;--sn-line:#2A2A2E;--sn-muted:#9A9DA4;
+  --sync-blue:#EDEDEA;--sync-orange:#FF5A1F;--sync-ink:#EDEDEA;--sync-muted:var(--sn-muted);--sync-line:var(--sn-line);
+  --sync-surface:var(--sn-panel);--sync-soft:var(--sn-ground);--sync-canvas:var(--sn-list);--sync-incoming:var(--sn-field);--sync-outgoing:#3A1A0D;
 }
+:root[data-look="afterhours"].look-night{--sn-ground:var(--ds-canvas);--sn-list:var(--ds-canvas);--sn-panel:var(--ds-surface);--sn-sheet:var(--ds-surface);--sn-field:var(--ds-surface-subtle);--sn-line:var(--ds-hairline);--sn-muted:var(--ds-muted);--sn-hint:var(--ds-muted);--sync-outgoing:#5A1F5E}
 /* Day: the small orange label reads at 4.5:1 on SYNC's light grey (the magazine's darker orange for small text). */
 html[data-look-night] .sync-kicker{color:#C2410C}
 /* Grounds: the page, the list, the thread, the bars. */
-:root.look-night :is(body,.messages-page,.chat-shell,.chat-sidebar){background:#000!important;color:#EDEDEA}
-:root.look-night :is(.chat-list-panel,.message-list){background-color:#0B0B0C!important}
-:root.look-night :is(.chat-header,.conversation-header,.conversation-status,.message-form,.online-panel){background:#111113!important;color:#EDEDEA;border-color:#2A2A2E!important}
+:root.look-night :is(body,.messages-page,.chat-shell,.chat-sidebar){background:var(--sn-ground)!important;color:#EDEDEA}
+:root.look-night :is(.chat-list-panel,.message-list){background-color:var(--sn-list)!important}
+:root.look-night :is(.chat-header,.conversation-header,.conversation-status,.message-form,.online-panel){background:var(--sn-panel)!important;color:#EDEDEA;border-color:var(--sn-line)!important}
 /* Rows and cards in the list. */
-:root.look-night :is(.conversation-row,.conversation-user){background:#111113!important;border-color:#2A2A2E!important}
-:root.look-night .conversation-user.is-active{background:#1C1C1F!important}
+:root.look-night :is(.conversation-row,.conversation-user){background:var(--sn-panel)!important;border-color:var(--sn-line)!important}
+:root.look-night .conversation-user.is-active{background:var(--sn-field)!important}
 :root.look-night :is(.conversation-copy strong,.conversation-user strong){color:#EDEDEA!important}
-:root.look-night .sync-sections{background:#111113!important;border-color:#2A2A2E!important}
-:root.look-night .sync-sections button.active{background:#2A2A2E!important;color:#EDEDEA!important}
+:root.look-night .sync-sections{background:var(--sn-panel)!important;border-color:var(--sn-line)!important}
+:root.look-night .sync-sections button.active{background:var(--sn-line)!important;color:#EDEDEA!important}
 :root.look-night .sync-kicker{color:#FF7A45}
 /* Fields. */
-:root.look-night :is(.chat-search,.chat-sidebar input,.message-input-shell,.message-form input,.message-edit-form textarea){background:#1C1C1F!important;color:#EDEDEA!important;border-color:#2A2A2E!important}
-:root.look-night :is(.chat-sidebar input,.message-form input,.message-edit-form textarea)::placeholder{color:#8E9199}
+:root.look-night :is(.chat-search,.chat-sidebar input,.message-input-shell,.message-form input,.message-edit-form textarea){background:var(--sn-field)!important;color:#EDEDEA!important;border-color:var(--sn-line)!important}
+:root.look-night :is(.chat-sidebar input,.message-form input,.message-edit-form textarea)::placeholder{color:var(--sn-hint,#8E9199)}
 /* Bubbles: incoming dark grey, mine takes the accent's Night tint (sync-make-it-yours.js). */
-:root.look-night .message:not(.mine){background:#1C1C1F!important;color:#EDEDEA!important;border-color:transparent!important}
-:root.look-night .message:not(.mine) :is(.message-meta,time){color:#9A9DA4!important}
-:root.look-night :is(.message.call-log,.load-earlier-messages,.message-link-preview,.message-reaction,.message-attachment-recovery){background:#1C1C1F!important;color:#EDEDEA!important;border-color:#2A2A2E!important}
+:root.look-night .message:not(.mine){background:var(--sn-field)!important;color:#EDEDEA!important;border-color:transparent!important}
+:root.look-night .message:not(.mine) :is(.message-meta,time){color:var(--sn-muted)!important}
+:root.look-night :is(.message.call-log,.load-earlier-messages,.message-link-preview,.message-reaction,.message-attachment-recovery){background:var(--sn-field)!important;color:#EDEDEA!important;border-color:var(--sn-line)!important}
 /* Menus, sheets and dialogs. */
-:root.look-night :is(.conversation-menu,.message-capture-menu,.emoji-palette,.message-reaction-palette,.message-selection-toolbar,.contact-details-dialog,.contact-details-dialog>header,.contact-details-block,.contact-details-identity,.contact-details-privacy,.calling-devices-dialog,.sync-device-choice,.sync-install-dialog){background:#151517!important;color:#EDEDEA!important;border-color:#2A2A2E!important}
+:root.look-night :is(.conversation-menu,.message-capture-menu,.emoji-palette,.message-reaction-palette,.message-selection-toolbar,.contact-details-dialog,.contact-details-dialog>header,.contact-details-block,.contact-details-identity,.contact-details-privacy,.calling-devices-dialog,.sync-device-choice,.sync-install-dialog){background:var(--sn-sheet)!important;color:#EDEDEA!important;border-color:var(--sn-line)!important}
 :root.look-night :is(.conversation-menu,.message-capture-menu,.contact-details-actions,.message-selection-actions,.sync-device-choice-actions) :is(button,a){color:#EDEDEA}
-:root.look-night :is(.conversation-menu button,.message-capture-menu button):is(:hover,:focus-visible){background:#2A2A2E!important}
+:root.look-night :is(.conversation-menu button,.message-capture-menu button):is(:hover,:focus-visible){background:var(--sn-line)!important}
 :root.look-night :is(.new-chat-button,.chat-heading-button,.conversation-header-actions button,.emoji-control>button,.ringback-button){color:#EDEDEA}
 /* Names and lines that chat.css inks in dark navy. */
 :root.look-night :is(.conversation-name,.chat-contact-name,.chat-contact,.chats-heading h1,.sync-wordmark){color:#EDEDEA!important}
-:root.look-night :is(.conversation-copy small,.conversation-user time,.conversation-presence,.sync-section-note){color:#9A9DA4!important}
+:root.look-night :is(.conversation-copy small,.conversation-user time,.conversation-presence,.sync-section-note){color:var(--sn-muted)!important}
 /* Sigmund's pinned row. */
-:root.look-night :is(.sync-sigmund-row,.sync-sigmund-pin){background:#111113!important;border-color:#2A2A2E!important}
+:root.look-night :is(.sync-sigmund-row,.sync-sigmund-pin){background:var(--sn-panel)!important;border-color:var(--sn-line)!important}
 :root.look-night .sync-sigmund-copy :is(strong,b){color:#EDEDEA!important}
-:root.look-night .sync-sigmund-copy :is(small,span,p){color:#9A9DA4!important}
+:root.look-night .sync-sigmund-copy :is(small,span,p){color:var(--sn-muted)!important}
 /* Icons in the bars follow the light ink (they draw with currentColor). */
 :root.look-night :is(.conversation-header,.chat-header,.chats-heading,.chat-sidebar-header,.message-form) :is(button,a,svg):not(.primary){color:#EDEDEA}
 :root.look-night .conversation-back{color:#EDEDEA!important}
 /* The unread count and the date chip. */
 :root.look-night .conversation-unread{background:#FF5A1F!important;color:#0B0B0C!important}
-:root.look-night :is(.message-date-chip span,.message-date,.message-list[data-wallpaper] .chat-note){background:#1C1C1F!important;color:#C9CCD1!important;box-shadow:none!important}
+:root.look-night :is(.message-date-chip span,.message-date,.message-list[data-wallpaper] .chat-note){background:var(--sn-field)!important;color:#C9CCD1!important;box-shadow:none!important}
 /* Highlights and tabs (owner 1 Jan 2027: labels "should read through the highlight"). */
-:root.look-night .chat-contact:is(:hover,:focus-visible){background:#2A2A2E}
+:root.look-night .chat-contact:is(:hover,:focus-visible){background:var(--sn-line)}
 :root.look-night .sync-sections button:not(.active){color:#B4B7BD!important}
 :root.look-night .sync-sigmund-pin{color:#FF7A45!important}
 :root.look-night .chat-brand span{color:#EDEDEA}

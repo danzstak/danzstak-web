@@ -6,6 +6,8 @@
 // page alone never caught it. Words over a picture or gradient are left to the eye.
 // 2 Jan 2027: the Pipeline is opened with a full account too (clubs, replies, a booked show, costs), and every word on each page is
 // read at rest, not only its controls: on an empty account the parts that could not be read at Night never showed.
+// The same pages are read in Afterhours, Zine and Studio on a light phone (owner 1 Jan 2027: "Fix EPK builder", with the faint
+// words on other pages): SYNC and the Pipeline had white words on white in Afterhours. Signed out: looks-words.cjs.
 // Run: DANZSTAK_BASE_URL=http://127.0.0.1:8017 node browser-checks/night-highlights.cjs
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
@@ -26,8 +28,9 @@ const tour = { venues: [club("a", "Found Room", { status: "Not contacted" }), cl
 
 (async () => {
   const browser = await chromium.launch(channel === "bundled" ? { headless: true } : { channel, headless: true }), bad = [], counts = [];
-  const check = async ([name, fewest, menu]) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark", serviceWorkers: "block", reducedMotion: "reduce", locale: "en-US", bypassCSP: true }), page = await context.newPage(), cdp = await context.newCDPSession(page);
+  const check = async ([file, fewest, menu, look]) => {
+    const name = look === "night" ? file : `${file} ${look}`;
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: look === "night" ? "dark" : "light", serviceWorkers: "block", reducedMotion: "reduce", locale: "en-US", bypassCSP: true }), page = await context.newPage(), cdp = await context.newCDPSession(page);
     await page.route("https://www.rampify.dev/**", route => route.abort());
     await page.route("https://api.danzstak.com/**", route => {
       const at = new URL(route.request().url()).pathname, headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" };
@@ -37,11 +40,11 @@ const tour = { venues: [club("a", "Found Room", { status: "Not contacted" }), cl
         : at === "/booking-pipeline" ? tour : at === "/tour-manager/credits" ? { bookingEmailCredits: 8, activity: [] } : at === "/tour-manager/outreach" ? { messages: [], replies: [] } : at === "/epk" ? { kit: { artistName: "Night Shift", genres: ["Punk"], hometown: "Sacramento, CA" }, published: true, publicId: "night" } : {};
       return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
     });
-    await page.addInitScript(() => { try { localStorage.setItem("danzstak_device_prompt_seen", "1"); } catch {} });
-    await page.goto(`${base}/${name}`, { waitUntil: "load" });
+    await page.addInitScript(look => { try { localStorage.setItem("danzstak_device_prompt_seen", "1"); if (look !== "night") localStorage.setItem("danzstak_look", look); } catch {} }, look);
+    await page.goto(`${base}/${file}`, { waitUntil: "load" });
     await page.waitForFunction(least => [...document.querySelectorAll("a,button")].filter(el => el.getClientRects().length).length >= least, fewest, { timeout: 20000 });
     await page.waitForTimeout(600);
-    assert.ok(await page.evaluate(() => document.documentElement.classList.contains("look-night")), `${name} is at Night on a dark phone`);
+    assert.deepEqual(await page.evaluate(() => [document.documentElement.dataset.look, document.documentElement.classList.contains("look-night")]), [look === "night" ? "backstage" : look, look === "night" || look === "afterhours"], `${name} is at Night on a dark phone, and Afterhours wears the dark-page colours on a light one`);
     await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
     const scan = async (view, scope) => {
       await page.evaluate(reader);
@@ -65,14 +68,21 @@ const tour = { venues: [club("a", "Found Room", { status: "Not contacted" }), cl
       counts.push(`${name}${view} ${labels.size}`);
       return labels.size;
     };
-    if (name === "booking-selections.html") await page.locator(".venue-card").nth(3).waitFor({ state: "visible", timeout: 15000 });
+    if (file === "booking-selections.html") await page.locator(".venue-card").nth(3).waitFor({ state: "visible", timeout: 15000 });
     await page.evaluate(reader);
-    const words = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => !el.closest("svg,option,script,style,noscript,:disabled,[aria-disabled=true]") && [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()) && el.getClientRects().length && el.getBoundingClientRect().width > 3 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-      .map(el => ({ at: el.closest("[class]")?.className.toString().slice(0, 50), ...window.__worstLabel(el) })));
-    assert.ok(words.length >= 10, `${name}: too few words read (${words.length})`);
-    for (const { short, ratio, text, ink, ground, at } of words) if (short > 0.005) bad.push(`${name} words: "${text}" (${at}) ${ratio.toFixed(2)}:1, ${ink} on rgb(${ground})`);
-    assert.ok(await scan("", "") > 0, `${name}: labels were read`);
+    const readWords = async view => {
+      const words = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => !el.closest("svg,option,script,style,noscript,:disabled,[aria-disabled=true]") && [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()) && el.getClientRects().length && el.getBoundingClientRect().width > 3 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map(el => ({ at: el.closest("[class]")?.className.toString().slice(0, 50), ...window.__worstLabel(el) })));
+      assert.ok(words.length >= 10, `${name}: too few words read (${words.length})`);
+      for (const { short, ratio, text, ink, ground, at } of words) if (short > 0.005) bad.push(`${name}${view} words: "${text}" (${at}) ${ratio.toFixed(2)}:1, ${ink} on rgb(${ground})`);
+      assert.ok(await scan(view, "") > 0, `${name}${view}: labels were read`);
+    };
+    await readWords("");
+    // The same page on a computer, where the bar spells out its names and The Stage shows more lines.
+    await page.setViewportSize({ width: 1280, height: 844 }); await page.waitForTimeout(150);
+    await readWords(" 1280px");
     if (menu) {
+      await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(150);
       await page.locator('[aria-label="Menu"]:visible').first().click();
       await page.locator("#mobileNavMenu .menu-group-toggle").first().waitFor({ state: "visible" });
       await page.evaluate(() => document.querySelectorAll("#mobileNavMenu details").forEach(group => { group.open = true; }));
@@ -80,8 +90,8 @@ const tour = { venues: [club("a", "Found Room", { status: "Not contacted" }), cl
     }
     await context.close();
   };
-  try { const queue = [...pages]; await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) await check(queue.shift()); })); }
+  try { const queue = ["night", "afterhours", "zine", "studio"].flatMap(look => pages.map(([name, fewest, menu]) => [name, fewest, menu, look])); await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await check(queue.shift()); })); }
   finally { await browser.close(); }
-  assert.deepEqual([...new Set(bad)], [], "every word reads at Night, and every label through hover, focus and press");
-  console.log(`Night highlight checks passed at 390px (controls read: ${counts.join(", ")}): every link, button, menu row and tab keeps its label at 4.5:1 through hover, focus and press.`);
+  assert.deepEqual([...new Set(bad)], [], "every word reads at Night, in Afterhours, Zine and Studio, and every label through hover, focus and press");
+  console.log(`Night highlight checks passed at 390 and 1280px, at Night and in Afterhours, Zine and Studio (controls read: ${counts.join(", ")}): every link, button, menu row and tab keeps its label at 4.5:1 through hover, focus and press.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

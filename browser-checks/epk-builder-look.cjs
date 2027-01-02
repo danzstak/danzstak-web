@@ -7,7 +7,9 @@
 //   - a shared EPK (?id, ?share, ?outreach, ?version) and the preview inside the builder look the same on a dark phone as on
 //     a light one: the look never reaches what the artist chose;
 //   - the town's pattern behind the builder is drawn again when the phone goes dark or light;
-//   - Afterhours, Zine and Studio keep the builder they had;
+//   - in Afterhours, Zine and Studio the builder wears that look's own paper and ink and is read the same way (until 2 Jan 2027
+//     Zine and Studio had the dark page's pale ink on their light paper: 430 faint words, fields and buttons);
+//   - a shared EPK and the preview are the same whichever of the four looks the visitor uses;
 //   - every Press files row is whole at 320, 390, 768 and 1280px: the file's name, its kind and "Choose File" are not cut
 //     off, each tick sits beside its words, nothing overlaps, and moving, ticking and removing a file still work.
 // Run: DANZSTAK_BASE_URL=http://127.0.0.1:8017 node browser-checks/epk-builder-look.cjs
@@ -111,33 +113,36 @@ const painted = (page, scope) => page.evaluate(scope => [...document.querySelect
 (async () => {
   const browser = await chromium.launch(channel === "bundled" ? { headless: true } : { channel, headless: true }), bad = [], preview = {}, shared = {};
   let words = 0;
-  const builder = async (scheme, width) => {
-    const night = scheme === "dark", where = `${night ? "Night" : "Day"} ${width}px`, { context, page, errors } = await open(browser, { url: "", width, scheme }), cdp = await context.newCDPSession(page);
+  // The three other looks a member can pick, each on its own ground (ds-looks.css); Afterhours is a dark look on any phone.
+  const grounds = { afterhours: ["rgb(34, 22, 80)", "rgb(47, 33, 104)"], zine: ["rgb(239, 232, 218)", "rgb(247, 242, 231)"], studio: ["rgb(245, 245, 247)", "rgb(255, 255, 255)"] };
+  const builder = async (scheme, width, wears = "backstage") => {
+    const own = grounds[wears], night = own ? wears === "afterhours" : scheme === "dark", shot = own ? wears : scheme, where = `${own ? wears : night ? "Night" : "Day"} ${width}px`, { context, page, errors } = await open(browser, { url: "", width, scheme, look: wears }), cdp = await context.newCDPSession(page);
     const look = await page.evaluate(() => ({ night: document.documentElement.classList.contains("look-night"), ground: getComputedStyle(document.body).backgroundColor, panel: getComputedStyle(document.getElementById("epkForm")).backgroundColor, title: getComputedStyle(document.querySelector("#builderIntro h1")).fontFamily, pattern: getComputedStyle(document.body).backgroundImage }));
-    assert.equal(look.night, night, `${where}: follows the phone`);
+    assert.equal(look.night, night, own ? `${where}: dark-page colours only in Afterhours` : `${where}: follows the phone`);
     const clear = colour => /, 0\)$/.test(colour), light = colour => colour.match(/[\d.]+/g).slice(0, 3).every(part => Number(part) >= 244), dark = colour => colour.match(/[\d.]+/g).slice(0, 3).every(part => Number(part) <= 30);
-    for (const part of ["ground", "panel"]) assert.ok((part === "panel" && clear(look.panel)) || (night ? dark : light)(look[part]), `${where}: the ${part} is ${night ? "black" : "white"}, got ${look[part]}`);
+    if (own) { assert.equal(look.ground, own[0], `${where}: the page is the look's own`); assert.ok(clear(look.panel) || own.includes(look.panel), `${where}: the form sits on the look's paper, got ${look.panel}`); }
+    else for (const part of ["ground", "panel"]) assert.ok((part === "panel" && clear(look.panel)) || (night ? dark : light)(look[part]), `${where}: the ${part} is ${night ? "black" : "white"}, got ${look[part]}`);
     assert.match(look.pattern, /^url\(/, `${where}: the town's pattern shows behind the builder`);
-    assert.match(look.title, /^"?Anton/, `${where}: the title wears the magazine lettering`);
-    if (captureDir) await page.screenshot({ path: path.join(captureDir, `builder-${scheme}-${width}.png`) });
+    if (!own) assert.match(look.title, /^"?Anton/, `${where}: the title wears the magazine lettering`);
+    if (captureDir) await page.screenshot({ path: path.join(captureDir, `builder-${shot}-${width}.png`) });
     if ((await page.locator("#showAllFields").textContent()).trim() === "Show all fields") await page.locator("#showAllFields").click(); // a full kit already shows them
     await page.evaluate(() => document.querySelectorAll("#epkMain details").forEach(part => { part.open = true; }));
     for (const finder of [".epk-covers-find", ".epk-mixes-find"]) await page.locator(finder).click();
     await page.locator(".epk-mixes-row").first().waitFor({ timeout: 10000 });
     const fit = await page.evaluate(() => { const box = document.querySelector(".epk-laminate").getBoundingClientRect(); return { sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, laminate: box.width > 60 && box.left >= 0 && box.right <= innerWidth + 1, steps: [...document.querySelectorAll("#epkGuideChecklist li")].filter(step => step.getClientRects().length).length }; });
     assert.ok(fit.sideways <= 0, `${where}: scrolls sideways by ${fit.sideways}px`); assert.ok(fit.laminate, `${where}: the laminate is on screen`); assert.equal(fit.steps, 5, `${where}: the setlist has its five steps`);
-    if (captureDir) await page.screenshot({ path: path.join(captureDir, `builder-all-${scheme}-${width}.png`), fullPage: true });
+    if (captureDir) await page.screenshot({ path: path.join(captureDir, `builder-all-${shot}-${width}.png`), fullPage: true });
     if (width !== 320) {
       words += await readAll(page, cdp, where, "#epkMain", bad, 60);
       for (const [name, button, sheet] of [["My EPKs", "#epkSwitch", "#epkLibraryDialog[open]"], ["Versions", "#epkVersionsOpen", ".epk-versions-dialog[open]"], ["AI sheet", "#epkAiStart", ".epk-ai-sheet[open]"]]) {
         await page.locator(button).click(); await page.locator(sheet).waitFor({ timeout: 10000 }); await page.waitForTimeout(250);
         words += await readAll(page, cdp, `${where} ${name}`, sheet, bad, 4);
-        if (captureDir) await page.screenshot({ path: path.join(captureDir, `sheet-${name.replace(/\W+/g, "-").toLowerCase()}-${scheme}-${width}.png`) });
+        if (captureDir) await page.screenshot({ path: path.join(captureDir, `sheet-${name.replace(/\W+/g, "-").toLowerCase()}-${shot}-${width}.png`) });
         await page.keyboard.press("Escape"); await page.locator(sheet).waitFor({ state: "hidden", timeout: 5000 });
       }
       // On a phone the preview waits behind its button.
       if (width < 700) { await page.locator("#toggleMobilePreview").click(); await page.locator("#epkPreview .epk-hero").waitFor({ timeout: 5000 }); }
-      preview[`${scheme}${width}`] = await painted(page, "#epkPreview > *"); // the frame round it is the builder's
+      preview[`${shot}${width}`] = await painted(page, "#epkPreview > *"); // the frame round it is the builder's
       const button = await page.evaluate(() => { const el = document.querySelector("#epkPreview .epk-8x10__download"); return el && window.__worstLabel(el); });
       assert.ok(button && button.short <= 0.005, `${where}: "Download 8x10" reads on the artist's paper (${button?.ratio.toFixed(2)}:1)`);
     }
@@ -179,20 +184,15 @@ const painted = (page, scope) => page.evaluate(scope => [...document.querySelect
     await page.getByRole("button", { name: "Remove Technical rider 2027.pdf from this EPK" }).click(); assert.deepEqual(await names(), ["Press photo.jpg", "Tacoma Weekly review.pdf"], `${where}: the bin removes that file`);
     assert.deepEqual(errors, [], `${where}: page errors`); await context.close();
   };
-  // The three other looks a member can pick: the builder's own dark page, as before.
-  const other = async look => {
-    const { context, page, errors } = await open(browser, { url: "", look });
-    const seen = await page.evaluate(() => ({ look: document.documentElement.dataset.look, night: document.documentElement.classList.contains("look-night"), ground: getComputedStyle(document.body).getPropertyValue("--sk-ground").trim(), field: getComputedStyle(document.body).getPropertyValue("--sk-field").trim() }));
-    assert.deepEqual(seen, { look, night: false, ground: "#0b0b0c", field: "#18181b" }, `${look}: the builder keeps its dark page`);
-    assert.deepEqual(errors, [], `${look}: page errors`); await context.close();
-  };
-  const guest = async (kind, url, scheme) => {
-    const { context, page, errors } = await open(browser, { url, scheme });
+  const guest = async (kind, url, scheme, look) => {
+    const { context, page, errors } = await open(browser, { url, scheme, look });
     assert.ok(await page.evaluate(() => document.body.classList.contains("public-mode") && !document.documentElement.matches(".look-night,[data-look-night]")), `${kind} on a ${scheme} phone: a shared EPK never takes the site's Night`);
-    (shared[kind] ||= {})[scheme] = await painted(page, "body"); if (captureDir) await page.screenshot({ path: path.join(captureDir, `shared-${kind}-${scheme}.png`), fullPage: true });
+    assert.deepEqual(await page.evaluate(() => [document.documentElement.dataset.look, localStorage.getItem("danzstak_look")]), ["backstage", look || "backstage"], `${kind}: drawn as the artist set it, and the visitor's own look is still saved`);
+    (shared[kind] ||= {})[look || scheme] = await painted(page, "body"); if (captureDir) await page.screenshot({ path: path.join(captureDir, `shared-${kind}-${look || scheme}.png`), fullPage: true });
     assert.deepEqual(errors, [], `${kind}: page errors`); await context.close();
   };
-  const jobs = ["afterhours", "zine", "studio"].map(look => () => other(look));
+  const jobs = Object.keys(grounds).flatMap(look => [1280, 390].map(width => () => builder("light", width, look)));
+  for (const look of Object.keys(grounds)) jobs.push(() => guest("public", "?id=night-circuit", "light", look));
   for (const width of [320, 390, 768, 1280]) jobs.push(() => files(width));
   for (const scheme of ["light", "dark"]) {
     for (const width of [1280, 390, 320]) jobs.push(() => builder(scheme, width));
@@ -200,8 +200,9 @@ const painted = (page, scope) => page.evaluate(scope => [...document.querySelect
   }
   try { await Promise.all(Array.from({ length: 3 }, async () => { while (jobs.length) await jobs.shift()(); })); }
   finally { await browser.close(); }
-  for (const [kind, { light, dark }] of Object.entries(shared)) { assert.ok(light.length > 40, `${kind}: the EPK was drawn`); assert.deepEqual(dark.filter((line, at) => line !== light[at]).slice(0, 5), [], `${kind}: a shared EPK looks the same on a dark phone`); }
-  for (const width of [390, 1280]) assert.deepEqual(preview[`dark${width}`].filter((line, at) => line !== preview[`light${width}`][at]).slice(0, 5), [], `the preview keeps the artist's look at ${width}px`);
-  assert.deepEqual([...new Set(bad)], [], "every word in the builder reads, in Day and at Night");
-  console.log(`EPK builder look checks passed: white in Day and black at Night at 320, 390 and 1280px, ${words} words and fields read at 4.5:1 with buttons through hover, focus and press; shared EPKs (4 kinds) and the preview are the same on a dark phone; the town's pattern follows the phone; the other three looks keep their dark builder; Press files rows are whole at 320, 390, 768 and 1280px.`);
+  for (const [kind, { light, ...rest }] of Object.entries(shared)) { assert.ok(light.length > 40, `${kind}: the EPK was drawn`); for (const [seen, lines] of Object.entries(rest)) assert.deepEqual(lines.filter((line, at) => line !== light[at]).slice(0, 5), [], `${kind}: a shared EPK looks the same ${seen === "dark" ? "on a dark phone" : `to a visitor in ${seen}`}`); }
+  assert.equal(Object.keys(shared.public).length, 5, "the public EPK was seen on both phones and in the three looks");
+  for (const width of [390, 1280]) for (const seen of ["dark", ...Object.keys(grounds)]) assert.deepEqual(preview[`${seen}${width}`].filter((line, at) => line !== preview[`light${width}`][at]).slice(0, 5), [], `${seen}: the preview keeps the artist's look at ${width}px`);
+  assert.deepEqual([...new Set(bad)], [], "every word in the builder reads, in Day, at Night and in the three other looks");
+  console.log(`EPK builder look checks passed: white in Day and black at Night at 320, 390 and 1280px, ${words} words and fields read at 4.5:1 with buttons through hover, focus and press; in Day, at Night, Afterhours, Zine and Studio; shared EPKs (4 kinds) and the preview are the same on a dark phone and in every look; the town's pattern follows the phone; Press files rows are whole at 320, 390, 768 and 1280px.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
