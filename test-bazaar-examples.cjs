@@ -33,7 +33,8 @@ assert.match(bazaar, /Items marked Example show what else the Bazaar will carry\
 assert.match(bazaar, /These are examples and are not for sale\./, "with no real items, it says so");
 assert.doesNotMatch(bazaar, /nothing here is for sale yet/, "payments are live: never say nothing is for sale while real items are listed");
 assert.match(css, /\.bazaar-example-tag\{[^}]*text-transform:uppercase/);
-assert.match(css, /\.bazaar-example-price\{color:var\(--market-muted\)!important\}/);
+// Quiet, never a real price's green, and light enough for the black card (2 Jan 2027: the muted ink made for white paper read at 3.7:1 there).
+assert.match(css, /\.bazaar-example-price\{color:#8a8f98!important\}:where\(\.look-night\) \.bazaar-example-price\{color:#B4B7BD!important\}/);
 assert.ok(page.indexOf("assets/bazaar-examples.js") > 0 && page.indexOf("assets/bazaar-examples.js") < page.indexOf("assets/bazaar.js"));
 // The made-up example art names no real brands (checked by hand; keep the list fictional).
 for (const file of fs.readdirSync("assets/shop/examples")) assert.doesNotMatch(fs.readFileSync(`assets/shop/examples/${file}`, "utf8"), /<script|href=/i, `${file} is plain artwork`);

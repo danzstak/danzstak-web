@@ -119,15 +119,16 @@
     if (isPublic) { document.body.style.setProperty("--epk-page-ground", composed.ground); document.body.style.setProperty("--home-motif", composed.motif); }
     else drawTown(home);
   }
-  // The town's pattern behind the builder, drawn for the page it sits on: black at Night, white paper in Day.
+  // The town's pattern behind the builder, drawn for the page it sits on: black at Night and purple in Afterhours, or a light
+  // paper (Day's white, Zine's cream, Studio's grey).
   let town = null;
   function drawTown(home) {
     const L = homeLooks(); town = home; if (!L || !home) return;
-    const ground = getComputedStyle(document.body).getPropertyValue("--sk-ground").trim();
-    document.body.style.setProperty("--home-motif", (ground === "#ffffff" ? L.accentOn(home, ground) : L.compose("techno", home)).motif);
+    const ground = getComputedStyle(document.body).getPropertyValue("--sk-ground").trim(), paper = /^#[c-f]/i.test(ground);
+    document.body.style.setProperty("--home-motif", (paper ? L.accentOn(home, ground) : L.compose("techno", home)).motif);
   }
-  // The phone went dark or light while the builder was open.
-  new MutationObserver(() => { if (town && document.body.dataset.epkHometown && !document.body.classList.contains("public-mode")) drawTown(town); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  // The phone went dark or light, or another look was picked, while the builder was open.
+  new MutationObserver(() => { if (town && document.body.dataset.epkHometown && !document.body.classList.contains("public-mode")) drawTown(town); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-look"] });
   function updateHometownControls() {
     const auto = byId("hometownAutoCity"), vibe = byId("hometownVibe"), pick = byId("hometownCityPick");
     if (!auto || !vibe) return;

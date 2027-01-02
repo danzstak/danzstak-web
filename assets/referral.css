@@ -11,7 +11,7 @@
 .referral__code-value{color:#fff;font:800 2rem/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;overflow-wrap:anywhere}
 .referral__link{box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;border:1px solid #4c3a66;border-radius:10px;background:#0d0b12;color:#f4f1fa;font:inherit;font-size:.9rem}
 .referral__actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.referral__btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:#9d65f5;color:#fff;font:700 1rem/1.2 inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.referral__btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font:700 1rem/1.2 inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .referral__btn:focus-visible,.referral__close:focus-visible,.referral__link:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
 .referral__share{background:#2a1f3d;border:1px solid #6d4bb0}
 .referral__btn .ds-action-icon,.referral__btn svg{width:20px;height:20px;flex:none}

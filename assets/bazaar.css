@@ -19,7 +19,7 @@ body{margin:0;min-height:100vh;background:var(--market-bg);color:var(--market-in
 /* Pre-launch example items (owner 2026-11-18): clearly labelled, greyed price, not clickable. */
 .bazaar-example-note{margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--market-orange);background:#fff;color:#344054;font-size:14px;line-height:1.45}:where(.look-night) .bazaar-example-note{background:#151517;color:#EDEDEA}
 .bazaar-example-tag{position:absolute;top:8px;left:8px;padding:3px 8px;border-radius:4px;background:#121418;color:#fff;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
-.bazaar-example-price{color:var(--market-muted)!important}
+.bazaar-example-price{color:#8a8f98!important}:where(.look-night) .bazaar-example-price{color:#B4B7BD!important}
 
 /* A mix of a familiar Marketplace and Craigslist (owner 2026-12-01: "The bazaar needs to be more like market place", "A mix
    between craigslist & FB marketplace"): a big title and pill tabs, square photos two across edge to edge with hairline
