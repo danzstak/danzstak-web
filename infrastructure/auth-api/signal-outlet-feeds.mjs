@@ -8,7 +8,7 @@
 //      reads in (English, Italian, French, Spanish, German, Portuguese).
 // A row is the same as on the curated list (signal-feeds.mjs): the outlet's headline as published, its name and site, the
 // time, the link to its own page and the address of the preview picture its feed gives. Never article text. 14 days.
-import { parseFeed, feedLanguage, httpsLink, host, clean, SCENE_KEEP_MS } from "./signal-feeds.mjs";
+import { parseFeed, feedLanguage, httpsLink, host, clean, within, elements, itemLink, SCENE_KEEP_MS } from "./signal-feeds.mjs";
 
 export const OUTLETS_PARTITION = "signal-outlets";
 export const SHARDS = 16;
@@ -19,6 +19,8 @@ export const DIR_PER_LANGUAGE = 80;
 export const DIR_MAX_BYTES = 330000;
 export const LANGUAGES = ["en", "it", "fr", "es", "de", "pt"];
 const CONCURRENCY = 16;
+// The most time one site gets, whatever it does: its robots.txt, home page and feeds together.
+export const SITE_MS = 8000;
 
 // The hosts on the list: lower case, no www., a real domain, once each.
 export function outletHosts(data) {
@@ -61,11 +63,11 @@ const ARTS = /\b(music|musik|musica|música|musique|musical|album|albums|single|
 const ARTS_PATH = /\/(music|musik|musica|musique|culture|cultura|kultur|arts?|kunst|entertainment|spettacoli|espectaculos|spectacles|unterhaltung|entretenimento|showbiz|leisure|tempo-libero|cinema|film|kino|stage|theatre|theater|nightlife|events?|concerts?|festivals?|gigs?|reviews?|recensioni|critiques|rezensionen|resenhas|criticas)(\/|-|$)/i;
 export function isArtsItem(block, link) {
   const text = String(block || "");
-  const categories = [...text.matchAll(/<(?:category|dc:subject)\b[^>]*?(?:term=["']([^"']+)["'][^>]*)?>([\s\S]*?)<\/(?:category|dc:subject)>|<category\b[^>]*term=["']([^"']+)["'][^>]*\/>/gi)]
-    .map(match => clean(match[1] || match[2] || match[3], 80)).join(" ");
+  const terms = (text.match(/<category\b[^>]{0,2000}>/gi) || []).slice(0, 40).map(tag => (tag.match(/\bterm=["']([^"']+)["']/i) || [])[1] || "");
+  const categories = [...terms, ...elements(text, "category|dc:subject", 40).map(item => item.body)].map(value => clean(value, 80)).join(" ");
   if (categories && ARTS.test(categories)) return true;
   try { if (ARTS_PATH.test(new URL(link).pathname)) return true; } catch { /* no link */ }
-  const title = clean((text.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1], 200);
+  const title = clean(elements(text, "title", 1)[0]?.body, 200);
   return ARTS.test(title);
 }
 
@@ -73,13 +75,11 @@ export function isArtsItem(block, link) {
 export function outletRows(xml, entry) {
   const language = entry.l || languageOf(xml, entry.site);
   if (!LANGUAGES.includes(language)) return [];
-  const blocks = [...String(xml || "").matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(match => match[2]);
+  const blocks = elements(String(xml || ""), "item|entry").map(item => item.body);
   const keep = new Set();
   for (const block of blocks) {
-    let link = (block.match(/<link\b[^>]*rel=["']alternate["'][^>]*href=["']([^"']+)/i) || block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?>/i) || [])[1];
-    if (!link) link = clean((block.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i) || [])[1], 600);
-    const title = clean((block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1], 200);
-    if (isArtsItem(block, link)) keep.add(title);
+    const title = clean(elements(block, "title", 1)[0]?.body, 200);
+    if (isArtsItem(block, itemLink(block))) keep.add(title);
   }
   if (!keep.size) return [];
   return parseFeed(xml, { name: entry.n || host(entry.site), site: entry.site, language })
@@ -111,12 +111,24 @@ export function mergeOutletRows(kept, fresh, now) {
 // One hour's work. hosts: the list; readFeed: signal-feeds' fetcher (readFeed(url) → { xml } | { reason }, plus
 // readFeed.feedsOnHome(site) → [feed urls]); store: { loadAll() → { state, shards: [16 maps], rows }, saveShard(i, map),
 // saveState(state), saveRows(rows) }.
-export function createOutletFeeds({ hosts = async () => [], readFeed, store, clock = Date.now, log = () => {} }) {
-  async function pool(items, work, deadline) {
+// It always ends by its deadline: one site never holds up the rest, and the place in the list is saved before the reading
+// starts, so a run that is cut short never begins again on the same sites.
+export function createOutletFeeds({ hosts = async () => [], readFeed, store, clock = Date.now, log = () => {}, siteMs = SITE_MS }) {
+  // Reads the items side by side until the deadline; use(item, got) gets each answer that came in time (null: nothing did
+  // within siteMs). One still reading at the deadline is left, without a word about it. → how many were started.
+  async function pool(items, read, use, deadline) {
     const queue = [...items];
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
-      while (queue.length && clock() < deadline) { const item = queue.shift(); try { await work(item); } catch (error) { log("Signal outlet feed failed", error?.name || "Error"); } }
+      while (queue.length && clock() < deadline) {
+        const item = queue.shift(), left = deadline - clock();
+        try {
+          const got = await within(read(item), Math.min(siteMs, left)).catch(error => { if (error?.name !== "TimeoutError") throw error; return left < siteMs ? undefined : null; });
+          if (got === undefined) return;
+          use(item, got);
+        } catch (error) { log("Signal outlet feed failed", error?.name || "Error"); }
+      }
     }));
+    return items.length - queue.length;
   }
   async function findFeed(site) {
     const candidates = [];
@@ -137,7 +149,7 @@ export function createOutletFeeds({ hosts = async () => [], readFeed, store, clo
       const maps = Array.from({ length: SHARDS }, (_, i) => (shards[i] && typeof shards[i] === "object" ? shards[i] : {}));
       const changed = new Set();
       const fresh = [];
-      let found = 0, tried = 0, read = 0;
+      let found = 0, read = 0;
       // 1. Find feeds: the next sites not yet tried, or tried without luck over 30 days ago.
       const start = (Number(state.findCursor) || 0) % list.length;
       const toFind = [];
@@ -148,12 +160,10 @@ export function createOutletFeeds({ hosts = async () => [], readFeed, store, clo
         if (!entry || (!entry.f && today - Number(entry.x || 0) >= RETRY_AFTER_DAYS)) toFind.push(name);
         scanned += 1;
       }
-      const findCursor = (start + scanned) % list.length;
-      await pool(toFind, async name => {
-        const site = `https://${name}`;
-        tried += 1;
-        const got = await findFeed(site);
-        const shard = shardOf(name);
+      let findCursor = (start + scanned) % list.length, readCursor = Number(state.readCursor) || 0;
+      if (toFind.length) await store.saveState({ findCursor, readCursor, at: now });
+      const tried = await pool(toFind, name => findFeed(`https://${name}`), (name, got) => {
+        const site = `https://${name}`, shard = shardOf(name);
         changed.add(shard);
         if (!got) { maps[shard][name] = { x: today }; return; }
         const language = languageOf(got.xml, site);
@@ -161,19 +171,23 @@ export function createOutletFeeds({ hosts = async () => [], readFeed, store, clo
         found += 1;
         fresh.push(...outletRows(got.xml, { ...maps[shard][name], site }));
       }, deadline - 6000);
+      // No time for the last ones: the next run starts with them.
+      if (tried < toFind.length) findCursor = list.indexOf(toFind[tried]);
       // 2. Read the feeds already known, in turn (only those in the six languages, or whose language isn't known yet).
       const known = list.filter(name => { const entry = maps[shardOf(name)][name]; return entry?.f && (!entry.l || LANGUAGES.includes(entry.l)); });
-      let readCursor = Number(state.readCursor) || 0;
       const toRead = known.length ? Array.from({ length: Math.min(READ_PER_TICK, known.length) }, (_, i) => known[(readCursor + i) % known.length]) : [];
-      if (known.length) readCursor = (readCursor + toRead.length) % known.length;
-      await pool(toRead, async name => {
+      // What was found is kept before the reading goes on, with the next place in the list of feeds.
+      for (const shard of changed) await store.saveShard(shard, maps[shard]);
+      changed.clear();
+      if (toRead.length) await store.saveState({ findCursor, readCursor: (readCursor + toRead.length) % known.length, at: now });
+      const started = await pool(toRead, name => readFeed(maps[shardOf(name)][name].f), (name, got) => {
         const shard = shardOf(name), entry = maps[shard][name];
-        const got = await readFeed(entry.f);
         read += 1;
         if (!got?.xml) { if (got?.reason === "robots" || got?.reason === "not_a_feed") { maps[shard][name] = { x: today }; changed.add(shard); } return; }
         if (!entry.l) { const language = languageOf(got.xml, `https://${name}`); if (language) { entry.l = language; changed.add(shard); } }
         fresh.push(...outletRows(got.xml, { ...entry, site: `https://${name}` }));
       }, deadline - 2500);
+      if (known.length) readCursor = (readCursor + started) % known.length;
       const rows = mergeOutletRows(kept, fresh, now);
       for (const shard of changed) await store.saveShard(shard, maps[shard]);
       await store.saveState({ findCursor, readCursor, at: now });
